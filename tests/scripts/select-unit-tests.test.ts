@@ -15,6 +15,7 @@ import {
 } from '../../scripts/select-unit-tests.ts'
 import {
   discoverTestFiles,
+  needsStarter,
   orderTestFiles,
   shouldSchedule,
   slowSuites,
@@ -228,6 +229,16 @@ describe('one package at a time', () => {
       expect(scripts?.test, name).toBe(wanted)
     }
   })
+})
+
+test('starter screens are prepared for unscoped runs and core paths on either platform', () => {
+  expect(needsStarter([])).toBe(true)
+  expect(needsStarter(['--path-ignore-patterns=tests/scripts/preview.test.ts'])).toBe(true)
+  expect(needsStarter(['-t', 'survives a restore'])).toBe(true)
+  expect(needsStarter(['--bail'])).toBe(true)
+  expect(needsStarter(['packages\\core\\tests\\features\\rollback\\parity.test.ts'])).toBe(true)
+  expect(needsStarter(['./packages/core/tests'])).toBe(true)
+  expect(needsStarter(['./packages/shell/tests', '-t', 'gate'])).toBe(false)
 })
 
 test('test builds limit Rayon threads on Windows and CI unless the caller sets a limit', () => {

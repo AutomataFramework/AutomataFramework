@@ -40,7 +40,7 @@ export function create(folder: string, template: string, version: string): strin
     throw new Error(`The folder ${basename(folder)} already has things in it. Pick a new name.`)
   mkdirSync(folder, { recursive: true })
   cpSync(template, folder, { recursive: true })
-  const source = relative(join(import.meta.dirname, '..'), realpathSync(template))
+  const source = relative(realpathSync(join(import.meta.dirname, '..')), realpathSync(template))
   if (source === 'template' || source === 'template-3d') copyShared(folder)
   for (const [from, to] of Object.entries(renames)) {
     if (!existsSync(join(folder, from))) continue

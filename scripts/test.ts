@@ -151,6 +151,10 @@ export function testTurns(args: string[], windows: boolean): string[][] {
   return turns.map((paths) => paths.concat(options))
 }
 
+export function needsStarter(args: readonly string[]): boolean {
+  return !args.some(isPath) || args.some((path) => path.replaceAll('\\', '/').includes('packages/core/tests'))
+}
+
 // The rollback fixture imports the 2D starter in place to resolve workspace packages.
 function prepareStarter() {
   const starter = join(root, 'packages/create-automata/template')
@@ -181,8 +185,7 @@ if (import.meta.main) {
       writeFileSync(timings, JSON.stringify(testTimings(files)))
       options.push('--timings=' + timings)
     }
-    const cleanup =
-      !args.length || paths.some((path) => path.includes('packages/core/tests')) ? prepareStarter() : undefined
+    const cleanup = needsStarter(args) ? prepareStarter() : undefined
     try {
       const tests = Bun.spawn([process.execPath, 'test', ...options, ...paths], {
         cwd: root,

@@ -1,4 +1,4 @@
-import type { CompiledSectors } from '../plan-compile/check.ts'
+import type { CompiledSectors } from '../plan-compile/compile.ts'
 import { convertPicture } from './palette.ts'
 import { loadPalette3D } from './palette-file.ts'
 import { writePng } from '../pictures/png.ts'

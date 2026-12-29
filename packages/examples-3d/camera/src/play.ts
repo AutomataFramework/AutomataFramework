@@ -1,3 +1,4 @@
+import type { orbitRoom } from '../../orbit/src/turntable.ts'
 import { gameTick } from '@automataframework/core'
 import { stagePlace3D, galleryTools, extraAssets } from './stage.ts'
 import * as core from '@automataframework/core'
@@ -5,7 +6,7 @@ import * as studio from '@automataframework/3d'
 import * as scene from '@automataframework/3d/scene'
 import { worldQuery3D } from '@automataframework/physics'
 import { room, at, type ReadAsset } from '../../orbit/src/room.ts'
-export async function play(readAsset: ReadAsset, orbit: boolean) {
+export async function play(readAsset: ReadAsset, orbit?: ReturnType<typeof orbitRoom>) {
   const query = new URLSearchParams(location.search)
   const shake = query.has('shake')
   const follow = !orbit && query.get('rig') === 'follow'
@@ -13,20 +14,18 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
   const watchman = core.shared('watchman', { position3D: at(-3.5, 0, 0) })
   const settings = scene.cameras3D({
     shoulder:
-      orbit || new URLSearchParams(location.search).get('shoulder') === 'wide'
+      query.get('shoulder') === 'wide'
         ? {
             restTier: 'far',
             shoulder: 0.2,
-            headHeight: orbit ? 1.4 : 1.1,
+            headHeight: 1.1,
             tiers: { near: 1.4, middle: 2.6, far: 4 },
           }
         : { boxAcross: 0.12, boxAlong: 0.12, leadSeconds: 0.03 },
-    orbit: { distance: 4.6, pitch: 0, pitchHigh: 12 },
   })
-  const shoulder = scene.createShoulderCamera(settings),
-    around = scene.createOrbitCamera(settings)
+  const shoulder = scene.createShoulderCamera(settings)
   const followCamera = { facing: undefined as core.Facing | undefined, fades: {} as Readonly<Record<string, number>> }
-  const camera = follow ? followCamera : orbit ? around : shoulder
+  const camera = follow ? followCamera : (orbit?.camera ?? shoulder)
   const {
     controls: looksControl,
     looks,
@@ -60,7 +59,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
       direction = 0
       Object.assign(position3D, stagePlace3D(simulation, 'watchman'))
       Object.assign(shoulder, scene.createShoulderCamera(settings))
-      Object.assign(around, scene.createOrbitCamera(settings))
+      orbit?.reset()
       init(simulation)
       scene.spawnFigure(world, id, { position3D })
       scene.stepFigures(world)
@@ -119,8 +118,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
               scene.cameraRig3D(simulation, 'follow', worldQuery3D(simulation))
             }
             followCamera.facing = scene.cameraFacing3D(simulation)
-          } else if (orbit)
-            scene.updateOrbitCamera(simulation, around, controls, worldQuery3D(simulation), gameTick(state), settings)
+          } else if (orbit) orbit.step(controls, worldQuery3D(simulation))
           else
             scene.updateShoulderCamera(
               simulation,
@@ -138,9 +136,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
           if (follow) followCamera.fades = studio.drawnCameraFades(renderer)
           else {
             const motion = core.motionLevel(renderer)
-            const shot = orbit
-              ? scene.orbitShot(around, settings, motion)
-              : scene.shoulderShot(shoulder, settings, motion)
+            const shot = orbit?.shot(position3D) ?? scene.shoulderShot(shoulder, settings, motion)
             shot.position3D.y = Math.max(0.3, shot.position3D.y)
             studio.camera(renderer, shot)
           }

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Turntable camera
+
+- Use `createTurntableCamera`, `stepTurntableCamera` and `turntableShot` to circle a subject. Set yaw and pitch limits in degrees and use `offsetAcross` to frame the subject off centre.
+- The harbour example now follows the walker with the 3D camera rig in orbit mode.
+
+<!-- Public API: 4f186cbdb47ff0ac77a95a9432e251c43933ba86a35dcb83bbe69e89326b02cc -->
+
 ### Follow-look cameras
 
 - Store the result of `stepOrbitCamera` or `stepShoulderCamera` each tick. Both keep yaw and pitch in degrees. The existing update functions still change the camera in place. Load older camera saves with `upgradeFollowLookCamera`.

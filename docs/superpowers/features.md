@@ -158,6 +158,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep short squashes within the frequency ceiling | `packages/core/tests/features/feel/squash.test.ts` | "a six-tick squash rings at the ceiling without softening" |
 | Stack squash hits on the same target | `packages/core/tests/features/feel/squash.test.ts` | "overlapping hits preserve velocity, stack once per tick and clear on rewind" |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
+| Turn around a subject and frame it off centre | `packages/3d/tests/features/camera-modes/turntable.test.ts` | "a quarter turn shifts the aim along camera right without moving the eye" |
+| Limit a turntable to a viewing arc | `packages/3d/tests/features/camera-modes/turntable.test.ts` | "bounded yaw and pitch stop at each end and turn back immediately" |
+| Follow the walker across the harbour with the orbit rig | `packages/examples-3d/world/tests/world.spec.ts` | "cross the harbour and return on" |
 | Restore the eye and direction of an older camera save | `packages/3d/tests/features/follow-look/core.test.ts` | "old orbit and shoulder saves keep the same eye and direction for a second" |
 | Follow a jump at eye height in first person | `packages/3d/tests/features/follow-look/core.test.ts` | "first person follows a jump inside the air band immediately" |
 | Turn with a pointer or ease into a stick turn | `packages/3d/tests/features/follow-look/core.test.ts` | "pointer turns immediately and stops on release while stick still eases in" |

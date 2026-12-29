@@ -18,3 +18,4 @@ export {
   type ShoulderCamera,
 } from './shoulder.ts'
 export { createFirstPersonCamera, stepFirstPersonCamera, firstPersonShot } from './first-person.ts'
+export * from './turntable.ts'

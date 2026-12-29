@@ -7,7 +7,7 @@
 - Use `createTurntableCamera`, `stepTurntableCamera` and `turntableShot` to circle a subject. Set yaw and pitch limits in degrees and use `offsetAcross` to frame the subject off centre.
 - The harbour example now follows the walker with the 3D camera rig in orbit mode.
 
-<!-- Public API: ea0b1f7f174602bd2bf4a49ba4526dcb654ac9f32dc7689beea3024f7e00c9ec -->
+<!-- Public API: 5b3706faa9eabdf4e898324e088d1149a057d2de96d3e15936292a4bceceec31 -->
 
 ### Follow-look cameras
 
@@ -16,6 +16,13 @@
 - Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
 
 <!-- Public API: 57a66bb9cd3ea796f60789c070ef92a811f1c1cb8d3733c27ebeb5547db0154b -->
+
+### V-02 - 2D camera follow
+
+- The 2D camera now uses a damped response and stops following when the target returns inside 90% of the still area. Existing saves resume without a content upgrade.
+- Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
+
+<!-- Public API: 3cedddf367f7cb2c5acd0c47dd6e138fe52607e3a97fdf872bba620406b8653a -->
 
 ### Cloth body colliders
 

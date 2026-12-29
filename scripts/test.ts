@@ -74,6 +74,7 @@ const durations = new Map([
   ['packages/world-builder/tests/environment.test.ts', 12_000],
 ])
 
+export const suiteDurations: ReadonlyMap<string, number> = durations
 export const slowSuites: readonly string[] = [...durations.keys()]
 
 function priority(file: string): number {

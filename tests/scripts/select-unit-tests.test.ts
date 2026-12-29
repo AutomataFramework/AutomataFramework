@@ -22,6 +22,7 @@ import {
   orderTestFiles,
   shouldSchedule,
   slowSuites,
+  suiteDurations,
   testArguments,
   testEnvironment,
   testParallelism,
@@ -270,8 +271,43 @@ describe('unit test pieces', () => {
   test.each([1, 2, 4])('%i pieces cover every selected file exactly once', (pieces) => {
     for (const selected of [[], files.slice(0, 1), files.slice(0, 3), files, select(input(['README.md'])).files]) {
       const shards = Array.from({ length: pieces }, (_, index) => partitionFiles(selected, index + 1, pieces))
+      for (const shard of shards) expect(shard).toEqual(shard.toSorted())
       expect(shards.flat().toSorted()).toEqual(selected)
     }
+  })
+
+  test('the longest suites go first and unmeasured files keep their own rotation', () => {
+    const weights = new Map([
+      ['a', 9],
+      ['b', 6],
+      ['c', 3],
+      ['d', 2],
+      ['e', 2],
+      ['x', 0],
+      ['y', -1],
+    ])
+    const selected = ['z', 'e', 'd', 'x', 'c', 'b', 'y', 'a']
+    expect(partitionFiles(selected, 1, 2, weights)).toEqual(['a', 'd', 'y', 'z'])
+    expect(partitionFiles(selected, 2, 2, weights)).toEqual(['b', 'c', 'e', 'x'])
+  })
+
+  test('four workers split the longest suites and carry similar measured loads', () => {
+    const shards = Array.from({ length: 4 }, (_, index) => partitionFiles(files, index + 1, 4))
+    const worker = (file: string) => shards.findIndex((shard) => shard.includes(file))
+    expect(slowSuites.slice(0, 4).map(worker)).toEqual([0, 1, 2, 3])
+    expect(worker('tests/scripts/preview.test.ts')).not.toBe(worker('tests/scripts/figure.test.ts'))
+    const characters = ['outfit', 'cloth', 'troupe'].map((name) => worker(`packages/characters/tests/${name}.test.ts`))
+    expect(characters.toSorted()).toEqual([1, 2, 3])
+    const loads = shards.map((shard) => shard.reduce((sum, file) => sum + (suiteDurations.get(file) ?? 0), 0))
+    expect(Math.max(...loads) / Math.min(...loads)).toBeLessThan(1.15)
+  })
+
+  test('a characters-only run splits author, outfit and troupe across three workers', () => {
+    const shards = Array.from({ length: 4 }, (_, index) => partitionFiles(testsOf('characters'), index + 1, 4))
+    const workers = ['author', 'outfit', 'troupe'].map((name) =>
+      shards.findIndex((shard) => shard.includes(`packages/characters/tests/${name}.test.ts`)),
+    )
+    expect(workers).toEqual([0, 1, 3])
   })
 
   test('consecutive files in one package run on different workers', () => {

@@ -181,6 +181,10 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const detailed = detailedModel.splats[0]!
     assert.equal(detailed.regions!.length, detailed.positions.length / 3)
     assert.equal(detailed.regions!.length, detail.count)
+    const axes = detailed.scales
+    for (let i = 0; i < axes.length; i += 3) {
+      assert.ok(axes[i + 2]! <= Math.min(axes[i]!, axes[i + 1]!), id + ' inverted normal at ' + i / 3)
+    }
     const head = detailed.regions!.filter((region) => [1, 4, 8, 9, 10].includes(region)).length
     assert.ok(head >= (id === 'keeper' ? 6800 : 8000), id + ' head coverage ' + head)
     const minimum = new Map([

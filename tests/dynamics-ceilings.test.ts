@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { secondOrderCeiling, secondsFromTicks } from '../packages/core/src/index.ts'
+import { followSettings } from '../packages/2d/src/camera/follow.ts'
 import { squashSettings } from '../packages/core/src/feel/squash.ts'
 import { cameras3D } from '../packages/3d/src/camera-content/settings.ts'
 import { footPlant, armReach, headLook } from '../packages/3d/src/pose/responses.ts'
@@ -26,6 +27,11 @@ const responses = [
     settings: { frequency: spatial.leanFrequency, dampingRatio: spatial.leanDampingRatio },
     seconds,
   },
+  ...[2, 4, 5.5].map((ticks) => ({
+    name: ticks + '-tick 2D camera follow',
+    settings: followSettings(ticks),
+    seconds,
+  })),
   ...Object.entries({
     'camera look': camera.look.response,
     'camera follow': camera.follow.response,

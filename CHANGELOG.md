@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### V-02 - 2D camera follow
+
+- The 2D camera now uses a damped response and stops following when the target returns inside 90% of the still area. Existing saves resume without a content upgrade.
+- Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
+
+<!-- Public API: d5152f9f843b78987f50a2534208667d4a47fcc1fb7e4c7caa7baf10c9f20455 -->
+
 ### Camera shake across stages
 
 - The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.

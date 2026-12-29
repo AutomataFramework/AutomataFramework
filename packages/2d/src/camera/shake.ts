@@ -1,6 +1,6 @@
 import { cameraShakeLimits, clamp, type CameraShakeSample, type Rectangle } from '@automataframework/core'
 import type { Camera2D } from '../scene/cameras.ts'
-import { withinLimits } from './rig.ts'
+import { withinLimits } from './follow.ts'
 
 export function shakenCamera({ position2D, zoom }: Camera2D, sample: CameraShakeSample, limits?: Rectangle): Camera2D {
   const { offsetPixels, kickPixels } = cameraShakeLimits

@@ -5,12 +5,11 @@ import { poseMatrices } from '../src/garment-support/support.ts'
 import type { BodyMesh } from '../src/garment-cut/garment-fit.ts'
 import { strike } from './layers.ts'
 import { skin } from './poses.ts'
+import { distanceTo } from './surface.ts'
 
 type Surface = Parameters<typeof skin>[0] & { indices: ArrayLike<number>; normals: ArrayLike<number> }
 
-function faces(surface: Surface, matrices: number[]) {
-  const points = skin(surface, matrices)
-  const { indices } = surface
+function faces(points: Vector3D[], indices: ArrayLike<number>) {
   return Array.from({ length: indices.length / 3 }, (_, i) => {
     const a = points[indices[3 * i]!]!,
       b = points[indices[3 * i + 1]!]!,
@@ -31,14 +30,25 @@ const intersects = (edges: Vector3D[], triangle: Vector3D[]) =>
   edges.some((point, i) => strike(point, subtract3D(edges[(i + 1) % 3]!, point), triangle) <= 1)
 
 /** Test edges in both directions to catch a fold piercing the interior of a long card. */
-export function assertClear(body: BodyMesh, hair: Surface, garment: Surface) {
+export function assertClear(body: BodyMesh, hair: Surface, garment: Surface, thickness?: number) {
   const poses = checkPoses(body.rig)
+  assert.equal(poses.length, 95)
   assert.ok(garment.indices.length && hair.indices.length)
+  const vertices = new Set(Array.from(hair.indices))
+  const indices = Array.from(garment.indices)
+  let closest = Infinity
   for (const [index, transform] of poseMatrices(body, poses).entries()) {
-    const cloth = faces(garment, transform)
+    const worn = skin(garment, transform)
+    const points = skin(hair, transform)
+    if (thickness !== undefined) {
+      const gap = distanceTo(worn, indices)
+      for (const vertex of vertices) closest = Math.min(closest, gap(points[vertex]!))
+      assert.ok(closest > thickness, poses[index]!.name + ' shell gap ' + closest)
+    }
+    const cloth = faces(worn, indices)
     const top = Math.max(...cloth.map((face) => face.top))
     const bottom = Math.min(...cloth.map((face) => face.bottom))
-    for (const [i, card] of faces(hair, transform).entries()) {
+    for (const [i, card] of faces(points, hair.indices).entries()) {
       if (card.bottom > top || card.top < bottom) continue
       for (const facet of cloth) {
         if (

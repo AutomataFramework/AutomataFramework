@@ -19,8 +19,9 @@ import { smoothNormals3D } from '../body/body.ts'
 import { mannequin3D, type Mannequin3D } from '../garment-form/mannequin.ts'
 import { smooth } from '../cloth/tube.ts'
 import { noise } from '../garment-detail/weave.ts'
-import { clearPoint, type GarmentSupports } from '../garment-support/support.ts'
-import { bend, press, trim } from './contact.ts'
+import type { GarmentSupports } from '../garment-contact/worn.ts'
+import { clearPoint } from '../garment-support/support.ts'
+import { bend, fullness, press } from './contact.ts'
 import { cap3D, facing3D, hairline3D, scalp3D } from './scalp.ts'
 import { cardStrip, lashes3D } from '../hair-cards/lashes.ts'
 import { lashTuft, scalpBand, solidTufts, tufts, wispTuft } from './texture.ts'
@@ -76,7 +77,7 @@ export function fitHair3D(
   const scalp = scalp3D(body)
   const { center, radius, height, crown } = scalp
   const { lift = 0.12, wave = 0.2, flick = 0.1, sweep = 0, shag = 0.2 } = hair
-  const cap = cap3D(scalp, 0.004, hat?.brimY)
+  const cap = cap3D(scalp, 0.004)
   if (hat) cap.points = cap.points.map((point) => press(scalp, hat, point, 0))
   const positions = cap.points.flatMap(({ x, y, z }) => [x, y, z])
   const { coordinates, indices } = cap
@@ -113,8 +114,6 @@ export function fitHair3D(
     return flat < girth ? add3D({ ...figure.axis, y: outside.y }, scale3D(side, girth)) : outside
   }
   function strip(path: Vector3D[], widthAt: (t: number) => number, tuft: number, gap: number, pin = true) {
-    if (hat) path = trim(path, hat.brimY)
-    if (path.length < 2) return
     if (collars.length) bend(path, collars, gap)
     const start = positions.length / 3
     if (pin) pins.push(...across.map((_, i) => start + i))
@@ -124,19 +123,18 @@ export function fitHair3D(
       const out = normalize3D(subtract3D(point, { ...center, y: Math.min(center.y, point.y + 0.25 * radius) }))
       const beside = normalize3D(cross(along, out))
       const face = normalize3D(cross(beside, along))
-      const width = widthAt(t)
+      let width = widthAt(t)
+      let ridge = width
+      if (hat) {
+        const free = fullness(scalp, hat, point)
+        width *= 0.7 + 0.3 * free
+        ridge = width * (0.3 + 0.7 * free)
+      }
       for (const u of across) {
         // Fold the card along its spine so it keeps a silhouette edge-on.
-        const raised = add3D(add3D(point, scale3D(beside, width * u)), scale3D(face, width * (0.23 - 0.48 * u * u)))
+        const raised = add3D(add3D(point, scale3D(beside, width * u)), scale3D(face, ridge * (0.23 - 0.48 * u * u)))
         const outside = clearPoint(clear(raised, gap), collars, gap)
-        const { x, y, z } = hat
-          ? press(
-              scalp,
-              hat,
-              { ...outside, y: point.y <= hat.brimY + 1e-7 ? hat.brimY : outside.y },
-              Math.abs(u) * 0.002,
-            )
-          : outside
+        const { x, y, z } = hat ? press(scalp, hat, outside, Math.abs(u) * 0.002) : outside
         const normal = normalize3D(add3D(add3D(face, scale3D(out, 0.5)), scale3D(beside, 0.95 * u)))
         positions.push(x, y, z)
         normals.push(normal.x, normal.y, normal.z)

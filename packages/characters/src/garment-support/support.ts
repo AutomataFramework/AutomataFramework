@@ -7,10 +7,6 @@ import { convexHull } from './hull.ts'
 
 export type { ConvexSupport } from '../gait/motion-intent.ts'
 export type Segment = ConvexSupport & ReturnType<typeof convexHull>
-export type GarmentSupports = {
-  collars: Segment[]
-  hat: { brimY: number; inside: (origin: Vector3D, ray: Vector3D) => number } | undefined
-}
 type Poses = ReturnType<typeof checkPoses>
 type BodyMesh = ReturnType<typeof shapeFace>
 type Binding = Pick<BodyMesh, 'joints' | 'weights'>

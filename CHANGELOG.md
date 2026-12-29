@@ -11,7 +11,7 @@
 
 ### M4A.1n - Fit hair to collars and hats
 
-- Bend locks over worn collars and necklines across the check poses. A worn hat presses the cap and locks inside its shell and trims the locks at the brim. Rebuild authored figures and splats to pick up the fit.
+- Bend locks over worn collars and necklines across the check poses. A fitted hat tucks hair inside the crown and lets the locks fall below the brim. Rebuild authored figures and splats to pick up the fit.
 
 <!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 

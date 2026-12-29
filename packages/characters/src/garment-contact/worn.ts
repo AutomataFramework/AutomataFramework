@@ -4,7 +4,7 @@ import { landmarks3D, point3D, type BodyMesh } from '../garment-cut/garment-fit.
 import { collarRows } from '../garment-sew/collar.ts'
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
 import { clipRay, convexHull } from '../garment-support/hull.ts'
-import { poseMatrices, relativeTo, type GarmentSupports, type Segment } from '../garment-support/support.ts'
+import { poseMatrices, relativeTo, type Segment } from '../garment-support/support.ts'
 
 /** Thicken a triangle on both sides and across its three edges, including the open brim. */
 function shellFacet(a: Vector3D, b: Vector3D, c: Vector3D, inset: number) {
@@ -28,6 +28,33 @@ function innerSurface(facets: Shell) {
     return distance
   }
 }
+
+type Edge = { a: Vector3D; b: Vector3D; inset: number }
+
+/** Intersect the vertical half-plane through the lock with the posed open edges of the hat. */
+function brimContour(edges: Edge[]) {
+  return (center: Vector3D, point: Vector3D) => {
+    const ray = normalize3D({ x: point.x - center.x, y: 0, z: point.z - center.z })
+    let height = Infinity,
+      radius = Infinity
+    const side = (p: Vector3D) => (p.x - center.x) * ray.z - (p.z - center.z) * ray.x
+    for (const { a, b, inset } of edges) {
+      const left = side(a),
+        right = side(b)
+      if (left * right > 0 || left === right) continue
+      const t = left / (left - right)
+      const x = a.x - center.x + (b.x - a.x) * t
+      const z = a.z - center.z + (b.z - a.z) * t
+      const distance = x * ray.x + z * ray.z
+      if (distance <= 0) continue
+      height = Math.min(height, a.y + (b.y - a.y) * t)
+      radius = Math.min(radius, distance - inset)
+    }
+    return { height, radius }
+  }
+}
+
+export type GarmentSupports = ReturnType<typeof garmentSupports>
 
 type Layer = {
   positions: Float32Array
@@ -60,11 +87,12 @@ function regions(mesh: Layer, panels: Garment3D['panels']) {
 }
 
 /** Keep the union of collar positions and the intersection of the spaces inside hats, relative to the hair. */
-export function garmentSupports(body: BodyMesh, layers: Layer[], outfit: Garment3D[]): GarmentSupports {
+export function garmentSupports(body: BodyMesh, layers: Layer[], outfit: Garment3D[]) {
   const head = body.rig.joints.findIndex(({ name }) => name === 'head')
   const joint = landmarks3D(body)
   const collars: Segment[] = []
   const facets: Shell = []
+  const edges: Edge[] = []
   let brimY = -Infinity
   let matrices: number[][] | undefined
   for (const [index, mesh] of layers.entries()) {
@@ -110,10 +138,16 @@ export function garmentSupports(body: BodyMesh, layers: Layer[], outfit: Garment
           b = vertices.get(indices[i + 1]!),
           c = vertices.get(indices[i + 2]!)
         if (!a || !b || !c) continue
-        const facet = shellFacet(a, b, c, thickness + 0.001)
+        const inset = thickness + 0.001
+        for (let j = 0; j < 3; j++) {
+          const from = indices[i + j]!,
+            to = indices[i + ((j + 1) % 3)]!
+          if (brim.has(from) && brim.has(to)) edges.push({ a: vertices.get(from)!, b: vertices.get(to)!, inset })
+        }
+        const facet = shellFacet(a, b, c, inset)
         if (facet) facets.push(facet)
       }
     }
   }
-  return { collars, hat: facets.length ? { brimY, inside: innerSurface(facets) } : undefined }
+  return { collars, hat: facets.length ? { brimY, inside: innerSurface(facets), brim: brimContour(edges) } : undefined }
 }

@@ -16,7 +16,6 @@ import { assertClear, assertFolds } from './hair-contact.ts'
 import { garmentSupports } from '../src/garment-contact/worn.ts'
 import { fitOutfit3D, outfitLayers3D } from '../src/outfit/outfit.ts'
 import { fitting3D } from '../src/garment-drape/fitting.ts'
-import { trim } from '../src/hair/contact.ts'
 import { fitHair3D } from '../src/hair/hair-build.ts'
 import { figureFile } from '../src/figure-file/write.ts'
 import {
@@ -30,7 +29,6 @@ import {
 import { hairline3D, scalp3D } from '../src/hair/scalp.ts'
 import { hairTone3D, scalpBand } from '../src/hair/texture.ts'
 import { lashes3D } from '../src/hair-cards/lashes.ts'
-import { distanceTo } from './surface.ts'
 import { intersections } from './intersections.ts'
 import { matrices, poses } from './poses.ts'
 
@@ -159,25 +157,45 @@ for (const id of ['keeper', 'watchman']) {
   })
 }
 
-test('trim keeps the final segment when its crossing rounds to the last row', () => {
-  const brimY = 0.5
-  const path = [2, 1.5, brimY - 1e-16].map((y) => ({ x: 0, y, z: 0 }))
-  const rows = trim(path, brimY)
-  assert.deepEqual(
-    rows.map(({ y }) => Math.fround(y)),
-    [2, 1.5, brimY],
-  )
-})
+const styleRecipe = (id: string) =>
+  appearance(JSON.parse(readFileSync(new URL('./fixtures/author/' + id + '.json', import.meta.url), 'utf8')))
+const keeper = styleRecipe('keeper')
+const watchman = styleRecipe('watchman')
 
-test('trim discards stubs too short to resample into distinct rows', () => {
-  for (const [height, drop] of [
-    [1e-9, 0.02],
-    [5e-5, 1e-4],
-  ] as const) {
-    const path = Array.from({ length: 12 }, (_, row) => ({ x: 0, y: 1 + height - row * drop, z: 0 }))
-    assert.deepEqual(trim(path, 1), [])
-  }
-})
+for (const coat of [false, true])
+  test('Keeper keeps her hair below the brim' + (coat ? ' and clears the high collar' : ''), { timeout: 60000 }, () => {
+    const body = shapeBody(keeper.base, keeper.body)
+    const { center } = scalp3D(body)
+    const fitting = fitting3D(body)
+    const outfit = [...keeper.outfit.filter((item) => coat && item.slot === 'coat'), ...hatRecipe()]
+    const { layers } = fitOutfit3D(fitting, outfit)
+    const supports = garmentSupports(body, layers, outfit)
+    const hair = fitHair3D(body, keeper.hair, fitting.figure(), false, supports)
+    const below = (first: number, end: number, depth: number) =>
+      Array.from({ length: end - first }, (_, i) => vertex(hair, first + i))
+        .filter(({ y }) => y < supports.hat!.brimY - depth)
+        .map((point) => subtract3D(point, center))
+    const cap = below(0, hair.rigid.length, 0.01)
+    const locks = below(hair.rigid.length, hair.solidVertices, 0.04)
+    for (const side of [-1, 1]) {
+      assert.ok(cap.filter(({ x, z }) => side * x > Math.abs(z)).length >= 10, 'temple')
+      assert.ok(locks.filter(({ x, z }) => side * x > Math.abs(z)).length >= 40, 'side locks')
+    }
+    assert.ok(cap.filter(({ x, z }) => -z > Math.abs(x)).length >= 40, 'nape')
+    assert.ok(locks.filter(({ x, z }) => -z > Math.abs(x)).length >= 100, 'back locks')
+    assert.ok(locks.filter(({ x, z }) => z > Math.abs(x)).length >= 3, 'fringe')
+    assertClear(body, hair, layers.at(-1)!, outfit.at(-1)!.thickness)
+    if (coat) {
+      assert.ok(supports.collars.length > 0)
+      const mesh = layers[0]!
+      const collar = mesh.patches.findIndex(({ name }) => name === 'collar')
+      assert.ok(collar >= 0)
+      const first = mesh.patches.slice(0, collar).reduce((sum, { nu, nv }) => sum + nu * nv, 0)
+      const { nu, nv } = mesh.patches[collar]!
+      const indices = mesh.indices.filter((i) => i >= first && i < first + nu * nv)
+      assertClear(body, hair, { ...mesh, indices })
+    }
+  })
 
 const { third, body: customBytes } = harbour()
 const bases = [
@@ -189,7 +207,7 @@ for (const [base, at, ease] of [
   [bases[0]!, 0.2, 0.01],
   [bases[1]!, 0.2, 0.018],
 ] as const)
-  test(base.id + ' hair stays above the brim and clear of a hat starting at ' + at, { timeout: 60000 }, () => {
+  test(base.id + ' hair clears a fitted hat starting at ' + at, { timeout: 60000 }, () => {
     const recipe = defaultAppearance(base.template)
     recipe.outfit = hatRecipe()
     const brim = recipe.outfit[0]!.panels[0]!.along[0]!
@@ -203,12 +221,12 @@ for (const [base, at, ease] of [
     const end = hair.positions.length / 3
     assert.ok(hair.rigid.length > 0)
     assertFolds(hair, scalp3D(body).center, hair.rigid.length, end)
-    for (let i = 0; i < end; i++) assert.ok(vertex(hair, i).y >= supports.hat!.brimY)
+    assert.ok(hair.positions.some((value, i) => i % 3 === 1 && value < supports.hat!.brimY))
     assertClear(body, hair, garment.layers[0]!)
   })
 
 for (const base of bases)
-  test(base.id + ' fits locks inside the hat and cuts them at the brim in every check pose', { timeout: 60000 }, () => {
+  test(base.id + ' keeps long and short hair clear of the hat in every check pose', { timeout: 60000 }, () => {
     const recipe = defaultAppearance(base.template)
     recipe.outfit = hatRecipe()
     const body = shapePrepared(base, recipe.body)
@@ -217,10 +235,6 @@ for (const base of bases)
     const garment = fitOutfit3D(fitting, recipe.outfit)
     const supports = garmentSupports(body, garment.layers, recipe.outfit)
     const hat = garment.layers[0]!
-    const gap = distanceTo(
-      Array.from({ length: hat.positions.length / 3 }, (_, i) => vertex(hat, i)),
-      hat.indices,
-    )
     // Refined vertices inherit their row from both endpoints of the split edge.
     const { nu, nv } = hat.patches[0]!
     const rows = Array.from({ length: nu * nv }, (_, i) => Math.floor(i / nu))
@@ -235,23 +249,20 @@ for (const base of bases)
       )
       assert.equal(ignored.hat, undefined)
     }
-    const long = appearance(JSON.parse(readFileSync(new URL('./fixtures/author/keeper.json', import.meta.url), 'utf8')))
-    for (const style of [recipe.hair, long.hair]) {
+    for (const style of [recipe.hair, watchman.hair, keeper.hair]) {
       const loose = fitHair3D(body, style, fitting.figure())
       const hair = fitHair3D(body, style, fitting.figure(), true, supports)
       const cards = hair.layers.slice(0, 2).flatMap((layer) => layer.indices)
       const end = Math.max(...cards) + 1
-      assertClear(body, { ...hair, indices: cards }, hat)
+      assertClear(body, { ...hair, indices: cards }, hat, recipe.outfit[0]!.thickness)
       assertFolds({ ...hair, indices: cards }, scalp.center, hair.pins[0]!, end)
       assert.ok(hair.coordinates.every((value) => value >= 0 && value <= 1))
       let tips = 0
       for (let i = 0; i < end; i++) {
         const point = vertex(hair, i)
-        assert.ok(point.y >= brimY)
-        assert.ok(gap(point) > recipe.outfit[0]!.thickness, 'shell gap ' + gap(point))
         const delta = subtract3D(point, scalp.center)
         assert.ok(length3D(delta) >= scalp.bulk(normalize3D(delta)))
-        if (i >= hair.pins[0]! && point.y === brimY) tips++
+        if (i >= hair.pins[0]! && point.y < brimY - 0.01) tips++
       }
       assert.ok(tips > 0)
       const lashes = (mesh: typeof hair) =>

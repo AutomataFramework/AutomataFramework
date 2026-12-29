@@ -32,8 +32,10 @@ function displacement(landmarks: ShapedBody3D['landmarks'], face: Face) {
     const tip = patch(0, chin, 53, 35)
     const cheek = patch(52, 2, 47, 40)
     const brow = patch(38, eye + 25, 36, 23)
-    const crease = patch(36, eye + 9, 26, 10)
-    const hood = patch(36, eye + 15, 30, 14)
+    // Above the lash line the eyeballs continue behind the skin, at least 39 mm behind the nose.
+    const aboveEye = smoothStep(clamp((y - eye - 17) / 8)) * fade((-z - 26) / 13)
+    const crease = aboveEye * patch(41, eye + 23, 26, 10)
+    const hood = aboveEye * patch(41, eye + 27, 30, 13)
     const socket = patch(38, eye, 36, 27)
     const ear = fade((96 - side) / 22) * fade(Math.abs(y - 32) / 65) * fade(Math.abs(depth) / 85)
     const lips = patch(0, mouth, 49, 19)
@@ -59,7 +61,7 @@ function displacement(landmarks: ShapedBody3D['landmarks'], face: Face) {
         0.45 * (y - mouth) * amount('lips') * lips +
         skew * x * 0.09 +
         12 * amount('cheekHeight') * cheek -
-        6 * amount('eyelidHood') * hood,
+        3.6 * amount('eyelidHood') * hood,
       z:
         11 * amount('forehead') * forehead +
         10 * amount('cheeks') * cheek +
@@ -70,8 +72,8 @@ function displacement(landmarks: ShapedBody3D['landmarks'], face: Face) {
         12 * amount('eyeDepth') * socket +
         5 * amount('brows') * brow +
         9 * amount('browWeight') * brow -
-        6 * amount('eyelidCrease') * crease +
-        5 * amount('eyelidHood') * hood,
+        3.4 * amount('eyelidCrease') * crease +
+        2.6 * amount('eyelidHood') * hood,
     }
   }
 }

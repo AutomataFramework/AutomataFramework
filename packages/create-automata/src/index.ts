@@ -1,5 +1,16 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { basename, join, relative } from 'node:path'
+import { copyShared } from './lib/shared.ts'
 
 /**
  * A folder name made into a game id: small letters, numbers and dashes.
@@ -29,6 +40,8 @@ export function create(folder: string, template: string, version: string): strin
     throw new Error(`The folder ${basename(folder)} already has things in it. Pick a new name.`)
   mkdirSync(folder, { recursive: true })
   cpSync(template, folder, { recursive: true })
+  const source = relative(join(import.meta.dirname, '..'), realpathSync(template))
+  if (source === 'template' || source === 'template-3d') copyShared(folder)
   for (const [from, to] of Object.entries(renames)) {
     if (!existsSync(join(folder, from))) continue
     mkdirSync(join(folder, to, '..'), { recursive: true })

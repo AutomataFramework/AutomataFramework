@@ -1,3 +1,4 @@
+import { copyScreens } from '../../packages/create-automata/src/lib/shared.ts'
 import { nodeFolder } from '../../packages/tools/src/lib/node-folder.ts'
 // Every example and starter, played with no browser and no pictures.
 import { afterAll, beforeAll, mock } from 'bun:test'
@@ -109,6 +110,7 @@ function copy(game: string, to = join(built, game)) {
       recursive: true,
       filter: (path) => !/[\\/]public[\\/]built$/.test(path),
     })
+  if (starter(game)) copyScreens(to)
   return to
 }
 

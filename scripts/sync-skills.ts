@@ -1,12 +1,8 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { places } from '../packages/tools/src/check-words/packages/skills.ts'
 import { agentIndex } from './agent-index.ts'
 
-export const destinations = [
-  'packages/tools/skills',
-  ...['template', 'template-3d'].flatMap((base) => places.map((place) => `packages/create-automata/${base}/${place}`)),
-]
+export const destinations = ['packages/tools/skills', 'packages/create-automata/shared/skills']
 export const marker = '<!-- Generated from skills/ by scripts/sync-skills.ts. -->'
 const read = (file: string) => readFileSync(file, 'utf8')
 const pages = (section: string) =>

@@ -11,7 +11,7 @@ import {
   VRMSpringBoneColliderShapePlane,
 } from '@pixiv/three-vrm-springbone'
 import { poseBodyColliders } from '../components/pose.ts'
-import { proxies } from './proxies.ts'
+import { proxies, type RowResponse } from './proxies.ts'
 
 const seconds = secondsFromTicks(1)
 class Sphere extends VRMSpringBoneColliderShapeSphere {
@@ -66,7 +66,7 @@ class SheetJoint extends VRMSpringBoneJoint {
   }
 }
 
-export function actor(figure: SecondaryFigure, response?: { stiffness: number; damping: number }) {
+export function actor(figure: SecondaryFigure, response?: RowResponse) {
   const proxy = proxies(figure, response)
   const manager = new VRMSpringBoneManager()
   const group = { colliders: [] as VRMSpringBoneCollider[] }
@@ -142,7 +142,7 @@ export function actor(figure: SecondaryFigure, response?: { stiffness: number; d
     },
   }
 }
-export function springbone(wind: Wind, record: (count: number) => void) {
+export function springbone(wind: Wind, record: (count: number) => void, jointsOnly = false) {
   let actors = new WeakMap<SecondaryFigure, ReturnType<typeof actor>>()
   let objects: readonly ClothCollider[] = []
   let enabled = true
@@ -165,10 +165,13 @@ export function springbone(wind: Wind, record: (count: number) => void) {
         current.chains.length !== figure.chains.length ||
         current.chains.some((chain, index) => chain.joints !== figure.chains[index]!.joints)
       ) {
-        current = actor(figure)
+        current = actor(jointsOnly ? { ...figure, springs: [] } : figure)
         actors.set(figure, current)
       }
-      const surfaces = objects.concat(figure.colliders, poseBodyColliders(figure, bones))
+      const surfaces = objects.concat(
+        figure.colliders.filter((surface) => !surface.hairOnly),
+        poseBodyColliders(figure, bones),
+      )
       current.step(bones, tick, offsets, wind, figure.lessMotion || !enabled, surfaces)
       record(current.count)
     },

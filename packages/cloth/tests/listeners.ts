@@ -23,6 +23,7 @@ const solver = provider(
 let baseline: Map<EventDispatcher, number> | undefined
 for (let cycle = 0; cycle < 5; cycle++) {
   const copy = figure(flag)
+  Object.assign(copy, { chains: [{ joints: [copy.rig.joints[0]!.name], stiffness: 1, damping: 0.3, gravity: 0 }] })
   copy.springs[0]!.pinned = true
   copy.springs[1]!.parent = 0
   for (let tick = 0; tick < 3; tick++) solver.step(copy, bones, tick, new Float32Array(60))

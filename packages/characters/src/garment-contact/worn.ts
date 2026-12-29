@@ -92,6 +92,7 @@ export function garmentSupports(body: BodyMesh, layers: Layer[], outfit: Garment
   const head = body.rig.joints.findIndex(({ name }) => name === 'head')
   const joint = landmarks3D(body)
   const collars: Segment[] = []
+  const rims: Vector3D[][] = []
   const facets: Shell = []
   const edges: Edge[] = []
   let brimY = -Infinity
@@ -105,6 +106,21 @@ export function garmentSupports(body: BodyMesh, layers: Layer[], outfit: Garment
     const rest = (vertices: Set<number>) =>
       new Map([...vertices].map((vertex) => [vertex, point3D(mesh.positions, vertex * 3)]))
     if (neck.size) {
+      let first = 0
+      for (const { name, nu, nv } of mesh.patches) {
+        if (name === 'collar') {
+          const rim = Array.from({ length: nu }, (_, i) => {
+            let point = point3D(mesh.positions, 3 * (first + i))
+            for (let row = 1; row < nv; row++) {
+              const next = point3D(mesh.positions, 3 * (first + row * nu + i))
+              if (next.y > point.y) point = next
+            }
+            return point
+          })
+          rims.push(rim)
+        }
+        first += nu * nv
+      }
       const original = rest(neck)
       const points = [...original.values()]
       for (const pose of matrices)
@@ -150,5 +166,9 @@ export function garmentSupports(body: BodyMesh, layers: Layer[], outfit: Garment
       }
     }
   }
-  return { collars, hat: facets.length ? { brimY, inside: innerSurface(facets), brim: brimContour(edges) } : undefined }
+  return {
+    collars,
+    rims,
+    hat: facets.length ? { brimY, inside: innerSurface(facets), brim: brimContour(edges) } : undefined,
+  }
 }

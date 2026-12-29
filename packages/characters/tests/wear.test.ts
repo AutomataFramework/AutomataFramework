@@ -46,7 +46,7 @@ describe('keeper bake', () => {
           expect(result.format).toBeNull()
           expect(result.kept).toBe(0)
           expect(result.mesh).toBe(expected['keeper.glb'])
-          expect(result.bake).toBe('6343a248e687444b17748550e14b20ec2c1f2feabe873c3faf170631d48cfa67')
+          expect(result.bake).toBe('07b3fb1f0047f5c51d226401d1b1a616a4ba0534add8fd92c47eb9ff42c49f72')
         }
       },
       60000,

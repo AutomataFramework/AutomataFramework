@@ -12,7 +12,7 @@ import { cross, dot, length3D, normalize3D, subtract3D, type Vector3D } from '@a
 import { automataBase } from '@automataframework/base-figures'
 import { harbour } from '../fixtures/harbour.ts'
 import { suppliedBytes } from './figure-input.ts'
-import { assertClear, assertFolds } from './hair-contact.ts'
+import { assertClear, assertFolds, collarIndices } from './hair-contact.ts'
 import { garmentSupports } from '../src/garment-contact/worn.ts'
 import { fitOutfit3D, outfitLayers3D } from '../src/outfit/outfit.ts'
 import { fitting3D } from '../src/garment-drape/fitting.ts'
@@ -211,20 +211,7 @@ for (const coat of [false, true])
     if (coat) {
       assert.ok(supports.collars.length > 0)
       const mesh = layers[0]!
-      const collar = mesh.patches.findIndex(({ name }) => name === 'collar')
-      assert.ok(collar >= 0)
-      const first = mesh.patches.slice(0, collar).reduce((sum, { nu, nv }) => sum + nu * nv, 0)
-      const { nu, nv } = mesh.patches[collar]!
-      const vertices = new Set(Array.from({ length: nu * nv }, (_, i) => first + i))
-      const refined = mesh.patches.reduce((sum, patch) => sum + patch.nu * patch.nv, 0)
-      for (const [i, [a, b]] of mesh.extraUVs.entries())
-        if (vertices.has(a) && vertices.has(b)) vertices.add(refined + i)
-      const indices: number[] = []
-      for (let i = 0; i < mesh.indices.length; i += 3) {
-        const triangle = mesh.indices.slice(i, i + 3)
-        if (triangle.every((index) => vertices.has(index))) indices.push(...triangle)
-      }
-      assertClear(body, hair, { ...mesh, indices })
+      assertClear(body, hair, { ...mesh, indices: collarIndices(mesh) })
     }
   })
 

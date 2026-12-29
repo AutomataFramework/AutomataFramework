@@ -82,6 +82,14 @@ for (const name of ['keeper', 'watchman']) {
       const { particles, hair: binding } = bindCloth(garment, hair)
       const roots = particles.filter((node) => node.kind === 'spring' && node.region === 'hair' && node.depth === 0)
       assert.ok(roots.length > 0 && roots.length <= 12)
+      for (let vertex = 0; vertex < hair.positions.length / 3; vertex++) {
+        if (hair.positions[vertex * 3 + 1]! < supports.hat!.brimY - 0.005) continue
+        for (let slot = 4 * vertex; slot < 4 * vertex + 4; slot++) {
+          if (!binding['_CLOTH_WEIGHTS'][slot]) continue
+          const node = particles[binding['_CLOTH_PARTICLES'][slot]!]!
+          assert.ok(node.kind === 'spring' && (node.pinned || node.cap === 0))
+        }
+      }
       let freeTips = 0
       for (let i = 0; i < hair.pins.length; i += 3) {
         const start = hair.pins[i]!

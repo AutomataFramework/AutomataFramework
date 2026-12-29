@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { secondsFromTicks, type WorldQuery3D } from '@automataframework/core'
+import { secondsFromTicks, stepSecondOrder, secondOrderState, type WorldQuery3D } from '@automataframework/core'
 import { cameras3D, springArm, type SpringArm } from '../../../src/scene.ts'
 import { wall, world3D } from '../../lib/world.ts'
 
@@ -41,12 +41,11 @@ function replay() {
   expect(arm).toEqual({ tier: 'near', length: 1.4, velocity: 0 })
   const frames = []
   const seconds = secondsFromTicks(1)
-  const rate = 2 * Math.PI * 3
+  let expected = secondOrderState(arm.length)
   for (let tick = 0; tick < 120; tick++) {
-    const { length, velocity } = arm
-    const acceleration = rate * rate * (6 - length) - 2 * rate * velocity
+    expected = stepSecondOrder(expected, 6, cameras3D().arm.recoverResponse, seconds)
     step(arm, open)
-    expect(arm.length).toBeCloseTo(length + (velocity + acceleration * seconds) * seconds, 12)
+    expect(arm.length).toBeCloseTo(expected.value, 12)
     expect(arm.length).toBeLessThanOrEqual(6)
     frames.push({ ...arm })
   }

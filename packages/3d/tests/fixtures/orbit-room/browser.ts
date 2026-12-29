@@ -72,7 +72,7 @@ async function start() {
     const { owner } = await stage.readTargets3D()
     return {
       backend: stage.rendererName3D(),
-      length: shoulder.length,
+      length: shoulder.arm.value,
       orbit: camera.arm.value,
       fades: shoulder.fades,
       orbitFades: camera.fades,

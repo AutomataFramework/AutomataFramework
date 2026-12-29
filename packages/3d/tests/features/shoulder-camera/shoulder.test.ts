@@ -2,7 +2,15 @@ import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { groundGame } from '../../../../physics/tests/fixtures/capsule-ground/game.ts'
 import { capsuleFeet } from '../../../../physics/src/index.ts'
-import { createSimulationHost, step, newState, secondsFromTicks, springToward } from '@automataframework/core'
+import {
+  createSimulationHost,
+  step,
+  newState,
+  secondsFromTicks,
+  stepSecondOrder,
+  secondOrderState,
+  ticksPerSecond,
+} from '@automataframework/core'
 import {
   cameras3D,
   shoulderShot,
@@ -14,8 +22,8 @@ import {
   yaw as yawAngle,
 } from '../../../src/scene.ts'
 
-function rig() {
-  const camera = createShoulderCamera()
+function rig(settings = cameras3D()) {
+  const camera = createShoulderCamera(settings)
   const look = { stick: { x: 0, y: 0 }, drag: { x: 0, y: 0 }, mouse: { x: 0, y: 0 } }
   const target = {
     body: 'player',
@@ -28,7 +36,14 @@ function rig() {
   let tick = 0
   function run(count = 1, recenter = false) {
     for (let index = 0; index < count; index++)
-      updateShoulderCamera(testSimulation(), camera, { look, target, recenter: recenter && index === 0 }, null, ++tick)
+      updateShoulderCamera(
+        testSimulation(),
+        camera,
+        { look, target, recenter: recenter && index === 0 },
+        null,
+        ++tick,
+        settings,
+      )
   }
   return { camera, look, target, run }
 }
@@ -40,27 +55,32 @@ test('CAM-14 to CAM-16 ramp, coast, dead zone, drag, mouse and pitch limits', ()
   expect(camera.yaw).toBe(0)
   look.drag.x = 1
   run()
-  expect(camera.yaw).toBe(40)
+  expect(camera.yawTarget * 57.29577951308232).toBeCloseTo(40)
+  expect(camera.yaw).toBe(0)
   look.drag.x = 0
   look.mouse.x = 1
   run()
-  expect(camera.yaw).toBe(65)
+  expect(camera.yawTarget * 57.29577951308232).toBeCloseTo(65)
+  expect(camera.yaw).toBeGreaterThan(0)
   look.mouse.x = 0
   look.stick.x = 1
-  run(12)
+  run(50)
   const start = camera.yaw
-  run(60)
+  run(ticksPerSecond)
   expect(Math.abs(shorterTurn(start, camera.yaw))).toBeCloseTo(180)
   look.stick.x = 0
   run(8)
-  expect(camera.speed.x).toBeGreaterThan(0)
+  expect(camera.look.stickSpeed).toBeGreaterThan(0)
   run()
-  expect(camera.speed.x).toBe(0)
+  expect(camera.look.stickSpeed).toBe(0)
   look.mouse.y = 4
   run()
+  look.mouse.y = 0
+  run(50)
   expect(camera.pitch).toBe(-60)
   look.mouse.y = -6
   look.stick.x = 1
+  run(50)
   for (let i = 0; i < 1220; i++) {
     run()
     expect(Math.abs(camera.yaw)).toBeLessThanOrEqual(180)
@@ -80,7 +100,7 @@ test('CAM-17 recenter takes the shorter arc and finishes exactly on tick 18 unle
     run(9)
     expect(camera.yaw).not.toBe(yawAngle(target.facing3D))
     run()
-    expect(camera.yaw).toBe(cancel ? before : yawAngle(target.facing3D))
+    expect(camera.yaw).toBeCloseTo(cancel ? before : yawAngle(target.facing3D), 10)
     if (!cancel) expect(camera.pitch).toBe(-10)
   }
 })
@@ -92,17 +112,17 @@ test('CAM-17 recenter stops stick coast immediately and a new push cancels it', 
   const yaw = camera.yaw
   look.stick.x = 0.15
   run(1, true)
-  expect(camera.center?.yaw).toBe(yaw)
-  expect(camera.speed.x).toBe(0)
+  expect(camera.recenter?.fromYaw).toBe(yaw)
+  expect(camera.look.stickSpeed).toBe(0)
   run(7)
   look.stick.x = -1
   run()
-  expect(camera.center).toBeNull()
-  expect(camera.speed.x).toBeLessThan(0)
+  expect(camera.recenter).toBeNull()
+  expect(camera.look.stickSpeed).toBeLessThan(0)
 })
 
 test('CAM-18 to CAM-20 middle box, air band and bounded lead', () => {
-  const { camera, target, run } = rig()
+  const { camera, target, run } = rig(cameras3D({ format: 3 }))
   run()
   for (const x of [0.3, -0.3, 0.3]) {
     target.position3D.x = x
@@ -120,14 +140,14 @@ test('CAM-18 to CAM-20 middle box, air band and bounded lead', () => {
   run()
   expect(camera.follow3D!.y).toBeLessThan(0)
   target.velocity3D.z = -5
-  run(60)
-  expect(camera.pivot3D.z).toBeCloseTo(-1, 1)
+  run(ticksPerSecond)
+  expect(camera.pivot3D.value3D.z).toBeCloseTo(-1, 1)
   target.velocity3D.z = -50
   run(120)
-  expect(camera.pivot3D.z).toBeGreaterThanOrEqual(-1.2)
+  expect(camera.pivot3D.value3D.z).toBeGreaterThanOrEqual(-1.2)
   target.velocity3D.z = 0
   run(120)
-  expect(camera.pivot3D.z).toBeCloseTo(0, 4)
+  expect(camera.pivot3D.value3D.z).toBeCloseTo(0, 4)
 })
 
 test('CAM-19 follow the step in the capsule ground fixture through the ground spring', () => {
@@ -138,13 +158,19 @@ test('CAM-19 follow the step in the capsule ground fixture through the ground sp
     const { camera, target, run } = rig()
     target.position3D = capsuleFeet(own, state.game)
     run()
-    const height = { value: target.position3D.y, velocity: 0 }
+    let height = secondOrderState(target.position3D.y)
+    const { anchor } = cameras3D()
     for (let tick = 0; tick < 150; tick++) {
       state = step(game, state, [{ down: ['right'], sticks: {} }])
       target.position3D = capsuleFeet(own, state.game)
       target.grounded = state.game.grounded
       run()
-      if (target.grounded) springToward(height, target.position3D.y, { speed: 2, bounce: 0 }, secondsFromTicks(1))
+      height = stepSecondOrder(
+        height,
+        target.grounded ? target.position3D.y : height.previousTarget,
+        anchor.response,
+        secondsFromTicks(1),
+      )
       expect(camera.follow3D!.y).toBe(height.value)
     }
     expect(state.game.ground).toBe('upper')
@@ -175,8 +201,8 @@ test('the middle shoulder shot stays close in open space and clears raised floor
   expect(cameras3D().shoulder.tiers).toEqual({ near: 0.95, middle: 1.35, far: 1.85 })
   run(120)
   expect(camera.tier).toBe('middle')
-  expect(camera.length).toBe(1.35)
-  expect(camera.pivot3D).toEqual({ x: 0.44, y: 1.55, z: 0 })
+  expect(camera.arm.value).toBe(1.35)
+  expect(camera.pivot3D.value3D).toEqual({ x: 0.44, y: 1.55, z: 0 })
   expect(shoulderShot(camera).fieldOfView).toBe(52)
   target.position3D.y = 2
   look.stick.y = -1
@@ -186,6 +212,6 @@ test('the middle shoulder shot stays close in open space and clears raised floor
     expect(shoulderShot(camera).position3D.y).toBeGreaterThanOrEqual(2.25)
   }
   expect(camera.pitch).toBe(70)
-  camera.length = 6
+  camera.arm.value = 6
   expect(shoulderShot(camera).position3D.y).toBe(2.25)
 })

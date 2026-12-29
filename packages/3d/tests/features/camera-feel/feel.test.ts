@@ -24,12 +24,21 @@ test('CAM-21 and CAM-22 only full motion shows sprint widening and a hard landin
   expect(camera.widen.value).toBeGreaterThan(14.5)
   for (let i = 0; i < 120; i++) {
     advance(10)
-    expect(camera.widen.value).toBeLessThanOrEqual(15)
+    expect(camera.widen.value).toBeLessThanOrEqual(25)
   }
+  expect(camera.widen.value).toBeCloseTo(25)
   target.landed = 5
   advance()
   expect(camera.dip.value).toBe(0)
-  target.landed = 12
+  target.landed = 20
+  advance()
+  const first = camera.dip.value
+  expect(first).toBeLessThan(0)
+  expect(first).toBeGreaterThan(-0.25)
+  target.landed = 0
+  advance()
+  expect(camera.dip.value).toBeLessThan(first)
+  expect(camera.dip.value).toBeGreaterThan(-0.25)
   advance()
   expect(camera.dip.value).toBe(-0.25)
   const full = shoulderShot(camera)
@@ -42,4 +51,6 @@ test('CAM-21 and CAM-22 only full motion shows sprint widening and a hard landin
   target.landed = 0
   advance()
   expect(camera.dip.value).toBeGreaterThan(-0.25)
+  for (let frame = 4; frame < 18; frame++) advance()
+  expect(Math.abs(camera.dip.value)).toBeLessThan(0.25 * 0.05)
 })

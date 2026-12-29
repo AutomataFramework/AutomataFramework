@@ -8,7 +8,7 @@
 - `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
 - `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
 
-<!-- Public API: e215de5ae65d178e58cce0ff20b0c12ed201499379fdc19a5021c2e344e7cbcc -->
+<!-- Public API: 60b74fa1b4b053a0d01202c4183a2952aef97aa2d7371ffe2bf3f6d72130d541 -->
 
 ### Floating capsule movement
 
@@ -19,6 +19,14 @@
 - Old saves load. Replays recorded before the support and hover changes can follow different paths.
 
 <!-- Public API: 8a3ed1d0b7a49ce5f1fb327f0a4ab79d434bf7fae1f1bc33967df4127449c578 -->
+
+### Follow-look cameras
+
+- Store the result of `stepOrbitCamera` or `stepShoulderCamera` each tick. Both keep yaw and pitch in degrees. The existing update functions still change the camera in place. Load older camera saves with `upgradeFollowLookCamera`.
+- Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
+- Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
+
+<!-- Public API: 4fce66d5b6d20dc1baf0520fdfa431204c0c0d032f714f978eb47e866a81cca8 -->
 
 ### Camera settings and character movement
 

@@ -841,6 +841,12 @@ rough   = mix(rough, q.wetlineSmooth × rough, wet × step(0, above))
 - **If a game wants it calmer still,** it gives the Vintage body a style of its own (section 5.1).
 - **The example.** `packages/examples-3d/modern/src/main.ts` passes its `water` to `vintageLook` as well. The stone rim holds water under both looks.
 
+### 5.6 Waves, caustics and styles after the gate
+
+- **Waves.** Follow `realistic-water` in [dxu/wobble-fx](https://github.com/dxu/wobble-fx). The CPU and GPU evaluate each cell and its eight neighbours with the same nine-point stencil. At each tick the CPU answers buoyancy, wake and shore queries deterministically, without a GPU readback. The shader uses the same wave heights for surface normals and, as in `wave-light`, to focus sunlight.
+- **Caustics.** On Modern High and Medium, replace the sine and cosine net in `packages/3d/src/shaders/modern/water/surface.ts:79-82` and the `focus` formula of section 5.3. Adapt Yuksel and Keyser's [*Fast Real-Time Caustics from Height Fields*](https://www.cemyuksel.com/research/heightfield_caustics/) (2009). Two separable passes, one along each axis of the wave heightfield, focus sunlight into sharp lines on the bay floor without GPU atomics on WebGPU or WebGL2. Keep the sun tint, depth fade and rain dimming of section 5.3.
+- **One style schema.** As in `stylized-water` in [dxu/wobble-fx](https://github.com/dxu/wobble-fx/tree/main/stylized-water), a few JSON values distinguish stylised water from the natural bay. Both use `waterStyle3D` for wave scale and steepness, shore foam threshold and width, depth absorption tint, caustic sharpness and strength, Fresnel reflection and specular glint.
+
 ---
 
 ## 6. Bucket 2: falling rain

@@ -5,25 +5,64 @@
 ### First-person views and 3D camera transitions
 
 - Use `addCameraTargetSource` to supply subject motion. The rig follows bind-pose eye height, keeps turns through Photo Mode and eases into wider zones. Without an eye socket or joint, the loader measures `Figure.bindEyeHeight` from eye regions or head landmarks.
-- First-person views sweep from the neck and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
+- First-person views lean forward to see the feet, limit landing dip above high collars and hide nearby head geometry while preserving shadows. The first view uses the subject's heading unless you set a starting yaw. In `/camera/?rig=firstPerson`, turn and hold Walk to move in the direction you face.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: eaf43d36528382b84cbcd3160f30dc7b40d6e924b8993aa259eec889e64be9d5 -->
+<!-- Public API: 5a7812e6b837d8088f98146f8e851d91d925a8083bcec5410837a097f2040b24 -->
+
+### Figure cloth and directional wind
+
+- Rebuild fitted meshes and splats for head, neck, hat and collar contacts. Hair guides limit the movement of folded cards. Hats and raised collars follow the skeleton, and skirts leave more room for walking.
+- Attach, replace or clear cloth on registered figures with `setFigureCloth`. Use `clothParticleSchema` to validate springs and flexion nodes. Existing figures still load.
+- Rebuild fitted figures and splats to blend neighbouring hair guides and garment springs. Covered guides mark their first two nodes with a zero displacement cap.
+- Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
+- Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
+
+<!-- Public API: 01fe85e744676803939cbad0bf67093b49b3455313d10f3f64f9894c26870209 -->
+
+### Capsule cameras and figures
+
+- In the capsule course, steer relative to the orbit camera with WASD or the left stick. A half-tilt gives half speed.
+- Pass `capsuleCameraTarget(simulation, capsule)` to a follow camera for feet position, support, landing speed and stride phase. The 3D sample now follows the keeper's feet and dips on impact.
+- Call `syncCapsuleFigure` from `@automataframework/worlds/play` to blend the walk clip by speed and plant the feet. The pose stores the solver and optional reach and gaze targets. Pass a figure as the third argument to `stepFigures` to advance only that figure.
+
+<!-- Public API: 5acd955c5659f0b467c1b4cfe46817350f8d8980d88cbbca5c49756c52717e70 -->
+
+### Turntable camera
+
+- Use `createTurntableCamera`, `stepTurntableCamera` and `turntableShot` to circle a subject. Set yaw and pitch limits in degrees and use `offsetAcross` to frame the subject off centre.
+- The harbour example now follows the walker with the 3D camera rig in orbit mode.
+
+<!-- Public API: 4f186cbdb47ff0ac77a95a9432e251c43933ba86a35dcb83bbe69e89326b02cc -->
 
 ### Follow-look cameras
 
 - Store the result of `stepOrbitCamera` or `stepShoulderCamera` each tick. Both keep yaw and pitch in degrees. The existing update functions still change the camera in place. Load older camera saves with `upgradeFollowLookCamera`.
 - Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
-- Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
+- Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes. Level 1 halves shake and kick and removes roll. Level 2 disables shake and kick.
 
-<!-- Public API: 4fce66d5b6d20dc1baf0520fdfa431204c0c0d032f714f978eb47e866a81cca8 -->
+<!-- Public API: cbc3adc89b0023edbdbb35e2f575eb084f42478a3c31060abfd1edda9093316a -->
+
+### Walking and running turns
+
+- Characters take a shorter step when they reverse direction so the trailing foot no longer pulls the hips into a deep lunge.
+
+<!-- Public API: fd8d55ef216fa9561c07abb0bc7ab4626225c12c102d295db035182a3a06b25a -->
+
+### Landing and footstep feedback
+
+- Capsules count fractional steps in `stepPhase`. Walks use shorter steps than runs. Physics converts saved `distanceSinceStep` values on load. Use `capsule.stepPhase` in place of `LandingFeel.distance` for progress in steps.
+- `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
+- `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
+
+<!-- Public API: fd8d55ef216fa9561c07abb0bc7ab4626225c12c102d295db035182a3a06b25a -->
 
 ### Camera shake across stages
 
 - The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
 - Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
 
-<!-- Public API: dd605e767c0dcdf4329f650c53c8df79e96855fed4fdbe4f4f35ea253f3dd58e -->
+<!-- Public API: c8083a3fed9ee180a84ee8df73a99e1ef08aca166ca2f9163c8fb1e3a14ab30a -->
 
 ### V-02 - 2D camera follow
 
@@ -31,6 +70,12 @@
 - Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
 
 <!-- Public API: 3cedddf367f7cb2c5acd0c47dd6e138fe52607e3a97fdf872bba620406b8653a -->
+
+### M4A.1n - Fit hair to collars and hats
+
+- Bend locks over worn collars and necklines across the check poses. A fitted hat tucks hair inside the crown and lets the locks fall below the brim. Rebuild authored figures and splats to pick up the fit.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 
 ### Cloth body colliders
 

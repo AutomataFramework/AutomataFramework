@@ -2185,7 +2185,7 @@ cameraShakeDefaults: CameraShakeSettings
 ### `cameraShakeLimits`
 
 ```typescript
-cameraShakeLimits: { readonly offsetPixels: { readonly x: 14; readonly y: 11; }; readonly offset3D: { readonly x: 0.14; readonly y: 0.11; }; readonly rollRadians: 0.045; readonly rotateRadians: 0.021; readonly kickPixels: 10; readonly kick3D: 0.1; }
+cameraShakeLimits: { readonly offsetPixels: { readonly x: 14; readonly y: 11; }; readonly offset3D: { readonly x: 0.14; readonly y: 0.11; }; readonly rollRadians: 0.045; readonly rotateRadians: 0.0209; readonly kickPixels: 10; readonly kick3D: 0.1; }
 ```
 
 ### `cameraShakeState`
@@ -3776,6 +3776,12 @@ export declare function recordRound(state: State<unknown>, options?: { every?: n
 
 ```typescript
 export declare function referenceGraph(files: ContentFiles, kinds: ReadonlyMap<string, ContentKind>, sourceFiles?: ReadonlyMap<string, string>): ReferenceGraph;
+```
+
+### `registerFeelDefaults`
+
+```typescript
+export declare function registerFeelDefaults(simulation: Simulation, entries: readonly FeelEntry[]): void;
 ```
 
 ### `relation`

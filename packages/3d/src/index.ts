@@ -26,6 +26,11 @@ export {
   upgradeFollowLookCamera,
   type FollowLookCamera,
   type FollowLookInput,
+  createTurntableCamera,
+  stepTurntableCamera,
+  turntableShot,
+  type TurntableCamera,
+  type TurntableSettings,
   createOrbitCamera,
   stepOrbitCamera,
   orbitShot,
@@ -49,7 +54,7 @@ export {
   paintFigureOverlay,
   wearGarment,
   type SurfaceOverlay,
-} from './figure-draw/deform/overlays.ts'
+} from './figure-draw/overlays/overlays.ts'
 export {
   setSecondaryMotion,
   type SecondaryMotion,
@@ -59,7 +64,14 @@ export {
 export { addFigureDeformer } from './figure-draw/deform/deformers.ts'
 export type { FigureDeformer, DeformFrame, DeformPoint } from './figure-draw/deform/types.ts'
 export { applyFlexion } from './figure-draw/deform/flexion.ts'
-export { figureCloth, type FigureCloth, type JointCollider } from './figure-draw/cloth/binding.ts'
+export { setFigureCloth, type FigureClothLattice } from './figure-draw/cloth/lattice.ts'
+export {
+  clothParticleSchema,
+  type ClothParticle,
+  figureCloth,
+  type FigureCloth,
+  type JointCollider,
+} from './figure-draw/cloth/binding.ts'
 export {
   drawFigure,
   type FigurePose,

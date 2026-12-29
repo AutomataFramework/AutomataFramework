@@ -34,6 +34,5 @@ export function followLookShot(camera: FollowLookCamera, settings: CameraSetting
     ...shot,
     shakeMode: first ? ('rotate' as const) : ('offset' as const),
     shakeRoom: first ? settings.firstPerson.armRadius : settings.shoulder.armRadius,
-    shakeShare: 1,
   }
 }

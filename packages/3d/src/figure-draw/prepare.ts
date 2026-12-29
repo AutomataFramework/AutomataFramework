@@ -14,7 +14,7 @@ import { attributes3D } from '../surfaces/skin.ts'
 import { meshVertices3D, animatedMesh3D } from '../surfaces/mesh.ts'
 import { cloudVertices3D, animatedCloud3D } from '../surfaces/splat.ts'
 import { registry3D } from './api.ts'
-import { type PreparedFigure, surfaceState } from './deform/overlays.ts'
+import { type PreparedFigure, surfaceState } from './overlays/overlays.ts'
 import { cloudSurface } from './parts/surface.ts'
 export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws: Map<string, PreparedFigure>) {
   const registry = registry3D(own)

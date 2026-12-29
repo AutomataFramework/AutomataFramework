@@ -67,6 +67,7 @@ test('RST-88 a format 2 splat-only actor opens without fetching the source mesh'
     drawFigure(renderer, 'keeper', { matrices: Array.from({ length: 63 }, () => [...identity]).flat() })
     const list = figureList(frame.list)(identity, () => {})
     assert.equal(figureCloth(list.solid.draws[0]!.geometry)?.colliders?.length, 13)
+    assert.ok((figureCloth(list.solid.draws[0]!.geometry)?.hairColliders?.length ?? 0) > 2)
     assert.equal(list.late, undefined)
     assert.deepEqual(
       list.solid.draws.map((batch) => batch.geometry.program?.pass),

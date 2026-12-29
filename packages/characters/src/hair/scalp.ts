@@ -172,17 +172,19 @@ export function cap3D(scalp: Scalp3D, lift: number) {
   const points: Vector3D[] = [],
     coordinates: number[] = [],
     indices: number[] = []
+  const edges = Array.from({ length: around }, (_, column) => hairline3D((2 * Math.PI * column) / (around - 1)))
   for (let row = 0; row < down; row++)
     for (let column = 0; column < around; column++) {
       const turn = (2 * Math.PI * column) / (around - 1)
       // Crowd the rows towards the hairline, where the cap sinks into the skin.
       const rest = 1 - row / (down - 1)
       const share = 1 - rest * Math.sqrt(rest)
-      const edge = hairline3D(turn)
+      const edge = edges[column]!
       const direction = facing3D(turn, quarter + (edge - quarter) * share)
       // The edge sinks into the skin and the body of the cap clears it.
       const height = lift * smooth((1 - share) / 0.08) - 0.0012 * smooth((share - 0.96) / 0.04)
-      points.push(scalp.at(direction, scalp.skull(direction) + scalp.swell(direction) + height))
+      const point = scalp.at(direction, scalp.skull(direction) + scalp.swell(direction) + height)
+      points.push(point)
       const mirror = ((column / (around - 1)) * 4) % 2
       coordinates.push(
         0.02 + 0.96 * (mirror > 1 ? 2 - mirror : mirror),

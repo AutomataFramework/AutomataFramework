@@ -9,7 +9,7 @@ import {
   wearGarment,
   type FigurePart,
 } from '../../../src/index.ts'
-import { draws, surfaceState } from '../../../src/figure-draw/deform/overlays.ts'
+import { draws, surfaceState } from '../../../src/figure-draw/overlays/overlays.ts'
 import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
 import { bindSurface, surfacePictures } from '../../../src/figure-draw/deform/surface.ts'
 import { batchStore3D, type Geometry } from '../../../src/geometry/batches.ts'

@@ -12,6 +12,7 @@ export default defineConfig({
         '**/3d/tests/journeys/figure-live.spec.ts',
         '**/examples-3d/seams/tests/seams.spec.ts',
         '**/examples-3d/figure/tests/locomotion.spec.ts',
+        '**/examples-3d/figure/tests/strands.spec.ts',
         '**/examples-3d/figure/tests/figure.spec.ts',
         '**/3d/tests/features/figure-draw/hair-cards.spec.ts',
         '**/3d/tests/features/sprites/*.spec.ts',

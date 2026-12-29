@@ -61,6 +61,8 @@ export function vertexSolver(body: BodyMesh, mesh: Mesh, poses: Obstacle[], pad 
   const { positions, normals } = mesh
   const original = mesh.joints.slice()
   const shares = mesh.weights.slice()
+  // A raised arm may touch a hat, but it must not carry the brim through the hair.
+  const onHead = shares.every((weight, slot) => !weight || body.rig.joints[original[slot]!]!.name === 'head')
   // Adjacent vertices often hit the same pair of poses. Keep the most
   // recent blockers at the front without reordering the shared grids.
   const order = poses.slice()
@@ -117,7 +119,7 @@ export function vertexSolver(body: BodyMesh, mesh: Mesh, poses: Obstacle[], pad 
     }
     // At a hinge, following one of the existing bones more closely can
     // avoid moving the garment several centimetres in the bind pose.
-    if (best > 0.015) {
+    if (!onHead && best > 0.015) {
       const prior = shares.slice(4 * i, 4 * i + 4)
       const bones = original.slice(4 * i, 4 * i + 4)
       let chosen = mesh.weights.slice(4 * i, 4 * i + 4),

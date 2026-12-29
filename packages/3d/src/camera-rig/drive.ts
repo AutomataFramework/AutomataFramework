@@ -39,7 +39,7 @@ export type Drive = {
   previous3D?: Vector3D
   subject?: string
   firstPerson?: CameraSettings['firstPerson']
-  head?: { subject: number; pivot3D: Vector3D }
+  head?: { subject: number; pivot3D: Vector3D; within?: number }
 }
 export function destination(
   simulation: Simulation,
@@ -177,12 +177,13 @@ export function drive(
   const view = followLookShot(state.camera, config)
   if (mode === 'firstPerson') {
     if (goal.named?.settings) state.firstPerson = structuredClone(config.firstPerson)
-    if (view.mask && target.subject >= 0) state.head = { subject: target.subject, pivot3D: view.mask.pivot3D }
+    if (view.mask && target.subject >= 0)
+      state.head = { subject: target.subject, pivot3D: view.mask.pivot3D, within: view.mask.within }
     else delete state.head
   } else if (handoff?.head || state.head) {
     const head = handoff?.head ?? state.head!
     const delta = subtract3D(position3D, handoff?.previous3D ?? last ?? position3D)
-    state.head = { subject: target.subject, pivot3D: add3D(head.pivot3D, delta) }
+    state.head = { ...head, subject: target.subject, pivot3D: add3D(head.pivot3D, delta) }
   }
   const projection = settings.projection ?? settings[mode].projection
   return pose(

@@ -15,7 +15,7 @@ const mask = {
   hair: true,
   headwear: true,
   regions: firstPersonHiddenRegions,
-  within: 0.35,
+  within: 0.23,
   pivot3D: point(0),
 }
 const inside = { ...pose(point(0), point(-1), lens), mask }
@@ -35,7 +35,7 @@ function part(region: number, subject = 12, joint = 1): Batch {
   }
 }
 
-test('view passes hide the head, hair and head-bound garments at 35 cm while shadows keep every triangle', () => {
+test('view passes hide the head, hair and head-bound garments at 23 cm while shadows keep every triangle', () => {
   const body = part(1)
   const other = part(1, 13)
   const hair = part(5)
@@ -51,19 +51,19 @@ test('view passes hide the head, hair and head-bound garments at 35 cm while sha
   }
   const mesh = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(18), 3))
   for (const fromHead of [true, false]) {
-    for (const distance of [0.351, 0.35, 0.349, 0.5]) {
+    for (const distance of [0.231, 0.23, 0.229, 0.5]) {
       const shot = fromHead
         ? blendPose(inside, outside, distance, false)
         : blendPose(outside, inside, 1 - distance, false)
       maskView(frame, shot)
       for (const batch of [body, hair, hat]) {
-        if (distance <= 0.35) expect(Array.from(viewGeometry(batch, mesh)!.index!.array)).toEqual([3, 4, 5])
+        if (distance <= 0.23) expect(Array.from(viewGeometry(batch, mesh)!.index!.array)).toEqual([3, 4, 5])
         else expect(viewGeometry(batch, mesh)).toBe(mesh)
         expect(viewGeometry(batch, mesh, true)).toBe(mesh)
       }
       expect(viewGeometry(other, mesh)).toBe(mesh)
       expect(viewGeometry(coat, mesh)).toBe(mesh)
-      expect(viewGeometry(splat, mesh)).toBe(distance <= 0.35 ? undefined : mesh)
+      expect(viewGeometry(splat, mesh)).toBe(distance <= 0.23 ? undefined : mesh)
       expect(viewGeometry(splat, mesh, true)).toBe(mesh)
     }
   }

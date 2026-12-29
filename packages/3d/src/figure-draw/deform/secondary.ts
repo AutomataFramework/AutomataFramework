@@ -12,15 +12,17 @@ import type { BoneRows } from '../../geometry/rows.ts'
 import type { SheetRows } from '../../geometry/sheet.ts'
 import type { Rig } from '../../rig/rig.ts'
 import { attachment } from '../../geometry/attachment.ts'
+import { releaseCopies, liveColliders, posedColliders, poseCollider } from '../cloth/lattice.ts'
 import { figureCloth, type FigureCloth, type JointCollider } from '../cloth/binding.ts'
-import type { PreparedFigure } from './overlays.ts'
+import type { PreparedFigure } from '../overlays/overlays.ts'
 import { secondaryRows, sheetRows } from '../../draw/figure.ts'
 
 /** A collision surface in drawing space, or relative to a socket when attached. */
-export type ClothCollider =
+export type ClothCollider = (
   | { shape: 'ball'; radius: number; offset3D?: Vector3D }
   | { shape: 'capsule'; radius: number; offset3D?: Vector3D; tail3D: Vector3D }
   | { shape: 'plane'; offset3D?: Vector3D; normal3D: Vector3D }
+) & { readonly hairOnly?: boolean }
 
 /** One drawn copy. Spring parents index springs, and order maps bone rows to rig joints. */
 export type SecondaryFigure = {
@@ -52,11 +54,17 @@ export type SecondaryMotion = {
 }
 
 function createCopy(prepared: PreparedFigure, owner: number, rig: Rig) {
-  const { particles = [], colliders = [] } = prepared.parts.map(figureCloth).find(Boolean) ?? {}
-  const bodyColliders = colliders.flatMap((capsule) => {
-    const joint = prepared.order.indexOf(capsule.joint)
-    return joint < 0 ? [] : [{ ...capsule, joint }]
+  const { particles = [], colliders = [], hairColliders = [] } = prepared.parts.map(figureCloth).find(Boolean) ?? {}
+  const hair = hairColliders.flatMap((surface) => {
+    const joint = prepared.order.indexOf(surface.joint)
+    return joint < 0 ? [] : [{ ...surface, joint }]
   })
+  const bodyColliders = liveColliders.get(prepared)
+    ? []
+    : colliders.flatMap((capsule) => {
+        const joint = prepared.order.indexOf(capsule.joint)
+        return joint < 0 ? [] : [{ ...capsule, joint }]
+      })
   const rows: number[] = []
   const springs = particles.flatMap((node, index) => {
     if (node.kind !== 'spring') return []
@@ -78,6 +86,7 @@ function createCopy(prepared: PreparedFigure, owner: number, rig: Rig) {
   return {
     figure,
     rows,
+    hair,
     packed: new Float32Array(rows.length * 3),
     offsets: new Float32Array(Math.max(512, particles.length * 4)),
     bones: new Float32Array(prepared.order.length * 12),
@@ -97,8 +106,7 @@ const current = attachment<Renderer, { provider: Provider; tick: number; view: S
 export function setSecondaryMotion(engine: Engine, motion: SecondaryMotion | null): void {
   const prior = providers.get(engine)
   if (prior?.motion === motion) return
-  if (prior)
-    for (const copies of prior.copies.values()) for (const copy of copies.values()) prior.motion.release(copy.figure)
+  if (prior) for (const prepared of prior.copies.keys()) releaseCopies.get(prepared)?.()
   if (motion) providers.set(engine, { motion, copies: new Map(), frame: 0 })
   else providers.delete(engine)
 }
@@ -111,7 +119,7 @@ export function beginSecondary(engine: Engine, renderer: Renderer, tick: number,
         provider.motion.release(copy.figure)
         copies.delete(owner)
       }
-    if (!copies.size) provider.copies.delete(prepared)
+    if (!copies.size) releaseCopies.get(prepared)?.()
   }
   provider.frame++
   current.set(renderer, { provider, tick, view })
@@ -150,12 +158,27 @@ export function stepSecondary(
   if (!active || !prepared.rig) return
   const { provider, tick, view } = active
   let copies = provider.copies.get(prepared)
-  if (!copies) provider.copies.set(prepared, (copies = new Map()))
+  if (!copies) {
+    const activeCopies = new Map<number, Copy>()
+    copies = activeCopies
+    provider.copies.set(prepared, copies)
+    releaseCopies.set(prepared, () => {
+      provider.copies.delete(prepared)
+      releaseCopies.delete(prepared)
+      for (const copy of activeCopies.values()) provider.motion.release(copy.figure)
+    })
+  }
   let copy = copies.get(owner)
   if (!copy) copies.set(owner, (copy = createCopy(prepared, owner, prepared.rig)))
   if (copy.frame !== provider.frame) {
     copy.frame = provider.frame
-    Object.assign(copy.figure, { chains: chains(view, entity), colliders, lessMotion: !!motionLevel(renderer) })
+    const posed = posedColliders(prepared, bones)
+    const contacts = copy.hair.map((surface) => ({ ...poseCollider(bones, surface), hairOnly: true }))
+    Object.assign(copy.figure, {
+      chains: chains(view, entity),
+      colliders: colliders.concat(posed ?? [], contacts),
+      lessMotion: !!motionLevel(renderer),
+    })
     provider.motion.step(copy.figure, bones, tick, copy.packed.fill(0), entity)
     copy.bones.set(bones)
     copy.rows.forEach((row, index) => copy.offsets.set(copy.packed.subarray(index * 3, index * 3 + 3), row * 4))

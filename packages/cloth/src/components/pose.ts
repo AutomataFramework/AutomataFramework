@@ -21,5 +21,10 @@ export function poseBodyColliders(figure: SecondaryFigure, bones: BoneRows): Clo
 
 export const sheetColliderLimit = 16
 export function sheetColliders(figure: SecondaryFigure, bones: BoneRows, objects: readonly ClothCollider[]) {
-  return objects.concat(figure.colliders, poseBodyColliders(figure, bones)).slice(0, sheetColliderLimit)
+  return objects
+    .concat(
+      figure.colliders.filter((surface) => !surface.hairOnly),
+      poseBodyColliders(figure, bones),
+    )
+    .slice(0, sheetColliderLimit)
 }

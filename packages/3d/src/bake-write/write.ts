@@ -66,6 +66,7 @@ export function writeGlb(model: Model, skin: Skin | undefined, data: SplatData, 
     data.cloth && extras && typeof extras === 'object' && 'automataCloth' in extras
       ? {
           automataCloth: extras.automataCloth,
+          ...('automataHairColliders' in extras && { automataHairColliders: extras.automataHairColliders }),
           ...('automataClothColliders' in extras && { automataClothColliders: extras.automataClothColliders }),
         }
       : undefined

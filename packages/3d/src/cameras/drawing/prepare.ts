@@ -98,7 +98,7 @@ export function prepareRig(
   }
   if (head) {
     const subject = entitiesOf(hostOf(simulation.state).world)[head.subject]
-    if (subject !== undefined) shot = { ...shot, mask: headMask(subject, head.pivot3D) }
+    if (subject !== undefined) shot = { ...shot, mask: headMask(subject, head.pivot3D, head.within) }
   }
   if (shot !== (prepared?.shot ?? rig.pose)) return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
   return prepared

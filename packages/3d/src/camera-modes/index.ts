@@ -58,3 +58,4 @@ export {
   firstPersonShot,
   firstPersonHiddenRegions,
 } from '../follow-look/first-person/index.ts'
+export * from './turntable.ts'

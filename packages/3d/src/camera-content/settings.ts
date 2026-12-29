@@ -17,6 +17,10 @@ export type CameraTarget = {
   grounded: boolean
   landed: number
   eyeHeight?: number
+  /** Highest centreline garment point above the feet, in metres. */
+  collarHeight?: number
+  /** Bind-pose head, hair and headwear radius about the eye-height centre, in metres. */
+  headRadius?: number
   stridePhase?: number
   subject?: number
 }

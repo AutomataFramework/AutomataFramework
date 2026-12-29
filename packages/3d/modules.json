@@ -69,6 +69,7 @@
   "draw",
   "cameras/drawing",
   "figure-draw/cloth",
+  "figure-draw/overlays",
   "figure-draw/deform",
   "figure-draw/view-mask",
   "figure-draw",

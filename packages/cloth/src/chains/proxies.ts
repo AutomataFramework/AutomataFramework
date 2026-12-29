@@ -120,7 +120,8 @@ function jointLine(figure: SecondaryFigure, chain: SecondaryFigure['chains'][num
   }
 }
 
-export function proxies(figure: SecondaryFigure, response?: { stiffness: number; damping: number }) {
+export type RowResponse = (index: number) => { stiffness: number; damping: number }
+export function proxies(figure: SecondaryFigure, response?: RowResponse) {
   const links: Link[] = []
   const roots: Object3D[] = []
   const points = figure.springs.map(proxyPoint)
@@ -134,7 +135,7 @@ export function proxies(figure: SecondaryFigure, response?: { stiffness: number;
     const stiffness = { hair: 1.4, hem: 3, soft: 6 }[spring.region]
     if (response) {
       const followRow = !figure.springs[spring.parent]!.pinned
-      links.push({ ...link, ...response, gravity: 1, followRow })
+      links.push({ ...link, ...response(index), gravity: 1, followRow })
     } else links.push({ ...link, stiffness, damping: 0.32, gravity: 0.03 })
     return link
   })

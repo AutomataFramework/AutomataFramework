@@ -6,6 +6,7 @@ import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
 import { facets, syncStacked, tuckWaist, tuckBoots } from '../outfit-sync/sync.ts'
 import { type Facet3D } from '../garment-sew/cast.ts'
 import { bandVertices, coverBody3D } from './cover.ts'
+import { garmentMotion } from '../cloth/garment.ts'
 import { bindCloth } from '../cloth/cloth-bind.ts'
 
 /**
@@ -99,24 +100,24 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
       }
     }
   }
+  const motion = garmentMotion(layers, outfit)
+  const rigid = new Set(motion.rigid)
   const groups = new Map<number, { surface: number[]; bands: number[] }>()
-  const free: number[] = [],
-    pins: number[] = [],
-    rigid: number[] = []
   let start = 0
   for (const [index, layer] of layers.entries()) {
     const count = layer.positions.length / 3
-    for (const vertex of layer.free) free.push(start + vertex)
-    for (const pin of layer.pins) pins.push(start + pin)
     const item = outfit[index]!
     if (item.worn) {
       const rank = ranks[index]!
       const group = groups.get(rank) ?? { surface: [], bands: [] }
       groups.set(rank, group)
-      const bands = bandVertices(fitting, item, layer.positions)
-      for (let i = 0; i < count; i++) (bands.has(i) ? group.bands : group.surface).push(start + i)
+      const bands = bandVertices(fitting, item, layer)
+      // Straps follow the cloth beneath them, even where they pass beside a rigid collar.
+      for (let i = 0; i < count; i++) {
+        if (bands.has(i)) group.bands.push(start + i)
+        else if (!rigid.has(start + i)) group.surface.push(start + i)
+      }
     }
-    if (outfit[index]!.weave === 'leather') for (let i = 0; i < count; i++) rigid.push(start + i)
     start += count
   }
   return {
@@ -124,9 +125,7 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
     rig: body.rig,
     groups: [...groups].toSorted(([a], [b]) => a - b).map(([, group]) => group),
     panels: outfit.flatMap((item) => item.panels),
-    free,
-    pins,
-    rigid,
+    ...motion,
     positions: new Float32Array(layers.flatMap((layer) => Array.from(layer.positions))),
     joints: layers.flatMap((layer) => layer.joints),
     weights: layers.flatMap((layer) => layer.weights),
@@ -141,7 +140,7 @@ export function outfitLayers3D(
   outfit: Garment3D[],
   coordinates: { body: number[]; garment: number[]; hair: number[]; cards: number[] },
 ) {
-  const cloth = bindCloth(garment, hair)
+  const cloth = bindCloth(garment, hair) // Keep strand rows and worn supports from the same fit.
   // Skin under tailored cloth moves to its own layer, so no pose can push it through.
   const split = outfit.length < coveredLayer
   const { seen, hidden } = coverBody3D(

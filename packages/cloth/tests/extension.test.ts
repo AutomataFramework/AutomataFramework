@@ -220,4 +220,10 @@ test('drawing a skirt on an entity leaves every simulation hash unchanged', asyn
     expect(hashState(simulation)).toBe(without)
   }
   expect(frames.some(Boolean)).toBe(true)
+  rendererHost(renderer).flags = { 'cloth:motion': false }
+  step(simulation, [])
+  const before = hashState(simulation)
+  drawFrame(simulation, renderer)
+  expect(frames.at(-1)).toBe(0)
+  expect(hashState(simulation)).toBe(before)
 })

@@ -135,5 +135,5 @@ export type FloatingCapsule2D = {
   dropUntil: number
   landed: { tick: number; drop: number; speed: number; ground: string; position2D: Vector2D } | null
   appeared: number
-  distanceSinceStep: number
+  stepPhase: number
 }

@@ -10,11 +10,22 @@ import { offlineShader } from '../../3d/tests/lib/offline-shader.ts'
 import { withSheet } from '../../3d/src/shaders/shared/cloth.ts'
 import { plainSplat } from '../../3d/src/shaders/plain/splat.ts'
 import { plainMesh } from '../../3d/src/shaders/plain/mesh.ts'
+import { rowResponse } from '../src/sheet-step/grade.ts'
 import { sheetNode } from '../src/sheet/node.ts'
 import { bones, figure, flag, skirt } from './panels.ts'
 
 test('sheet constraints, collider clearance and wind deflection on compute and chains', () => {
   execFileSync(process.execPath, [fileURLToPath(import.meta.resolve('./evaluate.ts'))], { stdio: 'inherit' })
+})
+
+test('compute and fallback share a smooth response from the pin to the authored free edge', () => {
+  const sheet = { ...skirt, stiffness: 0.9, damping: 0.05 }
+  const near = rowResponse(sheet, 1, 8)
+  const edge = rowResponse(sheet, 7, 8)
+  expect(near.stiffness).toBeCloseTo(0.99446, 5)
+  expect(near.damping).toBeCloseTo(0.14446, 5)
+  expect(edge).toEqual({ stiffness: 0.9, damping: 0.05 })
+  expect(rowResponse({ ...sheet, damping: 0.5 }, 0, 8).damping).toBe(1)
 })
 
 function fixture(api = 'webgpu', quality: 'low' | 'medium' = 'medium') {
@@ -242,6 +253,21 @@ function simulateFallback(stiffness: number, damping: number) {
   }
   return offsets
 }
+
+test('the first free row follows the same grade as a two-row panel with that edge response', () => {
+  const graded = simulateFallback(skirt.stiffness, skirt.damping)
+  const edge = rowResponse(skirt, 1, skirt.rows)
+  const short = { ...skirt, rows: 2, ...edge }
+  const { sheets } = fixture('webgl2')
+  const panel = sheets.panel(figure(short), short)
+  const offsets = new Float32Array(short.rows * short.columns * 3)
+  for (let tick = 0; tick < 6; tick++) {
+    sheets.begin()
+    panel(bones, tick, offsets, () => 8, false, [])
+  }
+  expect(offsets.some(Boolean)).toBe(true)
+  expect(graded.slice(0, offsets.length)).toEqual(offsets)
+})
 
 test('chain fallback limits stiffness and damping to the same range as compute', () => {
   expect(simulateFallback(-2, 3)).toEqual(simulateFallback(0, 1))

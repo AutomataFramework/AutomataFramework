@@ -1,7 +1,7 @@
 import { rendererHost, type Renderer, type SimulationHost } from '@automataframework/core'
 import { figureLayer3D } from './layers.ts'
 import type { Rig } from '../../rig/rig.ts'
-import type { TextureSource } from '../../geometry/batches.ts'
+import type { Geometry, TextureSource } from '../../geometry/batches.ts'
 import { jointLimit } from '../../geometry/rows.ts'
 /** Each point has four joint indices and four weights that add up to one. */
 export type FigurePoints = { joints: Uint16Array; weights: Float32Array; regions?: Uint8Array; layer?: number }
@@ -53,7 +53,7 @@ export type FigureUpdate = Partial<
   normals?: Float32Array
 }
 type Prepared = {
-  draw: { layerMask: number }
+  draw: { layerMask: number; parts: Geometry[]; rig: Rig; order: number[] }
   upload(index: number): void
   configure(index: number, changes: FigureUpdate): void
   release(): void

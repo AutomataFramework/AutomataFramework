@@ -6,6 +6,7 @@ import {
   engineFor,
   Events,
   gameTick,
+  ticksPerSecond,
   hashState,
   observe,
   restoreState,
@@ -26,6 +27,7 @@ import {
   bodyPosition2D,
 } from '../../../src/2d.ts'
 import {
+  footsteps,
   loadPhysics3D,
   addSceneBodies3D,
   moveCharacter3D,
@@ -126,21 +128,37 @@ async function walker(flat: boolean, speed: number, jump = false, stepDistance?:
     for (let tick = 0; tick < ticks; tick++) step(simulation, [])
   }
   const saved = () => serialize(simulation)
-  function distance() {
+  function phase() {
     const state = saved()
     if (flat) {
       const capsule = (state.shared!.physics2D as SavedPhysics2D).characters!.hero!
       expect(capsule.appeared).toBe(0)
-      return capsule.distanceSinceStep
+      return capsule.stepPhase
     }
-    return (state.physics as SavedPhysics3D).characters!.hero!.distanceSinceStep
+    return (state.physics as SavedPhysics3D).characters!.hero!.capsule.stepPhase
   }
   const x = () => (flat ? bodyPosition2D(simulation, hero).x : bodyPosition3D(simulation, hero).x)
-  return { simulation, build, steps, jumps, lands, advance, saved, distance, x }
+  return { simulation, build, steps, jumps, lands, advance, saved, phase, x }
 }
 for (const flat of [true, false]) {
   const unit = flat ? 22.4 : 1.4
   const view = flat ? '2D' : '3D'
+  test(view + ' converts saved distance with the configured running step length exactly once', async () => {
+    const walk = await walker(flat, unit, false, unit * 2)
+    using simulation = walk.simulation
+    walk.advance(9)
+    const saved = JSON.parse(JSON.stringify(walk.saved()))
+    const character = (flat ? saved.shared.physics2D : saved.physics).characters.hero
+    delete (flat ? character : character.capsule).stepPhase
+    character.distanceSinceStep = unit * 1.5
+    expect(restoreState(saved, simulation).ok).toBe(true)
+    expect(walk.phase()).toBeCloseTo(0.75)
+    expect(restoreState(walk.saved(), simulation).ok).toBe(true)
+    expect(walk.phase()).toBeCloseTo(0.75)
+    walk.advance(ticksPerSecond / 2)
+    expect(walk.steps).toHaveLength(1)
+    expect(walk.phase()).toBeCloseTo(1)
+  })
   for (const ticks of [120, 12, 2]) {
     test(view + ' walks three strides in ' + ticks + ' ticks and repeats each step after rollback', async () => {
       const walk = await walker(flat, (unit * 3 * 60) / ticks)
@@ -151,7 +169,7 @@ for (const flat of [true, false]) {
       const hash = hashState(simulation)
       expect(walk.x()).toBeCloseTo(3 * unit, 3)
       expect(walk.steps).toHaveLength(3)
-      expect(walk.distance()).toBeCloseTo(0, 3)
+      expect(walk.phase()).toBeCloseTo(3, 3)
       const after = walk.steps.filter((tick) => tick >= 8 + ticks / 2)
       expect(restoreState(save, simulation).ok).toBe(true)
       walk.steps.length = 0
@@ -166,10 +184,10 @@ for (const flat of [true, false]) {
     walk.advance(8)
     step(simulation, [])
     expect(walk.steps).toEqual([])
-    expect(walk.distance()).toBeCloseTo(0.999999 * unit, 6)
+    expect(walk.phase()).toBeCloseTo(0.999999, 6)
     walk.advance(1)
     expect(walk.steps).toEqual([9])
-    expect(walk.distance()).toBeCloseTo(0.999998 * unit, 6)
+    expect(walk.phase()).toBeCloseTo(1.999998, 6)
   })
   test(view + ' keeps half a stride after two steps in one tick', async () => {
     const half = await walker(flat, 2.5 * unit * 60)
@@ -177,7 +195,7 @@ for (const flat of [true, false]) {
     half.advance(8)
     step(simulation, [])
     expect(half.steps).toEqual([8, 8])
-    expect(half.distance()).toBeCloseTo(unit / 2, 4)
+    expect(half.phase()).toBeCloseTo(2.5, 4)
   })
   test(view + ' jump and landing replay the height and hash from mid-flight', async () => {
     const run = await walker(flat, 0, true)
@@ -318,3 +336,38 @@ for (const flat of [false, true]) {
     },
   )
 }
+
+test('walk, transition, run and sprint keep one phase across speed changes', async () => {
+  const walk = await walker(false, 5)
+  using simulation = walk.simulation
+  const capsule = { stepPhase: 0 }
+  const impact = { target: hero, position3D: { x: 0, y: 0, z: 0 } }
+  for (const [speed, length] of [
+    [2, 0.7],
+    [3.5, 1.05],
+    [5, 1.4],
+    [7.5, 1.4],
+  ] as const) {
+    const start = capsule.stepPhase
+    footsteps(simulation, capsule, speed / ticksPerSecond, { speed: 5 }, impact)
+    expect(capsule.stepPhase - start).toBeCloseTo(speed / ticksPerSecond / length, 10)
+  }
+  expect(walk.steps).toEqual([])
+  const start = capsule.stepPhase
+  expect(footsteps(simulation, capsule, 1, { speed: 5 }, impact, 0.5)).toBe(2)
+  expect(capsule.stepPhase).toBeCloseTo(start + 2)
+  expect(walk.steps).toEqual([0, 0])
+})
+
+test('a full walking share keeps the walking length and an extreme phase cannot flood a tick', async () => {
+  const walk = await walker(false, 5)
+  using simulation = walk.simulation
+  const capsule = { stepPhase: 0 }
+  const movement = { speed: 5, walkShare: 1, walkStepDistance: 0.5 }
+  const impact = { target: hero }
+  footsteps(simulation, capsule, movement.speed / ticksPerSecond, movement, impact)
+  expect(capsule.stepPhase).toBeCloseTo(10 / ticksPerSecond)
+  capsule.stepPhase = Number.MAX_VALUE
+  expect(() => footsteps(simulation, capsule, 1, movement, impact)).toThrow('stepDistance')
+  expect(walk.steps).toEqual([])
+})

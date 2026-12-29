@@ -70,8 +70,7 @@ export function resetFloatingCapsule3D(
   setBodyGravityScale3D(simulation, id, 1)
   const live = liveWorld(simulation)
   live.walks.delete(id)
-  const character = live.characters.get(id)
-  if (character) character.distanceSinceStep = 0
+  capsule.stepPhase = 0
   const state: Capsule = capsule
   delete state.gravityScale
   Object.assign(capsule, {

@@ -117,4 +117,4 @@ export {
 
 export { blendWeights } from './animation/blend.ts'
 export { readSkinnedCloud } from './skinned-cloud/read.ts'
-export { addCameraTargetSource, type CameraTargetSource } from './camera-rig/targets/index.ts'
+export { addCameraTargetSource, figureCameraView, type CameraTargetSource } from './camera-rig/targets/index.ts'

@@ -19,7 +19,7 @@ function aim(from: number, target: number, moving = false, size = 0) {
   if (Math.abs(target - from) > (moving ? inner : half)) return core.clamp(from, target - inner, target + inner)
 }
 
-export function limit({ x, y }: Vector2D, limits: Cameras2D['limits']) {
+export function withinLimits({ x, y }: Vector2D, limits: Cameras2D['limits']) {
   if (!limits) return { x, y }
   const { left, top, width, height } = limits
   return { x: core.clamp(x, left, left + width), y: core.clamp(y, top, top + height) }
@@ -35,7 +35,7 @@ export function follow(
   const origin = previous && (!last || last.target === key) ? previous.position2D : undefined
   const x = origin && aim(origin.x, place.x, last?.horizontal, stillArea?.width)
   const y = origin && aim(origin.y, place.y, last?.vertical, stillArea?.height)
-  const goal = limit(origin ? { x: x ?? origin.x, y: y ?? origin.y } : place, limits)
+  const goal = withinLimits(origin ? { x: x ?? origin.x, y: y ?? origin.y } : place, limits)
   let motion: SecondOrderState2D
   if (origin && smoothTicks > 1) {
     const state = last ? { ...last, value2D: origin } : core.secondOrderState2D(origin)
@@ -44,7 +44,7 @@ export function follow(
   const { value2D, velocity2D, previousTarget2D } = motion
   const horizontal = x !== undefined
   const vertical = y !== undefined
-  const position2D = limit({ x: horizontal ? value2D.x : goal.x, y: vertical ? value2D.y : goal.y }, limits)
+  const position2D = withinLimits({ x: horizontal ? value2D.x : goal.x, y: vertical ? value2D.y : goal.y }, limits)
   if (!horizontal || position2D.x !== value2D.x) velocity2D.x = 0
   if (!vertical || position2D.y !== value2D.y) velocity2D.y = 0
   if (rig) rig.follow = { target: key, horizontal, vertical, velocity2D, previousTarget2D }

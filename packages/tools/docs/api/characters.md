@@ -405,7 +405,7 @@ baseFigureTemplate: import("@automataframework/core").ContentKind<{ format: 1; i
 ### `bindCloth`
 
 ```typescript
-export declare function bindCloth(garment: Garment, hair: Surface): { particles: ({ kind: "spring"; panel?: string | undefined; region: "hair" | "hem" | "soft"; parent: number; pinned: boolean; position: [number, number, number]; joints: [number, number, number, number]; weights: [number, number, number, number]; } | { kind: "flexion"; joint: number; direction: [number, number, number]; gain: number; })[]; garment: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; hair: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; };
+export declare function bindCloth(garment: Garment, hair: Surface): { particles: ({ kind: "spring"; panel?: string | undefined; region: "hair" | "hem" | "soft"; parent: number; pinned: boolean; depth?: number | undefined; normal?: [number, number, number] | undefined; cap?: number | undefined; cardCone?: { axis: [number, number, number]; sine: number; travel: number; } | undefined; position: [number, number, number]; joints: [number, number, number, number]; weights: [number, number, number, number]; } | { kind: "flexion"; joint: number; direction: [number, number, number]; gain: number; })[]; garment: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; hair: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; };
 ```
 
 ### `bodyColliders`
@@ -423,13 +423,13 @@ export declare function buildAtlas(body: BodyMesh, outfit: { layers: (Pick<Surfa
 ### `buildHair`
 
 ```typescript
-export declare function buildHair(body: BodyMesh, hair: Appearance['hair']): ReturnType<typeof surface> & { rigid: number[]; layers: { layer: number; afterFinish: boolean; indices: number[]; }[]; };
+export declare function buildHair(body: BodyMesh, hair: Appearance['hair']): ReturnType<typeof surface> & { strandIds: Uint16Array; strandArc: Float32Array; rigid: number[]; layers: { layer: number; afterFinish: boolean; indices: number[]; }[]; };
 ```
 
 ### `buildOutfit`
 
 ```typescript
-export declare function buildOutfit(body: BodyMesh, outfit: Garment3D[]): { layers: ({ positions: Float32Array<ArrayBuffer>; normals: Float32Array<ArrayBuffer>; weights: number[]; joints: number[]; extraUVs: [number, number][]; coordinates: number[]; indices: number[]; pins: number[]; free: number[]; patches: import("../garment-detail/patch.ts").Patch3D[]; } & { coverPositions?: Float32Array; })[]; rig: import("@automataframework/3d/scene").Rig; groups: { surface: number[]; bands: number[]; }[]; panels: { id: string; on: "arm-left" | "arm-right" | "band" | "foot-left" | "foot-right" | "hand-left" | "hand-right" | "hat" | "head" | "leg-left" | "leg-right" | "skirt" | "sling-left" | "sling-right" | "torso"; around: [number, number]; nu: number; nv: number; along: { id?: string | undefined; at: number | "crotch" | "neck_01" | "pelvis" | "spine_01" | "spine_02" | "spine_03" | "spine_04" | "spine_05"; ease: number; drop?: number | undefined; turn?: [number, number] | undefined; }[]; width?: number | undefined; }[]; free: number[]; pins: number[]; rigid: number[]; positions: Float32Array<ArrayBuffer>; joints: number[]; weights: number[]; };
+export declare function buildOutfit(body: BodyMesh, outfit: Garment3D[]): { free: number[]; pins: number[]; rigid: number[]; skirts: Set<number>; layers: ({ positions: Float32Array<ArrayBuffer>; normals: Float32Array<ArrayBuffer>; weights: number[]; joints: number[]; extraUVs: [number, number][]; coordinates: number[]; indices: number[]; pins: number[]; free: number[]; patches: import("../garment-detail/patch.ts").Patch3D[]; } & { coverPositions?: Float32Array; })[]; rig: import("@automataframework/3d/scene").Rig; groups: { surface: number[]; bands: number[]; }[]; panels: { id: string; on: "arm-left" | "arm-right" | "band" | "foot-left" | "foot-right" | "hand-left" | "hand-right" | "hat" | "head" | "leg-left" | "leg-right" | "skirt" | "sling-left" | "sling-right" | "torso"; around: [number, number]; nu: number; nv: number; along: { id?: string | undefined; at: number | "crotch" | "neck_01" | "pelvis" | "spine_01" | "spine_02" | "spine_03" | "spine_04" | "spine_05"; ease: number; drop?: number | undefined; turn?: [number, number] | undefined; }[]; width?: number | undefined; }[]; positions: Float32Array<ArrayBuffer>; joints: number[]; weights: number[]; };
 ```
 
 ### `checkAuthored`

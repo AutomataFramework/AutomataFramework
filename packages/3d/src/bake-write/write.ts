@@ -64,7 +64,10 @@ export function writeGlb(model: Model, skin: Skin | undefined, data: SplatData, 
   const extras = model.source.extras
   const lattice =
     data.cloth && extras && typeof extras === 'object' && 'automataCloth' in extras
-      ? { automataCloth: extras.automataCloth }
+      ? {
+          automataCloth: extras.automataCloth,
+          ...('automataClothColliders' in extras && { automataClothColliders: extras.automataClothColliders }),
+        }
       : undefined
   return encode(
     model.meshes.length === 1 && data.regions ? { ...data, extras: model.meshes[0]!.extras } : data,

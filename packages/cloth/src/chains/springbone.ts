@@ -1,6 +1,6 @@
 import { length2D, secondsFromTicks, type Vector3D } from '@automataframework/core'
 import type { BoneRows, ClothCollider, SecondaryFigure, SecondaryMotion } from '@automataframework/3d'
-import { Object3D, Vector3 } from 'three/webgpu'
+import { Object3D, Vector3, type Matrix4 } from 'three/webgpu'
 import {
   VRMSpringBoneManager,
   VRMSpringBoneJoint,
@@ -9,19 +9,38 @@ import {
   VRMSpringBoneColliderShapeCapsule,
   VRMSpringBoneColliderShapePlane,
 } from '@pixiv/three-vrm-springbone'
+import { poseBodyColliders } from '../components/pose.ts'
 import { proxies } from './proxies.ts'
 
 const seconds = secondsFromTicks(1)
 const vector = (point?: Vector3D) => (point ? new Vector3().copy(point) : new Vector3())
+class Sphere extends VRMSpringBoneColliderShapeSphere {
+  override calculateCollision(matrix: Matrix4, point: Vector3, radius: number, normal: Vector3) {
+    const gap = super.calculateCollision(matrix, point, radius, normal)
+    if (gap < 0 && !Number.isFinite(normal.x)) normal.set(1, 0, 0)
+    return gap
+  }
+}
+
+class Capsule extends VRMSpringBoneColliderShapeCapsule {
+  override calculateCollision(matrix: Matrix4, point: Vector3, radius: number, normal: Vector3) {
+    const gap = super.calculateCollision(matrix, point, radius, normal)
+    // On the axis springbone normalizes a zero vector. Pick a perpendicular even for a sphere.
+    if (gap < 0 && !Number.isFinite(normal.x)) {
+      normal.set(this.offset.y - this.tail.y, this.tail.x - this.offset.x, 0).normalize()
+      if (!normal.lengthSq()) normal.set(1, 0, 0)
+    }
+    return gap
+  }
+}
+
 function collider(value: ClothCollider) {
   const offset = vector(value.offset3D)
   switch (value.shape) {
     case 'ball':
-      return new VRMSpringBoneCollider(new VRMSpringBoneColliderShapeSphere({ offset, radius: value.radius }))
+      return new VRMSpringBoneCollider(new Sphere({ offset, radius: value.radius }))
     case 'capsule':
-      return new VRMSpringBoneCollider(
-        new VRMSpringBoneColliderShapeCapsule({ offset, tail: vector(value.tail3D), radius: value.radius }),
-      )
+      return new VRMSpringBoneCollider(new Capsule({ offset, tail: vector(value.tail3D), radius: value.radius }))
     case 'plane':
       return new VRMSpringBoneCollider(
         new VRMSpringBoneColliderShapePlane({ offset, normal: vector(value.normal3D).normalize() }),
@@ -55,6 +74,20 @@ export function actor(figure: SecondaryFigure, response?: { stiffness: number; d
     manager.addJoint(joint)
     return joint
   })
+  // Springbone restores link length after contact, which can pull the drawn tip back inside.
+  const normal = new Vector3()
+  function clear(point: Vector3) {
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false
+      for (const surface of group.colliders) {
+        const gap = surface.shape.calculateCollision(surface.colliderMatrix, point, 0, normal)
+        if (!(gap < 0) || !Number.isFinite(normal.x + normal.y + normal.z)) continue
+        point.addScaledVector(normal, 1e-6 - gap)
+        moved = true
+      }
+      if (!moved) break
+    }
+  }
   let last = NaN
   let initializedAt = NaN
   return {
@@ -82,9 +115,14 @@ export function actor(figure: SecondaryFigure, response?: { stiffness: number; d
         return
       }
       proxy.pose(bones)
-      if (elapsed && (objects.length || figure.colliders.length || group.colliders.length)) {
-        group.colliders = objects.concat(figure.colliders).map(collider)
-        for (const surface of group.colliders) surface.updateWorldMatrix(false, false)
+      if (objects.length || group.colliders.length) {
+        group.colliders = []
+        for (const object of objects) {
+          if (object.shape !== 'plane' && !Number.isFinite(object.radius)) continue
+          const surface = collider(object)
+          surface.updateWorldMatrix(false, false)
+          group.colliders.push(surface)
+        }
       }
       for (let next = tick - elapsed + 1; next <= tick; next++) {
         const breeze = wind(next) * seconds
@@ -98,7 +136,7 @@ export function actor(figure: SecondaryFigure, response?: { stiffness: number; d
         }
         manager.update(seconds)
       }
-      proxy.draw(bones, offsets)
+      proxy.draw(bones, offsets, clear)
     },
   }
 }
@@ -128,7 +166,8 @@ export function springbone(wind: (tick: number) => number, record: (count: numbe
         current = actor(figure)
         actors.set(figure, current)
       }
-      current.step(bones, tick, offsets, wind, figure.lessMotion || !enabled, objects)
+      const surfaces = objects.concat(figure.colliders, poseBodyColliders(figure, bones))
+      current.step(bones, tick, offsets, wind, figure.lessMotion || !enabled, surfaces)
       record(current.count)
     },
   } satisfies SecondaryMotion & { reset(): void; prepare(colliders: readonly ClothCollider[], motion: boolean): void }

@@ -1,10 +1,11 @@
 // Runs the unit tests a pull request can break. Every other run, and any doubt about the change, runs the full suite.
 // The packages come from the graph the browser selector uses (`scripts/package-graph.ts`).
 //
-// Usage: bun scripts/select-unit-tests.ts   (after `pnpm build`; `pnpm test:ci` does both)
+// Usage: bun scripts/select-unit-tests.ts [--piece K --pieces N]   (after `pnpm build`; `pnpm test:ci` does both)
 // Environment: GITHUB_EVENT_NAME.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { join } from 'node:path'
+import { parseArgs } from 'node:util'
 import { isNote, packageOf, reaches, readPackages, readsFile, unitReads, type PackageJson } from './package-graph.ts'
 
 export interface Input {
@@ -132,6 +133,13 @@ export function select(input: Input): Selection {
   return { mode: 'some', why, files: [...chosen].toSorted() }
 }
 
+/** Deal the sorted selection across workers so adjacent tests in a package run on different workers. */
+export function partitionFiles(files: readonly string[], piece: number, pieces: number): string[] {
+  if (!Number.isSafeInteger(piece) || !Number.isSafeInteger(pieces) || piece < 1 || piece > pieces)
+    throw new Error('Expected integers with 1 <= --piece <= --pieces.')
+  return files.filter((_, index) => index % pieces === piece - 1)
+}
+
 const folderOf = (file: string): string => /^packages\/[^/]+\/tests\//.exec(file)?.[0] ?? file
 
 /** The chosen files as paths for `bun test`: a package's folder when all its tests are chosen, which keeps this short. */
@@ -182,11 +190,31 @@ if (import.meta.main) {
   console.log(`Unit tests: ${mode}, ${files.length} of ${input.files.length} files.`)
   for (const line of why) console.log(`  why: ${line}`)
   if (mode === 'some') for (const file of files.filter((name) => name.startsWith('tests/'))) console.log(`  ${file}`)
-  // With no paths, `test.ts` runs the full suite.
-  const paths = mode === 'all' ? [] : testPaths(files, input.files)
-  const { status } = spawnSync(process.execPath, [join(root, 'scripts/test.ts'), ...paths], {
-    cwd: root,
-    stdio: 'inherit',
-  })
+  let paths: string[]
+  if (process.argv.length === 2) {
+    // With no paths, test.ts runs the full suite.
+    paths = mode === 'all' ? [] : testPaths(files, input.files)
+  } else {
+    const { values } = parseArgs({
+      options: { piece: { type: 'string', multiple: true }, pieces: { type: 'string', multiple: true } },
+    })
+    if (values.piece?.length !== 1 || values.pieces?.length !== 1)
+      throw new Error('Provide --piece and --pieces together, once each.')
+    const piece = Number(values.piece[0])
+    const pieces = Number(values.pieces[0])
+    if (input.errors.some((error) => error.startsWith('files:')))
+      throw new Error('Cannot split an unreadable test list.')
+    paths = partitionFiles(files, piece, pieces).map((file) => './' + file)
+    console.log(`Unit tests (piece ${piece} of ${pieces}): ${paths.length} files.`)
+    if (paths.length === 0) process.exit(0)
+  }
+  const { status } = spawnSync(
+    process.versions.bun ? process.execPath : 'bun',
+    [join(root, 'scripts/test.ts'), ...paths],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  )
   process.exit(status ?? 1)
 }

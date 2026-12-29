@@ -6,6 +6,7 @@ import {
   gather,
   isGuard,
   noteReaders,
+  partitionFiles,
   rootReads,
   select,
   testPaths,
@@ -199,6 +200,27 @@ test('a package with every test chosen is passed as its folder, and one with a f
   expect(testPaths(['tests/gate.test.ts'], ['tests/gate.test.ts', 'tests/review.test.ts'])).toEqual([
     './tests/gate.test.ts',
   ])
+})
+
+describe('unit test pieces', () => {
+  test.each([1, 2, 4])('%i pieces cover every selected file exactly once', (pieces) => {
+    for (const selected of [[], files.slice(0, 1), files.slice(0, 3), files, select(input(['README.md'])).files]) {
+      const shards = Array.from({ length: pieces }, (_, index) => partitionFiles(selected, index + 1, pieces))
+      expect(shards.flat().toSorted()).toEqual(selected)
+    }
+  })
+
+  test('consecutive files in one package run on different workers', () => {
+    expect(partitionFiles(['a', 'b', 'c', 'd', 'e', 'f'], 2, 4)).toEqual(['b', 'f'])
+  })
+
+  test('invalid piece numbers and counts fail even for an empty selection', () => {
+    for (const invalid of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => partitionFiles([], invalid, 4)).toThrow()
+      expect(() => partitionFiles([], 1, invalid)).toThrow()
+    }
+    expect(() => partitionFiles([], 5, 4)).toThrow()
+  })
 })
 
 const run = (...args: string[]) => testArguments(args, (folder) => existsSync(folder))

@@ -4,7 +4,10 @@ import {
   normalize3D,
   secondsFromTicks,
   smoothStep,
-  springToward,
+  slerpQuaternions,
+  stepSecondOrder,
+  distance3D,
+  dot,
   subtract3D,
   type Projection,
   type Simulation,
@@ -15,7 +18,8 @@ import { lastPlace, nearestOnPath, path3D, pathPoint3D } from '../camera-content
 import type { CameraPose, CameraRail, CameraRequest3D, CameraShot } from '../camera-content/requests.ts'
 import { runningScene } from '../camera-content/scene.ts'
 import type { CameraSettings } from '../camera-content/settings.ts'
-import { defaultShot3D } from '../cameras/camera.ts'
+import { compose } from '../geometry/matrix.ts'
+import { defaultShot3D, orientation, type Shot } from '../cameras/camera.ts'
 
 export function pose(position3D: Vector3D, target3D: Vector3D, projection: Projection): CameraPose {
   const direction = subtract3D(target3D, position3D)
@@ -47,9 +51,17 @@ export function progress(elapsed: number, ticks: number, straight: boolean) {
 function mix(from: Vector3D, to: Vector3D, share: number) {
   return { x: lerp(from.x, to.x, share), y: lerp(from.y, to.y, share), z: lerp(from.z, to.z, share) }
 }
-export function blendPose(from: CameraPose, to: CameraPose, share: number, glide: boolean) {
+export function blendPose(from: CameraPose & Shot, to: CameraPose & Shot, share: number, glide: boolean) {
   const position = mix(from.position3D, to.position3D, share)
-  const direction = normalize3D(mix(forward(from), forward(to), share))
+  const start = orientation(from)
+  const end = orientation(to)
+  const identity = { x: 0, y: 0, z: 0, w: 1 }
+  const basis = compose(position, slerpQuaternions(start ?? end ?? identity, end ?? start ?? identity, share))
+  const first = forward(from)
+  const last = forward(to)
+  const direction = distance3D(first, last) < 1e-12 ? last : { x: -basis[8]!, y: -basis[9]!, z: -basis[10]! }
+  // A scripted glide can interpolate its aim point while both views face the same half-space.
+  const aim = glide && dot(first, last) > 0 ? mix(from.target3D, to.target3D, share) : undefined
   const a = from.projection,
     b = to.projection
   let projection = b
@@ -57,7 +69,11 @@ export function blendPose(from: CameraPose, to: CameraPose, share: number, glide
     projection = { type: b.type, fieldOfView: lerp(a.fieldOfView, b.fieldOfView, share) }
   if (a.type === 'orthographic' && b.type === 'orthographic')
     projection = { type: b.type, height: lerp(a.height, b.height, share) }
-  return pose(position, glide ? mix(from.target3D, to.target3D, share) : add3D(position, direction), projection)
+  const target = aim && distance3D(aim, position) > 0 ? aim : add3D(position, direction)
+  const mask = to.mask ?? from.mask
+  const result = { ...to, ...pose(position, target, projection), ...(mask && { mask }) }
+  if (from.up3D || to.up3D || basis[4]) result.up3D = { x: basis[4]!, y: basis[5]!, z: basis[6]! }
+  return result
 }
 
 export function turnAround(start: CameraPose, orbit: NonNullable<CameraRequest3D['orbit']>, share: number) {
@@ -72,10 +88,12 @@ export function turnAround(start: CameraPose, orbit: NonNullable<CameraRequest3D
   return pose(position, share === 1 ? centre3D : mix(start.target3D, centre3D, share), start.projection)
 }
 
+export const railFollow = { frequency: 2, dampingRatio: 1, initialResponse: 0.5 }
+
 export function railPose(
   simulation: Simulation,
   rail: CameraRail,
-  state: { value: number; velocity: number; elapsed: number; start: CameraPose },
+  state: { value: number; velocity: number; previousTarget?: number; elapsed: number; start: CameraPose },
   target: Vector3D,
   straight: boolean,
   settings: CameraSettings,
@@ -85,7 +103,15 @@ export function railPose(
   const path = simulation.content(path3D, rail.id)
   if ('at' in rail) {
     if (rail.at === 'follow')
-      springToward(state, nearestOnPath(path, target), { speed: 1.5, bounce: 0 }, secondsFromTicks(1))
+      Object.assign(
+        state,
+        stepSecondOrder(
+          { value: state.value, velocity: state.velocity, previousTarget: state.previousTarget ?? state.value },
+          nearestOnPath(path, target),
+          railFollow,
+          secondsFromTicks(1),
+        ),
+      )
     else state.value = rail.at
   } else {
     state.value = lerp(rail.from ?? 0, rail.to ?? lastPlace(path), progress(state.elapsed, rail.ticks, straight))

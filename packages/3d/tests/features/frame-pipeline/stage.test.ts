@@ -15,6 +15,7 @@ import {
   stageCards2D,
   step,
 } from '@automataframework/core'
+import { swayState } from '../../../src/cameras/sway/state.ts'
 import * as camera from '../../../src/cameras/camera.ts'
 import { commands3D } from '../../../src/draw/commands.ts'
 import type { FrameDraws } from '../../../src/figure-draw/frame.ts'
@@ -113,7 +114,7 @@ test('a hit shakes projection, figures and the graph together while audio, light
   })
   const { plan, content } = await createEngine()
     .add(feel, { name: '2d', build: (engine) => engine.shared(stageCards2D) })
-    .shared(picking, commands3D)
+    .shared(picking, commands3D, swayState)
     .build()
   using simulation = createSimulation(plan, content, { players: 1, seed: 7 })
   const parent = {} as HTMLElement

@@ -10,7 +10,20 @@ import {
   subtract3D,
   normalize3D,
 } from '@automataframework/core'
+import type { ShotSway } from './sway/state.ts'
+import { decompose3D } from '../rig/rig.ts'
 import { type Matrix4, lens3D, multiply, transform } from '../geometry/matrix.ts'
+
+/** Figure parts to leave out of view passes while the eye is near the head. */
+export type ShotMask = {
+  subject: number
+  regions: readonly number[]
+  hair: boolean
+  headwear: boolean
+  pivot3D: Vector3D
+  within: number
+}
+export type { ShotSway } from './sway/state.ts'
 /** Frames a world target from a camera position with optional lens overrides. */
 export type Shot = {
   position3D: Vector3D
@@ -26,6 +39,9 @@ export type Shot = {
   shakeShare?: number
   /** Sweep radius kept clear around the eye, in metres. Defaults to 0.3. */
   shakeRoom?: number
+  mask?: ShotMask
+  sway?: ShotSway
+  playerFieldOfView?: { base: number; most: number }
 }
 export const defaultShot3D: Shot = { position3D: { x: 0, y: 4, z: 10 }, target3D: { x: 0, y: 0, z: 0 } }
 export function focalLength3D(height: number, fieldOfView = 50) {
@@ -80,6 +96,13 @@ export function cameraAxes({ position3D: eye, target3D, up3D = { x: 0, y: 1, z: 
   const right = normalize3D(dot(across, across) ? across : cross({ x: 0, y: 0, z: -1 }, back))
   const up = cross(back, right)
   return { right, up, back }
+}
+
+export function orientation(shot: Shot) {
+  const { right, up, back } = cameraAxes(shot)
+  return decompose3D(
+    new Float32Array([right.x, right.y, right.z, 0, up.x, up.y, up.z, 0, back.x, back.y, back.z, 0, 0, 0, 0, 1]),
+  )?.rotation3D
 }
 
 function viewMatrix(shot: Shot) {

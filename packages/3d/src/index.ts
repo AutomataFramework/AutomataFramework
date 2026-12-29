@@ -37,6 +37,7 @@ export {
   createFirstPersonCamera,
   stepFirstPersonCamera,
   firstPersonShot,
+  firstPersonHiddenRegions,
 } from './camera-modes/index.ts'
 export type { Projected } from './cameras/camera.ts'
 export { listenFromShot } from './stage/frame/listener.ts'
@@ -99,3 +100,4 @@ export * from './primitives/meshes.ts'
 export * from './primitives/rays.ts'
 export { editorRay } from './picking/editor.ts'
 export * from './editor/gizmos.ts'
+export { addCameraTargetSource, type CameraTargetSource } from './camera-rig/targets/index.ts'

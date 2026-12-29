@@ -4,12 +4,14 @@ import {
   type View,
   add3D,
   cameraShake,
+  playerFieldOfView,
   cameraShakeLimits,
   clamp,
   clampLength2D,
   distance3D,
   scale3D,
 } from '@automataframework/core'
+import { swayFor } from './sway/state.ts'
 import { turnToward } from './angles.ts'
 import { cameraAxes, focalLength3D, type Shot } from './camera.ts'
 
@@ -53,13 +55,35 @@ export function shakenShot(shot: Shot, sample: CameraShakeSample, nearHalfDiagon
   }
 }
 
+function presented(renderer: Renderer, shot: Shot): Shot {
+  const lens = shot.playerFieldOfView
+  const degrees = lens && playerFieldOfView(renderer)
+  if (lens && degrees !== undefined && shot.projection?.type !== 'orthographic') {
+    const current = shot.projection?.fieldOfView ?? shot.fieldOfView ?? lens.base
+    const fieldOfView = Math.min(80, lens.most, current + degrees - lens.base)
+    shot = { ...shot, fieldOfView, ...(shot.projection && { projection: { type: 'perspective', fieldOfView } }) }
+  }
+  const sway = swayFor(renderer, shot.sway)
+  if (!sway) return shot
+  const { right, up, back } = cameraAxes(shot)
+  const position3D = add3D(shot.position3D, add3D(scale3D(up, sway.up), scale3D(right, sway.across)))
+  const reach = distance3D(shot.position3D, shot.target3D)
+  const direction = turnToward(scale3D(back, -1), up, sway.pitch)
+  const up3D = turnToward(turnToward(up, back, sway.pitch), right, sway.roll)
+  return { ...shot, position3D, target3D: add3D(position3D, scale3D(direction, reach)), up3D }
+}
+
 export function drawnShotFor(
   renderer: Renderer,
   shot: Shot,
   [width, height]: readonly [number, number],
   frame: { card: boolean; photo: boolean; view?: View },
 ) {
-  if (frame.card || frame.photo) return shot
+  if (frame.card || frame.photo) {
+    swayFor(renderer)
+    return shot
+  }
+  shot = presented(renderer, shot)
   const sample = cameraShake(renderer)
   if (!sample) return shot
   const { view } = frame

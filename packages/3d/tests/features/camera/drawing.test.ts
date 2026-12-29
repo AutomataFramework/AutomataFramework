@@ -1,3 +1,4 @@
+import { prepareSway } from '../../../src/cameras/sway/state.ts'
 import { drawnShotFor } from '../../../src/cameras/shake.ts'
 import { cameraState3D } from '../../../src/camera-rig/rig.ts'
 import { expect, test } from 'bun:test'
@@ -5,6 +6,12 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import {
   drawFrame,
+  hashState,
+  headBob,
+  playerFieldOfView,
+  setHeadBob,
+  setPlayerFieldOfView,
+  setMotion,
   Events,
   newState,
   openRenderer,
@@ -15,7 +22,15 @@ import {
   type WorldQuery3D,
 } from '@automataframework/core'
 import { camera, drawnCameraFades, render } from '../../../src/index.ts'
-import { path3D, pathPoint3D, releaseCamera3D, resolveScene, useCamera3D } from '../../../src/scene.ts'
+import {
+  addCameraTargetSource,
+  followTarget,
+  path3D,
+  pathPoint3D,
+  releaseCamera3D,
+  resolveScene,
+  useCamera3D,
+} from '../../../src/scene.ts'
 import { actor, game, host, idle, picture, play, point, mark, start } from './play.ts'
 
 async function run(settings: object, query: WorldQuery3D | null = null, seed = start.seed) {
@@ -91,7 +106,8 @@ test('first person pan and tilt use saved angles', async () => {
   using view = await run({ mode: 'firstPerson', aim: 'PanTiltAim', yaw: 41, pitch: -17 })
   const frame = view.next()
   expect(frame.rig).toBeDefined()
-  expect(frame.shot).toBe(frame.saved)
+  expect(frame.rig?.saved).toBe(frame.saved)
+  expect(frame.shot).toMatchObject({ ...frame.saved, shakeMode: 'rotate', near: 0.05 })
   expect(frame.saved.yaw).toBeCloseTo(41)
   expect(frame.saved.pitch).toBeCloseTo(-17)
 })
@@ -241,4 +257,85 @@ test('shoulder following starts at the saved shoulder and its arm settles at res
   for (let tick = 0; tick < 180; tick++) view.next()
   const settled = view.next()
   expect(settled.shot).toBe(settled.saved)
+})
+
+test('player preferences affect the drawn lens and stride bob without changing aim or the saved game', async () => {
+  using view = await run({ mode: 'firstPerson' })
+  const { renderer, simulation } = view
+  const own = rendererHost(renderer)
+  const { shot, saved } = view.next()
+  const before = hashState(simulation)
+  expect(headBob(renderer)).toBe(true)
+  expect(playerFieldOfView(own)).toBeUndefined()
+  const sway = { ...shot.sway!, pace: 1, roll: 0.03, stridePhase: 1 }
+  const draw = (tick: number, active = 'first') => {
+    prepareSway(renderer, tick, active, false)
+    return drawnShotFor(renderer, { ...shot, sway }, [320, 180], { card: false, photo: false })
+  }
+  setPlayerFieldOfView(30, own)
+  expect(playerFieldOfView(renderer)).toBe(55)
+  expect(draw(1).projection).toEqual({ type: 'perspective', fieldOfView: 55 })
+  setPlayerFieldOfView(110, own)
+  expect(playerFieldOfView(renderer)).toBe(80)
+  for (let tick = 2; tick < 100; tick++) draw(tick)
+  const bottom = draw(100)
+  expect(bottom).toEqual(draw(100))
+  expect(bottom.position3D.y).toBeCloseTo(shot.position3D.y - 0.028, 5)
+  expect(bottom.position3D.x).toBeCloseTo(shot.position3D.x - 0.016 * Math.SQRT1_2, 5)
+  expect(bottom.projection).toEqual({ type: 'perspective', fieldOfView: 80 })
+  const wide = drawnShotFor(
+    renderer,
+    {
+      ...shot,
+      projection: { type: 'perspective', fieldOfView: 76 },
+      playerFieldOfView: { base: 68, most: 78 },
+    },
+    [320, 180],
+    { card: false, photo: false },
+  )
+  expect(wide.projection).toEqual({ type: 'perspective', fieldOfView: 78 })
+  setPlayerFieldOfView(undefined, own)
+  setHeadBob(false, own)
+  expect(headBob(renderer)).toBe(false)
+  sway.nod = 0.04
+  const still = draw(101)
+  expect(still.position3D).toEqual(shot.position3D)
+  expect(still.up3D!.x).toBeCloseTo(bottom.up3D!.x, 5)
+  expect(still.up3D!.x).toBeGreaterThan(0)
+  expect(still.target3D.y).toBeLessThan(shot.target3D.y)
+  expect(still).toEqual(draw(101))
+  expect(still.projection).toEqual(saved.projection)
+  sway.nod = 0
+  expect(draw(102).target3D.y).toBeLessThan(still.target3D.y)
+  expect(draw(103, 'cut').up3D!.x).toBeCloseTo(0)
+  const caught = draw(200, 'cut')
+  draw(1, 'cut')
+  expect(draw(9, 'cut')).toEqual(caught)
+  drawnShotFor(renderer, mark(0), [320, 180], { card: false, photo: false })
+  expect(draw(10, 'cut').up3D!.x).toBeCloseTo(0)
+  setMotion(1, own)
+  expect(view.draw().shot.sway).toBeUndefined()
+  expect(hashState(simulation)).toBe(before)
+})
+
+test('the drawn rig resolves the mask subject and carries it across blends and arm recovery', async () => {
+  using view = await run({ shoulder: { shoulder: 0.01 } })
+  const { simulation } = view
+  const actorId = simulation.spawn()
+  addCameraTargetSource(simulation, () => followTarget(point(0), point(0, 0, -1)))
+  useCamera3D(simulation, { mode: 'firstPerson', target: actorId, blendTicks: 0 })
+  const first = view.next()
+  expect(first.shot.mask?.subject).toBe(actorId)
+  expect(first.saved).not.toHaveProperty('mask')
+  expect(first.saved).not.toHaveProperty('sway')
+  const orbit = useCamera3D(simulation, { mode: 'orbit', target: actorId, blendTicks: 2 })
+  for (let tick = 0; tick < 4; tick++) {
+    const frame = view.next()
+    expect(frame.shot.mask?.subject).toBe(actorId)
+    expect(frame.shot.sway).toBeUndefined()
+  }
+  releaseCamera3D(simulation, orbit, { blendTicks: 3 })
+  const back = view.next()
+  expect(back.shot.mask?.subject).toBe(actorId)
+  expect(back.shot.shakeMode).toBe('rotate')
 })

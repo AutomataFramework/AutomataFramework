@@ -40,7 +40,7 @@ function ground(
   const floorY = grounded ? height : (hit?.position3D.y ?? camera.floorY)
   let anchorGround = grounded || !camera.follow3D ? height : camera.anchorGround
   if (hit && Math.abs(floorY - anchorGround) >= anchor.reanchorHeight) anchorGround = floorY
-  const anchored = anchor.enabled && camera.mode !== 'firstPerson'
+  const anchored = anchor.enabled
   const wanted = anchored ? clamp(anchorGround, height - band, height + band) : height
   const jump =
     Math.abs(wanted - camera.anchor.previousTarget) >= anchor.reanchorHeight ||
@@ -112,13 +112,13 @@ function follow(
   speed: number,
 ) {
   const { mode } = camera
-  const { shoulder, firstPerson, follow: tuning } = settings
+  const { shoulder, follow: tuning } = settings
   const { anchor, anchorGround, floorY } = ground(camera, target, query, settings)
   const { x, z } = target.velocity3D
   const lead =
-    mode === 'firstPerson' || active || speed * speed <= 0.000001
+    active || speed * speed <= 0.000001
       ? 0
-      : Math.min(settings[mode].leadSeconds, shoulder.leadMost / speed)
+      : Math.min((mode === 'orbit' ? settings.orbit : shoulder).leadSeconds, shoulder.leadMost / speed)
   const lead3D = stepSecondOrder3D(camera.lead3D, { x: x * lead, y: 0, z: z * lead }, tuning.leadResponse, seconds)
   const ahead = normalize3D(forward(camera.yaw))
   const right = { x: -ahead.z, y: 0, z: ahead.x }
@@ -129,15 +129,14 @@ function follow(
       : feet
   const wanted = add3D(follow3D, lead3D.value3D)
   if (mode === 'shoulder') add3D(wanted, scale3D(right, shoulder.shoulder), wanted)
-  wanted.y +=
-    mode === 'firstPerson' ? (firstPerson.headHeight ?? target.eyeHeight ?? shoulder.headHeight) : shoulder.headHeight
+  wanted.y += shoulder.headHeight
   const { point, zone, limits } =
-    settings.softZone.enabled && camera.follow3D && mode !== 'firstPerson'
+    settings.softZone.enabled && camera.follow3D
       ? frame(previous, wanted, settings)
       : { point: wanted, limits: [], zone: { correctingAcross: false, correctingUp: false } }
   const bypassing = active && (camera.bypassing ? speed < tuning.bypassAboveSpeed : speed <= tuning.bypassBelowSpeed)
   let pivot3D
-  if (!camera.follow3D || bypassing || camera.bypassing || mode === 'firstPerson') {
+  if (!camera.follow3D || bypassing || camera.bypassing) {
     pivot3D = secondOrderState3D(point)
     if (camera.follow3D) pivot3D.velocity3D = scale3D(subtract3D(point, camera.pivot3D.previousTarget3D), 1 / seconds)
   } else pivot3D = stepSecondOrder3D(camera.pivot3D, point, tuning.response, seconds)

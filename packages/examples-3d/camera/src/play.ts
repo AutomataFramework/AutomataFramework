@@ -8,6 +8,7 @@ import { room, at, type ReadAsset } from '../../orbit/src/room.ts'
 export async function play(readAsset: ReadAsset, orbit: boolean) {
   const query = new URLSearchParams(location.search)
   const shake = query.has('shake')
+  const firstPerson = !orbit && query.get('rig') === 'firstPerson'
   const follow = !orbit && query.get('rig') === 'follow'
   const photo = follow && query.get('photo') === 'mono'
   const watchman = core.shared('watchman', { position3D: at(-3.5, 0, 0) })
@@ -23,10 +24,11 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
         : { boxAcross: 0.12, boxAlong: 0.12, leadSeconds: 0.03 },
     orbit: { distance: 4.6, pitch: 0, pitchHigh: 12 },
   })
+  let eyes = scene.createFirstPersonCamera(settings)
   const shoulder = scene.createShoulderCamera(settings),
     around = scene.createOrbitCamera(settings)
   const followCamera = { facing: undefined as core.Facing | undefined, fades: {} as Readonly<Record<string, number>> }
-  const camera = follow ? followCamera : orbit ? around : shoulder
+  const camera = follow ? followCamera : firstPerson ? eyes : orbit ? around : shoulder
   const {
     controls: looksControl,
     looks,
@@ -59,6 +61,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
       const world = simulation.entities
       direction = 0
       Object.assign(position3D, stagePlace3D(simulation, 'watchman'))
+      eyes = scene.createFirstPersonCamera(settings)
       Object.assign(shoulder, scene.createShoulderCamera(settings))
       Object.assign(around, scene.createOrbitCamera(settings))
       init(simulation)
@@ -99,6 +102,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
           ])
           const target = {
             body: id,
+            subject: 60001,
             position3D,
             velocity3D: at(direction * 2.1, 0, 0),
             facing3D: at(0, 0, -1),
@@ -119,6 +123,16 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
               scene.cameraRig3D(simulation, 'follow', worldQuery3D(simulation))
             }
             followCamera.facing = scene.cameraFacing3D(simulation)
+          } else if (firstPerson) {
+            eyes = scene.stepFirstPersonCamera(
+              simulation,
+              eyes,
+              controls,
+              worldQuery3D(simulation),
+              gameTick(state),
+              settings,
+            )
+            Object.assign(camera, eyes)
           } else if (orbit)
             scene.updateOrbitCamera(simulation, around, controls, worldQuery3D(simulation), gameTick(state), settings)
           else
@@ -137,7 +151,11 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
         (simulation, renderer) => {
           if (follow) followCamera.fades = studio.drawnCameraFades(renderer)
           else {
-            const shot = orbit ? scene.orbitShot(around, settings) : scene.shoulderShot(shoulder, settings)
+            const shot = firstPerson
+              ? scene.firstPersonShot(eyes, settings, core.motionLevel(renderer))
+              : orbit
+                ? scene.orbitShot(around, settings)
+                : scene.shoulderShot(shoulder, settings)
             shot.position3D.y = Math.max(0.3, shot.position3D.y)
             studio.camera(renderer, shot)
           }

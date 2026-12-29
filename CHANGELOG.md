@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### First-person views and 3D camera transitions
+
+- Use `addCameraTargetSource` to supply subject motion. The rig follows bind-pose eye height, keeps turns across camera changes and eases into wider zones.
+- First-person views sweep from the neck and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
+- Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves.
+
+<!-- Public API: 1fa947924a42e88f219b94b87fc3049742d41f2250cf7d680cd054f614d6b54a -->
+
 ### Follow-look cameras
 
 - Store the result of `stepOrbitCamera` or `stepShoulderCamera` each tick. Both keep yaw and pitch in degrees. The existing update functions still change the camera in place. Load older camera saves with `upgradeFollowLookCamera`.

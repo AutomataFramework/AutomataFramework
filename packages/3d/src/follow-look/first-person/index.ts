@@ -1,0 +1,136 @@
+import {
+  add3D,
+  clamp,
+  dot,
+  inverseLerp,
+  length3D,
+  scale3D,
+  secondOrderState,
+  secondOrderState3D,
+  type Simulation,
+  type WorldQuery3D,
+} from '@automataframework/core'
+import { compassTurned, forward, pitchedOffset } from '../../cameras/angles.ts'
+import { cameraSweep } from '../../cameras/collision.ts'
+import type { Shot, ShotMask } from '../../cameras/camera.ts'
+import {
+  createFollowLookCamera,
+  defaults,
+  radians,
+  seconds,
+  type FollowLookCamera,
+  type FollowLookInput,
+} from '../state.ts'
+import { stepLook } from '../look.ts'
+import { stepFeel } from '../feel.ts'
+import { followLookShot } from '../shot.ts'
+
+/** Skull, face, eyes, mouth and brows in the character atlas. */
+export const firstPersonHiddenRegions = [1, 4, 8, 9, 10] as const
+
+/**
+ * Starts a first-person camera at rest.
+ * @param settings - Camera tuning.
+ */
+export function createFirstPersonCamera(settings = defaults): FollowLookCamera {
+  return createFollowLookCamera('firstPerson', settings)
+}
+
+/**
+ * Follows the subject at eye height for one tick.
+ * @param simulation - Game receiving compass events.
+ * @param camera - Previous first-person state.
+ * @param input - Subject and look controls.
+ * @param query - World queries, or null in open space.
+ * @param tick - Current simulation tick.
+ * @param settings - Camera tuning.
+ */
+export function stepFirstPersonCamera(
+  simulation: Simulation,
+  camera: FollowLookCamera,
+  input: FollowLookInput,
+  query: WorldQuery3D | null,
+  tick: number,
+  settings = defaults,
+): FollowLookCamera {
+  const next = { ...camera, ...stepLook(camera, input, query, tick, settings) }
+  const { target } = input
+  const { firstPerson: view, shoulder } = settings
+  const { position3D, velocity3D, grounded, landed, stridePhase } = target
+  const height = view.headHeight ?? target.eyeHeight ?? 1.58
+  const pivot = { ...position3D, y: position3D.y + height - view.neckUp }
+  const neck = pitchedOffset(view.neckUp, view.neckForward, radians(next.pitch))
+  const offset = scale3D(forward(next.yaw), neck.ahead)
+  offset.y = neck.up
+  const { distance } = cameraSweep(
+    query,
+    pivot,
+    add3D(pivot, offset),
+    view.armRadius,
+    { mask: shoulder.armMask, skip: [target.body] },
+    view.armLeast,
+  )
+  const reach = length3D(offset)
+  const { x, z } = velocity3D
+  const speed = Math.sqrt(x * x + z * z)
+  const full = shoulder.widenFull
+  if (grounded && stridePhase === undefined) next.stride += (speed * seconds) / view.strideLength
+  next.eye = {
+    offset3D: reach ? scale3D(offset, distance / reach) : offset,
+    subject: target.subject ?? (Number(target.body) || 0),
+    pace: grounded ? clamp(speed / full) : 0,
+    strafe: clamp(dot(velocity3D, forward(next.yaw + 90)) / full, -1, 1),
+    landing: clamp(inverseLerp(view.dip.from, view.dip.full, landed)),
+    stridePhase: stridePhase ?? next.stride,
+  }
+  next.pivot3D = secondOrderState3D(pivot)
+  next.anchor = secondOrderState(position3D.y)
+  next.bypassing = tick <= next.look.activeUntil
+  next.arm = secondOrderState()
+  next.follow3D = null
+  Object.assign(next, stepFeel(next, input, speed, settings))
+  compassTurned(simulation, next, next.yaw)
+  return next
+}
+
+export function headMask(subject: number, pivot3D: ShotMask['pivot3D']): ShotMask {
+  return {
+    subject,
+    regions: firstPersonHiddenRegions,
+    hair: true,
+    headwear: true,
+    pivot3D: { ...pivot3D },
+    within: 0.35,
+  }
+}
+
+/**
+ * Frames the view from the subject's eyes.
+ * @param camera - Updated first-person state.
+ * @param settings - Camera tuning.
+ * @param motion - Motion reduction level.
+ */
+export function firstPersonShot(camera: FollowLookCamera, settings = defaults, motion: 0 | 1 | 2 = 0) {
+  const { firstPerson: view, look } = settings
+  const { eye } = camera
+  const shot: Shot = {
+    ...followLookShot(camera, settings, motion),
+    near: view.near,
+    playerFieldOfView: { base: view.fieldOfView, most: view.fieldOfViewMost },
+  }
+  if (view.hideHead) shot.mask = headMask(eye?.subject ?? 0, camera.pivot3D.value3D)
+  if (!motion) {
+    const turn = look.stickSpeed.x ? clamp(camera.look.stickSpeed / look.stickSpeed.x, -1, 1) : 0
+    shot.sway = {
+      roll: radians(view.strafeRoll * (eye?.strafe ?? 0) + view.turnRoll * turn),
+      rollResponse: view.rollResponse,
+      bob: { up: view.bobVertical, across: view.bobHorizontal, nod: radians(view.bobNod) },
+      bobResponse: view.bobResponse,
+      pace: eye?.pace ?? 0,
+      stridePhase: eye?.stridePhase ?? camera.stride,
+      nod: radians(view.dipNod * (eye?.landing ?? 0)),
+      nodResponse: view.dip.response,
+    }
+  }
+  return shot
+}

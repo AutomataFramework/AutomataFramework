@@ -17,6 +17,7 @@ import { surfaceCache, clearState, type Surface } from '../../render-graph/geome
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
 import type { BuiltScene, PassSettings } from '../../index.ts'
 import type { ModernSettings } from '../materials/settings.ts'
+import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 import { figures3D } from '../figures/splats.ts'
 import { cameraFrame3D } from '../post/frame.ts'
@@ -180,10 +181,18 @@ export function physicalNodes(
       if (!after && command.rows && hdr) command.prior = remember(data, command.rows, command.batch?.geometry)
       const surface = prepared ?? bind(command)
       const { inputs, geometry, source } = surface
+      const visible = viewGeometry(command.batch, geometry)
       if (!after && !command.blend) {
-        surfaces.push(surface)
+        surfaces.push(
+          visible === geometry
+            ? surface
+            : visible
+              ? { ...surface, geometry: visible, shadowGeometry: geometry }
+              : { ...surface, shadowOnly: 'both' },
+        )
         return
       }
+      if (!visible) return
       for (const cull of paneSides(!after && source === modernScene)) {
         const program = owner.programs.program(
           source,
@@ -198,7 +207,7 @@ export function physicalNodes(
           },
           after ? lateState : { ...clearState(surface), cull },
         )
-        const mesh = (after ? cards : pool).add(geometry, program.material)
+        const mesh = (after ? cards : pool).add(visible, program.material)
         stencilMesh(mesh, surface.stencil)
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
           ...inputs,

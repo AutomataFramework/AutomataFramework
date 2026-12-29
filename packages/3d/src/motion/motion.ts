@@ -13,7 +13,7 @@ import {
   scale3D,
 } from '@automataframework/core'
 import type { Placement } from '../surfaces/surfaces.ts'
-import type { Shot } from '../cameras/camera.ts'
+import { orientation, type Shot } from '../cameras/camera.ts'
 import { compose, type Matrix4 } from '../geometry/matrix.ts'
 import { decompose3D } from '../rig/rig.ts'
 
@@ -130,14 +130,6 @@ export function lampAt<Lamp extends LampSource>(renderer: Renderer, lamp: Lamp) 
   return placed
 }
 
-function orientation(shot: Shot) {
-  const back = normalize3D(subtract3D(shot.position3D, shot.target3D))
-  const right = normalize3D(cross(shot.up3D ?? vertical, back))
-  const up = cross(back, right)
-  return decompose3D(
-    new Float32Array([right.x, right.y, right.z, 0, up.x, up.y, up.z, 0, back.x, back.y, back.z, 0, 0, 0, 0, 1]),
-  )?.rotation3D
-}
 const copyCamera = (shot: Shot) => ({
   position3D: { ...shot.position3D },
   target3D: { ...shot.target3D },

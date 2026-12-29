@@ -12,6 +12,14 @@ import {
   normalize3D,
   hudEvent,
 } from '@automataframework/core'
+export function pitchedOffset(up: number, ahead: number, pitch: number) {
+  return { ahead: ahead * cosine(pitch) - up * sine(pitch), up: up * cosine(pitch) + ahead * sine(pitch) }
+}
+
+export function strideWave(phase: number) {
+  return { vertical: sine(2 * Math.PI * phase), across: sine(Math.PI * phase) }
+}
+
 export function turnToward(from: Vector3D, toward: Vector3D, angle: number) {
   return add3D(scale3D(from, cosine(angle)), scale3D(toward, sine(angle)))
 }

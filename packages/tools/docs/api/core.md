@@ -1561,7 +1561,7 @@ export type Simulation<GameState = unknown> = Reading & { readonly state: Simula
 ### `SimulationHost`
 
 ```typescript
-export type SimulationHost = { readonly name?: string | undefined; readonly children: Set<SimulationHost>; plan?: SavedPlan; worldRules?: WorldRules | undefined; flags?: Readonly<Record<string, boolean>>; hitFlash: boolean; motion: 0 | 1 | 2; shakeStrength: number; facing?: Facing; listener2D?: Listener2D; listener3D?: Listener3D; rules: FiredRule[]; traces: RuleTrace[]; timing: { clock?: () => number; times: SystemTimes; }; [Symbol.dispose](): void; destroy(): void; loaded?: true; now: Inputs; before: Inputs; seen: Inputs; seenBefore: Inputs; masked: string[][]; frozenPresses: string[][]; frozenCommands: { player: number; command: Command; }[]; pending: Map<number, Command[]>; recorded?: { inputs: Inputs; counts: number[]; }; replaying?: true; joined?: readonly number[]; left?: readonly number[]; presses: Presses[]; readonly [slot]: { made(): World | undefined; drop(): void; }; readonly world: World; readonly parts: Map<symbol, unknown>; };
+export type SimulationHost = { readonly name?: string | undefined; readonly children: Set<SimulationHost>; plan?: SavedPlan; worldRules?: WorldRules | undefined; flags?: Readonly<Record<string, boolean>>; hitFlash: boolean; motion: 0 | 1 | 2; shakeStrength: number; playerFieldOfView?: number; headBob: boolean; facing?: Facing; listener2D?: Listener2D; listener3D?: Listener3D; rules: FiredRule[]; traces: RuleTrace[]; timing: { clock?: () => number; times: SystemTimes; }; [Symbol.dispose](): void; destroy(): void; loaded?: true; now: Inputs; before: Inputs; seen: Inputs; seenBefore: Inputs; masked: string[][]; frozenPresses: string[][]; frozenCommands: { player: number; command: Command; }[]; pending: Map<number, Command[]>; recorded?: { inputs: Inputs; counts: number[]; }; replaying?: true; joined?: readonly number[]; left?: readonly number[]; presses: Presses[]; readonly [slot]: { made(): World | undefined; drop(): void; }; readonly world: World; readonly parts: Map<symbol, unknown>; };
 ```
 
 ### `SimulationState`
@@ -2974,6 +2974,12 @@ hashEveryTicks = 30
 export declare function hashState(state: SimulationState | Simulation): string;
 ```
 
+### `headBob`
+
+```typescript
+export declare function headBob(own: SimulationHost | Renderer): boolean;
+```
+
 ### `heldBatchSchema`
 
 ```typescript
@@ -3610,6 +3616,12 @@ export declare function playMusic(simulation: Simulation, id: string, options?: 
 export declare function playSound(simulation: Simulation, id: string, options?: SoundOptions): void;
 ```
 
+### `playerFieldOfView`
+
+```typescript
+export declare function playerFieldOfView(own: SimulationHost | Renderer): number | undefined;
+```
+
 ### `playersJoined`
 
 ```typescript
@@ -4078,10 +4090,22 @@ export declare function setEffector3D(simulation: Simulation, id: string, change
 setFlag: (memory: RuleMemory, name: string, value: boolean) => void
 ```
 
+### `setHeadBob`
+
+```typescript
+export declare function setHeadBob(on: boolean, own: SimulationHost): void;
+```
+
 ### `setMotion`
 
 ```typescript
 export declare function setMotion(level: Level, own: SimulationHost): void;
+```
+
+### `setPlayerFieldOfView`
+
+```typescript
+export declare function setPlayerFieldOfView(degrees: number | undefined, own: SimulationHost): void;
 ```
 
 ### `setQuality`

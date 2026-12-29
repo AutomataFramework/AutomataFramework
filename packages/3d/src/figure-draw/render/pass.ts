@@ -1,3 +1,4 @@
+import { viewGeometry } from '../view-mask/index.ts'
 import { bindSheet, drawnCloth, figureShaders } from '../deform/bind.ts'
 import { splatRadius, splatTransition } from '../splats/split.ts'
 import { splatBuffers, splatBlend } from '../splats/buffers.ts'
@@ -28,7 +29,14 @@ type FigureLook = {
   inputs(batch: Batch, transform: Float32Array): Record<string, InputValue>
 }
 
-type Frame = { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; late?: boolean; sceneDepth?: GpuTexture }
+type Frame = {
+  shadow?: boolean
+  draws: readonly Draw[]
+  look?: FigureLook
+  blend?: boolean
+  late?: boolean
+  sceneDepth?: GpuTexture
+}
 
 export function batchPass(owner: RenderOwner, scene = new Scene()) {
   const pool = meshPool(scene)
@@ -137,7 +145,9 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       for (const batch of frame.draws) {
         const splat = batch.geometry.program?.pass === 'splat'
         const { material, inputs, geometry } = bind(batch, splat, colour, frame)
-        const mesh = pool.add(geometry, material)
+        const visible = viewGeometry(batch, geometry, frame.shadow)
+        if (!visible) continue
+        const mesh = pool.add(visible, material)
         stencilMesh(mesh, batchStencil.get(batch))
         if (!frame.late && batch.shading !== 'raw') setOwner(mesh, batch.uniforms[figureOffset.owner]!)
         setInputs(mesh, inputs)

@@ -1,10 +1,21 @@
-import { rendererShared, type Renderer, type SimulationView } from '@automataframework/core'
+import {
+  entitiesOf,
+  gameTick,
+  hostOf,
+  motionLevel,
+  rendererShared,
+  type Renderer,
+  type SimulationView,
+} from '@automataframework/core'
 import { blendPose, progress } from '../../camera-rig/poses.ts'
-import { camerasKind } from '../../camera-content/settings.ts'
+import { camerasKind, type CameraSettings } from '../../camera-content/settings.ts'
 import { cameraState3D } from '../../camera-rig/rig.ts'
 import type { CameraRig } from '../../camera-content/requests.ts'
 import { photoShot, type PhotoCamera } from '../photo/photo.ts'
 import type { ResolvedScene } from '../../scene/resolve.ts'
+import { headMask, firstPersonShot } from '../../follow-look/first-person/index.ts'
+import type { Shot } from '../camera.ts'
+import { prepareSway } from '../sway/state.ts'
 import { defaultShakeRoom } from '../shake.ts'
 import { cameraDrawing } from './adapter.ts'
 import { frameOf, type CameraQuery } from './frame.ts'
@@ -25,7 +36,8 @@ export function prepareRig(
   query?: CameraQuery,
   photoCamera?: PhotoCameraProvider,
 ) {
-  const { current: rig, blend } = simulation.shared(cameraState3D).state
+  const { current: rig, blend, active, drives } = simulation.shared(cameraState3D).state
+  prepareSway(renderer, gameTick(simulation), active ?? '', !!blend)
   const drawing = renderer.shared(drawnRig)
   if (rig?.mode === 'photo' && photoCamera) {
     const camera = photoCamera(rig, renderer.now?.() ?? renderer.milliseconds)
@@ -49,12 +61,36 @@ export function prepareRig(
     return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
   }
   drawing.photo = undefined
-  if (rig && (rig.mode === 'orbit' || rig.mode === 'shoulder')) {
-    const shakeRoom = simulation.content(camerasKind, rig.id).shoulder.armRadius
-    if (shakeRoom !== defaultShakeRoom) {
-      const shot = { ...(prepared?.shot ?? rig.pose), shakeRoom }
-      return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
-    }
+  if (!rig) return prepared
+  const drive = drives[active ?? '']
+  const camera = drive?.camera
+  const head = drive?.head ?? blend?.head
+  let shot: Shot = prepared?.shot ?? rig.pose
+  if (camera) {
+    const settings = simulation.content(camerasKind, rig.id) as CameraSettings
+    if (camera.mode === 'firstPerson') {
+      const motion = motionLevel(renderer)
+      const config = drive?.firstPerson ? { ...settings, firstPerson: drive.firstPerson } : settings
+      const view = firstPersonShot(camera, config, motion)
+      delete view.mask
+      shot = { ...view, ...shot }
+      if (motion) {
+        const share = blend ? progress(blend.elapsed, blend.ticks, blend.straight) : 1
+        const rise = -camera.dip.value * share
+        shot.position3D = { ...shot.position3D, y: shot.position3D.y + rise }
+        shot.target3D = { ...shot.target3D, y: shot.target3D.y + rise }
+        if (shot.projection?.type === 'perspective') {
+          const widening = firstPersonShot(camera, config).fieldOfView! - view.fieldOfView!
+          shot.projection = { type: 'perspective', fieldOfView: shot.projection.fieldOfView - widening * share }
+        }
+      }
+    } else if (settings.shoulder.armRadius !== defaultShakeRoom)
+      shot = { ...shot, shakeRoom: settings.shoulder.armRadius }
   }
+  if (head) {
+    const subject = entitiesOf(hostOf(simulation.state).world)[head.subject]
+    if (subject !== undefined) shot = { ...shot, mask: headMask(subject, head.pivot3D) }
+  }
+  if (shot !== (prepared?.shot ?? rig.pose)) return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
   return prepared
 }

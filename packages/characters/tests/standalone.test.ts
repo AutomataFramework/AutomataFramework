@@ -4,7 +4,7 @@ import { expected, projectBytes, suppliedBytes } from './figure-input.ts'
 import { fixtureRenderer } from '../../3d/tests/lib/renderer.ts'
 import { figureList } from '../../3d/src/figure-draw/frame.ts'
 import { drawing3D } from '../../3d/src/draw/draw.ts'
-import { drawFigure, isFigureBatch } from '../../3d/src/index.ts'
+import { drawFigure, figureCloth, isFigureBatch } from '../../3d/src/index.ts'
 import { compose } from '../../3d/src/scene.ts'
 import { loadFigureDraws3D } from '../../3d/src/figure-draw/figures.ts'
 import { manifest as baseManifest } from '../../3d/tests/lib/blockout/game.ts'
@@ -66,6 +66,7 @@ test('RST-88 a format 2 splat-only actor opens without fetching the source mesh'
     const identity = compose({ x: 0, y: 0, z: 0 })
     drawFigure(renderer, 'keeper', { matrices: Array.from({ length: 63 }, () => [...identity]).flat() })
     const list = figureList(frame.list)(identity, () => {})
+    assert.equal(figureCloth(list.solid.draws[0]!.geometry)?.colliders?.length, 13)
     assert.equal(list.late, undefined)
     assert.deepEqual(
       list.solid.draws.map((batch) => batch.geometry.program?.pass),

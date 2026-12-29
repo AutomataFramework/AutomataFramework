@@ -1,0 +1,96 @@
+import { length3D } from '@automataframework/core'
+import { registry3D, type Owner, length } from '../parts/register.ts'
+import { attachment } from '../../geometry/attachment.ts'
+import { bindCloth, clothParticleSchema, jointCollider, type ClothParticle, type JointCollider } from './binding.ts'
+
+/** Particles and per-vertex binding for one part of a figure built at run time. */
+export type FigureClothLattice = {
+  particles: ClothParticle[]
+  /** Four local particle indices followed by four weights per original vertex. */
+  attributes: Float32Array
+  /** Maps bone rows to rig joints. Defaults to the rig's own joint order. */
+  order?: number[]
+  /** Bind-pose collision shapes attached to rig joints. */
+  colliders?: readonly JointCollider[]
+}
+
+export const liveColliders = attachment<object, readonly JointCollider[]>()
+export function posedColliders(draw: object, bones: Float32Array) {
+  return liveColliders.get(draw)?.map(({ joint, offset3D, tail3D, radius }) => {
+    const at = joint * 12
+    const scale = (i: number) => length3D({ x: bones[at + i]!, y: bones[at + i + 4]!, z: bones[at + i + 8]! })
+    function point([x, y, z]: [number, number, number]) {
+      const row = (i: number) => bones[i]! * x + bones[i + 1]! * y + bones[i + 2]! * z + bones[i + 3]!
+      return { x: row(at), y: row(at + 4), z: row(at + 8) }
+    }
+    return {
+      shape: 'capsule' as const,
+      offset3D: point(offset3D),
+      tail3D: point(tail3D),
+      radius: radius * Math.max(scale(0), scale(1), scale(2)),
+    }
+  })
+}
+export const releaseCopies = attachment<object, () => void>()
+
+/**
+ * Replaces the cloth lattices of a registered figure and resets its secondary motion.
+ * @param owner - Renderer or simulation host holding the figure.
+ * @param id - Registered figure id.
+ * @param lattices - One entry per part, undefined for parts without cloth. Omit to clear all parts.
+ */
+export function setFigureCloth(owner: Owner, id: string, lattices?: readonly (FigureClothLattice | undefined)[]): void {
+  const live = registry3D(owner).figures.get(id)
+  if (!live) throw RangeError('Unregistered figure ' + id)
+  const { draw, parts, count } = live
+  if (lattices) length(id, 'cloth lattices', parts.length, lattices.length)
+  const particles: ClothParticle[] = []
+  const colliders: JointCollider[] = []
+  const bindings = parts.map((part, index) => {
+    const lattice = lattices?.[index]
+    if (!lattice) return
+    const { attributes, order = draw.order } = lattice
+    length(id, 'cloth attributes', (part.positions.length / 3) * 8, attributes.length)
+    const start = particles.length
+    if (start + lattice.particles.length > 128) throw RangeError('At most 128 secondary nodes per figure.')
+    function row(index: number) {
+      const joint = order[index]
+      if (joint === undefined || !Number.isInteger(joint) || joint < 0 || joint >= count)
+        throw RangeError('Invalid cloth joint.')
+      return joint
+    }
+    for (const input of lattice.particles) {
+      const node = clothParticleSchema.parse(input)
+      if (node.kind === 'spring') {
+        if (node.parent >= 0) {
+          node.parent += start
+          if (particles[node.parent]?.kind !== 'spring') throw RangeError('Invalid cloth parent.')
+        }
+        for (let i = 0; i < 4; i++) node.joints[i] = row(node.joints[i]!)
+      } else node.joint = row(node.joint)
+      particles.push(node)
+    }
+    for (const input of lattice.colliders ?? []) {
+      const collider = jointCollider.parse(input)
+      if (collider.joint >= count) throw RangeError('Invalid collider joint.')
+      colliders.push(collider)
+    }
+    const rows = attributes.slice()
+    for (let i = 0; i < rows.length; i += 8) {
+      for (let slot = 0; slot < 4; slot++) {
+        const particle = rows[i + slot]!
+        if (!Number.isInteger(particle) || particle < 0 || particle >= lattice.particles.length)
+          throw RangeError('Invalid cloth particle index.')
+        rows[i + slot] = start + particle
+      }
+    }
+    const indices = part.kind === 'mesh' && part.indices
+    const expanded = indices ? new Float32Array(indices.length * 8) : rows
+    if (indices) indices.forEach((vertex, i) => expanded.set(rows.subarray(vertex * 8, vertex * 8 + 8), i * 8))
+    return { particles, colliders, attributes: expanded, rig: draw.rig, order: draw.order }
+  })
+  draw.parts.forEach((geometry, index) => bindCloth(geometry, bindings[index]))
+  if (colliders.length) liveColliders.set(draw, colliders)
+  else liveColliders.delete(draw)
+  releaseCopies.get(draw)?.()
+}

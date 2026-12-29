@@ -148,3 +148,82 @@ for (const [api, quality, sheet] of [
     expect(offsets.slice(0, 3)).toEqual(new Float32Array(3))
     expect(offsets.slice(-3).some(Boolean)).toBe(true)
   })
+
+test('draw order keeps each sheet simulation and a fifth sheet cannot evict an active one', () => {
+  const { sheets, node, run, calls } = fixture()
+  const figures = Array.from({ length: 5 }, (_, i) => figure(skirt, i + 1))
+  const panels = figures.map((copy) => sheets.panel(copy, skirt))
+  const draw = (i: number, tick: number) => panels[i]!(bones, tick, new Float32Array(60), () => 0, false, [])
+  const bindings = () => figures.map((copy) => sheets.storage(copy))
+  sheets.begin()
+  draw(0, 0)
+  draw(1, 0)
+  run()
+  const first = bindings()
+  sheets.begin()
+  draw(1, 2)
+  draw(0, 2)
+  run()
+  expect(bindings()[0]).toBe(first[0])
+  expect(bindings()[1]).toBe(first[1])
+  expect(calls).toHaveLength(6)
+  expect(calls[3]![0]).toBe(calls[1]![0])
+  expect(calls[5]![0]).toBe(calls[0]![0])
+  draw(2, 2)
+  draw(3, 2)
+  run()
+  const full = bindings()
+  sheets.begin()
+  expect(draw(4, 3)).toBe(skirt.columns)
+  for (const i of [3, 2, 1, 0]) {
+    expect(draw(i, 3)).toBe(0)
+    expect(bindings()[i]).toBe(full[i])
+  }
+  expect(bindings()[4]).toBeUndefined()
+  run()
+  sheets.begin()
+  sheets.begin()
+  expect(draw(4, 5)).toBe(0)
+  expect(full).toContain(bindings()[4])
+  node.destroy!()
+})
+
+test('release and reset discard simulation buffers and pending work but reuse storage bindings', () => {
+  const { sheets, node, bytes, run, calls } = fixture()
+  const copy = figure(skirt)
+  const panel = sheets.panel(copy, skirt)
+  const draw = () => panel(bones, 0, new Float32Array(60), () => 0, false, [])
+  draw()
+  const binding = sheets.storage(copy)!
+  const pooled = binding.attribute.array.byteLength
+  expect(bytes()).toBeGreaterThan(pooled)
+  sheets.release(copy)
+  expect(sheets.storage(copy)).toBeUndefined()
+  expect(bytes()).toBe(pooled)
+  draw()
+  expect(sheets.storage(copy)).toBe(binding)
+  run()
+  expect(calls).toHaveLength(1)
+  sheets.reset()
+  expect(bytes()).toBe(pooled)
+  draw()
+  run()
+  expect(calls).toHaveLength(2)
+  node.destroy!()
+  expect(bytes()).toBe(0)
+})
+
+test('chain fallback limits stiffness and damping to the same range as compute', () => {
+  function simulate(stiffness: number, damping: number) {
+    const { sheets } = fixture('webgl2')
+    const panel = sheets.panel(figure(skirt), { ...skirt, stiffness, damping })
+    const offsets = new Float32Array(60)
+    for (let tick = 0; tick < 6; tick++) {
+      sheets.begin()
+      panel(bones, tick, offsets, () => 8, false, [])
+    }
+    return offsets
+  }
+  expect(simulate(-2, 3)).toEqual(simulate(0, 1))
+  expect(simulate(3, -2)).toEqual(simulate(1, 0))
+})

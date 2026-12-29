@@ -222,6 +222,15 @@ for (const shape of ['ball', 'capsule', 'plane'] as const) {
   }
 }
 
+for (const shape of ['ball', 'capsule'] as const) {
+  for (const radius of [-1, Infinity, NaN]) {
+    const offset3D = { x: 0, y: 1, z: 0 }
+    const collider: ClothCollider = { shape, radius, offset3D, tail3D: { ...offset3D, z: 1 } }
+    assert.deepEqual(simulate(0, [collider]), free)
+  }
+}
+assert.deepEqual(simulate(0, [{ shape: 'plane', normal3D: { x: 0, y: Infinity, z: 0 } }]), free)
+
 const floor: ClothCollider = { shape: 'plane', normal3D: { x: 0, y: 1, z: 0 } }
 const distant: ClothCollider = { shape: 'ball', radius: 0.1, offset3D: { x: 10, y: 10, z: 10 } }
 const sixteen = Array.from({ length: 16 }, () => distant)

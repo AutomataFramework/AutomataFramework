@@ -14,17 +14,24 @@ import {
   UniformArrayNode,
   Scene,
   Texture,
+  type Vector4,
   WebGPURenderer,
   WGSLNodeBuilder,
 } from 'three/webgpu'
 import { qualityPresets } from '../../../src/appearance/passes.ts'
+import { defaultSplatLod } from '../../../src/figure-draw/render/shared.ts'
+import type { Batch } from '../../../src/geometry/batches.ts'
+import { physicalNodes } from '../../../src/modern/look/nodes.ts'
 import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
 import type { NodeContext } from '../../../src/render-graph/types.ts'
 import { filmInput } from '../../../src/shaders/modern/frame/frame.ts'
+import { filmOffset } from '../../../src/shaders/modern/frame/layout.ts'
+import { batchFloats, figureOffset } from '../../../src/shaders/shared/layout.ts'
 import { vintageScene } from '../../../src/shaders/vintage/scene/scene.ts'
 import { modernScene } from '../../../src/shaders/modern/forward/scene.ts'
 import { cardComposite } from '../../../src/shaders/modern/screen/cards.ts'
 import { modernCopy, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
+import { frame } from './frame.ts'
 
 // Build deferred TSL functions offline. The renderer has no device or shared bind groups.
 function fragment(colour: ShaderNode) {
@@ -218,3 +225,54 @@ for (const source of [modernScene, vintageScene])
     })
     expect(fragment(colour).some((node) => node instanceof ConditionalNode)).toBe(true)
   })
+
+function batch(id: number, pass: 'mesh' | 'splat'): Batch {
+  const uniforms = new Float32Array(batchFloats)
+  uniforms[figureOffset.owner] = id
+  return { uniforms, geometry: { program: { pass }, vertices: new Float32Array(pass === 'mesh' ? 3 * 11 : 16) } }
+}
+
+test('temporal history skips one frame when a visible figure changes surface kinds', () => {
+  const view = frame(32, 32)
+  let previous = false
+  const owner = {
+    globalUniforms: { declare() {}, set() {} },
+    gpu: { api: 'webgpu', limits: { maxTextureSize: 16384 } },
+    renderer: { domElement: view },
+    texture: () => ({ write() {}, destroy() {} }),
+    programs: { program: () => ({ material: new NodeMaterial(), inputs: [] }) },
+    targets: { width: 32, height: 32, add() {}, get: () => ({}), previous: () => previous },
+  } as unknown as RenderOwner
+  const passes = { ...qualityPresets.low, antiAliasing: 'temporal' as const, hdr: true, shadowCascades: 0 }
+  const nodes = physicalNodes(owner, passes, { splatLod: defaultSplatLod }, null)
+  const temporal = nodes.find((node) => node.name === 'temporal-aa')!
+  const output = temporal.build({ owner, read, previous: read, scene: () => ({}), compute() {} })
+  const film = fragment(output.resolved!).find(
+    (node): node is UniformArrayNode<'vec4'> =>
+      node instanceof UniformArrayNode && node.array?.length === filmInput.length,
+  )!
+  function draw(...draws: Batch[]) {
+    view.draws.solid.draws = draws
+    for (const node of nodes) node.update?.(view)
+    previous = true
+    return (film.array as Vector4[]).flatMap((row) => row.toArray())[filmOffset.hasPreviousFrame]
+  }
+  const mesh = batch(1, 'mesh')
+  const splat = batch(1, 'splat')
+  const other = batch(2, 'splat')
+  expect(draw(mesh)).toBe(0)
+  expect(draw(mesh, batch(1, 'mesh'))).toBe(1)
+  expect(draw(mesh, other)).toBe(1)
+  expect(draw(splat, batch(2, 'mesh'))).toBe(0)
+  expect(draw(splat)).toBe(1)
+  expect(draw(mesh)).toBe(0)
+  expect(draw(mesh)).toBe(1)
+  expect(draw(mesh, splat)).toBe(0)
+  expect(draw(splat, mesh)).toBe(1)
+  expect(draw(other)).toBe(1)
+  expect(draw(mesh, other)).toBe(1)
+  previous = false
+  expect(draw(mesh)).toBe(0)
+  expect(draw(mesh)).toBe(1)
+  for (const node of nodes) node.destroy?.()
+})

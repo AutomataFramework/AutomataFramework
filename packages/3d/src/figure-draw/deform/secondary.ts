@@ -12,7 +12,7 @@ import type { BoneRows } from '../../geometry/rows.ts'
 import type { SheetRows } from '../../geometry/sheet.ts'
 import type { Rig } from '../../rig/rig.ts'
 import { attachment } from '../../geometry/attachment.ts'
-import { figureCloth, type FigureCloth } from '../cloth/binding.ts'
+import { figureCloth, type FigureCloth, type JointCollider } from '../cloth/binding.ts'
 import type { PreparedFigure } from './overlays.ts'
 import { secondaryRows, sheetRows } from '../../draw/figure.ts'
 
@@ -36,6 +36,8 @@ export type SecondaryFigure = {
     readonly gravity: number
     readonly weight?: number
   }[]
+  /** Bind-pose capsules with joint indices remapped to bone rows. */
+  readonly bodyColliders?: readonly JointCollider[]
   readonly colliders: readonly ClothCollider[]
   readonly lessMotion: boolean
 }
@@ -50,7 +52,11 @@ export type SecondaryMotion = {
 }
 
 function createCopy(prepared: PreparedFigure, owner: number, rig: Rig) {
-  const particles = prepared.parts.map(figureCloth).find(Boolean)?.particles ?? []
+  const { particles = [], colliders = [] } = prepared.parts.map(figureCloth).find(Boolean) ?? {}
+  const bodyColliders = colliders.flatMap((capsule) => {
+    const joint = prepared.order.indexOf(capsule.joint)
+    return joint < 0 ? [] : [{ ...capsule, joint }]
+  })
   const rows: number[] = []
   const springs = particles.flatMap((node, index) => {
     if (node.kind !== 'spring') return []
@@ -64,6 +70,7 @@ function createCopy(prepared: PreparedFigure, owner: number, rig: Rig) {
     rig,
     order: prepared.order,
     springs,
+    bodyColliders,
     chains: [],
     colliders: [],
     lessMotion: false,

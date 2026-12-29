@@ -8,7 +8,7 @@
 - First-person views sweep from the neck and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: 2641673f0bac240556ca71f4c5a2d60533bd41dd86f00b712cd47db244689dfb -->
+<!-- Public API: dab2d102d87ac8574f33063817d12386f2ae6d0d4da34f1d56acaa9e4044b1f8 -->
 
 ### Follow-look cameras
 
@@ -17,6 +17,19 @@
 - Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
 
 <!-- Public API: 4fce66d5b6d20dc1baf0520fdfa431204c0c0d032f714f978eb47e866a81cca8 -->
+
+### Camera shake across stages
+
+- The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
+- Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
+
+<!-- Public API: dd605e767c0dcdf4329f650c53c8df79e96855fed4fdbe4f4f35ea253f3dd58e -->
+
+### Cloth body colliders
+
+- Rebuild authored figures and their splats to let hair and cloth collide with the torso, shoulders, arms and legs. Use `bodyColliders` from `@automataframework/characters/author` to fit the same capsules to a shaped base figure.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 
 ### Floating capsule movement
 
@@ -34,13 +47,6 @@
 - Foot plants, arm reach and grip, and head turns now ease at different rates. Walkers turn gradually along a route and reach each waypoint on the same tick. Older pose and walker saves still load.
 
 <!-- Public API: 44bd8bb054d58dfa4d5ae0330a7d35a3e63f82b2e9d43f480c7b675e5eaa77ec -->
-
-### Camera shake across stages
-
-- The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
-- Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
-
-<!-- Public API: 106ac47be5b69ce2d2b4ceca84ab9f0c28b6cab23cc7404611437323e5f7d329 -->
 
 ### V-01 and V-03 - Shared camera rig state
 

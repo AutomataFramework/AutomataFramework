@@ -1,13 +1,22 @@
+import { degreesPerRadian, startTurntable, turnView } from '../../shared/src/turntable.ts'
 import * as core from '@automataframework/core'
-import * as physics from '@automataframework/physics'
 import * as scene from '@automataframework/3d/scene'
+import * as physics from '@automataframework/physics'
 import type room from '../public/content/room.json'
 import crate from '../public/models/crate/manifest.json' with { type: 'json' }
 import barrel from '../public/models/barrel/manifest.json' with { type: 'json' }
 export const at = (x = 0, y = 0, z = 0) => ({ x, y, z })
 type Fixed = { id: string; shapes: physics.ShapeDescription3D[] }
-const settings = scene.cameras3D().look
-const initial = () => ({ bodies: 0, status: 'statusDrop', yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
+export const framing = {
+  target3D: at(6, 2.45, 3),
+  distance: 8.4,
+  fieldOfView: 43,
+  yawLow: -0.38 * degreesPerRadian,
+  yawHigh: 0.38 * degreesPerRadian,
+  pitchLow: -0.18 * degreesPerRadian,
+  pitchHigh: 0.18 * degreesPerRadian,
+}
+const initial = () => ({ bodies: 0, status: 'statusDrop', ...startTurntable(framing) })
 type State = ReturnType<typeof initial>
 type Cargo = typeof room.assets
 export function physicsGame(
@@ -59,12 +68,8 @@ export function physicsGame(
             if (game.bodies < 10) drop(simulation, game)
             if (game.bodies === 10) game.status = 'statusFull'
           }
-          if (core.wasPressed(simulation, 'recenter')) game.yaw = game.pitch = game.speed.x = game.speed.y = 0
-          const turns = scene.lookTurns(game.speed, scene.readLook(simulation), settings, core.secondsFromTicks(1))
-          for (const turn of Object.values(turns)) {
-            game.yaw = core.clamp(game.yaw + turn.x * 0.017, -0.38, 0.38)
-            game.pitch = core.clamp(game.pitch + turn.y * 0.017, -0.18, 0.18)
-          }
+          if (core.wasPressed(simulation, 'recenter')) Object.assign(game, startTurntable(framing))
+          turnView(scene.readLook(simulation), game, framing)
         },
       ],
     },

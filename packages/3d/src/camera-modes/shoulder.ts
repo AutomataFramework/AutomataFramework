@@ -72,6 +72,7 @@ export function createShoulderCamera(settings: CameraSettings | CameraSettings['
  * @param query - World queries, or null for an unobstructed view.
  * @param tick - Current simulation tick.
  * @param settings - Camera tuning.
+ * @example `const next = stepShoulderCamera(simulation, camera, input, query, gameTick(simulation))`
  */
 export function stepShoulderCamera(
   simulation: Simulation,

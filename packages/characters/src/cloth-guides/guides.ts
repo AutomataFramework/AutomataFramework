@@ -20,6 +20,8 @@ type Hair = {
   rigid?: number[]
   capVertices?: number
   solidVertices?: number
+  scalp?: { center: Vector3D; radius: number }
+  indices?: number[]
   supports?: GuideSupports
 }
 type Row = { arc: number; point: Vector3D }
@@ -102,6 +104,14 @@ export function bindGuides(hair: Hair, ids: Uint16Array, arcs: Float32Array, par
   const point = (vertex: number) => point3D(hair.positions, 3 * vertex)
   const cap = (hair.rigid ?? []).slice(0, hair.capVertices)
   const origin = cap.length ? mean(cap.map(point)) : { x: 0, y: 0, z: 0 }
+  const brim = (hair.supports?.hat?.brimY ?? Infinity) - 0.005
+  const held = new Set<number>()
+  // Hold the entire triangle across the lip, including the first row below it.
+  if (hair.indices && hair.supports?.hat)
+    for (let i = 0; i < hair.indices.length; i += 3) {
+      const face = hair.indices.slice(i, i + 3)
+      if (face.some((vertex) => point(vertex).y >= brim)) for (const vertex of face) held.add(vertex)
+    }
   const locks = ordered(hair, ids, arcs, origin)
   const target = locks.length < 8 ? locks.length : clamp(Math.round(locks.length / 3), 8, 12)
   if (particles.length + 1 + target * 4 > 128) throw Error('Lower hair locks to stay within 128 secondary nodes.')
@@ -160,7 +170,10 @@ export function bindGuides(hair: Hair, ids: Uint16Array, arcs: Float32Array, par
       const wA = 1 - wB
       const length = wA * a.length + wB * b.length
       for (const vertex of strand.vertices) {
-        const t = length ? clamp(arcs[vertex]! / length) : 0
+        // A folded row can straddle the opening even when its centreline is free.
+        const tucked = held.has(vertex) || point(vertex).y >= brim
+        if (tucked && !strand.covered) continue
+        const t = length ? clamp(arcs[vertex]! / length, 0, tucked ? 1 / 3 : 1) : 0
         const s = Math.min(2, Math.floor(3 * t)),
           u = 3 * t - s
         indices.set([a.start + s, a.start + s + 1, b.start + s, b.start + s + 1], vertex * 4)
@@ -171,6 +184,26 @@ export function bindGuides(hair: Hair, ids: Uint16Array, arcs: Float32Array, par
           vertex * 4,
         )
       }
+    }
+  }
+  if (hair.scalp && hair.supports) {
+    // Closely spaced locks share guides. Bound their radial directions, including both edges of each card.
+    const normals = particles.map(() => [] as Vector3D[])
+    for (let v = 0; v < ids.length; v++) {
+      if (ids[v] === 0xffff) continue
+      const radial = normalize3D(subtract3D(point(v), hair.scalp.center))
+      for (let i = v * 4; i < v * 4 + 4; i++) if (weights[i]! > 0) normals[indices[i]!]!.push(radial)
+    }
+    for (const [index, values] of normals.entries()) {
+      const node = particles[index]!
+      if (!values.length || node.kind !== 'spring' || node.pinned || node.cap === 0 || node.normal) continue
+      const drop = hair.scalp.center.y - node.position[1]
+      const free = smoothStep(clamp((drop / hair.scalp.radius - 0.3) / 0.7))
+      const travel = 0.008 + 0.047 * free
+      const axis = normalize3D(mean(values))
+      if (!dot(axis, axis)) continue
+      const cosine = values.reduce((low, value) => Math.min(low, dot(axis, value)), 1)
+      node.cardCone = { axis: [axis.x, axis.y, axis.z], sine: Math.sqrt(1 - Math.max(0, cosine) ** 2), travel }
     }
   }
   return { _CLOTH_PARTICLES: indices, _CLOTH_WEIGHTS: weights }

@@ -17,10 +17,11 @@ const triple = (): Triple => [0, 0, 0]
 const axes = [0, 1, 2] as const
 type Spring = SecondaryFigure['springs'][number]
 
-function skin(rows: BoneRows, spring: Spring, rest: Triple, normal?: Triple) {
+function skin(rows: BoneRows, spring: Spring, rest: Triple, normal?: Triple, cone?: Triple) {
   const [x, y, z] = spring.position
   rest.fill(0)
   normal?.fill(0)
+  cone?.fill(0)
   for (let slot = 0; slot < 4; slot++) {
     const weight = spring.weights[slot]!
     if (!weight) continue
@@ -30,6 +31,10 @@ function skin(rows: BoneRows, spring: Spring, rest: Triple, normal?: Triple) {
         b = rows[row + 1]!,
         c = rows[row + 2]!
       rest[axis] += weight * (a * x + b * y + c * z + rows[row + 3]!)
+      if (cone && spring.cardCone) {
+        const [nx, ny, nz] = spring.cardCone.axis
+        cone[axis] += weight * (a * nx + b * ny + c * nz)
+      }
       if (normal && spring.normal) {
         const [nx, ny, nz] = spring.normal
         normal[axis] += weight * (a * nx + b * ny + c * nz)
@@ -67,8 +72,9 @@ export function strands(figure: SecondaryFigure) {
       parent,
       step: secondOrderStep(settings, interval),
       drag: depth * depth * 0.006,
-      cap: fixed ? 0 : (spring.cap ?? settings.cap),
+      cap: fixed ? 0 : Math.min(spring.cap ?? settings.cap, spring.cardCone?.travel ?? Infinity),
       length: parent < 0 ? 0 : span(spring.position, figure.springs[parent]!.position),
+      cone: spring.cardCone ? triple() : undefined,
       normal: parent < 0 && spring.normal ? triple() : undefined,
       rest: triple(),
       velocity: triple(),
@@ -82,12 +88,12 @@ export function strands(figure: SecondaryFigure) {
   const air = triple()
   let last: number | undefined
 
-  function advance(wind: Vector3D, surfaces: SecondaryFigure['colliders']) {
+  function advance(wind: Vector3D, surfaces: SecondaryFigure['colliders'], hair: SecondaryFigure['colliders']) {
     air[0] = wind.x - anchor.velocity[0]
     air[1] = wind.y - anchor.velocity[1]
     air[2] = wind.z - anchor.velocity[2]
     for (let pass = 0; pass < substeps; pass++) {
-      for (const { at, step, parent, rest, velocity, drag, cap, normal, length } of nodes) {
+      for (const { spring, at, step, parent, rest, velocity, drag, cap, normal, cone, length } of nodes) {
         if (!cap) continue
         const root = nodes[parent]
         for (const axis of axes) {
@@ -102,7 +108,7 @@ export function strands(figure: SecondaryFigure) {
         }
         if (normal) project.tangent(at, normal)
         if (root) project.span(at, rest, root.at, root.rest, length)
-        project.limit(at, rest, surfaces, cap, normal)
+        project.limit(at, rest, spring.region === 'hair' ? hair : surfaces, cap, normal, cone, spring.cardCone?.sine)
       }
     }
   }
@@ -126,10 +132,18 @@ export function strands(figure: SecondaryFigure) {
       const initial = last === undefined
       const elapsed = tick - (last ?? NaN)
       last = tick
-      const surfaces = objects.concat(figure.colliders, poseBodyColliders(figure, bones))
+      const body = poseBodyColliders(figure, bones)
+      const surfaces = objects.concat(
+        figure.colliders.filter((surface) => !surface.hairOnly),
+        body,
+      )
+      const hair = objects.concat(
+        figure.colliders,
+        body.map((surface) => Object.assign({ hairOnly: true }, surface)),
+      )
       let reset = quiet || !Number.isFinite(elapsed) || Math.floor(elapsed) !== elapsed || elapsed < 0 || elapsed > 8
       for (const node of nodes) {
-        skin(bones, node.spring, node.destination, node.normal)
+        skin(bones, node.spring, node.destination, node.normal, node.cone)
         let squared = 0
         for (const axis of axes) {
           const delta = node.destination[axis] - previousRest[node.at + axis]!
@@ -142,9 +156,10 @@ export function strands(figure: SecondaryFigure) {
         relativeVelocity.fill(0)
         previousTarget.fill(0)
         previousRestVelocity.fill(0)
-        for (const { at, destination, normal, cap } of nodes) {
+        for (const { spring, at, destination, normal, cap } of nodes) {
           previousRest.set(destination, at)
-          if (initial && !quiet && cap) project.limit(at, destination, surfaces, cap, normal)
+          if (initial && !quiet && cap)
+            project.limit(at, destination, spring.region === 'hair' ? hair : surfaces, cap, normal)
         }
       } else {
         for (let remaining = elapsed; remaining > 0; remaining--) {
@@ -156,7 +171,7 @@ export function strands(figure: SecondaryFigure) {
               velocity[axis] = (rest[axis] - start) / seconds
             }
           }
-          advance(wind(tick - remaining + 1), surfaces)
+          advance(wind(tick - remaining + 1), surfaces, hair)
           for (const { at, rest, velocity } of nodes) {
             previousRest.set(rest, at)
             previousRestVelocity.set(velocity, at)

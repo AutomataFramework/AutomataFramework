@@ -149,7 +149,7 @@ export function bandVertices(
       const share = on.startsWith('sling')
         ? (width ?? 0.044) / (2 * Math.PI * fitting.figure(item.hang).girth(positions[3 * index + 1]!, 0))
         : Math.abs(around[1] - around[0])
-      if (belt || share < bandShare) bands.add(index)
+      if (on !== 'hat' && on !== 'head' && (belt || share < bandShare)) bands.add(index)
     }
     start = end
   }

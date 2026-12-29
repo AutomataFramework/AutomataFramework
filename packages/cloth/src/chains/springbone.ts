@@ -168,7 +168,10 @@ export function springbone(wind: Wind, record: (count: number) => void, jointsOn
         current = actor(jointsOnly ? { ...figure, springs: [] } : figure)
         actors.set(figure, current)
       }
-      const surfaces = objects.concat(figure.colliders, poseBodyColliders(figure, bones))
+      const surfaces = objects.concat(
+        figure.colliders.filter((surface) => !surface.hairOnly),
+        poseBodyColliders(figure, bones),
+      )
       current.step(bones, tick, offsets, wind, figure.lessMotion || !enabled, surfaces)
       record(current.count)
     },

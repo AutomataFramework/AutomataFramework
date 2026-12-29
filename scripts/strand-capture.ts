@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { bundle } from '../tests/lib/bundle.ts'
-import { readContent, type Manifest } from '@automataframework/core'
-import { appearance, authorFigure, outfit } from '../packages/characters/src/author.ts'
+import { type Manifest } from '@automataframework/core'
+import { motionRecipe } from '../tests/lib/motion-fit.ts'
+import { authorFigure } from '../packages/characters/src/author.ts'
 import { files } from '../packages/characters/tests/files.ts'
 
 export { frames, seed, takes } from '../packages/cloth/tests/motion-log.ts'
@@ -18,25 +19,8 @@ export async function prepareStrandCapture(variants: boolean) {
     data.set(path, Buffer.from(bytes))
     return id
   }
-  const separates = new URL('../packages/characters/tests/fixtures/outfits/separates.json', import.meta.url)
-  const result = readContent(outfit, JSON.parse(readFileSync(separates, 'utf8')), { file: 'separates.json' })
-  if (!result.ok) throw Error(result.problems[0]!.message)
-  const garments = result.value.garments
   for (const id of variants ? ['keeper', 'watchman', 'hat', 'skirt', 'straight'] : ['keeper', 'watchman']) {
-    const source = id === 'watchman' ? id : 'keeper'
-    const path = new URL('../packages/examples-3d/figure/public/content/' + source + '.json', import.meta.url)
-    const recipe = appearance(JSON.parse(readFileSync(path, 'utf8')))
-    if (id === 'hat')
-      recipe.outfit = [
-        ...recipe.outfit.filter((item) => item.slot === 'coat'),
-        ...garments.filter((item) => item.slot === 'hat'),
-      ]
-    if (id === 'skirt')
-      recipe.outfit = [
-        ...recipe.outfit.filter((item) => item.id === 'knit'),
-        ...garments.filter((item) => item.slot === 'skirt'),
-      ]
-    if (id === 'straight') Object.assign(recipe.hair, { wave: 0, flick: 0, sweep: 0, shag: 0 })
+    const recipe = motionRecipe(id)
     // Author in sequence to keep just one fitting in memory.
     // oxlint-disable-next-line no-await-in-loop
     const made = await authorFigure(recipe.base, recipe, files)

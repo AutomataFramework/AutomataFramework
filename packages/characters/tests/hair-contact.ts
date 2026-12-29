@@ -45,12 +45,24 @@ export function assertClear(body: BodyMesh, hair: Surface, garment: Surface, thi
       for (const vertex of vertices) closest = Math.min(closest, gap(points[vertex]!))
       assert.ok(closest > thickness, poses[index]!.name + ' shell gap ' + closest)
     }
-    const cloth = faces(worn, indices)
-    const top = Math.max(...cloth.map((face) => face.top))
-    const bottom = Math.min(...cloth.map((face) => face.bottom))
-    for (const [i, card] of faces(points, hair.indices).entries()) {
-      if (card.bottom > top || card.top < bottom) continue
-      for (const facet of cloth) {
+    assert.equal(crossing(points, hair.indices, worn, indices), undefined, poses[index]!.name)
+  }
+}
+
+const row = (y: number) => Math.floor(y / 0.02)
+export function crossing(points: Vector3D[], cards: ArrayLike<number>, worn: Vector3D[], indices: ArrayLike<number>) {
+  const cloth = faces(worn, indices)
+  // Bucket in height so a full motion log need not compare every pair of faces.
+  const buckets = new Map<number, typeof cloth>()
+  for (const facet of cloth)
+    for (let key = row(facet.bottom); key <= row(facet.top); key++) {
+      const group = buckets.get(key) ?? []
+      group.push(facet)
+      buckets.set(key, group)
+    }
+  for (const [i, card] of faces(points, cards).entries()) {
+    for (let key = row(card.bottom); key <= row(card.top); key++)
+      for (const facet of buckets.get(key) ?? []) {
         if (
           card.bottom > facet.top ||
           card.top < facet.bottom ||
@@ -60,10 +72,8 @@ export function assertClear(body: BodyMesh, hair: Surface, garment: Surface, thi
           card.front < facet.back
         )
           continue
-        if (intersects(card.corners, facet.corners) || intersects(facet.corners, card.corners))
-          assert.fail(poses[index]!.name + ' card triangle ' + i)
+        if (intersects(card.corners, facet.corners) || intersects(facet.corners, card.corners)) return i
       }
-    }
   }
 }
 

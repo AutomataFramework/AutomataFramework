@@ -19,8 +19,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: '9211ac40ee01b0692a1614aaa2f207588a1feabdbb2e1e404827ef7d1903737b',
-  watchman: 'ced0a52114691b2844b9e5f5db2e51471314c4b9cf64003bf390b744e96e55a5',
+  keeper: '6abce9e55102e867b30f02ca1036d66aa553095ef3e19d44a0de94fe77f43542',
+  watchman: 'f77e5fd6e280208cd98595e217506bc55b16ab1f903b66ad4690e3e1c6bb4e9d',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([
@@ -77,6 +77,11 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     assert.equal(problems.filter(({ message }) => message.includes('"legs" shows through "feet"')).length, 0)
     const capsules = bodyColliders(shapeFace(shapeBody(recipe.base, recipe.body), recipe.face))
     assert.deepEqual(json.extras.automataClothColliders, capsules)
+    assert.ok(json.extras.automataHairColliders.length > 2)
+    assert.deepEqual(
+      (baked.source.extras as typeof json.extras).automataHairColliders,
+      json.extras.automataHairColliders,
+    )
     assert.deepEqual((baked.source.extras as typeof json.extras).automataClothColliders, capsules)
     assert.equal(hash(again.bytes), fingerprint)
     assert.equal(hash(figure.bytes), fingerprint)

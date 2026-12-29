@@ -25,6 +25,7 @@ import { EventDispatcher } from 'three/webgpu'
 import { fixtureRenderer } from '../../3d/tests/lib/renderer.ts'
 import { fixtureStage } from '../../3d/tests/lib/stage.ts'
 import { beginDeformation } from '../../3d/src/figure-draw/deform/deformers.ts'
+import { legacyMotion } from '../../../tests/lib/legacy-motion.ts'
 import { provider } from '../src/provider.ts'
 import { seed, frames, takes } from './motion-log.ts'
 
@@ -93,6 +94,8 @@ async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') 
     (tick) => log[tick]!.wind,
     () => {},
   )
+  let legacy: ReturnType<typeof legacyMotion> | undefined
+  let compare = false
   const motion: SecondaryMotion = {
     id: 'cloth',
     release(figure) {
@@ -100,9 +103,13 @@ async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') 
       solver.release(figure)
     },
     step(figure, bones, tick, offsets) {
-      solver.step(figure, bones, tick, offsets)
+      if (compare) {
+        legacy ??= legacyMotion(figure)
+        legacy(bones, tick, log[tick]!.wind.x, offsets)
+      } else solver.step(figure, bones, tick, offsets)
       if (!offsets.every(Number.isFinite) || !bones.every(Number.isFinite))
         throw Error('Non-finite pose at tick ' + tick)
+      if (compare) return
       for (const [i, node] of figure.springs.entries()) {
         const distance = Math.hypot(offsets[3 * i]!, offsets[3 * i + 1]!, offsets[3 * i + 2]!)
         maximum = Math.max(maximum, distance)
@@ -194,7 +201,9 @@ async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') 
     }
   }
   return {
-    start(id: string) {
+    start(id: string, previous = false) {
+      compare = previous
+      legacy = undefined
       take = takes[id]!
       log = frames(take)
       for (const actor of world.query(rig)) actor.destroy()
@@ -213,7 +222,7 @@ const journey = {
   async open(...options: Parameters<typeof open>) {
     session = await open(...options)
   },
-  start: (id: string) => session.start(id),
+  start: (id: string, previous = false) => session.start(id, previous),
   frame: (tick: number) => session.frame(tick),
   close: () => session.close(),
 }

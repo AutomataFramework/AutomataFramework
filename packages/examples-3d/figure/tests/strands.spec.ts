@@ -12,7 +12,14 @@ declare global {
 }
 
 const capture = process.env.STRAND_CAPTURE
-const items = capture === 'all' ? Object.keys(takes) : capture ? [capture] : ['H1', 'H13', 'H14']
+const compare = capture === 'legacy-vs-new'
+const items = compare
+  ? ['H8', 'H9']
+  : capture === 'all'
+    ? Object.keys(takes)
+    : capture
+      ? [capture]
+      : ['H1', 'H13', 'H14']
 const quality = process.env.STRAND_QUALITY ?? 'medium'
 const look = process.env.STRAND_LOOK ?? 'plain'
 let fixture: Awaited<ReturnType<typeof prepareStrandCapture>>
@@ -92,16 +99,25 @@ for (const fps of [60, 30]) {
         expect(cycles).toEqual(Array(5).fill(cycles[0]))
       }
       if (capture) {
-        const path = report.outputPath(name + '.mp4')
+        const path = report.outputPath(name + (compare ? '-legacy-vs-new' : '') + '.mp4')
+        const inputs = ['-framerate', String(fps), '-i', join(directory, '%04d.png')]
+        if (compare) {
+          await page.evaluate((item) => window.journey.start(item, true), id)
+          for (let tick = 0; tick < log.length; tick += stride) {
+            await page.evaluate((at) => window.journey.frame(at), tick)
+            await page.screenshot({
+              path: join(directory, 'legacy-' + String(tick / stride).padStart(4, '0') + '.png'),
+            })
+          }
+          inputs.unshift('-framerate', String(fps), '-i', join(directory, 'legacy-%04d.png'))
+        }
         execFileSync(process.env.FFMPEG ?? 'ffmpeg', [
           '-loglevel',
           'error',
-          '-framerate',
-          String(fps),
-          '-i',
-          join(directory, '%04d.png'),
-          '-vf',
-          'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+          ...inputs,
+          ...(compare
+            ? ['-filter_complex', '[0:v][1:v]hstack=inputs=2,pad=ceil(iw/2)*2:ceil(ih/2)*2']
+            : ['-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2']),
           '-pix_fmt',
           'yuv420p',
           '-metadata',

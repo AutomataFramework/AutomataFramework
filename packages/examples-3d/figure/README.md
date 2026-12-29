@@ -14,6 +14,8 @@ Watch the Keeper's hair and the Watchman's coat in [alternating crosswinds](/fig
 
 For the motion record, run `STRAND_CAPTURE=all pnpm test:browser strands.spec.ts --project=small-phone` and `STRAND_CAPTURE=all pnpm test:browser:3d:webkit strands.spec.ts` on the review Mac with FFmpeg available. Set `STRAND_CAPTURE` to a single item such as `H8` to repeat it. Set `STRAND_LOOK` to plain, vintage or modern and `STRAND_QUALITY` to low, medium, high or ultra. Each take writes the seed, cast, inputs, framing and samples alongside its 60 and 30 fps clips. Without a capture setting the journey checks H1, H13 and H14 without encoding video.
 
+Set `STRAND_CAPTURE=legacy-vs-new` to compare the fitted hat (H8) and raised collar (H9) side by side. The legacy solver on the left uses the crosswind component it supports. The graded solver on the right also takes rear wind. Both runs use the same fitted mesh, camera and pose log.
+
 ## Other outfits
 
 Open [the bare meshes](/figure/?pair=bare&surface=mesh) or switch **Pair** to change outfits. Use **Surface** to switch between **Mesh** and **Splats**, or choose **Compare** to see both side by side. Watch the sleeves while the cloth moves. Check that Keeper’s belt and Watchman’s shoulder strap follow the coats beneath them.

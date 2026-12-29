@@ -85,6 +85,7 @@ export function fitHair3D(
   const { coordinates, indices } = cap
   const normals = Array.from(smoothNormals3D(new Float32Array(positions), indices))
   const rigid = cap.points.map((_, i) => i)
+  let halfWidth = 0
   const strips: { start: number; rows: number; source: number | undefined }[] = []
   const pins: number[] = []
   const layers: { layer: number; afterFinish: boolean; indices: number[] }[] = []
@@ -134,6 +135,7 @@ export function fitHair3D(
         width *= 0.7 + 0.3 * free
         ridge = width * (0.3 + 0.7 * free)
       }
+      halfWidth = Math.max(halfWidth, width)
       for (const u of across) {
         // Fold the card along its spine so it keeps a silhouette edge-on.
         const raised = add3D(add3D(point, scale3D(beside, width * u)), scale3D(face, ridge * (0.23 - 0.48 * u * u)))
@@ -303,6 +305,7 @@ export function fitHair3D(
     }
   }
   return {
+    scalp: { center, radius, halfWidth },
     capVertices: cap.points.length,
     ...(garments && { supports: garments }),
     strandArc,

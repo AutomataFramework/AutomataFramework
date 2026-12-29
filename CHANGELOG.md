@@ -4,6 +4,7 @@
 
 ### Capsule cameras and figures
 
+- In the capsule course, steer relative to the orbit camera with WASD or the left stick. A half-tilt gives half speed.
 - Pass `capsuleCameraTarget(simulation, capsule)` to a follow camera for feet position, support, landing speed and stride phase. The 3D sample now follows the keeper's feet and dips on impact.
 - Call `syncCapsuleFigure` from `@automataframework/worlds/play` to blend the walk clip by speed and plant the feet. The pose stores the solver and optional reach and gaze targets. Pass a figure as the third argument to `stepFigures` to advance only that figure.
 

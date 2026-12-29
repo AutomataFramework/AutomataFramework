@@ -168,8 +168,11 @@ test('a kick with little or no trauma keeps every corner covered at 200 percent'
       const extra = (Number(frame.scale) - 1) / 2
       expect(x!).toBeLessThanOrEqual(extra * picture.clientWidth + 1e-9)
       expect(y!).toBeLessThanOrEqual(extra * picture.clientHeight + 1e-9)
-      if (!strength)
-        expect(extra).toBeCloseTo((40 * (1 - tick / cameraShakeDefaults.kickTicks)) / picture.clientHeight, 9)
+      if (!strength) {
+        const reach = 40 * (1 - tick / cameraShakeDefaults.kickTicks)
+        const exactScale = 1 + (2 * reach) / picture.clientHeight
+        expect(Number(frame.scale) / exactScale).toBeCloseTo(1.00001, 9)
+      }
     }
   }
 })

@@ -44,9 +44,18 @@ for (const name of ['keeper', 'watchman']) {
     assert.equal(start, solidVertices)
     const empty = fitOutfit3D(fitting, [])
     const { particles, hair: binding } = bindCloth(empty, hair)
-    const scalpOnly = strandIds.slice()
-    scalpOnly.fill(0xffff, solidVertices)
-    assert.deepEqual(particles, bindCloth(empty, { ...hair, strandIds: scalpOnly }).particles)
+    const withoutWisps = strandIds.slice()
+    withoutWisps.fill(0xffff, solidVertices)
+    assert.deepEqual(particles, bindCloth(empty, { ...hair, strandIds: withoutWisps }).particles)
+    const depth = (vertex: number) => {
+      let value = 0
+      for (let slot = vertex * 4; slot < vertex * 4 + 4; slot++) {
+        const node = particles[binding['_CLOTH_PARTICLES'][slot]!]!
+        assert.ok(node.kind === 'spring' && node.depth !== undefined)
+        value += binding['_CLOTH_WEIGHTS'][slot]! * node.depth
+      }
+      return value
+    }
     for (let wisp = 0; wisp < 10; wisp++) {
       const lock = 16 + recipe.hair.locks + Math.floor((wisp * recipe.hair.locks) / 10)
       const parent = hair.pins[lock * 3]! + 8 * 3
@@ -56,6 +65,8 @@ for (const name of ['keeper', 'watchman']) {
         assert.equal(strandIds[vertex], lock)
         assert.ok(strandArc[vertex]! > 0)
         assert.equal(strandArc[vertex], strandArc[source])
+        assert.ok(depth(vertex) > 0)
+        assert.equal(depth(vertex), depth(source))
         for (const slots of Object.values(binding))
           assert.deepEqual(slots.slice(vertex * 4, vertex * 4 + 4), slots.slice(source * 4, source * 4 + 4))
       }

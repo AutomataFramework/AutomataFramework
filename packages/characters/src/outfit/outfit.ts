@@ -113,7 +113,7 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
       const rank = ranks[index]!
       const group = groups.get(rank) ?? { surface: [], bands: [] }
       groups.set(rank, group)
-      const bands = bandVertices(fitting, item, layer.positions)
+      const bands = bandVertices(fitting, item, layer)
       for (let i = 0; i < count; i++) (bands.has(i) ? group.bands : group.surface).push(start + i)
     }
     if (outfit[index]!.weave === 'leather') for (let i = 0; i < count; i++) rigid.push(start + i)

@@ -493,7 +493,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Remove and register the same deformer again. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "a stale remover cannot remove a later registration of the same deformer" |
 | Keep a short bang near the scalp while longer locks swing. | `packages/characters/tests/guides.test.ts` | "open guides preserve strand order, linear displacement and the short bang limit" |
 | Mark covered roots and upper guide nodes with zero displacement under a hat. | `packages/characters/tests/guides.test.ts` | "hat boundaries separate guides and only restrain the first two nodes" |
-| Blend garment springs across both reference outfits. | `packages/characters/tests/garment-binding.test.ts` | name + ' blends garment springs by distance and orders parents by depth' |
+| Keep wisps on their outer locks without moving the roots. | `packages/characters/tests/strands.test.ts` | name + ' measures fitted rows across lining, layers, pieces and wisps, excluding scalp and lashes' |
+| Separate overlapping rows of covered and exposed roots. | `packages/characters/tests/guides.test.ts` | 'interleaved hat roots keep separate ' + (closed ? 'closed' : 'open') + ' guide rings' |
+| Let the tips move below the fitted brim. | `packages/characters/tests/strands.test.ts` | "Keeper binds the fitted separates hat without restraining the lower locks" |
+| Blend garment springs and carry narrow bands with the fabric beneath them. | `packages/characters/tests/garment-binding.test.ts` | name + ' blends garment springs by distance and orders parents by depth' |
 | Turn a gust across the figure. | `packages/cloth/tests/lifecycle.test.ts` | "scalar wind matches positive X velocity and crosswind moves the tip along Z" |
 | Keep resting springs clear of the body and block windblown hair and cloth with posed capsules. | `packages/cloth/tests/figure.test.ts` | id + ' rests outside body capsules and clears them in a gust' |
 | Move a figure’s hair after a turn and let it settle. | `packages/cloth/tests/chains.test.ts` | "hair swings after a turn, settles and repeats at equal ticks" |

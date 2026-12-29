@@ -12,7 +12,7 @@ function bind(count = 24, hat: boolean | 'interleaved' = false, closed = false) 
     positions = [0, 0, 0]
   for (let id = 0; id < count; id++) {
     const turn = hat === 'interleaved' ? id - (id % 2) : id
-    const angle = closed ? (turn * 2 * Math.PI) / count : turn * 0.12 - 1.4
+    const angle = closed ? (turn * 2 * Math.PI) / count : turn * (hat === 'interleaved' ? 0.06 : 0.12) - 1.4
     for (let row = 0; row < rows; row++) {
       const distance = ((id === 1 ? 0.05 : 0.3) * row) / (rows - 1)
       positions.push(

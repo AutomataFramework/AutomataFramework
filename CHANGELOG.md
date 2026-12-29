@@ -9,7 +9,7 @@
 - Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
 - Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
 
-<!-- Public API: 49f7146c2501273eedc287d942214d25250601bb960c90f5abcd1917f665371a -->
+<!-- Public API: 36c2fafde1cc87a6573e8174a2c233fc22af2b865d22243992e30e534dcc9d43 -->
 
 ### Camera shake across stages
 

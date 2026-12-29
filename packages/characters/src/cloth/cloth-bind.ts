@@ -43,10 +43,12 @@ export function bindCloth(garment: Garment, hair: Surface) {
     const pinned = new Set(pins)
     const fixed = new Set(rigid)
     const free = new Set(mesh === garment ? garment.free : [])
-    const distance = (a: number, b: number) =>
-      (positions[a * 3]! - positions[b * 3]!) ** 2 +
-      (positions[a * 3 + 1]! - positions[b * 3 + 1]!) ** 2 +
-      (positions[a * 3 + 2]! - positions[b * 3 + 2]!) ** 2
+    const distance = (a: number, b: number) => {
+      const x = positions[a * 3]! - positions[b * 3]!
+      const y = positions[a * 3 + 1]! - positions[b * 3 + 1]!
+      const z = positions[a * 3 + 2]! - positions[b * 3 + 2]!
+      return x * x + y * y + z * z
+    }
     const nearest = new Float64Array(positions.length / 3).fill(Infinity)
     const indices = new Uint8Array(nearest.length * 4)
     const influences = new Float32Array(indices.length)
@@ -127,11 +129,23 @@ export function bindCloth(garment: Garment, hair: Surface) {
           }
         }
       influences[at + 3] = share
-      const inverse = closest.map((entry) => 1 / (entry.distance + 0.001 ** 2))
+      const inverse = closest.map((entry) => 1 / (entry.distance + 0.001 * 0.001))
       const total = inverse.reduce((a, b) => a + b, 0)
       for (const [slot, entry] of closest.entries()) {
         indices[at + slot] = start + entry.index
         influences[at + slot] = ((1 - share) * inverse[slot]!) / total
+      }
+    }
+    if (mesh === garment) {
+      const beneath: number[] = []
+      for (const { bands, surface } of garment.groups) {
+        if (beneath.length)
+          for (const vertex of bands) {
+            const near = beneath.reduce((best, i) => (distance(vertex, i) < distance(vertex, best) ? i : best))
+            indices.copyWithin(vertex * 4, near * 4, near * 4 + 4)
+            influences.copyWithin(vertex * 4, near * 4, near * 4 + 4)
+          }
+        beneath.push(...surface)
       }
     }
     return { _CLOTH_PARTICLES: indices, _CLOTH_WEIGHTS: influences }

@@ -61,7 +61,16 @@ for (const name of ['keeper', 'watchman'])
       }
       beneath.push(...group.surface)
     }
-    assert.ok(bands.size > 0)
+    const accessory = recipe.outfit.findIndex(
+      (item) => item.worn && item.slot === (name === 'keeper' ? 'waist' : 'strap'),
+    )
+    assert.ok(accessory >= 0)
+    const start = garment.layers.slice(0, accessory).reduce((sum, layer) => sum + layer.positions.length / 3, 0)
+    const count = garment.layers[accessory]!.positions.length / 3
+    for (let vertex = start; vertex < start + count; vertex++) {
+      assert.ok(bands.has(vertex))
+      assert.ok(weights[vertex * 4]! < 1)
+    }
     const fixed = new Set(garment.rigid)
     for (let i = 0; i < weights.length; i += 4) {
       const slots = weights.slice(i, i + 4)

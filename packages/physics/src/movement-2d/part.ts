@@ -24,7 +24,15 @@ import {
 } from '../world-2d/world.ts'
 import { type PhysicsSettings2D, physicsComponents2D, physicsKinds2D } from '../world-2d/settings.ts'
 import { activeScene, addSceneBodies2D, reloadScene } from './scene.ts'
-import { count, distance, saveCharacters, loadCharacters, movementFiles } from '../shared/characters.ts'
+import {
+  count,
+  distance,
+  supportFields,
+  savedSteering,
+  saveCharacters,
+  loadCharacters,
+  movementFiles,
+} from '../shared/characters.ts'
 import { movementSchema2D, type FloatingCapsule2D } from '../world-2d/movement.ts'
 
 const vector = z.object({ x: z.number(), y: z.number() })
@@ -33,8 +41,11 @@ const character = z.object({
   mode: movementSchema2D.shape.mode,
   floating: movementSchema2D.shape.floating,
   jump: z.object({ lastGround: count.nullable(), pressed: count.nullable(), airJumps: count, cut: z.boolean() }),
-  air: z.object({ ticks: count, peak: z.number(), fallSpeed: distance }),
+  air: z.object({ ticks: count, peak: z.number(), fallSpeed: distance, takeoff: z.number().exactOptional() }),
+  lastLandTick: count.exactOptional(),
+  steering: savedSteering,
   crushedTicks: count,
+  ...supportFields,
   grounded: z.boolean(),
   steadyFrames: count,
   hits: count,

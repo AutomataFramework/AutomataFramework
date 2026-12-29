@@ -1,5 +1,7 @@
-import type { PhysicsSource } from '../world/world.ts'
-import { add3D, clamp, dot, normalize3D, springToward, type Vector3D, type WorldHit3D } from '@automataframework/core'
+import { hoverSpeed } from '../capsule/hover.ts'
+import { gravityScale, stepSupport, supportState } from '../capsule/support.ts'
+import { liveWorld, type PhysicsSource } from '../world/world.ts'
+import { add3D, dot, normalize3D, type Vector3D, type WorldHit3D } from '@automataframework/core'
 import {
   addBody3D,
   bodyPosition3D,
@@ -7,7 +9,13 @@ import {
   setBodyGravityScale3D,
   setBodyVelocity3D,
 } from '../bodies/bodies.ts'
-import { floatingSchema3D, type FloatingCapsule3D, type FloatingSettings3D } from '../world/movement.ts'
+import {
+  floatingSchema3D,
+  movementSchema3D,
+  type MovementSettings3D,
+  type FloatingCapsule3D,
+  type FloatingSettings3D,
+} from '../world/movement.ts'
 import { worldQuery3D } from '../bodies/queries.ts'
 import { secondsPerStep } from '../world/units.ts'
 
@@ -17,14 +25,17 @@ import { secondsPerStep } from '../world/units.ts'
  * @param id - Body identifier.
  * @param position3D - Spawn position.
  * @param settings - Floating controller settings.
+ * @param movement - Movement settings used to validate gravity at spawn.
  */
 export function addFloatingCapsule3D(
   source: PhysicsSource,
   id: string,
   position3D: Vector3D,
   settings: FloatingSettings3D = {},
+  movement?: MovementSettings3D,
 ): FloatingCapsule3D {
   const floating = floatingSchema3D.parse(settings)
+  gravityScale(movementSchema3D.shape.movement.parse(movement).fallGravity, liveWorld(source).worldGravity)
   const { radius, height } = floating
   addBody3D(
     source,
@@ -35,6 +46,7 @@ export function addFloatingCapsule3D(
   return {
     id,
     floating,
+    supported: false,
     grounded: false,
     steadyFrames: 0,
     hits: 0,
@@ -80,6 +92,10 @@ function probe(source: PhysicsSource, capsule: FloatingCapsule3D) {
     [0, rayRing],
     [0, -rayRing],
   ]
+  if (capsule.floating.probeRays === 9) {
+    const diagonal = rayRing * Math.SQRT1_2
+    offsets.push([diagonal, diagonal], [-diagonal, diagonal], [diagonal, -diagonal], [-diagonal, -diagonal])
+  }
   for (const [across, forward] of offsets) {
     const hit = query.ground({ x: x + across, y, z: z + forward }, length, ask)
     if (!hit) continue
@@ -106,36 +122,23 @@ export function updateFloatingCapsule(
   if (settings) capsule.floating = floatingSchema3D.parse({ ...capsule.floating, ...settings })
   const nearest = probe(source, capsule)
   const { id, floating, slopeNormal3D: normal } = capsule
-  if (!nearest) {
-    capsule.steadyFrames = 0
-    capsule.grounded = false
-    setBodyGravityScale3D(source, id, 1)
-    return
-  }
+  const tick = liveWorld(source).now()
+  const support = supportState(capsule, tick)
   const velocity = bodyVelocity3D(source, id)
   const along = dot(velocity, normal)
-  const error = rideHeight(capsule) - nearest.distance
-  const share = 1 - capsule.hits / 5
-  const heightRoom = floating.heightTolerance + floating.edgeSlop * share
-  const speedRoom = floating.settleSpeed + floating.edgeSpeedBonus * share
-  const held = error >= -heightRoom && along <= speedRoom + floating.edgeExtraSpeed
-  capsule.steadyFrames = held ? capsule.steadyFrames + 1 : 0
-  capsule.grounded = capsule.steadyFrames >= floating.groundedFrames
-  setBodyGravityScale3D(source, id, held ? 0 : 1)
-
-  let speed = along
-  if (along <= floating.settleSpeed) {
-    const settled = Math.abs(error) <= heightRoom && Math.abs(along) <= speedRoom
-    speed = settled
-      ? 0
-      : springToward(
-          { value: 0, velocity: along },
-          error,
-          { speed: floating.hoverFrequency, bounce: 1 - floating.dampingRatio },
-          secondsPerStep,
-        ).velocity
-  }
-  const change = clamp(speed, -floating.maxDownSpeed, floating.maxUpSpeed) - along
+  const hover =
+    nearest && tick >= support.ignoreSupportUntil
+      ? hoverSpeed(floating, {
+          error: rideHeight(capsule) - nearest.distance,
+          along,
+          edgeShare: 1 - capsule.hits / (floating.probeRays ?? 5),
+          seconds: secondsPerStep,
+        })
+      : null
+  Object.assign(capsule, stepSupport(support, hover?.held ?? false, tick, floating.groundedFrames))
+  setBodyGravityScale3D(source, id, capsule.supported ? 0 : 1)
+  if (!hover?.held) return
+  const change = hover.speed - along
   if (change !== 0)
     setBodyVelocity3D(source, id, {
       x: velocity.x + normal.x * change,

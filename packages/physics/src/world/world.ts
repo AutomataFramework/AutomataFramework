@@ -10,7 +10,11 @@ export type { PhysicsSource, WorldSnapshot } from '../shared/snapshot.ts'
 export type Character3D = { capsule: FloatingCapsule3D; distanceSinceStep: number }
 const registry = worldRegistry('physics3D', {
   missing: "Physics has not started. Add physicsModule3D(engine) to the game's modules.",
-  create: (layers: string[], gravity: Vector3D = gravity3D()) => ({ layers, world: new Rapier.World(gravity) }),
+  create: (layers: string[], gravity: Vector3D = gravity3D()) => ({
+    layers,
+    worldGravity: gravity.y,
+    world: new Rapier.World(gravity),
+  }),
   roster: roster<Character3D>,
   count: countWorld,
   deserialize: (world, data) => world.serializationPipeline.raw.deserializeAll(data),

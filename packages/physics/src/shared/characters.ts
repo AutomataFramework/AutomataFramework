@@ -3,6 +3,13 @@ import { z } from 'zod'
 
 export const distance = z.number().nonnegative()
 export const count = z.int().nonnegative()
+const planar = z.object({ x: z.number(), y: z.number() })
+export const savedSteering = z.object({ acceleration2D: planar, previousTarget2D: planar }).exactOptional()
+export const supportFields = Object.freeze({
+  supported: z.boolean().exactOptional(),
+  lastSupportTick: z.int().exactOptional(),
+  ignoreSupportUntil: count.exactOptional(),
+})
 export const movementFiles = z.record(z.string(), z.string().min(1)).optional()
 
 export function roster<Character>() {

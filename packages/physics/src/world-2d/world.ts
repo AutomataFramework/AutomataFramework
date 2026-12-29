@@ -31,6 +31,7 @@ const registry = worldRegistry('physics2D', {
     const { layers, pixelsPerMetre, gravity2D } = physics2D(settings)
     return {
       world: new Rapier.World(scale2D(gravity2D, 1 / pixelsPerMetre)),
+      worldGravity: gravity2D.y,
       layers,
       pixelsPerMetre,
       oneWay: new Set<string>(),

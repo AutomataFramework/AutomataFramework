@@ -1,3 +1,4 @@
+import { sheetBase } from '../../../shaders/shared/cloth.ts'
 import { lightOffset } from '../../../shaders/modern/frame/layout.ts'
 import { quadraticOffsets } from '../../../shaders/modern/figures/layout.ts'
 import { figureOffset } from '../../../shaders/shared/layout.ts'
@@ -172,8 +173,9 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         if (!(name in shared)) names.push(name)
         bindings[name] = shared[name] ?? inputs[name]!
       }
-      const reduced = settings.lightFieldCoefficients === 4 && (source === modernMesh || source === modernSplat)
-      const caster = layer !== undefined && source === modernSplat
+      const base = sheetBase(source)
+      const reduced = settings.lightFieldCoefficients === 4 && (base === modernMesh || base === modernSplat)
+      const caster = layer !== undefined && base === modernSplat
       const scratch =
         (reduced || caster) && inputs.draw instanceof Float32Array ? new Float32Array(inputs.draw.length) : undefined
       const occlusion = choice.features.includes('OCCLUSION')

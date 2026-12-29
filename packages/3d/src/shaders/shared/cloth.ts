@@ -2,11 +2,15 @@ import { storage, instanceIndex, int, vertexIndex } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { recordAt, type Records, type Row } from './records.ts'
-import type { SheetRows } from '../../draw/figure.ts'
+import type { SheetRows } from '../../geometry/sheet.ts'
 import { attachment } from '../../geometry/attachment.ts'
 
 const readers = attachment<ShaderContext['input'], Records>()
 const variants = attachment<SheetRows, Map<ShaderSource, ShaderSource>>()
+const bases = attachment<ShaderSource, ShaderSource>()
+export function sheetBase(source: ShaderSource) {
+  return bases.get(source) ?? source
+}
 export function withSheet(source: ShaderSource, sheet?: SheetRows) {
   if (!sheet) return source
   const cache = variants.get(sheet) ?? new Map<ShaderSource, ShaderSource>()
@@ -23,6 +27,7 @@ export function withSheet(source: ShaderSource, sheet?: SheetRows) {
       return source.build({ ...context, input })
     },
   }
+  bases.set(variant, source)
   cache.set(source, variant)
   return variant
 }

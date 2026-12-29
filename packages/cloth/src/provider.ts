@@ -1,5 +1,5 @@
 import type { SecondaryFigure, SecondaryMotion, Stage3D } from '@automataframework/3d'
-import { clothSheet, type ClothSheet } from './component.ts'
+import { clothSheet, type ClothSheet } from './components/sheet.ts'
 import { springbone } from './chains/springbone.ts'
 import { sheetNode } from './sheet/node.ts'
 

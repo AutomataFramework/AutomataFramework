@@ -7,7 +7,7 @@ import { modernMesh } from '../../../src/shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../../src/shaders/modern/figures/splat.ts'
 import { vintageMesh } from '../../../src/shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
-import { withSheet } from '../../../src/shaders/shared/cloth.ts'
+import { sheetBase, withSheet } from '../../../src/shaders/shared/cloth.ts'
 import { offlineShader } from '../../lib/offline-shader.ts'
 
 for (const [physical, mesh, splat] of [
@@ -33,7 +33,10 @@ for (const [physical, mesh, splat] of [
       sheetRows.set(rows, binding)
       const bound = bind()
       expect(bound).toBe(withSheet(shader, binding))
-      for (const features of [[], ['DEPTH_ONLY']]) {
+      expect(sheetBase(bound)).toBe(shader)
+      const passes = [[], ['DEPTH_ONLY']]
+      if (shader.features.includes('LATE')) passes.push(['LATE'])
+      for (const features of passes) {
         const program = offlineShader(bound, false, features, 4, pass === 'mesh' ? 'skinned' : 'skinnedSplat')
         expect(program.vertex).toContain('var<storage, read>')
       }

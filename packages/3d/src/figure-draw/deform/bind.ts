@@ -10,7 +10,8 @@ import { cutoutCard } from '../../shaders/figure-surface/cards.ts'
 import { cardLayer } from '../parts/cards.ts'
 import { coverage } from '../parts/coverage.ts'
 import { figureCloth } from '../cloth/binding.ts'
-import { posedRows } from '../../draw/figure.ts'
+import { withSheet } from '../../shaders/shared/cloth.ts'
+import { posedRows, sheetRows } from '../../draw/figure.ts'
 import { frameFor } from './deformers.ts'
 import { morphTargets, morphs, writeMorphs } from './morphs.ts'
 
@@ -27,6 +28,9 @@ function storage(cache: typeof offsets, key: object, batch: Batch, size: number)
     copies.set(id, values)
   }
   return values
+}
+export function bindSheet(source: ShaderSource, rows?: Float32Array, cloth?: Binding) {
+  return withSheet(source, cloth && rows ? sheetRows.get(rows) : undefined)
 }
 export function drawnCloth(batch: Batch, provided?: Binding) {
   const { geometry, joints } = batch

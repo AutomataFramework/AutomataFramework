@@ -2,9 +2,9 @@ import { group, presentationFlag, presentationFlagOn, type Module } from '@autom
 import { render, setSecondaryMotion } from '@automataframework/3d'
 import { clothCollider, sceneColliders } from './colliders.ts'
 import { measurements } from './monitors.ts'
-import { clothSheet } from './component.ts'
+import { clothSheet } from './components/sheet.ts'
 export { clothCollider, clothSheet }
-export type { ClothSheet } from './component.ts'
+export type { ClothSheet } from './components/sheet.ts'
 
 const motion = presentationFlag({ id: 'cloth:motion', label: 'Cloth and hair move', default: true })
 /**

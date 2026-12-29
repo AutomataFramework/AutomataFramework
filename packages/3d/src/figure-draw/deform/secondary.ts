@@ -9,11 +9,12 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import type { BoneRows } from '../../geometry/rows.ts'
+import type { SheetRows } from '../../geometry/sheet.ts'
 import type { Rig } from '../../rig/rig.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { figureCloth, type FigureCloth } from '../cloth/binding.ts'
 import type { PreparedFigure } from './overlays.ts'
-import { secondaryRows, sheetRows, type SheetRows } from '../../draw/figure.ts'
+import { secondaryRows, sheetRows } from '../../draw/figure.ts'
 
 /** A collision surface in drawing space, or relative to a socket when attached. */
 export type ClothCollider =

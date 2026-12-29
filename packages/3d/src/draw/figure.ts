@@ -1,10 +1,7 @@
 import { attachment } from '../geometry/attachment.ts'
 import type { BoneRows } from '../geometry/rows.ts'
+import type { SheetRows } from '../geometry/sheet.ts'
 import type { Batch } from '../geometry/batches.ts'
-export type SheetRows = {
-  slot: number
-  attribute: ReturnType<import('@automataframework/core').RenderType<'owner'>['buffer']>['attribute']
-}
 export const sheetRows = attachment<Float32Array, SheetRows>()
 export const secondaryRows = attachment<Float32Array, Float32Array>()
 export const posedRows = attachment<Batch['geometry'], BoneRows>()

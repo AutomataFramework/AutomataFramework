@@ -1,5 +1,6 @@
+import { clamp } from '@automataframework/core'
 import type { BoneRows, SecondaryFigure } from '@automataframework/3d'
-import type { ClothSheet } from '../component.ts'
+import type { ClothSheet } from '../components/sheet.ts'
 import { actor } from '../chains/springbone.ts'
 
 export function panelRows(figure: SecondaryFigure, sheet: ClothSheet) {
@@ -46,7 +47,7 @@ export function fallback(figure: SecondaryFigure, sheet: ClothSheet, indices: nu
     parent: i < stride ? -1 : i - stride,
   }))
   const panel = { ...figure, springs, chains: [] }
-  const chains = actor(panel, sheet)
+  const chains = actor(panel, { stiffness: clamp(sheet.stiffness), damping: clamp(sheet.damping) })
   const packed = new Float32Array(order.length * 3)
   return {
     count: chains.count,

@@ -1,7 +1,7 @@
 import type { BoneRows, LoweredPass, RenderNode, SecondaryFigure, Stage3D } from '@automataframework/3d'
 import type { GpuBuffer } from '@automataframework/core/render'
 import { Vector3 } from 'three/webgpu'
-import type { ClothSheet } from '../component.ts'
+import type { ClothSheet } from '../components/sheet.ts'
 import { skinned } from '../chains/proxies.ts'
 import { fallback, panelRows, pinned } from './fallback.ts'
 import { sheetStep } from './step.ts'
@@ -18,7 +18,8 @@ export function sheetNode(stage?: Pick<Stage3D, 'addFigureNode'>) {
   const lowered: LoweredPass[] = []
   const slots: Slot[] = []
   const active = new Map<SecondaryFigure, Slot>()
-  const pending: (() => void)[] = []
+  const previous = new Set<SecondaryFigure>()
+  const pending = new Map<SecondaryFigure, () => void>()
   const node: RenderNode = {
     name: 'cloth.sheet',
     reads: [],
@@ -27,60 +28,60 @@ export function sheetNode(stage?: Pick<Stage3D, 'addFigureNode'>) {
     when: (frame) => frame.quality !== 'low',
     build: () => ({}),
     update() {
-      for (const run of pending.splice(0)) run()
+      for (const run of pending.values()) run()
+      pending.clear()
     },
     destroy() {
-      for (const slot of slots.splice(0)) {
-        slot.step?.destroy()
-        slot.offsets.destroy()
-      }
       reset()
+      for (const slot of slots.splice(0)) slot.offsets.destroy()
     },
   }
   const view = stage?.addFigureNode?.(node, () => lowered)
   const owner = view?.owner
   owner?.globalUniforms.declare('clothWind', 'vec3')
   let air = 0
+  function clear(slot: Slot) {
+    slot.step?.destroy()
+    delete slot.step
+    delete slot.tick
+    delete slot.figure
+  }
   function reset() {
     active.clear()
-    pending.length = lowered.length = 0
-    for (const slot of slots) delete slot.figure
+    previous.clear()
+    pending.clear()
+    lowered.length = 0
+    for (const slot of slots) clear(slot)
   }
   function release(figure: SecondaryFigure) {
-    for (const slot of slots) if (slot.figure === figure) delete slot.figure
+    previous.delete(figure)
+    active.delete(figure)
+    pending.delete(figure)
+    for (const slot of slots) if (slot.figure === figure) clear(slot)
   }
   function acquire(figure: SecondaryFigure, sheet: ClothSheet) {
-    const reason =
-      !owner || owner.gpu.api === 'webgl2'
-        ? 'WebGL2'
-        : view?.quality() === 'low'
-          ? 'low quality'
-          : active.size >= 4
-            ? 'four sheets already active'
-            : ''
-    if (!owner || reason) {
-      lowered.push({
-        pass: node.name,
-        from: sheet.panel,
-        to: 'chains',
-        reason: sheet.panel + ' on ' + figure.owner + ': ' + reason,
-      })
-      release(figure)
-      return
-    }
-    let slot =
-      slots.find((entry) => entry.figure === figure) ??
-      slots.find((entry) => !entry.figure || !active.has(entry.figure))
-    if (!slot) {
+    const reason = !owner || owner.gpu.api === 'webgl2' ? 'WebGL2' : view?.quality() === 'low' ? 'low quality' : ''
+    let slot = slots.find((entry) => entry.figure === figure) ?? slots.find((entry) => !entry.figure)
+    if (owner && !reason && !slot && slots.length < 4) {
       const offsets = owner.buffer('cloth.offsets', 'storage', new Float32Array(4096), 4)
       slot = { offsets, binding: { slot: slots.length, attribute: offsets.attribute } }
       slots.push(slot)
     }
+    slot ??= slots.find((entry) => entry.figure && !previous.has(entry.figure) && !active.has(entry.figure))
+    if (!owner || reason || !slot) {
+      lowered.push({
+        pass: node.name,
+        from: sheet.panel,
+        to: 'chains',
+        reason: sheet.panel + ' on ' + figure.owner + ': ' + (reason || 'four sheets already active'),
+      })
+      release(figure)
+      return
+    }
     if (slot.figure !== figure) {
-      slot.step?.destroy()
+      clear(slot)
       slot.step = sheetStep(owner, sheet, slot.offsets)
       slot.figure = figure
-      delete slot.tick
     }
     active.set(figure, slot)
     return slot
@@ -90,8 +91,11 @@ export function sheetNode(stage?: Pick<Stage3D, 'addFigureNode'>) {
     release,
     storage: (figure: SecondaryFigure) => active.get(figure)?.binding,
     begin() {
+      previous.clear()
+      for (const figure of active.keys()) previous.add(figure)
       active.clear()
-      pending.length = lowered.length = 0
+      pending.clear()
+      lowered.length = 0
     },
     panel(figure: SecondaryFigure, sheet: ClothSheet) {
       const indices = panelRows(figure, sheet)
@@ -128,7 +132,7 @@ export function sheetNode(stage?: Pick<Stage3D, 'addFigureNode'>) {
         })
         const restart = last === undefined || last > tick
         const start = restart ? tick : Math.max(tick - 3, last + 1)
-        pending.push(() => {
+        pending.set(figure, () => {
           const step = slot.step!
           step.prepare(data, objects.concat(figure.colliders), quiet, restart)
           for (let next = start; next <= tick; next++) step.run(next, wind(next))

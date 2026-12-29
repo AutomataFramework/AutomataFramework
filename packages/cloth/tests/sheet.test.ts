@@ -213,17 +213,18 @@ test('release and reset discard simulation buffers and pending work but reuse st
   expect(bytes()).toBe(0)
 })
 
-test('chain fallback limits stiffness and damping to the same range as compute', () => {
-  function simulate(stiffness: number, damping: number) {
-    const { sheets } = fixture('webgl2')
-    const panel = sheets.panel(figure(skirt), { ...skirt, stiffness, damping })
-    const offsets = new Float32Array(60)
-    for (let tick = 0; tick < 6; tick++) {
-      sheets.begin()
-      panel(bones, tick, offsets, () => 8, false, [])
-    }
-    return offsets
+function simulateFallback(stiffness: number, damping: number) {
+  const { sheets } = fixture('webgl2')
+  const panel = sheets.panel(figure(skirt), { ...skirt, stiffness, damping })
+  const offsets = new Float32Array(60)
+  for (let tick = 0; tick < 6; tick++) {
+    sheets.begin()
+    panel(bones, tick, offsets, () => 8, false, [])
   }
-  expect(simulate(-2, 3)).toEqual(simulate(0, 1))
-  expect(simulate(3, -2)).toEqual(simulate(1, 0))
+  return offsets
+}
+
+test('chain fallback limits stiffness and damping to the same range as compute', () => {
+  expect(simulateFallback(-2, 3)).toEqual(simulateFallback(0, 1))
+  expect(simulateFallback(3, -2)).toEqual(simulateFallback(1, 0))
 })

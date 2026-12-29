@@ -1,6 +1,6 @@
 import { cardLayer } from '../../figure-draw/parts/cards.ts'
 import { liveBuffers } from '../../figure-draw/parts/buffers.ts'
-import { drawnCloth, figureShaders } from '../../figure-draw/deform/bind.ts'
+import { bindSheet, drawnCloth, figureShaders } from '../../figure-draw/deform/bind.ts'
 import { splatTransition } from '../../figure-draw/splats/split.ts'
 import { splatBuffers, splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { spritePool } from '../../sprites/pool.ts'
@@ -236,16 +236,17 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       inputs.cloth = records(cloth?.attributes)
       inputs.offsets = records(cloth?.offsets, !!cloth)
     }
+    const bound = cards
+      ? spriteShader(owner, cards, source, inputs, picture)
+      : batch
+        ? shader(source, batch, inputs, (dataRows, refresh = true) => records(dataRows, refresh))
+        : source
     return {
       shadowOnly: batch?.geometry.shadowOnly,
       ...(indexed && { castsShadow: false }),
       ...(cards && { castsShadow: cards.castsShadow }),
       geometry: mesh.geometry,
-      source: cards
-        ? spriteShader(owner, cards, source, inputs, picture)
-        : batch
-          ? shader(source, batch, inputs, (dataRows, refresh = true) => records(dataRows, refresh))
-          : source,
+      source: bindSheet(bound, rows, cloth),
       features,
       inputs,
       stencil: batch && batchStencil.get(batch),

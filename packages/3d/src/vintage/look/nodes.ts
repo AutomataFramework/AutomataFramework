@@ -1,3 +1,4 @@
+import { sheetBase } from '../../shaders/shared/cloth.ts'
 import { lateCards, lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
 import { surfaceWeather } from '../../look/weather/uniforms.ts'
@@ -225,7 +226,7 @@ export function vintageNodes(
             caster.renderOrder = 0
             const values = draw.slice()
             values.set(projection)
-            if (source === vintageSplat)
+            if (sheetBase(source) === vintageSplat)
               values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / resolution
             const depthInputs = Object.fromEntries(depth.inputs.map(({ name }) => [name, bindings[name]!]))
             setInputs(caster, { ...depthInputs, draw: values })

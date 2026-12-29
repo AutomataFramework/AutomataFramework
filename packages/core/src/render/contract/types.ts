@@ -211,6 +211,7 @@ declare module '../../pipelines/shader.ts' {
   interface RenderTypes {
     gpu: GpuInfo
     owner: RenderOwner
+    bufferAttribute: GpuBuffer['attribute']
     texture: GpuTexture
     renderTexture: RenderTexture
     node: ShaderNode

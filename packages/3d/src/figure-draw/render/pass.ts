@@ -1,6 +1,4 @@
-import { sheetRows } from '../../draw/figure.ts'
-import { withSheet } from '../../shaders/shared/cloth.ts'
-import { drawnCloth, figureShaders } from '../deform/bind.ts'
+import { bindSheet, drawnCloth, figureShaders } from '../deform/bind.ts'
 import { splatRadius, splatTransition } from '../splats/split.ts'
 import { splatBuffers, splatBlend } from '../splats/buffers.ts'
 import { spriteShader } from '../../sprites/shader.ts'
@@ -114,7 +112,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
     const stencil = batchStencil.get(batch)
     const bound = shader(source, batch, inputs, (rows, fresh = true) => cache.record(fresh ? 'offsets' : 'cloth', rows))
     const program = owner.programs.program(
-      withSheet(bound, cloth && joints ? sheetRows.get(joints) : undefined),
+      bindSheet(bound, joints, cloth),
       { features },
       features.includes('SORTED')
         ? splatBlend

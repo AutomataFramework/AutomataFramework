@@ -20,7 +20,7 @@ import { Vector4, type Node } from 'three/webgpu'
 import { clamp, secondsFromTicks } from '@automataframework/core'
 import type { ClothCollider } from '@automataframework/3d'
 import type { GpuBuffer, RenderOwner } from '@automataframework/core/render'
-import type { ClothSheet } from '../component.ts'
+import type { ClothSheet } from '../components/sheet.ts'
 
 const seconds = secondsFromTicks(1)
 const epsilon = 0.000001
@@ -145,14 +145,18 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
       }
       strength.value = quiet ? 1 : clamp(sheet.stiffness)
       drag.value = quiet ? 0 : 1 - clamp(sheet.damping)
-      size.value = Math.min(16, objects.length)
-      objects.slice(0, 16).forEach((value, i) => {
+      size.value = 0
+      for (const value of objects) {
+        if (size.value === 16) break
         const a = value.offset3D ?? { x: 0, y: 0, z: 0 }
         const b = value.shape === 'plane' ? value.normal3D : value.shape === 'ball' ? a : value.tail3D
-        shapes[i * 2]!.set(a.x, a.y, a.z, value.shape === 'plane' ? -1 : value.radius)
-        const end = shapes[i * 2 + 1]!.set(b.x, b.y, b.z, 0)
+        const radius = value.shape === 'plane' ? -1 : Math.max(0, value.radius)
+        if (![a.x, a.y, a.z, b.x, b.y, b.z, radius].every(Number.isFinite)) continue
+        const index = size.value++ * 2
+        shapes[index]!.set(a.x, a.y, a.z, radius)
+        const end = shapes[index + 1]!.set(b.x, b.y, b.z, 0)
         if (value.shape === 'plane') end.normalize()
-      })
+      }
     },
     run(tick: number, extra: number) {
       time.value = secondsFromTicks(tick)

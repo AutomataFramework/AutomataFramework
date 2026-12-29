@@ -1,3 +1,4 @@
+import { issuesToProblems } from './issues-to-problems.ts'
 import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { assetSettingsKind, contentKey, resolvePalette, type PixelArtSettings } from '@automataframework/core'
@@ -19,7 +20,10 @@ export function readSettings(root: string, id: string) {
   const path = local(root, settingsKey(id))
   if (!existsSync(path)) return
   const value = assetSettings.schema.safeParse(JSON.parse(readFileSync(path, 'utf8')))
-  if (!value.success) throw Error('Check ' + settingsKey(id) + ' at ' + value.error.issues[0]!.path.join('.') + '.')
+  if (!value.success) {
+    const first = issuesToProblems(settingsKey(id), value.error.issues.slice(0, 1), () => 1)[0]!
+    throw Error('Check ' + first.file + ' at ' + first.path.join('.') + '.')
+  }
   if (value.data.id !== id) throw Error('Use id "' + id + '" in ' + settingsKey(id) + '.')
   return value.data
 }

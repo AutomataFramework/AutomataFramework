@@ -1,7 +1,20 @@
-import type { ZodType } from 'zod'
-import { type ContentKind, upgrade } from '@automataframework/core'
+import type { core, ZodType } from 'zod'
+import { type ContentKind, describeZodIssue, upgrade } from '@automataframework/core'
 
 export type FileIssue = { path: (string | number)[]; message: string; fix: string }
+
+const written = (issue: core.$ZodIssue) => issue.message
+
+/** File schemas supply complete instructions, including units and punctuation. */
+export const schemaWords = {
+  invalid_type: written,
+  invalid_value: written,
+  invalid_union: written,
+  invalid_key: written,
+  too_small: written,
+  too_big: written,
+  unrecognized_keys: written,
+}
 
 /** The mistakes in a file. One written in code may have an older format. */
 export function fileIssues(source: ZodType | ContentKind, file: unknown): FileIssue[] {
@@ -15,7 +28,7 @@ export function fileIssues(source: ZodType | ContentKind, file: unknown): FileIs
     const fix = issue.code === 'custom' ? String(issue.params?.['fix']) : 'Use the required value for this field.'
     return {
       path: issue.path.filter((part) => typeof part !== 'symbol'),
-      message: own?.message ?? issue.message,
+      message: own?.message ?? describeZodIssue(issue, schemaWords),
       fix: own?.fix ?? fix,
     }
   })

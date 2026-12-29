@@ -85,7 +85,7 @@ export function stepLook(
   const hold = ticksFromSeconds(look.holdSeconds)
   if (assisting || mouse.x || mouse.y) recenter = null
   else if (!disabled && input.recenter && !recenter)
-    recenter = { startTick: tick, fromYaw: camera.yaw, fromPitch: camera.pitch, endYaw: yaw(input.target.facing3D) }
+    recenter = { startTick: tick, fromYaw: camera.yaw, fromPitch: camera.pitch }
   const activeUntil = recenter || disabled ? -1 : moving ? tick + hold : previous.activeUntil
   const active = tick <= activeUntil
   function filter(delta: number, last: number) {
@@ -104,7 +104,8 @@ export function stepLook(
   if (recenter) {
     const progress = clamp((tick - recenter.startTick + 1) / Math.max(1, ticksFromSeconds(look.recenterSeconds)))
     const share = smoothStep(progress)
-    if (!lockYaw) yawTarget = radians(recenter.fromYaw + shorterTurn(recenter.fromYaw, recenter.endYaw) * share)
+    if (!lockYaw)
+      yawTarget = radians(recenter.fromYaw + shorterTurn(recenter.fromYaw, yaw(input.target.facing3D)) * share)
     if (!lockPitch) pitchTarget = radians(recenter.fromPitch + (rest - recenter.fromPitch) * share)
     yawState = secondOrderAngleState(yawTarget)
     pitchState = secondOrderAngleState(pitchTarget)

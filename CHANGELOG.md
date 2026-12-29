@@ -24,7 +24,7 @@
 - Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
 - Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
 
-<!-- Public API: 4fce66d5b6d20dc1baf0520fdfa431204c0c0d032f714f978eb47e866a81cca8 -->
+<!-- Public API: 57a66bb9cd3ea796f60789c070ef92a811f1c1cb8d3733c27ebeb5547db0154b -->
 
 ### V-02 - 2D camera follow
 

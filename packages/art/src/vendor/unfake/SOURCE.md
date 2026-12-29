@@ -9,18 +9,18 @@ The compiled core, loader, worker, codec and client are gone.
 
 - `edge-detect.js` and the repository's `LICENSE` are unchanged.
 - `cvfree.js` returns plain width, height and clamped data objects from morph2x2 and cropImageData.
-- `utils.js` imports the TypeScript core and calls morphologicalCleanupCvFree directly.
+- `utils.js` calls morphologicalCleanupCvFree directly.
   Removed the browser debug flag, default progress logging, file loading, canvas PNG encoding,
   automatic colour counting and downscaleBlock. alphaBinarization and jaggyCleaner return plain
-  objects. Updated the fixed-palette annotation and quantizer comment.
-- `pixel.js` imports the TypeScript core and accepts an image directly. The manual scale and palette
+  objects. The pipeline calls the supplied quantizer and finalizes its pixels directly.
+- `pixel.js` takes the grid, sampling and palette functions alongside the image. Removed the worker checks and duplicate fallback paths. The manual scale and palette
   defaults have type annotations. Transparent RGB is cleared before measuring edges. The fallback returns
   a plain image. Removed unused imports, the colour-limit bypass, automatic colour count and automatic detector,
   the adaptive, qvote, median, mode, mean, nearest and unknown method branches, alignment and threshold
   parameters on the core call, and post-downscale quantization. Always quantize first and use dominant
   downscaling. Removed PNG output, timing and date reads, obsolete settings, manifest fields and log text.
 
-## TypeScript in ../core.ts
+## TypeScript in ../../pixels/core.ts and ../../pixel-cleanup/grid.ts
 
 All ports below use the MIT sources under `crates/unfake-core/src` at the pinned commit.
 The grid files first appeared together in [9d75820](https://github.com/jenissimo/unfake.js/commit/9d75820).
@@ -36,9 +36,8 @@ The dominant reducer dates to [f2a21a5](https://github.com/jenissimo/unfake.js/c
 - `downscale.rs` supplies downscale_grid (downscaleGrid), bound_spans (spans), downscale_bounds
   and downscale_dominant (downscaleBounds). Tied colours follow scan order. A low vote never substitutes
   a mean outside the palette. Binary alpha uses a majority vote. downscale uses a zero-offset integer grid.
-- detectTiled and detectLegacy call tiledEdgeDetect and singleRegionEdgeDetect in MIT edge-detect.js.
-  cropOffset and morphCleanup call findOptimalCropOffset and morphologicalCleanupCvFree in MIT cvfree.js.
-- The synchronous dispatch, worker availability shim, colour conversion, histogram, cuts and fixed-palette
+- The pipeline calls the JavaScript edge detection and crop functions directly.
+- The colour conversion, histogram, cuts and fixed-palette
   mapping are new MIT code. The free palette uses Xiaolin Wu, *Efficient Statistical Computations for
   Optimal Color Quantization* (1991), with sparse moments in [Oklab](https://bottosson.github.io/posts/oklab/).
   No code from the previous quantizer was ported.
@@ -59,8 +58,8 @@ cvfree.js
   44d848bd0c4111bdaacc0fae4b0a398e1f5e5812be077ce21157f32e6e8d9c23
 utils.js
   ca512495e47dc23ff3cb25939c2f556cfee8bbb9fce63e7c1c5248edc7e60024
-  fe9996fba1c659561aceb6bb5415ec67eba55886ec1ea264297f35601a7207e4
+  2f2d9a81cd0a5b1512ce6712aa4ada3e2623adee00c2d0a513dde3a213adcbae
 pixel.js
   61633e78675707f6d92a0d928f03dd8da0eff04e8766d1850587d89a995db437
-  747b6cae9d238706a2e82940418dd22a4703b16b3e19a298a021785b1b6303ce
+  f8575b150549faa08308c00bfcf56e49b01029dc03aa1ba9f0256f58047e8b97
 ~~~

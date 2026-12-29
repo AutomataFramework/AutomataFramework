@@ -24,7 +24,7 @@ const ownSource: Plugin = {
     )
   },
   resolveId(id) {
-    if (id === '@automataframework/art/pixels') return `${packages}art/src/pixels/index.ts`
+    if (id === '@automataframework/art/pixels') return `${packages}art/src/pixel-cleanup/index.ts`
     if (id === '@automataframework/2d/light') return `${packages}2d/src/light/index.ts`
     const extension = /^@automataframework\/extensions\/(.+)$/.exec(id)
     if (extension) return `${packages}extensions/src/entries/${extension[1]}.ts`

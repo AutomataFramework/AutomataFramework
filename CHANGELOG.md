@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Shared validation and PNG helpers
+
+- Use `slugId`, `positiveNumber`, `unitShare` and `angleDegrees` from core to validate content fields. Supply domain wording to `describeZodIssue` by issue code.
+- Read and write PNG chunks, calculate checksums, join bytes and undo PNG filters with core. The 3D bake entry still exports `joinBytes`. Its `packGlb` result now specifies an ArrayBuffer.
+- Stock textures and baked RGBM lightmaps load all IDAT chunks, including images split across multiple chunks.
+
+<!-- Public API: 629073af44d10fb8d9351112a40d47f0ef3ab24fe976a7917131a602b2868651 -->
+
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 
 - Fit panels against convex body sections sampled over the check poses. Use `skirt`, `hat` and `band` as panel locations. Rebuild affected outfits and splats. Layer reports remain advisory.

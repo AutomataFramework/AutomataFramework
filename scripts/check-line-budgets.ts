@@ -18,9 +18,18 @@ export function modules(root: string, name: string): string[] | undefined {
   return list
 }
 
-export function status(_name: string, lines: number) {
-  if (lines > 700) return 'fail'
-  return lines > 500 ? 'warn' : 'ok'
+const defaults = { warn: 500, fail: 700 }
+const ceilings: Record<string, typeof defaults> = { cloth: { warn: 350, fail: 400 } }
+
+function ceiling(name: string) {
+  return ceilings[name.split('/')[0]!] ?? defaults
+}
+
+export function status(name: string, lines: number) {
+  if (name.endsWith(')')) return 'separate'
+  const { warn, fail } = ceiling(name)
+  if (lines > fail) return 'fail'
+  return lines > warn ? 'warn' : 'ok'
 }
 
 export function moduleName(file: string, order?: string[]) {
@@ -38,8 +47,6 @@ function owner(name: string, file: string, order: string[] | undefined) {
   if (order) {
     const part = moduleName(file, order)
     if (!order.includes(part)) throw Error('Unlisted module ' + name + '/' + part)
-    if (name === 'art' && file.startsWith('pixels/unfake/'))
-      return /\/(pixel|edge-detect)\.js$/.test(file) ? 'pixel-edges' : 'pixel-maths'
     return part
   }
   return first === 'features' ? second : first
@@ -103,10 +110,17 @@ export function counts(root: string) {
       const path = entry.replaceAll('\\', '/')
       if (/(^|\/)(dist|node_modules)\//.test(path)) continue
       // A starter's content files are a part of their own, beside its code.
-      const part = path.startsWith('src/')
-        ? owner(name, path.slice(4), order)
-        : /^[^/]+(\/public(?=\/))?/.exec(path)![0]
-      const separate = path.endsWith('.css') ? ' (CSS)' : /(^|[/.])generated[/.]/.test(path) ? ' (generated)' : ''
+      const library = /(?:^|\/)vendor\/([^/]+)\//.exec(path)?.[1]
+      const part =
+        library ??
+        (path.startsWith('src/') ? owner(name, path.slice(4), order) : /^[^/]+(\/public(?=\/))?/.exec(path)![0])
+      const separate = library
+        ? ' (vendor)'
+        : path.endsWith('.css')
+          ? ' (CSS)'
+          : /(^|[/.])generated[/.]/.test(path)
+            ? ' (generated)'
+            : ''
       const key = name + '/' + part + separate
       const text = readFileSync(join(folder, path), 'utf8')
       const lines = sourceLines(path, text)
@@ -115,17 +129,18 @@ export function counts(root: string) {
   }
   return [...totals]
     .toSorted(([left], [right]) => left.localeCompare(right))
-    .map(([name, lines]) => ({ name, lines, status: name.endsWith(')') ? 'separate' : status(name, lines) }))
+    .map(([name, lines]) => ({ name, lines, status: status(name, lines) }))
 }
 
 if (import.meta.main) {
   for (const row of counts(process.argv[2] ?? process.cwd())) {
+    const { warn, fail } = ceiling(row.name)
     const report = row.name.padEnd(35) + ' ' + String(row.lines).padStart(6)
     if (row.status === 'separate') console.log(report)
-    else console.log(report + ' of 700')
-    if (row.status === 'warn') console.warn(row.name + ' exceeds 500 lines')
+    else console.log(report + ' of ' + fail)
+    if (row.status === 'warn') console.warn(row.name + ' exceeds ' + warn + ' lines')
     if (row.status === 'fail') {
-      console.error(row.name + ' exceeds 700 lines')
+      console.error(row.name + ' exceeds ' + fail + ' lines')
       process.exitCode = 1
     }
   }

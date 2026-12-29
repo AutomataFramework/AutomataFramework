@@ -1,8 +1,8 @@
-import { quayCrate } from './quay-crate.ts'
 import { cpSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
+const { quayCrate } = await import('./quay-crate.ts')
 const { prepareAsset } = await import('../packages/world-builder/src/index.ts')
 const { buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/environment/build.ts')
 hook?.deregister()

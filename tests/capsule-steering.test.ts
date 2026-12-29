@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { hashState, newState, restoreState, serialize, step, type Game } from '@automataframework/core'
 import { orbitShot, type OrbitCamera } from '@automataframework/3d/scene'
 import { bodyVelocity3D } from '@automataframework/physics'
-import { openProject } from '../../../../tests/lib/example-project.ts'
+import { openProject } from './lib/example-project.ts'
 
 test('the capsule steers at half speed after an orbit turn and replays through a save', async () => {
   await using project = await openProject('examples-3d/capsule')

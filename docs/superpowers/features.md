@@ -619,7 +619,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
 | Follow a capsule through landing and footfalls | `packages/physics/tests/features/movement/camera.test.ts` | "the camera follows the feet and sees impact speed only on the landing tick" |
 | Blend the keeper's walk and plant its feet | `packages/sample-3d/tests/features/player/figure.test.ts` | "capsule figures blend planar speed, respect hip limits and skip their own body" |
-| Steer at variable speed relative to the orbit camera | `packages/examples-3d/capsule/tests/steering.test.ts` | "the capsule steers at half speed after an orbit turn and replays through a save" |
+| Steer at variable speed relative to the orbit camera | `tests/capsule-steering.test.ts` | "the capsule steers at half speed after an orbit turn and replays through a save" |
 | Walk and jump with Keeper through the sector course | `packages/examples-3d/capsule/tests/replay.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |
 | Craft solid 3D pieces | `packages/worlds/tests/features/solid-parts/craft.test.ts` | "PHY-63 solid faces, hulls and decorative parts" |

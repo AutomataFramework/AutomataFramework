@@ -1,4 +1,4 @@
-import { add3D, scale3D, type Vector3D } from '@automataframework/core'
+import { add3D, clamp, scale3D, type Vector3D } from '@automataframework/core'
 import { readRgba } from '@automataframework/3d/bake'
 import { compose, transform } from '@automataframework/3d/scene'
 import { point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
@@ -49,6 +49,16 @@ function lidPoint(body: BodyMesh, faces: number[], x: number, y: number) {
 
 type Project = (x: number, y: number) => ReturnType<typeof lidPoint>
 const columns = 9
+const scanLimit = 75
+const skins = new WeakMap<Uint8Array, ReturnType<typeof readRgba>>()
+
+// Authoring builds the atlas immediately after fitting the lashes to the same skin.
+export function skinForAtlas(bytes: Uint8Array) {
+  const skin = skins.get(bytes)
+  if (!skin) return readRgba(bytes)
+  skins.delete(bytes)
+  return skin
+}
 
 // Scan in millimetres on the unsculpted head. The dark upper line defines the
 // eye span. Include the neutral sclera as well as the iris at the lower edge.
@@ -67,7 +77,7 @@ function margins(project: Project, texture: ReturnType<typeof readRgba> | undefi
     if (pixels[at + 3]) return { red: pixels[at]!, green: pixels[at + 1]!, blue: pixels[at + 2]! }
   }
   const edges: { x: number; upper: number; lower: number }[] = []
-  for (let x = 15; x <= 75; x++) {
+  for (let x = 15; x <= scanLimit; x++) {
     const skin = sample(x, -14)
     let upper = -Infinity,
       lower = Infinity
@@ -107,18 +117,33 @@ export function lashes3D(
 ) {
   const { centre, nose, eye } = body.landmarks
   const { reference } = body.faceFrame
-  const texture = body.material.texture && readRgba(body.material.texture.bytes)
-  const faces: number[] = []
+  const bytes = body.material.texture?.bytes
+  const texture = bytes && (skins.get(bytes) ?? readRgba(bytes))
+  if (bytes && texture) skins.set(bytes, texture)
   const centreY = (nose + eye) / 1000
+  const columnOf = (x: number) => Math.round(x * 1000 - centre) + scanLimit
+  const faces = Array.from({ length: 2 * scanLimit + 1 }, () => [] as number[])
   for (let i = 0; i < body.indices.length; i += 3) {
-    const heights = body.indices.slice(i, i + 3).map((index) => reference[index * 3 + 1]!)
-    if (Math.min(...heights) <= centreY + 0.021 && Math.max(...heights) >= centreY - 0.015) faces.push(i)
+    const a = 3 * body.indices[i]!,
+      b = 3 * body.indices[i + 1]!,
+      c = 3 * body.indices[i + 2]!
+    if (Math.min(reference[a + 1]!, reference[b + 1]!, reference[c + 1]!) > centreY + 0.021) continue
+    if (Math.max(reference[a + 1]!, reference[b + 1]!, reference[c + 1]!) < centreY - 0.015) continue
+    const low = columnOf(Math.min(reference[a]!, reference[b]!, reference[c]!))
+    const high = columnOf(Math.max(reference[a]!, reference[b]!, reference[c]!))
+    if (high < 0 || low >= faces.length) continue
+    const first = clamp(low, 0, faces.length - 1)
+    const last = clamp(high, 0, faces.length - 1)
+    for (let x = first; x <= last; x++) faces[x]!.push(i)
   }
   const { headScale, turn } = body.faceFrame
   const rotation = compose({ x: 0, y: 0, z: 0 }, turn)
   const forward = transform(rotation, { x: 0, y: 0, z: 1 }, 0)
   for (const side of [-1, 1]) {
-    const project: Project = (x, y) => lidPoint(body, faces, (centre + side * x) / 1000, centreY + y / 1000)
+    const project: Project = (x, y) => {
+      const horizontal = (centre + side * x) / 1000
+      return lidPoint(body, faces[columnOf(horizontal)]!, horizontal, centreY + y / 1000)
+    }
     const curve = margins(project, texture, body.skinPaint.lid.opening)
     // A transparent dye mask may contain only a highlight and no lid at all.
     // Keep the four ordered strips but sample the clear margin for an unpainted eye.

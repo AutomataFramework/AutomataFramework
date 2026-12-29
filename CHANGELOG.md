@@ -5,10 +5,11 @@
 ### First-person views and 3D camera transitions
 
 - Use `addCameraTargetSource` to supply subject motion. The rig follows bind-pose eye height, keeps turns through Photo Mode and eases into wider zones. Without an eye socket or joint, the loader measures `Figure.bindEyeHeight` from eye regions or head landmarks.
-- First-person views lean forward to see the feet, limit landing dip above high collars and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
+- First-person views lean forward to see the feet, limit landing dip above high collars and hide nearby head geometry while preserving shadows. The first view uses the subject's heading unless you set a starting yaw. In `/camera/?rig=firstPerson`, turn and hold Walk to move in the direction you face.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
 <!-- Public API: 12ccf959fbfd0864abc08cf0d003072e74d613da4ac093068dec7700b43ceef5 -->
+
 ### Figure cloth and directional wind
 
 - Attach, replace or clear cloth on registered figures with `setFigureCloth`. Use `clothParticleSchema` to validate springs and flexion nodes. Existing figures still load.

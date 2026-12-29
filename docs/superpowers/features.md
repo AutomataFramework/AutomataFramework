@@ -167,6 +167,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Follow a figure at its bind-pose eye height | `packages/3d/tests/features/camera/rig.test.ts` | "target sources run in order and fall back to the moving figure and its bind-pose eyes" |
 | Step out to orbit or shoulder without losing a turn | `packages/3d/tests/features/camera/rig.test.ts` | "the rig upgrades a saved shoulder drive and hands a live turn back across all modes" |
 | Look down over the chest in `/camera/?rig=firstPerson` | `packages/3d/tests/features/follow-look/first-person.test.ts` | "pitch turns the eye over the chest and sweeps from the neck" |
+| Turn right and hold Walk in `/camera/?rig=firstPerson` | `packages/examples-3d/camera/tests/camera.spec.ts` | "first person turns the Watchman and walks along the view" |
 | Keep both feet visible and close the neck during camera transitions | `packages/3d/tests/features/camera/base-view.test.ts` | "hides the raw head, closes the neck and sees both toes without near clipping" |
 | Keep hard landings above the coat in first person | `packages/characters/tests/camera.test.ts` | "Keeper clears the collar and coat front throughout a hard landing" |
 | Keep the player's head shadow while looking through their eyes | `packages/3d/tests/features/camera/mask.test.ts` | "view passes hide the head, hair and head-bound garments at 23 cm while shadows keep every triangle" |

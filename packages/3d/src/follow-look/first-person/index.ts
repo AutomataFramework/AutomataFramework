@@ -6,17 +6,19 @@ import {
   length3D,
   scale3D,
   smoothStep,
+  secondOrderAngleState,
   secondOrderState,
   secondOrderState3D,
   type Simulation,
   type WorldQuery3D,
 } from '@automataframework/core'
-import { compassTurned, forward, pitchedOffset } from '../../cameras/angles.ts'
+import { compassTurned, forward, pitchedOffset, yaw } from '../../cameras/angles.ts'
 import { cameraSweep } from '../../cameras/collision.ts'
 import type { Shot, ShotMask } from '../../cameras/camera.ts'
 import {
   createFollowLookCamera,
   defaults,
+  drawn,
   radians,
   seconds,
   type FollowLookCamera,
@@ -54,8 +56,24 @@ export function stepFirstPersonCamera(
   tick: number,
   settings = defaults,
 ): FollowLookCamera {
-  const next = { ...camera, ...stepLook(camera, input, query, tick, settings) }
   const { target } = input
+  const { facing3D } = target
+  const unstepped = !camera.eye && !camera.follow3D && camera.arm.value === 0
+  const assigned = camera.yaw !== drawn(camera.yawState.value)
+  const manualYaw = settings.yaw !== undefined || assigned
+  let start = camera
+  if (unstepped && (manualYaw || facing3D.x * facing3D.x + facing3D.z * facing3D.z > 1e-12)) {
+    const heading = radians(assigned ? camera.yaw : (settings.yaw ?? yaw(facing3D)))
+    const initial = drawn(heading)
+    start = {
+      ...camera,
+      yaw: initial,
+      yawTarget: heading,
+      yawState: secondOrderAngleState(heading),
+      compassYaw: initial,
+    }
+  }
+  const next = { ...start, ...stepLook(start, input, query, tick, settings) }
   const { firstPerson: view, shoulder } = settings
   const { position3D, velocity3D, grounded, landed, stridePhase } = target
   const height = view.headHeight ?? target.eyeHeight ?? 1.58

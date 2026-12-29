@@ -43,7 +43,7 @@ export type Handles = {
   grounds: Map<string, string>
   saved?: WorldSnapshot
 }
-type EngineWorld = {
+export type EngineWorld = {
   takeSnapshot(): Uint8Array
   bodies: { len(): number }
   colliders: { len(): number }

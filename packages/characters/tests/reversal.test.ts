@@ -12,7 +12,9 @@ function reversal(bytes: Uint8Array, speed: number, gradual: boolean) {
   const heights: number[] = []
   const poses: number[][] = []
   let velocity = secondOrderState()
-  let jump = 0,
+  let unsupported = 0,
+    hipJump = 0,
+    jump = 0,
     reach = 0,
     thigh = 1,
     contactError = 0,
@@ -43,6 +45,8 @@ function reversal(bytes: Uint8Array, speed: number, gradual: boolean) {
       step()
       assert.ok(matrices.every(Number.isFinite))
       poses.push(matrices.slice())
+      if (!feet.left.down && !feet.right.down) unsupported++
+      hipJump = Math.max(hipJump, Math.abs(joint('hips')[1]! - (heights.at(-1) ?? standing)))
       heights.push(joint('hips')[1]!)
       for (const leg of legs) {
         const foot = leg.side === 'Left' ? feet.left : feet.right
@@ -66,7 +70,7 @@ function reversal(bytes: Uint8Array, speed: number, gradual: boolean) {
   } finally {
     close()
   }
-  return { standing, heights, poses, jump, reach, thigh, contactError, contacts }
+  return { standing, heights, poses, jump, reach, thigh, contactError, contacts, unsupported, hipJump }
 }
 
 test('walk and run reversals keep both figures in stride and replay every joint', () => {
@@ -75,12 +79,12 @@ test('walk and run reversals keep both figures in stride and replay every joint'
     for (const speed of [1.45, 2.9])
       for (const gradual of [false, true]) {
         const trace = reversal(bytes, speed, gradual)
-        const { heights, standing, jump, reach, thigh, contactError, contacts } = trace
+        const { heights, standing, jump, reach, thigh, contactError, contacts, unsupported, hipJump } = trace
         const low = Math.min(...heights)
         const before = Math.min(...heights.slice(20, 42))
         const after = Math.min(...heights.slice(-60))
-        const detail = [
-          base.id,
+        const detail = JSON.stringify({
+          base: base.id,
           speed,
           gradual,
           low,
@@ -92,14 +96,17 @@ test('walk and run reversals keep both figures in stride and replay every joint'
           thigh,
           contactError,
           contacts,
-        ].join(' ')
-
+          unsupported,
+          hipJump,
+        })
+        if (speed === 1.45) assert.equal(unsupported, 0, detail)
+        assert.ok(hipJump < (speed === 1.45 ? 0.05 : 0.08), detail)
         assert.ok(standing - low < (speed === 1.45 ? 0.09 : 0.13), detail)
-        assert.ok(Math.abs(before - after) < 0.03, detail)
+        assert.ok(Math.abs(before - after) < 0.01, detail)
         assert.ok(jump < (speed === 1.45 ? 0.13 : 0.21), detail)
         assert.ok(reach < (speed === 1.45 ? 0.5 : 0.65), detail)
         assert.ok(thigh > (speed === 1.45 ? 0.18 : -0.23), detail)
-        assert.ok(contacts > heights.length * 0.6 && contactError < 0.012, detail)
+        assert.ok(contacts > heights.length * 0.6 && contactError < 0.001, detail)
         assert.deepEqual(trace.poses, reversal(bytes, speed, gradual).poses)
       }
   }

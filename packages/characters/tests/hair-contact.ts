@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict'
+import { checkPoses } from '@automataframework/3d/bake'
+import { cross, dot, length3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { poseMatrices } from '../src/garment-support/support.ts'
+import type { BodyMesh } from '../src/garment-cut/garment-fit.ts'
+import { strike } from './layers.ts'
+import { skin } from './poses.ts'
+import { distanceTo } from './surface.ts'
+
+type Surface = Parameters<typeof skin>[0] & { indices: ArrayLike<number>; normals: ArrayLike<number> }
+
+function faces(points: Vector3D[], indices: ArrayLike<number>) {
+  return Array.from({ length: indices.length / 3 }, (_, i) => {
+    const a = points[indices[3 * i]!]!,
+      b = points[indices[3 * i + 1]!]!,
+      c = points[indices[3 * i + 2]!]!
+    return {
+      corners: [a, b, c],
+      left: Math.min(a.x, b.x, c.x),
+      right: Math.max(a.x, b.x, c.x),
+      bottom: Math.min(a.y, b.y, c.y),
+      top: Math.max(a.y, b.y, c.y),
+      back: Math.min(a.z, b.z, c.z),
+      front: Math.max(a.z, b.z, c.z),
+    }
+  })
+}
+
+const intersects = (edges: Vector3D[], triangle: Vector3D[]) =>
+  edges.some((point, i) => strike(point, subtract3D(edges[(i + 1) % 3]!, point), triangle) <= 1)
+
+/** Test edges in both directions to catch a fold piercing the interior of a long card. */
+export function assertClear(body: BodyMesh, hair: Surface, garment: Surface, thickness?: number) {
+  const poses = checkPoses(body.rig)
+  assert.equal(poses.length, 95)
+  assert.ok(garment.indices.length && hair.indices.length)
+  const vertices = new Set(Array.from(hair.indices))
+  const indices = Array.from(garment.indices)
+  let closest = Infinity
+  for (const [index, transform] of poseMatrices(body, poses).entries()) {
+    const worn = skin(garment, transform)
+    const points = skin(hair, transform)
+    if (thickness !== undefined) {
+      const gap = distanceTo(worn, indices)
+      for (const vertex of vertices) closest = Math.min(closest, gap(points[vertex]!))
+      assert.ok(closest > thickness, poses[index]!.name + ' shell gap ' + closest)
+    }
+    const cloth = faces(worn, indices)
+    const top = Math.max(...cloth.map((face) => face.top))
+    const bottom = Math.min(...cloth.map((face) => face.bottom))
+    for (const [i, card] of faces(points, hair.indices).entries()) {
+      if (card.bottom > top || card.top < bottom) continue
+      for (const facet of cloth) {
+        if (
+          card.bottom > facet.top ||
+          card.top < facet.bottom ||
+          card.left > facet.right ||
+          card.right < facet.left ||
+          card.back > facet.front ||
+          card.front < facet.back
+        )
+          continue
+        if (intersects(card.corners, facet.corners) || intersects(facet.corners, card.corners))
+          assert.fail(poses[index]!.name + ' card triangle ' + i)
+      }
+    }
+  }
+}
+
+export function assertFolds(hair: Surface, center: Vector3D, first: number, end: number) {
+  const point = (i: number) => ({
+    x: hair.positions[3 * i]!,
+    y: hair.positions[3 * i + 1]!,
+    z: hair.positions[3 * i + 2]!,
+  })
+  let folds = 0
+  for (let i = first; i < end; i += 3) {
+    const middle = point(i + 1)
+    const ridge = subtract3D(subtract3D(middle, point(i)), subtract3D(point(i + 2), middle))
+    if (dot(ridge, subtract3D(middle, center)) > 0) folds++
+  }
+  assert.ok(folds / ((end - first) / 3) > 0.95, String(folds))
+  for (let i = 0; i < end * 3; i += 3)
+    assert.ok(Math.abs(Math.hypot(hair.normals[i]!, hair.normals[i + 1]!, hair.normals[i + 2]!) - 1) < 1e-5)
+  for (let i = 0; i < hair.indices.length; i += 3) {
+    const a = point(hair.indices[i]!),
+      b = point(hair.indices[i + 1]!),
+      c = point(hair.indices[i + 2]!)
+    assert.ok(length3D(cross(subtract3D(b, a), subtract3D(c, a))) > 0, 'collapsed triangle ' + i / 3)
+  }
+}

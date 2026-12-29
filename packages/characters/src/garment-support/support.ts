@@ -67,6 +67,17 @@ export function posed(
   into.z = z
   return into
 }
+/** Express a skinned vertex in the rest frame of the joint carrying its support. */
+export function relativeTo(owner: number, point: Vector3D, mesh: Binding, vertex: number, transform: number[]) {
+  const base = owner * 16
+  const local = subtract3D(posed(point, mesh, vertex, transform), read(transform, base + 12))
+  return {
+    x: dot(local, read(transform, base)),
+    y: dot(local, read(transform, base + 4)),
+    z: dot(local, read(transform, base + 8)),
+  }
+}
+
 function segments(body: BodyMesh, poses: Poses, map?: BoneMap) {
   const { joints } = body.rig
   const resolve = boneNames()
@@ -114,15 +125,8 @@ function segments(body: BodyMesh, poses: Poses, map?: BoneMap) {
     clouds.set(owner, points)
     const original = read(body.positions, vertex * 3)
     points.push(original)
-    const base = owner * 16
-    // Undo the segment's rigid motion. Only relative motion at a bend expands its hull.
     for (const transform of matrices) {
-      const local = subtract3D(posed(original, body, vertex, transform), read(transform, base + 12))
-      const point = {
-        x: dot(local, read(transform, base)),
-        y: dot(local, read(transform, base + 4)),
-        z: dot(local, read(transform, base + 8)),
-      }
+      const point = relativeTo(owner, original, body, vertex, transform)
       const offset = subtract3D(point, original)
       if (dot(offset, offset) > 1e-10) points.push(point)
     }
@@ -171,7 +175,7 @@ export function bodySupports(body: BodyMesh, poses?: Poses, map?: BoneMap): read
   warm.set(body, { poses, map, result })
   return result
 }
-function clearPoint(point: Vector3D, supports: readonly Segment[], ease: number) {
+export function clearPoint(point: Vector3D, supports: readonly Segment[], ease: number) {
   for (let pass = 0; pass < 8; pass++) {
     let moved = false
     for (const support of supports) {

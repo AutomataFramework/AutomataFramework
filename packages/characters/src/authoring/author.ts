@@ -18,6 +18,7 @@ import { shapeFace } from '../body/face.ts'
 import { bodyColliders } from '../garment-support/colliders.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
 import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
+import { garmentSupports } from '../garment-contact/worn.ts'
 import { fitHair3D } from '../hair/hair-build.ts'
 import { buildAtlas } from '../texture-atlas/atlas.ts'
 
@@ -128,7 +129,8 @@ export async function bakeFigure3D(
     const fitting = fittings.get(key) ?? fitting3D(body)
     fittings.set(key, fitting)
     const garment = fitOutfit3D(fitting, recipe.outfit)
-    const hair = fitHair3D(body, recipe.hair, fitting.figure())
+    const supports = garmentSupports(body, garment.layers, recipe.outfit)
+    const hair = fitHair3D(body, recipe.hair, fitting.figure(), true, supports)
     const regions = bodyRegions3D(body, shaped.faceFrame.reference)
     const { coordinates, png, cards } = buildAtlas(body, garment, hair, recipe, palette, regions)
     const layers = outfitLayers3D(body, garment, hair, recipe.outfit, { ...coordinates, cards: cards.uv })

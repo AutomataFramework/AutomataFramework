@@ -181,6 +181,12 @@ folded locks then run from the part to the guide. `lift` raises the roots, `swee
 forehead beside the part, `wave` bends the locks, `flick` turns the tips and `shag` varies their length.
 Optional pieces follow cubic curves in head space.
 
+`authorFigure` fits hair to worn garments above layer 0. It bends strands over the neckline and both
+folds of a collar. A `hat` panel tucks the cap and locks inside the crown. The locks follow the brim
+and regain their width as they fall over the ears, nape and collar. Lashes keep their fit to the
+eyelids. Rebuild the figure and its splats when you change the outfit. Changing the visibility mask
+alone keeps the baked hairstyle.
+
 `buildHair` keeps the cap, lining, both sets of locks and optional pieces in solid layer 0.
 Layer 1 adds fine wisps that follow the nearest hair springs. The mesh author traces each painted
 upper and lower eyelid on the reference face and fits the four lash strips to the sculpted face.

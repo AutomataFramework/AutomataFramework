@@ -44,6 +44,7 @@ function visit(found?: string, settings = stored) {
     return () => events.delete(name)
   }
   const safe = createSafeStart({
+    events: new EventTarget(),
     lifecycle: { onPause: listen('pause'), onResume: listen('resume') },
     frame: (run) => void (frame = run),
     reload: () => reloads++,
@@ -117,6 +118,38 @@ for (const found of [undefined, 'starting', 'recovering'])
     game.leave()
     expect(game.writes).toHaveLength(count)
   })
+
+for (const phase of ['loading', 'guarded']) {
+  test(`a failure after leaving during ${phase} keeps the previous mark until resume`, () => {
+    for (const found of [undefined, 'starting', 'recovering']) {
+      const game = visit(found)
+      game.open()
+      if (phase === 'guarded') game.guard()
+      game.leave()
+      const count = game.writes.length
+      game.safe.failed()
+      expect(game.writes).toHaveLength(count)
+      expect(game.data.get(mark)).toBe(found)
+      game.hide(false)
+      expect(game.data.get(mark)).toBe(found ? 'recovering' : 'starting')
+      game.leave()
+      expect(game.writes).toHaveLength(count + 1)
+      expect(game.data.get(mark)).toBe(found ? 'recovering' : 'starting')
+    }
+  })
+}
+
+test('a first frame clears a failure queued while the page was hidden', () => {
+  const game = visit()
+  game.open()
+  game.guard()
+  game.safe.shown()
+  game.leave()
+  game.safe.failed()
+  game.frame()
+  game.hide(false)
+  expect(game.data.has(mark)).toBe(false)
+})
 
 const preferences = (store: KeyValue) =>
   createSettings(store, 'game', ['en', 'es'], { languages: ['en'], fontPx: 16, lessMotion: false, moreContrast: false })

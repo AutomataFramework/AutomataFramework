@@ -30,8 +30,9 @@ async function start() {
   const { look: inspection, connect } = studio.inspection()
 
   const motion = clothDraw(() => current.tick, wind)
-  const vintage = vintageLook({ cloth: motion.cloth, ready: (value) => (controls.vintage = value) })
   const controls = lookControls()
+  const capture = query.has('inspect')
+  const initialLook = face ? 'plain' : (query.get('look') ?? (bare ? 'plain' : 'vintage'))
   let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 1, yaw: 0, pitch: 0, subject: 0, pair: 1 }
   let { inspecting, hidden } = { inspecting: false, hidden: false }
   const speed = { x: 0, y: 0 }
@@ -166,13 +167,15 @@ async function start() {
         ...(game.modules ?? []),
         studio.module3D({
           scene: 'stage',
-          look: face ? 'plain' : (query.get('look') ?? (bare ? 'plain' : 'vintage')),
-          looks: [
-            vintage,
-            modernLook({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),
-            studio.plainLook(),
-            inspection,
-          ],
+          look: capture ? inspection.name : initialLook,
+          looks: capture
+            ? [inspection]
+            : [
+                vintageLook({ cloth: motion.cloth, ready: (value) => (controls.vintage = value) }),
+                modernLook({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),
+                studio.plainLook(),
+                inspection,
+              ],
         }),
         galleryTools(tools, async (surface, options) => {
           if (face) await face.open(options)

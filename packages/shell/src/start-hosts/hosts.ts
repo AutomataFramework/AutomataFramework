@@ -4,7 +4,7 @@ import { openSafeBox } from '../page/safe-box.ts'
 import { type prepareGame, configureControls } from '../stage/prepare.ts'
 import { watchActivity } from '../platform/storage.ts'
 import { computed } from 'nanostores'
-import { m as shellMessages } from '../../compiled/messages.js'
+import { shellMessages } from '../words/built-in.ts'
 import { type Events } from '../events/bus.ts'
 import { type Credits, type PageFile, type Theme } from '../formats/screen-schemas.ts'
 import { levelsDiffer } from '../page/graphics.ts'
@@ -63,8 +63,9 @@ interface Context<GameState> extends Awaited<ReturnType<typeof prepareGame>>, Fi
 export async function openHosts<GameState>(context: Context<GameState>) {
   const { source, setup, root, options, platform, ofKind, manifest, plan, settings, store, loading, holder, blob } =
     context
+  const { own, events } = setup
   const theme = ofKind<Theme>('theme')[0]
-  const saves: Saves = createSaves(store, manifest.id, () => Date.now(), plan.version, setup.own)
+  const saves: Saves = createSaves(store, manifest.id, () => Date.now(), plan.version, own)
   const { controls, actions } = configureControls(
     settings,
     ofKind<Controls>('controls')[0],
@@ -128,7 +129,7 @@ export async function openHosts<GameState>(context: Context<GameState>) {
     if (!layout.recovering()) layout.renderer().shutdown()
   }
   const createEpisodeReader = () =>
-    episodeReader(setup.own, root, box, holder, (wait, episode, save) => {
+    episodeReader(own, root, box, holder, (wait, episode, save) => {
       wait.art.set(pictures.path(episode, save))
       dress(wait)
     })
@@ -158,7 +159,7 @@ export async function openHosts<GameState>(context: Context<GameState>) {
       settings,
       words,
       keeper: languages,
-      events: setup.events,
+      events,
       look,
       picture: () => stage.canvas,
       actionRow,
@@ -175,7 +176,7 @@ export async function openHosts<GameState>(context: Context<GameState>) {
       saves,
       session,
       viewer,
-      saving: createSavingSign(setup.events),
+      saving: createSavingSign(events),
       navigator,
       capture,
       touch,
@@ -203,7 +204,7 @@ export async function openHosts<GameState>(context: Context<GameState>) {
       saveFiles: platform.can.saveFiles,
       destination: platform.id,
       film: createFilm({
-        own: setup.own,
+        own,
         shown,
         game,
         session,

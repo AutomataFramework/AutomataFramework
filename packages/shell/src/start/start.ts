@@ -60,7 +60,7 @@ export function startGame<GameState>(
   })
   const setup = { extension, own, feed, events, api, setStage, setState, safe }
   const started = begin(source, root, options, setup, platform).catch((error: unknown) => {
-    setup.safe.failed()
+    safe.failed()
     say(root, [
       {
         file: 'the game',
@@ -80,10 +80,11 @@ async function begin<GameState>(
   setup: Setup<GameState>,
   platform: HostPort,
 ): Promise<void> {
-  const prepared = await prepareGame(source, platform, setup, root, options, setup.extension.load)
+  const { own, events, api, safe, extension } = setup
+  const prepared = await prepareGame(source, platform, setup, root, options, extension.load)
   const { plan, store, settings, loaded, tags, read } = prepared
   function problem(problems: Parameters<typeof say>[1]) {
-    setup.safe.cancel()
+    safe.cancel()
     return say(root, problems)
   }
   if (!loaded.ok) return problem(loaded.problems)
@@ -104,7 +105,7 @@ async function begin<GameState>(
   const episodes = episodesFile && edition?.ok ? { file: episodesFile, edition: edition.value } : undefined
   // The first episode's files before the game is made: its first state is made at once, and may read them.
   const first = firstOpen(episodes)
-  const firstFiles = first === undefined ? undefined : await loadEpisode(read, first, setup.own)
+  const firstFiles = first === undefined ? undefined : await loadEpisode(read, first, own)
   if (firstFiles && !firstFiles.ok) return problem(firstFiles.problems)
   const game = { source, setup, root, options, platform, manifest, edition: episodes }
   const context = {
@@ -120,11 +121,11 @@ async function begin<GameState>(
   const { currentDevice, online, holders, turning, players, languages, banner, barHeight, named, page } = play
   const { display, port, capture, browser, gate, sideways, turn } = play
   const shown = createShownFrame({
-    own: setup.own,
+    own,
     tick: () => session.state().tick,
     gameTick: () => gameTick(session.state()),
     refreshHud: navigator.refreshHud,
-    emit: (lines) => setup.events.emit('feedback', lines),
+    emit: (lines) => events.emit('feedback', lines),
     captions: () => access.captions(),
     mute(on) {
       access.clear()
@@ -134,13 +135,13 @@ async function begin<GameState>(
   })
   const access: ReturnType<typeof createAccess> = createAccess({
     shown,
-    own: setup.own,
+    own,
     settings,
     actions,
     places: () => touch.controls.get().map((control) => control.place),
     readableFont,
     root: box,
-    events: setup.events,
+    events,
     notice: navigator.notice,
     word: (name, inputs) => words.word(name, inputs),
   })
@@ -214,30 +215,30 @@ async function begin<GameState>(
   await platform.ready()
   // A game that asks waits, its first frame dimmed, until a person presses "Click to try"; only then come the questions.
   if (play.waitingForPress) {
-    setup.api.waiting = true
+    api.waiting = true
     await gate.press(box, (name) => words.word(name), levelStyle(settings.all()).vars)
     browser.lockTouch()
     play.waitingForPress = false
-    setup.api.waiting = false
+    api.waiting = false
   }
   await firstSteps({
-    safe: setup.safe.step(parts.ask, { box, device: currentDevice.device }),
+    safe: safe.step(parts.ask, { box, device: currentDevice.device }),
     sideways,
     turn,
     languages: manifest.languages,
     settings,
-    events: setup.events,
+    events,
     page,
     parts,
     show(screen) {
       navigator.view.set({ kind: 'screen', screen })
-      setup.events.emit('screen', { name: screen.id })
+      events.emit('screen', { name: screen.id })
     },
     tip: gate.tip(store, manifest.id, session.holds),
   })
   if (manifest.start === 'play') session.newGame()
   navigator.show()
-  setup.safe.shown()
+  safe.shown()
   // After the menu's first frame, its likely pick is made ready quietly (row 9-p); a new size draws the menu again.
   const resized = (heard: () => void): (() => void) => {
     const watch = new ResizeObserver(() => heard())
@@ -247,6 +248,6 @@ async function begin<GameState>(
   const madeFrom = [session.savesChanged.listen, (heard: () => void) => settings.subscribe(() => heard()), resized]
   const { hasSave, prepare, drop } = session
   if (!online) preparePick({ hasSave, prepare, drop, changes: madeFrom })
-  setup.api.started = true
+  api.started = true
   if (wantsDebug(location.search)) await openDebug()
 }

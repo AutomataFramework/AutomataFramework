@@ -46,16 +46,17 @@ export async function wirePlay<GameState>(context: Hosts<GameState>) {
     context
   const { options, parts, screens, words, controls, saves, checked, loading, page, firstList, tags, safeBox } = context
   const { thumbs, root, huds, flow: flowFile, edition: episodes, createEpisodeReader, runEnded } = context
+  const { own, events, api, setState } = setup
   const graphics = stageGraphics(
     stage,
-    setup.api,
+    api,
     () => qualityIndex(settings.get('graphics')),
     () => !activity.paused() && navigator.view.get().kind === 'play',
     recovering,
   )
-  const systemTimes = wantsDebug(location.search) ? timeSystems(() => performance.now(), setup.own) : undefined
+  const systemTimes = wantsDebug(location.search) ? timeSystems(() => performance.now(), own) : undefined
   const fullscreen = manifest.fullscreen === 'required' ? display.page : display.game
-  setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
+  events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
   const turn = watchTurn(manifest.orientations, fullscreen.on, platform.screen, display.framed)
   const turning = computed([turn.asking, gate.back], (asking, back) => asking || back)
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
@@ -67,16 +68,16 @@ export async function wirePlay<GameState>(context: Hosts<GameState>) {
   const rooms = address && local ? await import('../room/session.ts') : undefined
   const online =
     rooms && local && address
-      ? rooms.roomSession(game, setup.own, manifest.id, local, parts, address, turning, options.prepareLoad)
+      ? rooms.roomSession(game, own, manifest.id, local, parts, address, turning, options.prepareLoad)
       : undefined
-  if (online) Object.assign(setup.api, { online: online.inspect })
+  if (online) Object.assign(api, { online: online.inspect })
   const players = atom(local?.most ?? Math.max(1, bindings.length))
   const keepsRounds = lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay')
   const holders = createPauseHolders()
   const place = () => (online?.play.state ? online.play.lobby?.place : undefined)
-  const feed = commandFeed(setup.feed, { own: setup.own, holders, place })
+  const feed = commandFeed(setup.feed, { own, holders, place })
   let owned = await platform.store?.owned()
-  const sessionOptions = { online, game, runEnded, own: setup.own, stage, controls, bindings }
+  const sessionOptions = { online, game, runEnded, own, stage, controls, bindings }
   const session = createSession({
     owned: () => owned,
     flush: () => platform.storage.flush(),
@@ -87,9 +88,9 @@ export async function wirePlay<GameState>(context: Hosts<GameState>) {
     ...(local ? { seats: () => local.seats } : {}),
     saves,
     feed,
-    events: setup.events,
-    setState: setup.setState,
-    loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
+    events,
+    setState,
+    loaded: (now) => void (api.loaded = hashState(now as State<unknown>)),
     episodes,
     keepsRounds,
     readEpisode: createEpisodeReader(),
@@ -99,9 +100,9 @@ export async function wirePlay<GameState>(context: Hosts<GameState>) {
     session.drop()
   })
   const viewer = createViewer(() => navigator.replayClosed())
-  const changes = wantsDebug(location.search) ? recordChanges(setup.own, 20, true) : undefined
+  const changes = wantsDebug(location.search) ? recordChanges(own, 20, true) : undefined
   const sound = connectSound({
-    own: setup.own,
+    own,
     settings: { get: settings.all, subscribe: settings.subscribe },
     definitions: ofKind<SoundFile>('sound'),
     layout: ofKind<AudioBusLayout>('audioBusLayout')[0],
@@ -110,23 +111,23 @@ export async function wirePlay<GameState>(context: Hosts<GameState>) {
     arrived: (path) => loading.done(path),
     canBuzz: page.buzz !== false,
     haptic: (pulse) => platform.haptic(pulse),
-    heard: (items) => setup.events.emit('heard', items),
-    feedback: (items) => setup.events.emit('feedback', items),
+    heard: (items) => events.emit('heard', items),
+    feedback: (items) => events.emit('feedback', items),
     popup: parts.say,
   })
-  setup.api.gain = sound.gain
-  setup.api.played = sound.played
-  setup.api.sound = sound.state
+  api.gain = sound.gain
+  api.played = sound.played
+  api.sound = sound.state
   settings.subscribe((all) => {
     bindings.splice(0, bindings.length, ...structuredClone(all.bindings))
     markLanguage(document.documentElement, all.language, manifest.direction)
     graphics.settingChanged()
   })
-  setup.events.on('popup', ({ word, player }) => parts.say(word, undefined, undefined, player))
+  events.on('popup', ({ word, player }) => parts.say(word, undefined, undefined, player))
 
   const named = Object.hasOwn(applyOverrides(JSON.parse(firstList), tags), 'orientations')
   const sideways = watchSideways(manifest, !named && page.turnSideways !== false, true)
-  setup.api.device = () => ({
+  api.device = () => ({
     turn: turn.asking.get() || sideways.asking.get(),
     gate: gate.gate && context.waitingForPress,
     back: gate.back.get(),
@@ -143,7 +144,7 @@ export async function wirePlay<GameState>(context: Hosts<GameState>) {
     ignore: onStrip,
   })
   if (page.buzz !== false)
-    setup.events.on('feedback', (items) => {
+    events.on('feedback', (items) => {
       if (!context.shown().clock.filming()) rumblePad(currentDevice.activePad(), items, settings.all())
     })
   function menuPads(): (Gamepad | null)[] {
@@ -171,12 +172,12 @@ export async function wirePlay<GameState>(context: Hosts<GameState>) {
     session,
     settings,
     game,
-    own: setup.own,
+    own,
     ui: setup.extension.ui,
     path: page.ruleMemory,
     file: ofKind<import('../host/host.ts').Difficulty>('difficulty').find((file) => file.id === page.difficulty),
   })
-  const navigation = { local, online, flow, screens, huds, session, saves, events: setup.events, root, files }
+  const navigation = { local, online, flow, screens, huds, session, saves, events, root, files }
   const navigator = createNavigator({
     game: { ...gameScreens, talk: story.talk },
     motion: () => settings.get('motion'),
@@ -196,9 +197,9 @@ export async function wirePlay<GameState>(context: Hosts<GameState>) {
     word: (name, inputs) => words.word(name, inputs),
     pauseWhenAway: pauseWhenAway(page),
     viewer,
-    speed: () => (online?.play.state ? 1 : setup.api.speed()),
+    speed: () => (online?.play.state ? 1 : api.speed()),
     drawn: () => {
-      setup.api.ready = true
+      api.ready = true
       currentDevice.poll()
       sound.frame()
       if (!turning.get()) port.frame()
@@ -227,11 +228,12 @@ type Play<GameState> = Hosts<GameState> & Awaited<ReturnType<typeof wirePlay<Gam
 
 export function wirePlayback<GameState>(context: Play<GameState>) {
   const { setup, navigator, screens, port, session, viewer, settings, fit, clearHud, turning } = context
-  setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
+  const { api } = setup
+  api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   // Game speed counts only in a game that offers its slider; any other runs at 100%.
   const offersSpeed = lists(screens.values(), (item) => 'setting' in item && item.setting === 'gameSpeed')
   Object.assign(
-    setup.api,
+    api,
     wireReplay({ wheel: port.speed, navigator, session, viewer, settings, fit, clearHud, turning, offersSpeed }),
   )
   return context.stopLoading
@@ -240,10 +242,11 @@ export function wirePlayback<GameState>(context: Play<GameState>) {
 export function wireLoop<GameState>(context: Play<GameState>) {
   const { setup, navigator, stage, holders, session, recover, graphics, connect } = context
   const { activity, newVersion, parts, recovering, sound, words } = context
+  const { own, events, api } = setup
   // Every error on the page, not only the game's own, shows the error screen; Try again or Main menu clears it.
   const guard = guardPage(window, setup.safe.guarded(navigator.fail))
   // The game's loop, held still by the debug window when it asks, and on its first frame until "Click to try".
-  const debug = wireDebug({ stage, holders, own: setup.own, session, waiting: () => context.waitingForPress })
+  const debug = wireDebug({ stage, holders, own, session, waiting: () => context.waitingForPress })
   const retryDevice = recover(
     navigator.run(),
     () => {
@@ -254,7 +257,7 @@ export function wireLoop<GameState>(context: Play<GameState>) {
     () => !navigator.failed() && !activity.paused(),
     guard.report,
   )
-  setup.events.on('send', (event) => {
+  events.on('send', (event) => {
     if (event !== 'retry' && event !== 'main-menu') return
     guard.clear()
     retryDevice()
@@ -277,14 +280,14 @@ export function wireLoop<GameState>(context: Play<GameState>) {
   )
   return async () => {
     const { box, systemTimes, changes, flowFile } = context
-    setup.api.debug = await debug.open({
+    api.debug = await debug.open({
       box,
-      screen: () => setup.api.screen(),
+      screen: () => api.screen(),
       graphics: () => qualityName(graphics.level.get()),
       sounds: () => sound.played(),
       systemTimes,
       changes,
-      send: (event) => setup.events.emit('send', event),
+      send: (event) => events.emit('send', event),
       events: [...new Set(Object.values(flowFile.screens).flatMap((screen) => Object.keys(screen.on)))].toSorted(),
     })
   }

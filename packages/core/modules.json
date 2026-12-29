@@ -27,6 +27,7 @@
   "view",
   "engine/stores",
   "engine",
+  "camera-rig",
   "events",
   "shared",
   "tweens",

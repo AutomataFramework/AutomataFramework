@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### V-01 and V-03 - Shared camera rig state
+
+- Register a camera with `createCameraRigState` in core. Each simulation keeps its own priority stack, target handles and blend timing.
+- The 3D rig now saves the start tick of each blend. Loading an older save converts the elapsed ticks so the camera finishes on the same tick.
+
+<!-- Public API: 653e17e6c16cb5d83c17896baac651a8cf6dfa034b8d6ccafe35c78fcb5a27f5 -->
+
 ### Core dynamics and camera feedback
 
 - Follow scalar, vector and angle targets with `stepSecondOrder` and its variants. Use `secondOrderCeiling` to find the highest frequency that preserves the response at your step length. In array loops, pass the result of `secondOrderValue` and the target velocity to `secondOrderVelocity`.

@@ -59,6 +59,8 @@ export function buildHair(
   body: BodyMesh,
   hair: Appearance['hair'],
 ): ReturnType<typeof surface> & {
+  strandIds: Uint16Array
+  strandArc: Float32Array
   rigid: number[]
   layers: { layer: number; afterFinish: boolean; indices: number[] }[]
 } {
@@ -82,6 +84,7 @@ export function fitHair3D(
   const { coordinates, indices } = cap
   const normals = Array.from(smoothNormals3D(new Float32Array(positions), indices))
   const rigid = cap.points.map((_, i) => i)
+  const strips: { start: number; rows: number }[] = []
   const pins: number[] = []
   const layers: { layer: number; afterFinish: boolean; indices: number[] }[] = []
   let first = 0
@@ -117,6 +120,7 @@ export function fitHair3D(
     if (path.length < 2) return
     if (collars.length) bend(path, collars, gap)
     const start = positions.length / 3
+    strips.push({ start, rows: path.length })
     if (pin) pins.push(...across.map((_, i) => start + i))
     for (const [row, point] of path.entries()) {
       const t = row / (path.length - 1)
@@ -277,8 +281,27 @@ export function fitHair3D(
       },
     )
   const count = positions.length / 3
+  const fitted = new Float32Array(positions)
+  const strandIds = new Uint16Array(count).fill(0xffff)
+  const strandArc = new Float32Array(count)
+  for (const [id, { start, rows }] of strips.entries()) {
+    let previous: Vector3D | undefined
+    let arc = 0
+    for (let row = 0; row < rows; row++) {
+      const first = start + row * across.length
+      const mean = (axis: number) =>
+        across.reduce((sum, _, i) => sum + fitted[(first + i) * 3 + axis]!, 0) / across.length
+      const point = { x: mean(0), y: mean(1), z: mean(2) }
+      if (previous) arc += length3D(subtract3D(point, previous))
+      previous = point
+      strandIds.fill(id, first, first + across.length)
+      strandArc.fill(arc, first, first + across.length)
+    }
+  }
   return {
-    positions: new Float32Array(positions),
+    strandArc,
+    strandIds,
+    positions: fitted,
     normals: new Float32Array(normals),
     indices,
     coordinates,

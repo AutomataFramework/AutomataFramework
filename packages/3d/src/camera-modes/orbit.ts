@@ -3,17 +3,7 @@ import { cameras3D, type CameraSettings } from '../camera-content/settings.ts'
 import { createFollowLookCamera, defaults, type FollowLookCamera, type FollowLookInput } from '../follow-look/state.ts'
 import { stepFollowLookCamera } from '../follow-look/follow.ts'
 import { followLookShot } from '../follow-look/shot.ts'
-export {
-  createFollowLookCamera,
-  followTarget,
-  switchFollowLookMode,
-  upgradeFollowLookCamera,
-  type FollowLookCamera,
-  type FollowLookInput,
-} from '../follow-look/state.ts'
-export { stepFollowLookCamera } from '../follow-look/follow.ts'
-export { followLookShot } from '../follow-look/shot.ts'
-export { stepShoulderCamera } from './shoulder.ts'
+
 /** Controls how an orbit camera turns and frames its target. */
 export type OrbitSettings = CameraSettings['orbit']
 /**

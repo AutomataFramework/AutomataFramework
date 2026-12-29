@@ -16,14 +16,17 @@ import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { world3D, wall } from '../../lib/world.ts'
 import {
   cameras3D,
+  createFirstPersonCamera,
   createFollowLookCamera,
   createOrbitCamera,
   createShoulderCamera,
+  firstPersonShot,
   followLookShot,
   followTarget,
   forward,
   moveDirection,
   shorterTurn,
+  stepFirstPersonCamera,
   stepFollowLookCamera,
   stepOrbitCamera,
   stepShoulderCamera,
@@ -88,13 +91,13 @@ test.each([
 
 test('first person follows a jump inside the air band immediately', () => {
   const input = controls()
-  const ground = stepFollowLookCamera(simulation, createFollowLookCamera('firstPerson'), input, null, 1)
+  const ground = stepFirstPersonCamera(simulation, createFirstPersonCamera(), input, null, 1)
   input.target.grounded = false
   input.target.position3D.y = cameras3D().shoulder.airBand / 2
-  const jump = stepFollowLookCamera(simulation, ground, input, null, 2)
+  const jump = stepFirstPersonCamera(simulation, ground, input, null, 2)
   expect(jump.anchor.value).toBe(input.target.position3D.y)
-  expect(followLookShot(jump).position3D.y).toBeCloseTo(
-    followLookShot(ground).position3D.y + input.target.position3D.y,
+  expect(firstPersonShot(jump).position3D.y).toBeCloseTo(
+    firstPersonShot(ground).position3D.y + input.target.position3D.y,
     6,
   )
 })

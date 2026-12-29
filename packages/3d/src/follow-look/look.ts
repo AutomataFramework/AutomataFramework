@@ -93,12 +93,13 @@ export function stepLook(
     if (moving) return delta
     return active ? last : decayVelocity(last, look.releaseDecay, seconds)
   }
+  const startingRecenter = recenter && !camera.recenter
   const filtered = {
     across: filter(across, previous.across),
     up: filter(up, previous.up),
     activeUntil,
-    stickSpeed: recenter || lockYaw ? 0 : speed.x || 0,
-    verticalSpeed: recenter || lockPitch ? 0 : speed.y || 0,
+    stickSpeed: startingRecenter || lockYaw ? 0 : speed.x || 0,
+    verticalSpeed: startingRecenter || lockPitch ? 0 : speed.y || 0,
   }
   if (recenter) {
     const progress = clamp((tick - recenter.startTick + 1) / Math.max(1, ticksFromSeconds(look.recenterSeconds)))

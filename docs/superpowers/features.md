@@ -151,6 +151,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Stack squash hits on the same target | `packages/core/tests/features/feel/squash.test.ts` | "overlapping hits preserve velocity, stack once per tick and clear on rewind" |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
 | Restore the eye and direction of an older camera save | `packages/3d/tests/features/follow-look/core.test.ts` | "old orbit and shoulder saves keep the same eye and direction for a second" |
+| Follow a jump at eye height in first person | `packages/3d/tests/features/follow-look/core.test.ts` | "first person follows a jump inside the air band immediately" |
 | Turn with a pointer or ease into a stick turn | `packages/3d/tests/features/follow-look/core.test.ts` | "pointer turns immediately and stops on release while stick still eases in" |
 | Resume smooth tracking at running speed | `packages/3d/tests/features/follow-look/core.test.ts` | "orbit hands off at 8.5 metres per second without drifting behind" |
 | Keep a subject framed without jitter at the dead zone | `packages/3d/tests/features/follow-look/core.test.ts` | "the soft zone starts and stops correction at separate frame offsets" |

@@ -40,15 +40,14 @@ function ground(
   const floorY = grounded ? height : (hit?.position3D.y ?? camera.floorY)
   let anchorGround = grounded || !camera.follow3D ? height : camera.anchorGround
   if (hit && Math.abs(floorY - anchorGround) >= anchor.reanchorHeight) anchorGround = floorY
-  const wanted = anchor.enabled ? clamp(anchorGround, height - band, height + band) : height
+  const anchored = anchor.enabled && camera.mode !== 'firstPerson'
+  const wanted = anchored ? clamp(anchorGround, height - band, height + band) : height
   const jump =
     Math.abs(wanted - camera.anchor.previousTarget) >= anchor.reanchorHeight ||
     (!grounded && anchorGround !== camera.anchorGround)
   const start = jump ? { ...camera.anchor, previousTarget: wanted, velocity: 0 } : camera.anchor
   const next =
-    camera.follow3D && anchor.enabled
-      ? stepSecondOrder(start, wanted, anchor.response, seconds)
-      : secondOrderState(wanted)
+    camera.follow3D && anchored ? stepSecondOrder(start, wanted, anchor.response, seconds) : secondOrderState(wanted)
   if (!grounded) next.value = clamp(next.value, height - band, height + band)
   return { anchor: next, anchorGround, floorY }
 }

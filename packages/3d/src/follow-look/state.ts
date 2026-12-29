@@ -184,11 +184,13 @@ export function upgradeFollowLookCamera(saved: unknown, settings = defaults): Fo
   const old = saved as Legacy
   const camera = createFollowLookCamera('arm' in old ? 'orbit' : 'shoulder', settings)
   const { yaw, pitch, compassYaw, aimStrength, pivot3D, speed, center } = old
-  Object.assign(camera, { yaw, pitch, compassYaw, aimStrength, holds: { ...old.holds }, fades: { ...old.fades } })
+  Object.assign(camera, { compassYaw, aimStrength, holds: { ...old.holds }, fades: { ...old.fades } })
   camera.yawTarget = radians(yaw)
   camera.pitchTarget = radians(pitch)
   camera.yawState = secondOrderAngleState(camera.yawTarget)
   camera.pitchState = secondOrderAngleState(camera.pitchTarget)
+  camera.yaw = drawn(camera.yawTarget)
+  camera.pitch = drawn(camera.pitchTarget)
   camera.look.stickSpeed = speed.x
   camera.look.verticalSpeed = speed.y
   if (center)

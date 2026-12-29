@@ -30,13 +30,14 @@ export {
   stepOrbitCamera,
   orbitShot,
   updateOrbitCamera,
-} from './camera-modes/orbit.ts'
-export {
   createShoulderCamera,
   stepShoulderCamera,
   shoulderShot,
   updateShoulderCamera,
-} from './camera-modes/shoulder.ts'
+  createFirstPersonCamera,
+  stepFirstPersonCamera,
+  firstPersonShot,
+} from './camera-modes/index.ts'
 export type { Projected } from './cameras/camera.ts'
 export { listenFromShot } from './stage/frame/listener.ts'
 export { materialTextures, loadMaterialPictures, loadStockTextures } from './look/textures.ts'

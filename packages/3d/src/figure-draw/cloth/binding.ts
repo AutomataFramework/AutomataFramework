@@ -6,6 +6,15 @@ const number = z.number()
 const joint = z.int().nonnegative()
 const weight = number.min(0).max(1)
 const triple = z.tuple([number, number, number])
+export const jointCollider = z.object({
+  shape: z.literal('capsule'),
+  joint,
+  radius: number.positive(),
+  offset3D: triple,
+  tail3D: triple,
+})
+/** A bind-pose capsule in model space, attached to a rig joint. */
+export type JointCollider = z.infer<typeof jointCollider>
 export const particle = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('spring'),
@@ -21,6 +30,7 @@ export const particle = z.discriminatedUnion('kind', [
 ])
 /** Stores the particles and rig used to animate cloth. */
 export type FigureCloth = {
+  readonly colliders?: readonly JointCollider[]
   particles: z.infer<typeof particle>[]
   rig: Rig
   order: number[]

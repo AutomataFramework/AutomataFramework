@@ -7,7 +7,13 @@
 - The 2D camera now uses a damped response and stops following when the target returns inside 90% of the still area. Existing saves resume without a content upgrade.
 - Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
 
-<!-- Public API: 2b8e00c52e0ad805d39e9903e04d5d524045f2f083ab0e748189601aa8c8c334 -->
+<!-- Public API: 3cedddf367f7cb2c5acd0c47dd6e138fe52607e3a97fdf872bba620406b8653a -->
+
+### Cloth body colliders
+
+- Rebuild authored figures and their splats to let hair and cloth collide with the torso, shoulders, arms and legs. Use `bodyColliders` from `@automataframework/characters/author` to fit the same capsules to a shaped base figure.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 
 ### Floating capsule movement
 

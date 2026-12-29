@@ -157,14 +157,13 @@ export function proxies(figure: SecondaryFigure, response?: { stiffness: number;
       for (const line of lines) line?.pose(bones)
       for (const root of roots) root.updateMatrixWorld(true)
     },
-    draw(bones: BoneRows, offsets: Float32Array) {
+    draw(bones: BoneRows, offsets: Float32Array, clear: (point: Vector3) => void) {
       const delta = new Vector3()
       for (const [index, { rest, tip }] of points.entries()) {
-        if (segments[index])
-          delta
-            .setFromMatrixPosition(tip.matrixWorld)
-            .sub(rest)
-            .toArray(offsets, index * 3)
+        if (!segments[index]) continue
+        delta.setFromMatrixPosition(tip.matrixWorld)
+        clear(delta)
+        delta.sub(rest).toArray(offsets, index * 3)
       }
       lines.forEach((line, index) => line?.draw(bones, figure.chains[index]!.weight ?? 1))
     },

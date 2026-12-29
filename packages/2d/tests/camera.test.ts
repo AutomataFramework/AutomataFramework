@@ -6,11 +6,16 @@ import {
   sceneLighting,
   createRuleManager,
   type Module,
+  type SimulationView,
   createSimulation,
   hashState,
   placeSubject,
   position2D,
   restoreState,
+  secondOrderCeiling,
+  secondOrderStep,
+  secondsFromTicks,
+  ticksPerSecond,
   serialize,
   step,
 } from '@automataframework/core'
@@ -24,6 +29,8 @@ import {
   tilemap2D,
   useCamera2D,
 } from '../src/index.ts'
+import { followSettings } from '../src/camera/follow.ts'
+import { cameraForFrame, cameraState2D } from '../src/camera/rig.ts'
 import { stageUnits } from '../src/camera/projection.ts'
 
 const camera = {
@@ -58,6 +65,14 @@ const yard = {
   ],
 }
 async function run(...modules: Module[]) {
+  const entries = [
+    camera,
+    yard,
+    { ...camera, id: 'lantern', follow: { ...camera.follow, target: 'lantern' } },
+    ...[0, 1, 4].map((smoothTicks) =>
+      Object.assign({}, camera, { id: 'ticks' + smoothTicks, follow: { target: 'runner', smoothTicks } }),
+    ),
+  ]
   const manifest = {
     format: 1,
     id: 'game',
@@ -66,10 +81,12 @@ async function run(...modules: Module[]) {
     languages: ['en'],
     start: 'play',
     assets: [],
-    content: [camera, yard].map(({ kind, id }) => ({ kind, id, path: id + '.json' })),
+    content: entries.map(({ kind, id }) => ({ kind, id, path: id + '.json' })),
   }
   const read = async (path: string) =>
-    new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : path === 'yard.json' ? yard : camera))
+    new TextEncoder().encode(
+      JSON.stringify(path === 'automata.json' ? manifest : entries.find((entry) => path === entry.id + '.json')),
+    )
   const { plan, content } = await createEngine()
     .add(module2D({ scene: 'yard' }), ...modules)
     .build({ read })
@@ -93,6 +110,9 @@ test('a 2D scene can set weather and flicker a lamp without a 3D module', async 
 
 test('the north-up rig supplies its resolved centre without sharing the saved position', async () => {
   using simulation = await run()
+  const hash = hashState(simulation)
+  expect(cameraForFrame(simulation as SimulationView, 'follow')).toEqual({ position2D: { x: 20, y: 10 }, zoom: 1 })
+  expect(hashState(simulation)).toBe(hash)
   expect(cameraFacing2D(simulation)).toBeUndefined()
   const resolved = cameraRig2D(simulation, 'follow')
   const facing = cameraFacing2D(simulation)
@@ -112,10 +132,148 @@ test('the camera follows once per tick, respects the still area and clamps its c
   placeSubject(simulation, 'runner', { x: 40, y: 4 })
   expect(read()).toEqual({ x: 20, y: 10 })
   step(simulation, [])
-  expect(read()).toEqual({ x: 28, y: 8 })
+  expect(read()).toEqual({ x: 20, y: 10 })
+  step(simulation, [])
+  expect(read().x).toBeCloseTo(28.2)
+  expect(read().y).toBeCloseTo(7.9)
   placeSubject(simulation, 'runner', { x: 300, y: -100 })
   step(simulation, [])
+  read()
+  step(simulation, [])
   expect(read()).toEqual({ x: 100, y: 0 })
+})
+
+test('follow continues through the outer tenth of the still area and stops inside it', async () => {
+  using game = await run()
+  const move = (x: number) => {
+    placeSubject(game, 'runner', { x, y: 11 })
+    step(game, [])
+    return cameraRig2D(game, 'follow').position2D
+  }
+  cameraRig2D(game, 'follow')
+  expect(move(24)).toEqual({ x: 20, y: 10 })
+  move(24.2)
+  const moving = move(23.9)
+  expect(moving.x).toBeGreaterThan(20)
+  expect(moving.y).toBe(10)
+  const inside = move(moving.x + 3.5)
+  expect(inside).toEqual(moving)
+  expect(move(inside.x + 3.9)).toEqual(inside)
+  expect(move(inside.x + 4.1)).toEqual(inside)
+  expect(move(inside.x + 4.1).x).toBeGreaterThan(inside.x)
+})
+
+test('changing the subject or cutting to a shot discards follow velocity', async () => {
+  using game = await run()
+  const next = (settings: string) => {
+    step(game, [])
+    return cameraRig2D(game, settings).position2D
+  }
+  next('follow')
+  placeSubject(game, 'runner', { x: 80, y: 40 })
+  next('follow')
+  expect(next('lantern')).toEqual({ x: 5, y: 3 })
+  expect(next('lantern')).toEqual({ x: 5, y: 3 })
+  placeSubject(game, 'lantern', { x: 30, y: 22 })
+  next('lantern')
+  const shot = useCamera2D(game, { shot: 'hill' })
+  expect(next('lantern')).toEqual({ x: 60, y: 40 })
+  expect(game.shared(cameraState2D).rig.cut).toBe(true)
+  releaseCamera2D(game, shot)
+  expect(next('lantern')).toEqual({ x: 30, y: 22 })
+  expect(next('lantern')).toEqual({ x: 30, y: 22 })
+  expect(game.shared(cameraState2D).rig.cut).toBeUndefined()
+})
+
+test('cutting to the same moving subject starts at rest without a still area', async () => {
+  using game = await run()
+  const next = () => {
+    step(game, [])
+    return cameraRig2D(game, 'ticks4').position2D
+  }
+  next()
+  placeSubject(game, 'runner', { x: 70, y: 38 })
+  next()
+  useCamera2D(game, { target: 'runner' })
+  expect(next()).toEqual({ x: 70, y: 38 })
+  expect(next()).toEqual({ x: 70, y: 38 })
+})
+
+test.each([0, 1])('smoothing of %i ticks snaps to the target', async (ticks) => {
+  using game = await run()
+  cameraRig2D(game, 'ticks' + ticks)
+  placeSubject(game, 'runner', { x: 70, y: 38 })
+  step(game, [])
+  expect(cameraRig2D(game, 'ticks' + ticks).position2D).toEqual({ x: 70, y: 38 })
+})
+
+test('four ticks reaches the frequency ceiling without stability clamping', async () => {
+  const seconds = secondsFromTicks(1)
+  const frequency = secondOrderCeiling(1, seconds)
+  const settings = followSettings(4)
+  expect(settings).toEqual({ frequency, dampingRatio: 1, initialResponse: 0.5 })
+  const rate = 2 * Math.PI * frequency
+  expect(secondOrderStep(settings, seconds).stableK2).toBe(1 / (rate * rate))
+  expect(followSettings(5.5).frequency).toBe(ticksPerSecond / (Math.PI * 5.5))
+  using game = await run()
+  cameraRig2D(game, 'ticks4')
+  placeSubject(game, 'runner', { x: 40, y: 30 })
+  step(game, [])
+  expect(cameraRig2D(game, 'ticks4').position2D).toEqual({ x: 20, y: 10 })
+  step(game, [])
+  expect(cameraRig2D(game, 'ticks4').position2D.x).toBeCloseTo(30)
+})
+
+test('two runs and a save during follow give identical hashes every tick', async () => {
+  using first = await run()
+  using second = await run()
+  using loaded = await run()
+  function advance(game: typeof first, x: number) {
+    placeSubject(game, 'runner', { x, y: 10 })
+    step(game, [])
+    cameraRig2D(game, 'follow')
+    return hashState(game)
+  }
+  for (const x of [20, 24.2]) expect(advance(first, x)).toBe(advance(second, x))
+  const saved = structuredClone(serialize(first))
+  expect(restoreState(saved, loaded).ok).toBe(true)
+  expect(hashState(loaded)).toBe(hashState(first))
+  for (const x of [23.9, 24, 21, 40, 50, 45, 16]) {
+    const hash = advance(first, x)
+    expect(advance(second, x)).toBe(hash)
+    expect(advance(loaded, x)).toBe(hash)
+  }
+})
+
+test('a saved pose without follow state resumes at rest and a legacy straight blend finishes on time', async () => {
+  using game = await run()
+  step(game, [])
+  const saved = structuredClone(serialize(game))
+  const current = { position2D: { x: 18, y: 10 }, zoom: 1 }
+  saved.shared = { ...saved.shared, cameraRig2D: { next: 0, shots: [], active: '', tick: 1, current } }
+  expect(restoreState(saved, game).ok).toBe(true)
+  step(game, [])
+  expect(cameraRig2D(game, 'follow')).toEqual(current)
+  placeSubject(game, 'runner', { x: 40, y: 10 })
+  step(game, [])
+  cameraRig2D(game, 'follow')
+  step(game, [])
+  expect(cameraRig2D(game, 'follow').position2D.x).toBeGreaterThan(18)
+
+  saved.shared.cameraRig2D = {
+    next: 1,
+    shots: [{ id: '1', request: { shot: 'hill' } }],
+    active: '1',
+    tick: 1,
+    current: { position2D: { x: 30, y: 17.5 }, zoom: 1.5 },
+    blend: { from: { position2D: { x: 20, y: 10 }, zoom: 1 }, start: 1, ticks: 4, straight: true },
+  }
+  expect(restoreState(saved, game).ok).toBe(true)
+  for (const zoom of [1.5, 2, 2.5, 3]) {
+    expect(cameraRig2D(game, 'follow').zoom).toBe(zoom)
+    step(game, [])
+  }
+  expect(serialize(game).shared?.cameraRig2D).not.toHaveProperty('blend')
 })
 
 test('a saved blend resumes on the same tick and hands back to the newest winning request', async () => {

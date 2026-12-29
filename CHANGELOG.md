@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### V-02 - 2D camera follow
+
+- The 2D camera now uses a damped response and stops following when the target returns inside 90% of the still area. Existing saves resume without a content upgrade.
+- Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
+
+<!-- Public API: 20b82e581dd6f051f2adb38a079487e09da664a13f17c0f07e80dc18169da179 -->
+
 ### V-01 and V-03 - Shared camera rig state
 
 - Register a camera with `createCameraRigState` in core. Each simulation keeps its own priority stack, target handles and blend timing.

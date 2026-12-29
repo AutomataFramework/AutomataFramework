@@ -10,7 +10,14 @@
 - `appearAt` accepts a `FloatingCapsule3D`. Teleports and respawns clear support history and jump lockout. Idle characters keep their assigned facing.
 - Old saves load. Replays recorded before the support and hover changes can follow different paths.
 
-<!-- Public API: f26d61b4b440d12205f782213a2c46f35d25fea10e4fb341e62f02658dbf2d91 -->
+<!-- Public API: 8a3ed1d0b7a49ce5f1fb327f0a4ab79d434bf7fae1f1bc33967df4127449c578 -->
+
+### V-01 and V-03 - Shared camera rig state
+
+- Register a camera with `createCameraRigState` in core. Each simulation keeps its own priority stack, target handles and blend timing.
+- The 3D rig now saves the start tick of each blend. Loading an older save converts the elapsed ticks so the camera finishes on the same tick.
+
+<!-- Public API: 653e17e6c16cb5d83c17896baac651a8cf6dfa034b8d6ccafe35c78fcb5a27f5 -->
 
 ### Core dynamics and camera feedback
 

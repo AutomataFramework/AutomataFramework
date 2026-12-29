@@ -3431,6 +3431,77 @@ exports[`prefab3D editor schema 1`] = `
                       {
                         "additionalProperties": false,
                         "properties": {
+                          "airBand": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Free room in the air",
+                              "unit": "metre",
+                            },
+                          },
+                          "dip": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Dip start speed",
+                                  "unit": "metrePerSecond",
+                                },
+                              },
+                              "full": {
+                                "exclusiveMinimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Full dip speed",
+                                  "unit": "metrePerSecond",
+                                },
+                              },
+                              "most": {
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Dips at most",
+                                  "unit": "metre",
+                                },
+                              },
+                              "response": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "dampingRatio": {
+                                    "maximum": 4,
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Damping ratio",
+                                      "unitless": "Relative to critical damping",
+                                    },
+                                  },
+                                  "frequency": {
+                                    "maximum": 60,
+                                    "minimum": 0.0001,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Frequency",
+                                      "unit": "hertz",
+                                    },
+                                  },
+                                  "initialResponse": {
+                                    "maximum": 2,
+                                    "minimum": -2,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Initial response",
+                                      "unitless": "Target velocity multiplier",
+                                    },
+                                  },
+                                },
+                                "type": "object",
+                              },
+                            },
+                            "type": "object",
+                          },
                           "distance": {
                             "exclusiveMinimum": 0,
                             "type": "number",
@@ -3447,6 +3518,14 @@ exports[`prefab3D editor schema 1`] = `
                               "control": "angle",
                               "label": "Field of view",
                               "unit": "degree",
+                            },
+                          },
+                          "leadSeconds": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Looks ahead by",
+                              "unit": "second",
                             },
                           },
                           "lockPitch": {
@@ -3495,6 +3574,12 @@ exports[`prefab3D editor schema 1`] = `
                             "type": "boolean",
                             "x-automata": {
                               "label": "The player turns it",
+                            },
+                          },
+                          "pointerSmoothing": {
+                            "type": "boolean",
+                            "x-automata": {
+                              "label": "Smooth pointer input",
                             },
                           },
                           "projection": {
@@ -3560,6 +3645,14 @@ exports[`prefab3D editor schema 1`] = `
                               "label": "Turn speed",
                               "step": 1,
                               "unit": "degreePerSecond",
+                            },
+                          },
+                          "widenMost": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Widens at most",
+                              "unit": "degree",
                             },
                           },
                           "yaw": {
@@ -3628,21 +3721,68 @@ exports[`prefab3D editor schema 1`] = `
                               "unit": "metre",
                             },
                           },
-                          "dipFrom": {
-                            "exclusiveMinimum": 0,
-                            "type": "number",
-                            "x-automata": {
-                              "label": "Dip start speed",
-                              "unit": "metrePerSecond",
+                          "dip": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Dip start speed",
+                                  "unit": "metrePerSecond",
+                                },
+                              },
+                              "full": {
+                                "exclusiveMinimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Full dip speed",
+                                  "unit": "metrePerSecond",
+                                },
+                              },
+                              "most": {
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Dips at most",
+                                  "unit": "metre",
+                                },
+                              },
+                              "response": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "dampingRatio": {
+                                    "maximum": 4,
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Damping ratio",
+                                      "unitless": "Relative to critical damping",
+                                    },
+                                  },
+                                  "frequency": {
+                                    "maximum": 60,
+                                    "minimum": 0.0001,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Frequency",
+                                      "unit": "hertz",
+                                    },
+                                  },
+                                  "initialResponse": {
+                                    "maximum": 2,
+                                    "minimum": -2,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Initial response",
+                                      "unitless": "Target velocity multiplier",
+                                    },
+                                  },
+                                },
+                                "type": "object",
+                              },
                             },
-                          },
-                          "dipMost": {
-                            "exclusiveMinimum": 0,
-                            "type": "number",
-                            "x-automata": {
-                              "label": "Dips at most",
-                              "unit": "metre",
-                            },
+                            "type": "object",
                           },
                           "fieldOfView": {
                             "maximum": 120,
@@ -3704,6 +3844,12 @@ exports[`prefab3D editor schema 1`] = `
                               "control": "angle",
                               "label": "Lowest pitch",
                               "unit": "degree",
+                            },
+                          },
+                          "pointerSmoothing": {
+                            "type": "boolean",
+                            "x-automata": {
+                              "label": "Smooth pointer input",
                             },
                           },
                           "projection": {
@@ -3857,12 +4003,167 @@ exports[`prefab3D editor schema 1`] = `
                       {
                         "additionalProperties": false,
                         "properties": {
+                          "armLeast": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Shortest arm",
+                              "unit": "metre",
+                            },
+                          },
+                          "armRadius": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Room around the camera",
+                              "unit": "metre",
+                            },
+                          },
+                          "bobHorizontal": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Horizontal bob",
+                              "unit": "metre",
+                            },
+                          },
+                          "bobNod": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Bob nod",
+                              "unit": "degree",
+                            },
+                          },
+                          "bobResponse": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "dampingRatio": {
+                                "maximum": 4,
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Damping ratio",
+                                  "unitless": "Relative to critical damping",
+                                },
+                              },
+                              "frequency": {
+                                "maximum": 60,
+                                "minimum": 0.0001,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Frequency",
+                                  "unit": "hertz",
+                                },
+                              },
+                              "initialResponse": {
+                                "maximum": 2,
+                                "minimum": -2,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Initial response",
+                                  "unitless": "Target velocity multiplier",
+                                },
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "bobVertical": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Vertical bob",
+                              "unit": "metre",
+                            },
+                          },
+                          "dip": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Dip start speed",
+                                  "unit": "metrePerSecond",
+                                },
+                              },
+                              "full": {
+                                "exclusiveMinimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Full dip speed",
+                                  "unit": "metrePerSecond",
+                                },
+                              },
+                              "most": {
+                                "maximum": 0.1,
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Dips at most",
+                                  "unit": "metre",
+                                },
+                              },
+                              "response": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "dampingRatio": {
+                                    "maximum": 4,
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Damping ratio",
+                                      "unitless": "Relative to critical damping",
+                                    },
+                                  },
+                                  "frequency": {
+                                    "maximum": 60,
+                                    "minimum": 0.0001,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Frequency",
+                                      "unit": "hertz",
+                                    },
+                                  },
+                                  "initialResponse": {
+                                    "maximum": 2,
+                                    "minimum": -2,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Initial response",
+                                      "unitless": "Target velocity multiplier",
+                                    },
+                                  },
+                                },
+                                "type": "object",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "dipNod": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Landing nod",
+                              "unit": "degree",
+                            },
+                          },
                           "fieldOfView": {
                             "maximum": 120,
                             "minimum": 10,
                             "type": "number",
                             "x-automata": {
+                              "control": "angle",
                               "label": "Field of view",
+                              "unit": "degree",
+                            },
+                          },
+                          "fieldOfViewMost": {
+                            "maximum": 120,
+                            "minimum": 10,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Widest field of view",
                               "unit": "degree",
                             },
                           },
@@ -3872,6 +4173,62 @@ exports[`prefab3D editor schema 1`] = `
                             "x-automata": {
                               "label": "Eye height",
                               "unit": "metre",
+                            },
+                          },
+                          "hideHead": {
+                            "type": "boolean",
+                            "x-automata": {
+                              "label": "Hide head",
+                            },
+                          },
+                          "near": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Near plane",
+                              "unit": "metre",
+                            },
+                          },
+                          "neckForward": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Eye ahead of neck",
+                              "unit": "metre",
+                            },
+                          },
+                          "neckUp": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Eye above neck",
+                              "unit": "metre",
+                            },
+                          },
+                          "pitchHigh": {
+                            "maximum": 89,
+                            "minimum": -89,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Highest pitch",
+                              "unit": "degree",
+                            },
+                          },
+                          "pitchLow": {
+                            "maximum": 89,
+                            "minimum": -89,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Lowest pitch",
+                              "unit": "degree",
+                            },
+                          },
+                          "pointerSmoothing": {
+                            "type": "boolean",
+                            "x-automata": {
+                              "label": "Smooth pointer input",
                             },
                           },
                           "projection": {
@@ -3928,6 +4285,105 @@ exports[`prefab3D editor schema 1`] = `
                                 "type": "object",
                               },
                             ],
+                          },
+                          "rollResponse": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "dampingRatio": {
+                                "maximum": 4,
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Damping ratio",
+                                  "unitless": "Relative to critical damping",
+                                },
+                              },
+                              "frequency": {
+                                "maximum": 60,
+                                "minimum": 0.0001,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Frequency",
+                                  "unit": "hertz",
+                                },
+                              },
+                              "initialResponse": {
+                                "maximum": 2,
+                                "minimum": -2,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Initial response",
+                                  "unitless": "Target velocity multiplier",
+                                },
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "sprintResponse": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "dampingRatio": {
+                                "maximum": 4,
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Damping ratio",
+                                  "unitless": "Relative to critical damping",
+                                },
+                              },
+                              "frequency": {
+                                "maximum": 60,
+                                "minimum": 0.0001,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Frequency",
+                                  "unit": "hertz",
+                                },
+                              },
+                              "initialResponse": {
+                                "maximum": 2,
+                                "minimum": -2,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Initial response",
+                                  "unitless": "Target velocity multiplier",
+                                },
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "sprintWiden": {
+                            "maximum": 10,
+                            "minimum": 6,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Sprint widening",
+                              "unit": "degree",
+                            },
+                          },
+                          "strafeRoll": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Sideways roll",
+                              "unit": "degree",
+                            },
+                          },
+                          "strideLength": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Stride length",
+                              "unit": "metre",
+                            },
+                          },
+                          "turnRoll": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Turn roll",
+                              "unit": "degree",
+                            },
                           },
                         },
                         "type": "object",
@@ -7286,6 +7742,77 @@ exports[`prefab3D editor schema 1`] = `
                             {
                               "additionalProperties": false,
                               "properties": {
+                                "airBand": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Free room in the air",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "dip": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "minimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Dip start speed",
+                                        "unit": "metrePerSecond",
+                                      },
+                                    },
+                                    "full": {
+                                      "exclusiveMinimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Full dip speed",
+                                        "unit": "metrePerSecond",
+                                      },
+                                    },
+                                    "most": {
+                                      "minimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Dips at most",
+                                        "unit": "metre",
+                                      },
+                                    },
+                                    "response": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "dampingRatio": {
+                                          "maximum": 4,
+                                          "minimum": 0,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Damping ratio",
+                                            "unitless": "Relative to critical damping",
+                                          },
+                                        },
+                                        "frequency": {
+                                          "maximum": 60,
+                                          "minimum": 0.0001,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Frequency",
+                                            "unit": "hertz",
+                                          },
+                                        },
+                                        "initialResponse": {
+                                          "maximum": 2,
+                                          "minimum": -2,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Initial response",
+                                            "unitless": "Target velocity multiplier",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                  },
+                                  "type": "object",
+                                },
                                 "distance": {
                                   "exclusiveMinimum": 0,
                                   "type": "number",
@@ -7302,6 +7829,14 @@ exports[`prefab3D editor schema 1`] = `
                                     "control": "angle",
                                     "label": "Field of view",
                                     "unit": "degree",
+                                  },
+                                },
+                                "leadSeconds": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Looks ahead by",
+                                    "unit": "second",
                                   },
                                 },
                                 "lockPitch": {
@@ -7350,6 +7885,12 @@ exports[`prefab3D editor schema 1`] = `
                                   "type": "boolean",
                                   "x-automata": {
                                     "label": "The player turns it",
+                                  },
+                                },
+                                "pointerSmoothing": {
+                                  "type": "boolean",
+                                  "x-automata": {
+                                    "label": "Smooth pointer input",
                                   },
                                 },
                                 "projection": {
@@ -7407,6 +7948,14 @@ exports[`prefab3D editor schema 1`] = `
                                     "label": "Turn speed",
                                     "step": 1,
                                     "unit": "degreePerSecond",
+                                  },
+                                },
+                                "widenMost": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Widens at most",
+                                    "unit": "degree",
                                   },
                                 },
                                 "yaw": {
@@ -7475,21 +8024,68 @@ exports[`prefab3D editor schema 1`] = `
                                     "unit": "metre",
                                   },
                                 },
-                                "dipFrom": {
-                                  "exclusiveMinimum": 0,
-                                  "type": "number",
-                                  "x-automata": {
-                                    "label": "Dip start speed",
-                                    "unit": "metrePerSecond",
+                                "dip": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "minimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Dip start speed",
+                                        "unit": "metrePerSecond",
+                                      },
+                                    },
+                                    "full": {
+                                      "exclusiveMinimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Full dip speed",
+                                        "unit": "metrePerSecond",
+                                      },
+                                    },
+                                    "most": {
+                                      "minimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Dips at most",
+                                        "unit": "metre",
+                                      },
+                                    },
+                                    "response": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "dampingRatio": {
+                                          "maximum": 4,
+                                          "minimum": 0,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Damping ratio",
+                                            "unitless": "Relative to critical damping",
+                                          },
+                                        },
+                                        "frequency": {
+                                          "maximum": 60,
+                                          "minimum": 0.0001,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Frequency",
+                                            "unit": "hertz",
+                                          },
+                                        },
+                                        "initialResponse": {
+                                          "maximum": 2,
+                                          "minimum": -2,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Initial response",
+                                            "unitless": "Target velocity multiplier",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
                                   },
-                                },
-                                "dipMost": {
-                                  "exclusiveMinimum": 0,
-                                  "type": "number",
-                                  "x-automata": {
-                                    "label": "Dips at most",
-                                    "unit": "metre",
-                                  },
+                                  "type": "object",
                                 },
                                 "fieldOfView": {
                                   "maximum": 120,
@@ -7551,6 +8147,12 @@ exports[`prefab3D editor schema 1`] = `
                                     "control": "angle",
                                     "label": "Lowest pitch",
                                     "unit": "degree",
+                                  },
+                                },
+                                "pointerSmoothing": {
+                                  "type": "boolean",
+                                  "x-automata": {
+                                    "label": "Smooth pointer input",
                                   },
                                 },
                                 "projection": {
@@ -7696,12 +8298,167 @@ exports[`prefab3D editor schema 1`] = `
                             {
                               "additionalProperties": false,
                               "properties": {
+                                "armLeast": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Shortest arm",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "armRadius": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Room around the camera",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "bobHorizontal": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Horizontal bob",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "bobNod": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Bob nod",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "bobResponse": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "dampingRatio": {
+                                      "maximum": 4,
+                                      "minimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Damping ratio",
+                                        "unitless": "Relative to critical damping",
+                                      },
+                                    },
+                                    "frequency": {
+                                      "maximum": 60,
+                                      "minimum": 0.0001,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Frequency",
+                                        "unit": "hertz",
+                                      },
+                                    },
+                                    "initialResponse": {
+                                      "maximum": 2,
+                                      "minimum": -2,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Initial response",
+                                        "unitless": "Target velocity multiplier",
+                                      },
+                                    },
+                                  },
+                                  "type": "object",
+                                },
+                                "bobVertical": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Vertical bob",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "dip": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "minimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Dip start speed",
+                                        "unit": "metrePerSecond",
+                                      },
+                                    },
+                                    "full": {
+                                      "exclusiveMinimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Full dip speed",
+                                        "unit": "metrePerSecond",
+                                      },
+                                    },
+                                    "most": {
+                                      "maximum": 0.1,
+                                      "minimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Dips at most",
+                                        "unit": "metre",
+                                      },
+                                    },
+                                    "response": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "dampingRatio": {
+                                          "maximum": 4,
+                                          "minimum": 0,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Damping ratio",
+                                            "unitless": "Relative to critical damping",
+                                          },
+                                        },
+                                        "frequency": {
+                                          "maximum": 60,
+                                          "minimum": 0.0001,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Frequency",
+                                            "unit": "hertz",
+                                          },
+                                        },
+                                        "initialResponse": {
+                                          "maximum": 2,
+                                          "minimum": -2,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Initial response",
+                                            "unitless": "Target velocity multiplier",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                  },
+                                  "type": "object",
+                                },
+                                "dipNod": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Landing nod",
+                                    "unit": "degree",
+                                  },
+                                },
                                 "fieldOfView": {
                                   "maximum": 120,
                                   "minimum": 10,
                                   "type": "number",
                                   "x-automata": {
+                                    "control": "angle",
                                     "label": "Field of view",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "fieldOfViewMost": {
+                                  "maximum": 120,
+                                  "minimum": 10,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Widest field of view",
                                     "unit": "degree",
                                   },
                                 },
@@ -7711,6 +8468,62 @@ exports[`prefab3D editor schema 1`] = `
                                   "x-automata": {
                                     "label": "Eye height",
                                     "unit": "metre",
+                                  },
+                                },
+                                "hideHead": {
+                                  "type": "boolean",
+                                  "x-automata": {
+                                    "label": "Hide head",
+                                  },
+                                },
+                                "near": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Near plane",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "neckForward": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Eye ahead of neck",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "neckUp": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Eye above neck",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "pitchHigh": {
+                                  "maximum": 89,
+                                  "minimum": -89,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Highest pitch",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "pitchLow": {
+                                  "maximum": 89,
+                                  "minimum": -89,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Lowest pitch",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "pointerSmoothing": {
+                                  "type": "boolean",
+                                  "x-automata": {
+                                    "label": "Smooth pointer input",
                                   },
                                 },
                                 "projection": {
@@ -7759,6 +8572,105 @@ exports[`prefab3D editor schema 1`] = `
                                       "type": "object",
                                     },
                                   ],
+                                },
+                                "rollResponse": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "dampingRatio": {
+                                      "maximum": 4,
+                                      "minimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Damping ratio",
+                                        "unitless": "Relative to critical damping",
+                                      },
+                                    },
+                                    "frequency": {
+                                      "maximum": 60,
+                                      "minimum": 0.0001,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Frequency",
+                                        "unit": "hertz",
+                                      },
+                                    },
+                                    "initialResponse": {
+                                      "maximum": 2,
+                                      "minimum": -2,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Initial response",
+                                        "unitless": "Target velocity multiplier",
+                                      },
+                                    },
+                                  },
+                                  "type": "object",
+                                },
+                                "sprintResponse": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "dampingRatio": {
+                                      "maximum": 4,
+                                      "minimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Damping ratio",
+                                        "unitless": "Relative to critical damping",
+                                      },
+                                    },
+                                    "frequency": {
+                                      "maximum": 60,
+                                      "minimum": 0.0001,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Frequency",
+                                        "unit": "hertz",
+                                      },
+                                    },
+                                    "initialResponse": {
+                                      "maximum": 2,
+                                      "minimum": -2,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Initial response",
+                                        "unitless": "Target velocity multiplier",
+                                      },
+                                    },
+                                  },
+                                  "type": "object",
+                                },
+                                "sprintWiden": {
+                                  "maximum": 10,
+                                  "minimum": 6,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Sprint widening",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "strafeRoll": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Sideways roll",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "strideLength": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Stride length",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "turnRoll": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Turn roll",
+                                    "unit": "degree",
+                                  },
                                 },
                               },
                               "type": "object",

@@ -1,7 +1,7 @@
 import {
   multiplyQuaternions,
   arcCosine,
-  type Spring,
+  secondOrderState,
   cross,
   dot,
   clamp,
@@ -14,6 +14,7 @@ import {
   type WorldQuery3D,
 } from '@automataframework/core'
 import { decompose3D } from '../rig/rig.ts'
+import { ease, footPlant, type PoseWeight } from './responses.ts'
 import { twoBone } from '../geometry/two-bone.ts'
 import type { LocalPose } from '../rig/pose.ts'
 import {
@@ -40,7 +41,6 @@ export function plantFeet(
   state: PoseSolverState,
   query: WorldQuery3D,
   settings: PoseSolverSettings,
-  ease: (spring: Spring, on: boolean) => number,
 ) {
   const root = frame.world(-1)
   const position = vector(root)
@@ -55,7 +55,7 @@ export function plantFeet(
   const forward = normalize3D(vector(root, 8))
   const stride = walking ? sine(state.phase * 6.283185307179586) : 0
   const plants: Record<number, Plant3D> = (state.plants ??= {})
-  const feet: Record<number, Spring> = (state.feet ??= {})
+  const feet: Record<number, PoseWeight> = (state.feet ??= {})
   let drop = 0
   for (const [index, [upper, lower, foot]] of legs.entries()) {
     const start = vector(frame.world(upper)),
@@ -67,7 +67,7 @@ export function plantFeet(
     const height = hips === undefined ? start.y : vector(frame.world(hips)).y
     const length = length3D(subtract3D(start, knee)) + length3D(subtract3D(knee, end))
     const hit = query.ground({ x, y: height, z }, height - start.y + length + (settings.hipDropMost ?? 0.25))
-    const weight = ease((feet[foot] ??= { value: 0, velocity: 0 }), !!hit)
+    const weight = ease((feet[foot] ??= secondOrderState()), !!hit, footPlant)
     if (hit) {
       const target3D = { x, y: hit.position3D.y + (settings.ankleHeight ?? 0) + clamp(swing, 0, 1) * 0.1, z }
       plants[foot] = { target3D, normal3D: { ...hit.normal3D } }

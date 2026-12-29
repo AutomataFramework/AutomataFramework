@@ -542,6 +542,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Fade a whole wall behind the orbit camera | `packages/3d/tests/features/fade.spec.ts` | "CAM-81 walk behind a fading wall" |
 | Circle the capsule with the orbit camera | `packages/3d/tests/features/orbit.spec.ts` | "CAM-72 circle the capsule" |
 | Turn with stick, drag and mouse look input | `packages/3d/tests/features/look-input/look.test.ts` | "only the stick eases and all three channels flip vertically" |
+| Tune pointer smoothing and landing dip for each camera mode | `packages/3d/tests/features/camera-settings/settings.test.ts` | "format 4 gives each mode its own dip and pointer smoothing" |
+| Keep shoulder tuning when upgrading a camera file | `packages/3d/tests/features/camera-settings/settings.test.ts` | "format 3 keeps box framing and moves shoulder dip tuning without changing the file" |
 | Use the same camera settings in code and JSON | `packages/3d/tests/features/camera-settings/settings.test.ts` | "settings in code and JSON agree and nested fields default independently" |
 | Walk a figure between retro light areas while walls keep their light | `packages/3d/tests/features/retro-light.spec.ts` | "BFY-26 BFY-29 BFY-32 retro rooms" |
 | View the blockout on WebGL2 and WebGPU | `packages/3d/tests/features/blockout.spec.ts` | "3D-9 and 3D-10 blockout on" |
@@ -556,6 +558,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Detect missing, outdated or edited splats | `packages/tools/tests/features/commands/bake.test.ts` | "BAKE-13 check detects missing, stale and edited output until rebaked" |
 | On `/figure/`, compare bare figures and format 2 outfits as meshes and splats. | `packages/examples-3d/figure/tests/figure.spec.ts` | 'RST-68 figure controls and inspection on ' + backend |
 | Check that the baked Wave covers the mesh at 88 pixels | `packages/3d/tests/journeys/baked-figure.spec.ts` | "BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU" |
+| Replay foot plants, reaches, grips and head turns after a save | `packages/3d/tests/features/pose-solver/solver.test.ts` | "PHY-89 spring transitions, replay and JSON save preserve pose bits and hash" |
 | Plant Watchman’s feet on a slope, reach and look at a box | `packages/examples-3d/pose/tests/reach.spec.ts` | 'PHY-91 plants both feet and reaches for the box on ' + backend |
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
@@ -666,6 +669,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Change difficulty in a recorded game | `packages/extensions/tests/features/journal/story.test.ts` | "C33 replay and mid-play load keep the difficulty change on the same tick" |
 | Apply a late difficulty command online | `packages/extensions/tests/features/journal/story.test.ts` | "C33 late difficulty.set converges to the on-time confirmed hash" |
 | Skip the crossing without losing the ticket or dialogue | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C25 skip at every ferry tick leaves the same facts, items, log and places" |
+| Turn at a corner without changing arrival time | `packages/worlds/tests/features/walker-3d/walker.test.ts` | "CUT-20 a bend changes edge speed and arrival faces from the start" |
 | Walk a sequence's `move` in a 3D world | `packages/worlds/tests/features/walker-3d/walker.test.ts` | "CUT-20 a move climbs a ramp in 241 ticks" |
 | Check camera steps in a sequence | `packages/tools/tests/features/check/sequences.test.ts` | "CUT-3 check camera steps in a sequence" |
 | Check the extension needed for a gift | `packages/tools/tests/features/check/sequences.test.ts` | "A give step needs items listed" |

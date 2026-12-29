@@ -1,10 +1,5 @@
-import {
-  multiplyQuaternions,
-  springToward,
-  ticksPerSecond,
-  type WorldQuery3D,
-  type Spring,
-} from '@automataframework/core'
+import { multiplyQuaternions, secondOrderState, type WorldQuery3D } from '@automataframework/core'
+import { armReach, headLook, ease } from './responses.ts'
 import { decompose3D, type Rig } from '../rig/rig.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import type { LocalPose, PoseLayer } from '../rig/pose.ts'
@@ -39,12 +34,6 @@ function landmarks(rig: Rig) {
     left: limb('Left', 'Arm', 'hand'),
     right: limb('Right', 'Arm', 'hand'),
   }
-}
-function ease(spring: Spring, on: boolean) {
-  return springToward(spring, on ? 1 : 0, { speed: 3, bounce: 0 }, 1 / ticksPerSecond).value
-}
-function newSpring() {
-  return { value: 0, velocity: 0 }
 }
 export function poseFrame(local: LocalPose, rig: Rig, root: Matrix4) {
   const parent = (index: number) => rig.joints[index]!.parent
@@ -96,28 +85,30 @@ export function poseSolverLayer(
   return (local, rig, root) => {
     const parts = landmarks(rig)
     const frame = poseFrame(local, rig, root)
-    if (parts.legs.length) plantFeet(frame, parts.legs, parts.hips, local, intent, state, query, settings, ease)
+    if (parts.legs.length) plantFeet(frame, parts.legs, parts.hips, local, intent, state, query, settings)
     const grips: Array<() => void> = []
     for (const side of ['left', 'right'] as const) {
       const chain = parts[side]
       if (!chain) continue
       const reach = intent.reach?.hand === side ? intent.reach : undefined
       if (reach) {
-        const arm = (state.arms[side] ??= { weight: newSpring(), grip: newSpring(), reach })
+        const arm = (state.arms[side] ??= { weight: secondOrderState(), grip: secondOrderState(), reach })
         arm.reach = { ...reach, target3D: { ...reach.target3D } }
         if (reach.grip3D) arm.turn = { ...reach.grip3D }
       }
       const arm = state.arms[side]
       if (!arm) continue
-      reachArm(frame, rig, chain, arm.reach.target3D, ease(arm.weight, !!reach))
-      const weight = ease(arm.grip, !!reach?.grip3D)
+      reachArm(frame, rig, chain, arm.reach.target3D, ease(arm.weight, !!reach, armReach))
+      const weight = ease(arm.grip, !!reach?.grip3D, armReach)
       const grip = arm.turn
       if (grip) grips.push(() => gripHand(frame, chain, grip, weight))
     }
     if (parts.head !== undefined) {
       if (intent.lookAt3D) state.lookAt3D = { ...intent.lookAt3D }
-      if (state.lookAt3D)
-        look(frame, parts.head, parts.neck, state.lookAt3D, ease((state.look ??= newSpring()), !!intent.lookAt3D))
+      if (state.lookAt3D) {
+        const weight = ease((state.look ??= secondOrderState()), !!intent.lookAt3D, headLook)
+        look(frame, parts.head, parts.neck, state.lookAt3D, weight)
+      }
     }
     for (const grip of grips) grip()
   }

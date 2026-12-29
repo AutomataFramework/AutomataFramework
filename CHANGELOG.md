@@ -8,7 +8,15 @@
 - Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
 - Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes. Level 1 halves shake and kick and removes roll. Level 2 disables shake and kick.
 
-<!-- Public API: af2dd766c981f18bc5051ea034243c21e8abca6f5bb09bf3214156a665b3ba2b -->
+<!-- Public API: cbc3adc89b0023edbdbb35e2f575eb084f42478a3c31060abfd1edda9093316a -->
+
+### Landing and footstep feedback
+
+- Capsules count fractional steps in `stepPhase`. Walks use shorter steps than runs. Physics converts saved `distanceSinceStep` values on load. Use `capsule.stepPhase` in place of `LandingFeel.distance` for progress in steps.
+- `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
+- `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
+
+<!-- Public API: fd8d55ef216fa9561c07abb0bc7ab4626225c12c102d295db035182a3a06b25a -->
 
 ### Camera shake across stages
 

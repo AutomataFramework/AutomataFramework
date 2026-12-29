@@ -31,9 +31,10 @@ import {
   savedSteering,
   saveCharacters,
   loadCharacters,
+  savedPhase,
   movementFiles,
 } from '../shared/characters.ts'
-import { movementSchema2D, type FloatingCapsule2D } from '../world-2d/movement.ts'
+import { movement2D, movementSchema2D, type FloatingCapsule2D } from '../world-2d/movement.ts'
 
 const vector = z.object({ x: z.number(), y: z.number() })
 const character = z.object({
@@ -55,7 +56,8 @@ const character = z.object({
   standingOn: z.string().nullable(),
   dropUntil: count,
   appeared: count,
-  distanceSinceStep: distance,
+  distanceSinceStep: distance.exactOptional(),
+  stepPhase: distance.exactOptional(),
   landed: z.object({ tick: count, drop: distance, speed: distance, ground: z.string(), position2D: vector }).nullable(),
 })
 const base = snapshot.extend({ format: z.literal(1), oneWay: z.array(z.string()) })
@@ -113,7 +115,21 @@ export function physicsModule2D(
           const data = savedWorld.parse(value)
           if (data.oneWay.some((key) => !Object.hasOwn(data.colliders, key))) throw Error('Invalid one-way shape.')
           restoreWorld2D(own, data)
-          loadCharacters(liveWorld2D(own), data, (item) => item.id)
+          loadCharacters(
+            liveWorld2D(own),
+            data,
+            (item) => item.id,
+            ({ distanceSinceStep, ...capsule }, file) => ({
+              ...capsule,
+              stepPhase: savedPhase(
+                capsule.stepPhase,
+                distanceSinceStep,
+                () =>
+                  movement2D(file ? simulation.content('movement2D', file) : {}).movement.stepDistance ??
+                  1.4 * liveWorld2D(own).pixelsPerMetre,
+              ),
+            }),
+          )
         })
         return own
       } catch (error) {

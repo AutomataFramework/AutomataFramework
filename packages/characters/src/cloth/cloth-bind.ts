@@ -1,3 +1,4 @@
+import { bindGuides } from '../cloth-guides/guides.ts'
 import type { surface } from '../garment-cut/garment-fit.ts'
 import type { Rig } from '@automataframework/3d/scene'
 import type { Panel3D } from '../recipe-outfit/outfit.ts'
@@ -7,6 +8,10 @@ import { envelopes3D } from './flexion.ts'
 type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' | 'weights'> & {
   rigid?: number[]
   solidVertices?: number
+  strandIds?: Uint16Array
+  strandArc?: Float32Array
+  capVertices?: number
+  supports?: import('../garment-support/support.ts').GarmentSupports
 }
 type Garment = Surface & {
   rig: Rig
@@ -30,7 +35,8 @@ export function bindCloth(garment: Garment, hair: Surface) {
     if (fabric + particles.length > 128)
       throw Error(`Lower nu or nv on panel ${panel.id} to stay within 128 secondary nodes.`)
   }
-  if (fabric + particles.length + locks > 128) throw Error('Lower hair locks to stay within 128 secondary nodes.')
+  if (!hair.strandIds && fabric + particles.length + locks > 128)
+    throw Error('Lower hair locks to stay within 128 secondary nodes.')
   function bind(mesh: Surface, limit: number) {
     const { positions, pins, rigid, joints, weights } = mesh
     const start = particles.length
@@ -115,5 +121,8 @@ export function bindCloth(garment: Garment, hair: Surface) {
     }
     return { _CLOTH_PARTICLES: indices, _CLOTH_WEIGHTS: influences }
   }
-  return { particles, garment: bind(garment, fabric), hair: bind(hair, locks) }
+  const fabricBinding = bind(garment, fabric)
+  const hairBinding =
+    hair.strandIds && hair.strandArc ? bindGuides(hair, hair.strandIds, hair.strandArc, particles) : bind(hair, locks)
+  return { particles, garment: fabricBinding, hair: hairBinding }
 }

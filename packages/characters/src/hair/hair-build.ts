@@ -299,6 +299,8 @@ export function fitHair3D(
     }
   }
   return {
+    capVertices: cap.points.length,
+    ...(garments && { supports: garments }),
     strandArc,
     strandIds,
     positions: fitted,

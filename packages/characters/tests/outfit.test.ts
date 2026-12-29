@@ -100,9 +100,12 @@ for (const base of automataBase.map(({ id }) => id)) {
     // Sixteen strips line the scalp under two layers of locks, each pinned across its root.
     assert.equal(plain.pins.length, 3 * (16 + 2 * recipe.hair.locks))
     assert.equal(hair.pins.length, plain.pins.length + 3)
-    const cloth = bindCloth(garment, hair)
+    const { strandArc, strandIds, ...legacy } = hair
+    assert.equal(strandArc.length, strandIds.length)
+    assert.deepEqual(bindCloth(garment, hair), bindCloth(garment, hair))
+    const cloth = bindCloth(garment, legacy)
     const firstWisp = Math.min(...hair.layers[1]!.indices)
-    const solid = bindCloth(garment, { ...hair, positions: hair.positions.slice(0, firstWisp * 3) })
+    const solid = bindCloth(garment, { ...legacy, positions: hair.positions.slice(0, firstWisp * 3) })
     assert.deepEqual(cloth.particles, solid.particles)
     assert.deepEqual(cloth.hair['_CLOTH_PARTICLES'].slice(0, firstWisp * 4), solid.hair['_CLOTH_PARTICLES'])
     assert.ok(cloth.particles.length <= 128)

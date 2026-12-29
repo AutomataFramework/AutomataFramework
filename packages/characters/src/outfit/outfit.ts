@@ -141,7 +141,8 @@ export function outfitLayers3D(
   outfit: Garment3D[],
   coordinates: { body: number[]; garment: number[]; hair: number[]; cards: number[] },
 ) {
-  const cloth = bindCloth(garment, hair)
+  const { strandIds, strandArc, capVertices, supports, ...surface } = hair
+  const cloth = bindCloth(garment, { ...surface, strandIds, strandArc, capVertices, ...(supports && { supports }) })
   // Skin under tailored cloth moves to its own layer, so no pose can push it through.
   const split = outfit.length < coveredLayer
   const { seen, hidden } = coverBody3D(

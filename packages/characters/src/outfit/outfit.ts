@@ -113,7 +113,7 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
       const rank = ranks[index]!
       const group = groups.get(rank) ?? { surface: [], bands: [] }
       groups.set(rank, group)
-      const bands = bandVertices(fitting, item, layer.positions)
+      const bands = bandVertices(fitting, item, layer)
       for (let i = 0; i < count; i++) (bands.has(i) ? group.bands : group.surface).push(start + i)
     }
     if (outfit[index]!.weave === 'leather') for (let i = 0; i < count; i++) rigid.push(start + i)
@@ -141,7 +141,7 @@ export function outfitLayers3D(
   outfit: Garment3D[],
   coordinates: { body: number[]; garment: number[]; hair: number[]; cards: number[] },
 ) {
-  const cloth = bindCloth(garment, hair)
+  const cloth = bindCloth(garment, hair) // Keep strand rows and worn supports from the same fit.
   // Skin under tailored cloth moves to its own layer, so no pose can push it through.
   const split = outfit.length < coveredLayer
   const { seen, hidden } = coverBody3D(

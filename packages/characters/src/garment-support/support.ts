@@ -1,4 +1,4 @@
-import { bakeDigest, checkPoses } from '@automataframework/3d/bake'
+import { bakeDigest, checkPoses, digestValues } from '@automataframework/3d/bake'
 import { boneNames, humanJoints, type BoneMap, type HumanBone, compose, poseFigure } from '@automataframework/3d/scene'
 import { add3D, dot, subtract3D, type Vector3D } from '@automataframework/core'
 import type { shapeFace } from '../body/face.ts'
@@ -149,23 +149,19 @@ function segments(body: BodyMesh, poses: Poses, map?: BoneMap) {
 
 const cache = new Map<string, Segment[]>()
 const warm = new WeakMap<BodyMesh, { poses?: Poses | undefined; map?: BoneMap | undefined; result: Segment[] }>()
-const digest = (values: Float32Array | Float64Array | Uint32Array) =>
-  bakeDigest(new Uint8Array(values.buffer, values.byteOffset, values.byteLength))
 
+export function supportKey(body: BodyMesh, checks: Poses, map?: BoneMap) {
+  const positions = digestValues(body.positions)
+  const joints = digestValues(Uint32Array.from(body.joints))
+  const weights = digestValues(Float64Array.from(body.weights))
+  const rotations = digestValues(Float32Array.from(checks.flatMap((pose) => Array.from(pose.rotations))))
+  return bakeDigest(JSON.stringify([positions, body.rig.joints, map, joints, weights, rotations]))
+}
 export function bodySupports(body: BodyMesh, poses?: Poses, map?: BoneMap): readonly Segment[] {
   const prior = warm.get(body)
   if (prior && prior.poses === poses && prior.map === map) return prior.result
   const checks = poses ?? checkPoses(body.rig, map)
-  const key = bakeDigest(
-    JSON.stringify([
-      digest(body.positions),
-      body.rig.joints,
-      map,
-      digest(Uint32Array.from(body.joints)),
-      digest(Float64Array.from(body.weights)),
-      digest(Float32Array.from(checks.flatMap(({ rotations }) => Array.from(rotations)))),
-    ]),
-  )
+  const key = supportKey(body, checks, map)
   let result = cache.get(key)
   if (!result) {
     result = segments(body, checks, map)

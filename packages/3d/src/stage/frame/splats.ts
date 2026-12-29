@@ -1,7 +1,7 @@
 import { Matrix4, Vector3 } from 'three/webgpu'
 import type { Batch } from '../../geometry/batches.ts'
 import { depthOrder, splatOrder } from '../../figure-draw/splats/order/sort.ts'
-import { surfaceState } from '../../figure-draw/deform/overlays.ts'
+import { surfaceState } from '../../figure-draw/overlays/overlays.ts'
 import { preparedLevels } from '../../figure-draw/splats/levels.ts'
 import { splatRoot } from '../../figure-draw/splats/rows.ts'
 import { transition, translucent } from '../../figure-draw/splats/split.ts'

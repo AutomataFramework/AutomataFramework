@@ -2,19 +2,33 @@ import type { SecondaryFigure, SecondaryMotion, Stage3D } from '@automataframewo
 import { clothSheet, type ClothSheet } from './components/sheet.ts'
 import { springbone } from './chains/springbone.ts'
 import { sheetNode } from './sheet/node.ts'
+import type { Wind } from './components/wind.ts'
 
-export function provider(stage: Stage3D | undefined, wind: (tick: number) => number, record: (count: number) => void) {
+function sameSheet(a: ClothSheet, b: ClothSheet) {
+  return (
+    a.panel === b.panel &&
+    a.columns === b.columns &&
+    a.rows === b.rows &&
+    a.stiffness === b.stiffness &&
+    a.damping === b.damping &&
+    a.wind === b.wind &&
+    a.pinned === b.pinned
+  )
+}
+
+export function provider(stage: Stage3D | undefined, wind: Wind, record: (count: number) => void) {
   let sheets: ReturnType<typeof sheetNode> | undefined
   const chains = springbone(wind, record)
   let quiet = false
   let objects: SecondaryFigure['colliders'] = []
   function copy(figure: SecondaryFigure, sheet: ClothSheet) {
     sheets ??= sheetNode(stage)
-    const panel = sheets.panel(figure, { ...sheet })
+    const key = { ...sheet }
+    const panel = sheets.panel(figure, key)
     const springs = figure.springs.map((spring) =>
       spring.panel === sheet.panel ? { ...spring, pinned: true, parent: -1 } : spring,
     )
-    return { panel, key: JSON.stringify(sheet), other: { ...figure, springs } }
+    return { panel, key, other: { ...figure, springs } }
   }
   let copies = new WeakMap<SecondaryFigure, ReturnType<typeof copy>>()
   function release(figure: SecondaryFigure) {
@@ -33,7 +47,7 @@ export function provider(stage: Stage3D | undefined, wind: (tick: number) => num
       if (current) release(figure)
       return chains.step(figure, bones, tick, offsets)
     }
-    if (!current || current.key !== JSON.stringify(sheet)) {
+    if (!current || !sameSheet(current.key, sheet)) {
       release(figure)
       current = copy(figure, sheet)
       copies.set(figure, current)

@@ -188,7 +188,9 @@ eyelids. Rebuild the figure and its splats when you change the outfit. Changing 
 alone keeps the baked hairstyle.
 
 `buildHair` keeps the cap, lining, both sets of locks and optional pieces in solid layer 0.
-Layer 1 adds fine wisps that follow the nearest hair springs. The mesh author traces each painted
+Layer 1 adds fine wisps that share the guide weights of the outer locks beneath them.
+Covered roots and exposed roots use separate guides even when they face the same direction.
+The mesh author traces each painted
 upper and lower eyelid on the reference face and fits the four lash strips to the sculpted face.
 Only the wisps and lashes blend over the finished picture and fade as they turn edge-on.
 The solid layer supplies the shadow, outline, pick and baked splat surface.

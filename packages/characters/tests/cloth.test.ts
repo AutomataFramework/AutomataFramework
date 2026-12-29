@@ -195,21 +195,16 @@ test('RST-118 one visit per node and rest on load, seek and reset', { timeout: 6
 test('RST-118 a 129th node names the hair setting to lower', { timeout: 60000 }, async () => {
   const { particles } = outfit()
   const full = structuredClone(recipe)
-  full.hair.locks += (128 - particles.length) / 2
+  // Guide count saturates at twelve. Spend the remaining budget on the two belt grids.
+  const belts = full.outfit.slice(-2).map((item) => item.panels[0]!)
+  const extra = 128 - particles.length
+  for (const [i, panel] of belts.entries()) {
+    panel.nu = 60
+    panel.nv = 3 * (1 + Math.floor((extra + i) / 2))
+  }
   const bytes = Buffer.from(checked(await authorFigure(full.base, full, files)).bytes)
   assert.equal(JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12))).extras.automataCloth.length, 128)
-  full.hair.pieces = [
-    {
-      id: 'lock',
-      width: 0.24,
-      guide: [
-        [0.3, 0.2, 0.4],
-        [0.2, 0.1, 1.1],
-        [-0.7, 0.25, 1.2],
-        [-1, 0.63, 0.55],
-      ],
-    },
-  ]
+  belts[1]!.nv++
   const result = await authorFigure(full.base, full, files)
   assert.ok(!result.ok)
   assert.equal(result.problems[0]!.message, 'Lower hair locks to stay within 128 secondary nodes.')

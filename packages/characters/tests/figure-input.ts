@@ -15,8 +15,8 @@ for (const { id, path } of content) {
 }
 
 export const expected = {
-  'keeper.glb': '31c7005231758cd933f853d6b3097f6f534967e40673cc9f5d79beda19391f8d',
+  'keeper.glb': '9211ac40ee01b0692a1614aaa2f207588a1feabdbb2e1e404827ef7d1903737b',
   'keeper.json': '18fe9289e6ae8ae5a9f8a7f6d54c7c0ef158a155811f8fa4f8ae84829f528909',
-  'watchman.glb': 'e1c5b6e4ed8a2bb4058cd5e086f046ed380012c83396ed27437f34f9b71165af',
+  'watchman.glb': 'ced0a52114691b2844b9e5f5db2e51471314c4b9cf64003bf390b744e96e55a5',
   'watchman.json': 'dafd4b712a1337dfbaf2730cb04076155f7daeafd7f1e9e392bdf0b25ee36d0a',
 }

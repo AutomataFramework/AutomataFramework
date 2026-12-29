@@ -1,4 +1,4 @@
-import { group, presentationFlag, presentationFlagOn, type Module } from '@automataframework/core'
+import { group, presentationFlag, presentationFlagOn, type Vector3D, type Module } from '@automataframework/core'
 import { render, setSecondaryMotion } from '@automataframework/3d'
 import { clothCollider, sceneColliders } from './colliders.ts'
 import { measurements } from './monitors.ts'
@@ -9,10 +9,10 @@ export type { ClothSheet } from './components/sheet.ts'
 const motion = presentationFlag({ id: 'cloth:motion', label: 'Cloth and hair move', default: true })
 /**
  * Creates a cloth module with tick-driven wind and a clock for development samples.
- * @param options - Horizontal wind by tick and an optional clock in milliseconds.
+ * @param options - Air velocity in drawing space (metres per second), or speed along +X, by tick and an optional clock in milliseconds.
  */
 export function cloth(
-  options: { wind?: (tick: number) => number; now?: () => number } = {},
+  options: { wind?: (tick: number) => number | Vector3D; now?: () => number } = {},
 ): Module & { reset(): void } {
   let generation = 0
   let createProvider: typeof import('./provider.ts').provider

@@ -28,7 +28,7 @@ function drapePanel3D(
 ): Drape {
   const joint = landmarks3D(fitting.body)
   const figure = fitting.figure(hang)
-  const [part, handed] = panel.on.split('-')
+  const [part = 'leg', handed] = panel.on.split('-')
   const side = handed === 'right' ? -1 : 1
   const tube = part === 'arm' ? figure.arm(side) : figure.leg(side)
   const socket = 0.079
@@ -63,15 +63,9 @@ function drapePanel3D(
       to = low.turn[1] + (high.turn[1] - low.turn[1]) * share
     return { ease, from, to }
   }
-  if (part === 'sling') {
-    const strap = sling3D(figure, {
-      side,
-      low: first,
-      reach: 0.112,
-      width: panel.width ?? 0.044,
-      ease: (height) => station(height).ease,
-      beneath,
-    })
+  function sling(): Drape {
+    const width = panel.width ?? 0.044
+    const strap = sling3D(figure, { side, low: first, reach: 0.112, width, ease: (y) => station(y).ease, beneath })
     const [from, to] = panel.around
     const place = (u: number, v: number): Sample => {
       const point = strap(u, from + (to - from) * v)
@@ -79,7 +73,7 @@ function drapePanel3D(
     }
     return { sample: place }
   }
-  if (part === 'foot') {
+  function foot(): Drape {
     const { ease } = panel.along[0]!
     const boot = lastFor(hang, side, ease, bootRise(panel), panel.along.at(-1)!.ease)
     const place = (u: number, v: number): Sample => {
@@ -93,8 +87,7 @@ function drapePanel3D(
     const { ease, from, to } = station(at)
     return { at, ease, turn: from + (to - from) * u }
   }
-  if (part === 'skirt' || part === 'hat') {
-    const head = part === 'hat'
+  function round(head: boolean): Drape {
     const support = head ? figure.supports.find(({ joints }) => joints[0] === 'head')! : fitting.skirt()
     const pivot = joint(head ? 'head' : 'pelvis')
     const top = head ? support.points.reduce((most, point) => Math.max(most, point.y), pivot.y) : pivot.y
@@ -112,34 +105,31 @@ function drapePanel3D(
     if (part === 'arm') return crease(at, turn, at - socket - elbow, last - at) * smooth((at - socket - 0.05) / 0.06)
     return crease(at, turn, at - knee - 0.02, at - last) * smooth((first - at - 0.1) / 0.1)
   }
-  function sample(u: number, v: number): Sample {
+  function torso(u: number, v: number): Sample {
     const { at, ease, turn } = spot(u, v)
-    if (part === 'torso' || part === 'band')
-      return {
-        point: armhole(figure.torso(at, turn, ease), ease),
-        place: {
-          region:
-            part === 'torso' &&
-            stations.every((entry) => entry.level <= joint('spine_04').y && entry.level >= joint('pelvis').y)
-              ? 'band'
-              : part,
-          side: 0,
-        },
-        ease,
-      }
-    if (part === 'arm') {
-      const along = at - socket
-      return {
-        // Dive under the trunk before the armhole, so the two meet in one clean line.
-        point: tube.place(
-          at,
-          turn,
-          ease + 0.007 * fold(at, turn) - 0.045 * (1 - smooth((along - armscye + 0.022) / 0.024)),
-        ),
-        place: { region: 'arm', side, along },
-        ease,
-      }
+    const waist = stations.every((entry) => entry.level <= joint('spine_04').y && entry.level >= joint('pelvis').y)
+    return {
+      point: armhole(figure.torso(at, turn, ease), ease),
+      place: { region: part === 'band' || waist ? 'band' : 'torso', side: 0 },
+      ease,
     }
+  }
+  function arm(u: number, v: number): Sample {
+    const { at, ease, turn } = spot(u, v)
+    const along = at - socket
+    return {
+      // Dive under the trunk before the armhole, so the two meet in one clean line.
+      point: tube.place(
+        at,
+        turn,
+        ease + 0.007 * fold(at, turn) - 0.045 * (1 - smooth((along - armscye + 0.022) / 0.024)),
+      ),
+      place: { region: 'arm', side, along },
+      ease,
+    }
+  }
+  function leg(u: number, v: number): Sample {
+    const { at, ease, turn } = spot(u, v)
     // Compress folds as the available space tapers inside a shaft.
     const relief = clamp(ease - 0.004, 0, 0.009)
     const point = tube.place(Math.min(at, tube.end), turn, ease + relief * fold(at, turn))
@@ -152,16 +142,22 @@ function drapePanel3D(
     }
     return { point, place, ease }
   }
-  return {
-    sample,
-    ...(part !== 'torso' &&
-      part !== 'band' && {
-        crease: (u: number, v: number) => {
-          const { at, turn } = spot(u, v)
-          return fold(at, turn)
-        },
-      }),
+  function folds(u: number, v: number) {
+    const { at, turn } = spot(u, v)
+    return fold(at, turn)
   }
+  const trunk = () => ({ sample: torso })
+  const drape: Record<string, () => Drape> = {
+    arm: () => ({ sample: arm, crease: folds }),
+    leg: () => ({ sample: leg, crease: folds }),
+    skirt: () => round(false),
+    hat: () => round(true),
+    sling,
+    foot,
+    torso: trunk,
+    band: trunk,
+  }
+  return (drape[part] ?? drape.leg!)()
   /** Tuck cloth of the trunk into the sleeve wherever the two run side by side past the armhole. */
   function armhole(point: Vector3D, ease: number) {
     const sleeve = figure.arm(point.x < figure.axis.x ? -1 : 1)

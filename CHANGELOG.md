@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Figure cloth and directional wind
+
+- Attach, replace or clear cloth on registered figures with `setFigureCloth`. Use `clothParticleSchema` to validate springs and flexion nodes. Existing figures still load.
+- Rebuild fitted figures and splats to blend neighbouring hair guides and garment springs. Covered guides mark their first two nodes with a zero displacement cap.
+- Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
+- Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
+
+<!-- Public API: 7961374661744c1d83c3095d463ad9dc73732c3e6a1a3831c33e168ffef62bdd -->
+
 ### Capsule cameras and figures
 
 - In the capsule course, steer relative to the orbit camera with WASD or the left stick. A half-tilt gives half speed.

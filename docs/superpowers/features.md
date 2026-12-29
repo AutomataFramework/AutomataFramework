@@ -1028,6 +1028,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Bend locks over a collar without crossing either fold. | `packages/characters/tests/collar.test.ts` | id + ' hair clears the stand and fall in every check pose' |
 | [Fit hair under a hat and leave lashes on the eyelids](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | base.id + ' keeps long and short hair clear of the hat in every check pose' |
 | Keep the temples, fringe and nape covered under a hat with or without a high collar. | `packages/characters/tests/hair.test.ts` | 'Keeper keeps her hair below the brim' + (coat ? ' and clears the high collar' : '') |
+| Tuck a lock that starts directly above the scalp centre. | `packages/characters/tests/hair.test.ts` | 'Keeper tucks a lock starting on the crown axis under the hat in every check pose' |
 | [Build hair and lashes in a stable order](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'Node and Bun replay the same hair and four lid strips in the same order' |
 | Keep skin colour out of distant wisps and lashes | `packages/characters/tests/hair.test.ts` | "authored wisps and lashes stay dark and feathered down to the last mip" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |

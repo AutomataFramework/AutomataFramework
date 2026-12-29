@@ -162,6 +162,29 @@ const styleRecipe = (id: string) =>
 const keeper = styleRecipe('keeper')
 const watchman = styleRecipe('watchman')
 
+test('Keeper tucks a lock starting on the crown axis under the hat in every check pose', { timeout: 60000 }, () => {
+  const style = styleRecipe('keeper').hair
+  style.pieces = [
+    {
+      id: 'crown',
+      width: 0.1,
+      guide: [
+        [0, -0.06, 0],
+        [0.2, -0.06, 0],
+        [0.4, -0.06, 0],
+        [0.6, -0.06, 0],
+      ],
+    },
+  ]
+  const body = shapeBody(keeper.base, keeper.body)
+  const fitting = fitting3D(body)
+  const outfit = hatRecipe()
+  const { layers } = fitOutfit3D(fitting, outfit)
+  const supports = garmentSupports(body, layers, outfit)
+  const hair = fitHair3D(body, style, fitting.figure(), false, supports)
+  assertClear(body, hair, layers[0]!, outfit[0]!.thickness)
+})
+
 for (const coat of [false, true])
   test('Keeper keeps her hair below the brim' + (coat ? ' and clears the high collar' : ''), { timeout: 60000 }, () => {
     const body = shapeBody(keeper.base, keeper.body)
@@ -192,7 +215,15 @@ for (const coat of [false, true])
       assert.ok(collar >= 0)
       const first = mesh.patches.slice(0, collar).reduce((sum, { nu, nv }) => sum + nu * nv, 0)
       const { nu, nv } = mesh.patches[collar]!
-      const indices = mesh.indices.filter((i) => i >= first && i < first + nu * nv)
+      const vertices = new Set(Array.from({ length: nu * nv }, (_, i) => first + i))
+      const refined = mesh.patches.reduce((sum, patch) => sum + patch.nu * patch.nv, 0)
+      for (const [i, [a, b]] of mesh.extraUVs.entries())
+        if (vertices.has(a) && vertices.has(b)) vertices.add(refined + i)
+      const indices: number[] = []
+      for (let i = 0; i < mesh.indices.length; i += 3) {
+        const triangle = mesh.indices.slice(i, i + 3)
+        if (triangle.every((index) => vertices.has(index))) indices.push(...triangle)
+      }
       assertClear(body, hair, { ...mesh, indices })
     }
   })

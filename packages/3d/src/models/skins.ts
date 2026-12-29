@@ -110,7 +110,7 @@ export function readSkin(model: SkinModel, file: string): Result<Skin> {
         !influences ||
         particles.length !== weights.length ||
         influences.length !== weights.length ||
-        particles.some((value) => !Number.isInteger(value) || value < 0 || value > 255) ||
+        particles.some((value) => !Number.isInteger(value) || value < 0 || value > 1023) ||
         influences.some((value) => !Number.isFinite(value) || value < 0 || value > 1)
       )
         return fail('has invalid cloth bindings')

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1ac - Draw cloth sheets
+
+- Add [`clothSheet`](packages/cloth/README.md#cloth-sheets) to move a named grid of garment springs. WebGPU computes the offsets before drawing. Low quality, WebGL2 and the fifth sheet use spring chains and report the panel in `lowered()`.
+- Figure motion providers can now read the drawn entity and attach storage rows for vertex sampling.
+
+<!-- Public API: 65dc8488189da5679221d4969cafd26636d0f1171de57749d9a6d54048fb8953 -->
+
 ### M4A.1ab - Draw spring chains with the cloth extension
 
 - Enable `@automataframework/cloth` to move hair, hems and animation joints while drawing. The Figure, Pose and Troupe examples now install the extension. Existing games can keep their look callback until they opt in.

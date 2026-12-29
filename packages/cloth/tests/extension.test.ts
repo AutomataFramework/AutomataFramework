@@ -31,7 +31,8 @@ import { bindCloth } from '../../3d/src/figure-draw/cloth/binding.ts'
 import { boneRows, type Geometry, module3D, plainLook } from '@automataframework/3d'
 import { crate, glb } from '../../3d/tests/lib/glb.ts'
 import { pose, rig } from '../../3d/tests/features/figure-live/parts.ts'
-import module, { cloth, clothCollider } from '../src/index.ts'
+import { figure, skirt } from './panels.ts'
+import module, { cloth, clothCollider, clothSheet } from '../src/index.ts'
 import tools from '../tools.ts'
 import description from '../extension.json' with { type: 'json' }
 
@@ -93,6 +94,9 @@ test('extensionTargets strips cloth, rejects component references and honors ref
   const target = (name: string, files = new Map()) => forTarget(name, manifest, graph, on, new Map(), files)
   expect(target('desktop').index).toContain(key)
   expect(target('web').index).not.toContain(key)
+  expect(() => target('web', new Map([['scene.json', { components: { clothSheet: { panel: 'skirt' } } }]]))).toThrow(
+    'clothSheet',
+  )
   expect(target('web').stripped).toEqual([key])
   expect(() => target('mobile')).toThrow('cloth refuses')
   expect(() =>
@@ -184,4 +188,36 @@ test('a collider component follows the pose root written by a figure socket', as
   expect(sceneColliders(simulation)).toMatchObject([
     { shape: 'capsule', radius: 0.1, offset3D: { x: 2, y: 0, z: 0 }, tail3D: { x: 2, y: 1, z: 0 } },
   ])
+})
+
+test('drawing a skirt on an entity leaves every simulation hash unchanged', async () => {
+  const surface = {} as Geometry
+  const prepared = { parts: [surface], rig, order: [0], layerMask: 1 }
+  bindCloth(surface, { rig, order: [0], attributes: new Float32Array(8), particles: [...figure(skirt).springs] })
+  const engine = createEngine().add(cloth({ wind: () => 4 }))
+  const frames: number[] = []
+  const { plan, content } = await engine
+    .systems({
+      onPrepare: [
+        (view, renderer) => {
+          beginDeformation(engine, renderer, view.state.tick, view)
+          for (const entity of view.query(clothSheet)) {
+            const rows = boneRows([0], pose.matrices)
+            stepSecondary(renderer, prepared, 1, rows, entity)
+            frames.push(secondaryRows.get(rows)!.at((skirt.rows * skirt.columns - 1) * 4)!)
+          }
+        },
+      ],
+    })
+    .build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 7 })
+  simulation.spawn(clothSheet(skirt))
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement, now: () => 0 })
+  for (let tick = 0; tick < 12; tick++) {
+    step(simulation, [])
+    const without = hashState(simulation)
+    drawFrame(simulation, renderer)
+    expect(hashState(simulation)).toBe(without)
+  }
+  expect(frames.some(Boolean)).toBe(true)
 })

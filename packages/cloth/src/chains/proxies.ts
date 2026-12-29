@@ -6,7 +6,7 @@ type Spring = SecondaryFigure['springs'][number]
 const down = new Vector3(0, -1, 0)
 const identity = new Quaternion()
 
-function skinned(rows: BoneRows, { joints, weights, position: [x, y, z] }: Spring, result: Vector3) {
+export function skinned(rows: BoneRows, { joints, weights, position: [x, y, z] }: Spring, result: Vector3) {
   result.setScalar(0)
   for (let i = 0; i < 4; i++) {
     const weight = weights[i]!
@@ -68,7 +68,7 @@ function segment(parent: Point, child: Point) {
     },
   }
 }
-type Link = ReturnType<typeof segment> & { stiffness: number; damping: number; gravity: number }
+type Link = ReturnType<typeof segment> & { stiffness: number; damping: number; gravity: number; followRow?: boolean }
 
 function jointLine(figure: SecondaryFigure, chain: SecondaryFigure['chains'][number], links: Link[]) {
   const { rig, order } = figure
@@ -120,7 +120,7 @@ function jointLine(figure: SecondaryFigure, chain: SecondaryFigure['chains'][num
   }
 }
 
-export function proxies(figure: SecondaryFigure) {
+export function proxies(figure: SecondaryFigure, response?: { stiffness: number; damping: number }) {
   const links: Link[] = []
   const roots: Object3D[] = []
   const points = figure.springs.map(proxyPoint)
@@ -132,7 +132,10 @@ export function proxies(figure: SecondaryFigure) {
     }
     const link = segment(points[spring.parent]!, current)
     const stiffness = { hair: 1.4, hem: 3, soft: 6 }[spring.region]
-    links.push({ ...link, stiffness, damping: 0.32, gravity: 0.03 })
+    if (response) {
+      const followRow = !figure.springs[spring.parent]!.pinned
+      links.push({ ...link, ...response, gravity: 1, followRow })
+    } else links.push({ ...link, stiffness, damping: 0.32, gravity: 0.03 })
     return link
   })
   const lines = figure.chains.map((chain) => jointLine(figure, chain, links))

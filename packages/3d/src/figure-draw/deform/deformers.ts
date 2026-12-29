@@ -80,7 +80,7 @@ export function deformFigure(
     tick: drawing?.tick ?? 0,
     lessMotion: !!motionLevel(renderer),
     bones,
-    offsets: secondary?.slice() ?? new Float32Array(512),
+    offsets: secondary?.slice() ?? new Float32Array(Math.max(512, (cloth ? cloth.particles.length : 0) * 4)),
     morphs: Object.assign(Object.create(null), weights),
   }
   let after: DeformFrame | undefined

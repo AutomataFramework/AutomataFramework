@@ -124,6 +124,12 @@ bodySchema3D: z.ZodObject<{ type: z.ZodEnum<{ kinematic: "kinematic"; rigidbody:
 bodyVelocity3D: (source: PhysicsSource, id: string, into?: Vector3D) => Vector3D
 ```
 
+### `capsuleCameraTarget`
+
+```typescript
+export declare function capsuleCameraTarget(simulation: Simulation | SimulationView, capsule: FloatingCapsule3D): CameraTarget;
+```
+
 ### `capsuleFeet`
 
 ```typescript

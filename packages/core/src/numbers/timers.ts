@@ -11,6 +11,7 @@ export const ticksFromSeconds = (seconds: number): number => Math.round(seconds 
 /**
  * Converts a simulation tick count to seconds.
  * @param ticks - Number of ticks.
+ * @example `const seconds = secondsFromTicks(1)`
  */
 export const secondsFromTicks = (ticks: number): number => ticks / ticksPerSecond
 

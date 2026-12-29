@@ -82,11 +82,16 @@ export type FigureTick = {
 /** Advance each figure's clips and recompute its joint matrices.
  * @param world - Entity world containing the figures.
  * @param more - Optional function returning extra pose layers per figure.
+ * @param only - Advance just this figure when supplied.
  * @example `stepFigures(simulation.entities, () => [strideLayer(walked)])`
  */
-export function stepFigures(world: World, more?: (entity: Entity, figure: Figure) => readonly PoseLayer[]) {
+export function stepFigures(
+  world: World,
+  more?: (entity: Entity, figure: Figure) => readonly PoseLayer[],
+  only?: Entity,
+) {
   const tick = hostOf(world).parts.get(figureTick) as FigureTick | undefined
-  for (const entity of world.query(rigComponent, pose, clipComponent)) {
+  for (const entity of only === undefined ? world.query(rigComponent, pose, clipComponent) : [only]) {
     const trait = entity.get(rigComponent)!
     const figure = loaded(world, trait.figure)
     const { rig, clips } = figure

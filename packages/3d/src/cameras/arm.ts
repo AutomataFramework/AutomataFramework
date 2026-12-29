@@ -1,4 +1,4 @@
-import { springToward, secondsFromTicks, type Vector3D, type WorldQuery3D } from '@automataframework/core'
+import { stepSecondOrder, secondsFromTicks, type Vector3D, type WorldQuery3D } from '@automataframework/core'
 import { cameraSweep } from './collision.ts'
 import type { CameraSettings, CameraTarget } from '../camera-content/settings.ts'
 
@@ -7,10 +7,10 @@ type Shoulder = CameraSettings['shoulder']
 export type SpringArm = { tier: keyof Shoulder['tiers']; length: number; velocity: number; extendedReach?: number }
 
 function extend(arm: SpringArm, target: number) {
-  const spring = springToward(
-    { value: arm.length, velocity: arm.velocity },
+  const spring = stepSecondOrder(
+    { value: arm.length, velocity: arm.velocity, previousTarget: target },
     target,
-    { speed: 3, bounce: 0 },
+    { frequency: 3.5, dampingRatio: 1 },
     secondsFromTicks(1),
   )
   arm.length = spring.value
@@ -24,6 +24,7 @@ function extend(arm: SpringArm, target: number) {
  * @param backward3D - Unit direction away from the subject.
  * @param target - Tracked body to ignore.
  * @param query - World queries for camera collisions.
+ * @param settings - Shoulder tiers, radius and collision layers.
  * @param fadeable - Owners that can fade out of the way.
  */
 export function springArm(
@@ -32,11 +33,28 @@ export function springArm(
   backward3D: Vector3D,
   target: Pick<CameraTarget, 'body'>,
   query: WorldQuery3D | null,
+  settings: Shoulder,
+  fadeable: readonly string[] = [],
+) {
+  if (arm.tier === 'far' && arm.length > settings.tiers.far) arm.extendedReach ??= arm.length
+  const length = shoulderReach(arm, pivot3D, backward3D, target, query, settings, fadeable)
+  if (query && arm.length < length) extend(arm, length)
+  if (!query || arm.length >= length) {
+    arm.length = length
+    arm.velocity = 0
+  }
+  return arm
+}
+
+export function shoulderReach(
+  arm: Pick<SpringArm, 'tier' | 'extendedReach'>,
+  pivot3D: Vector3D,
+  backward3D: Vector3D,
+  target: Pick<CameraTarget, 'body'>,
+  query: WorldQuery3D | null,
   { tiers, armRadius, armMask, armLeast, give, restTier }: Shoulder,
   fadeable: readonly string[] = [],
 ) {
-  // A standalone arm can start beyond the configured tiers. Keep its reach across collisions.
-  if (arm.tier === 'far' && arm.length > tiers.far) arm.extendedReach ??= arm.length
   const rest = arm.extendedReach ? 'far' : restTier
   const reach = arm.extendedReach ?? tiers[rest]
   const stops = arm.extendedReach ? { near: tiers.near, middle: (tiers.near + reach) / 2, far: reach } : tiers
@@ -63,11 +81,5 @@ export function springArm(
   else if (hit.distance >= middle) arm.tier = 'middle'
   else arm.tier = 'near'
 
-  const length = hit ? Math.min(stops[arm.tier], distance) : reach
-  if (query && arm.length < length) extend(arm, length)
-  if (!query || arm.length >= length) {
-    arm.length = length
-    arm.velocity = 0
-  }
-  return arm
+  return hit ? Math.min(stops[arm.tier], distance) : reach
 }

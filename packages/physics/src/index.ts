@@ -1,5 +1,6 @@
 export type { PhysicsSource } from './shared/snapshot.ts'
 export type { CharacterController3D } from './world/shapes.ts'
+export { footsteps } from './shared/characters.ts'
 export { moveCharacter3D } from './movement/character.ts'
 export type { BodyType } from './shared/fields.ts'
 import { liveWorld } from './world/world.ts'
@@ -40,7 +41,7 @@ export {
   type FloatingSettings3D,
   type MovementSettings3D,
 } from './kinds.ts'
-export { addFloatingCapsule3D, updateFloatingCapsule, capsuleFeet } from './movement/capsule.ts'
+export { addFloatingCapsule3D, updateFloatingCapsule, capsuleFeet, capsuleCameraTarget } from './movement/capsule.ts'
 export {
   type CharacterInput3D,
   moveFloatingCapsule3D,

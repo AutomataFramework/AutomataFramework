@@ -1,7 +1,14 @@
 import { clamp, sine, secondsFromTicks } from '@automataframework/core'
 import type { MotionIntent } from './motion-intent.ts'
 import type { Frame3D } from './frame.ts'
-import type { Cycle } from './cycle.ts'
+import { posture, type Cycle } from './cycle.ts'
+import type { MotionState } from './responses.ts'
+
+// Apply authored action envelopes after following the actor's posture.
+export function bodyIntent(intent: MotionIntent, feet: MotionState, reset: boolean): MotionIntent {
+  const { lean, crouch, shift, react } = posture(intent, feet, reset)
+  return { ...intent, lean: lean.value, crouch: crouch.value, shift: shift.value, react: react.value }
+}
 
 export function body(frame: Frame3D, intent: MotionIntent, tick: number, cycle: Cycle) {
   const { height, run, swing, support, weight, air, landing, tuck } = cycle

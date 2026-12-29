@@ -84,7 +84,7 @@ function initialState(feet: number, top: boolean, tick: number) {
     dropUntil: 0,
     landed: null,
     appeared: tick,
-    distanceSinceStep: 0,
+    stepPhase: 0,
   }
 }
 /**
@@ -249,10 +249,16 @@ export function moveCharacter2D(simulation: Simulation, name: string, input: Cha
       const ride = floor && live.bodies.has(floor) ? bodyPosition2D(simulation, floor).x - before : 0
       const x = travel(position.x, position2D.x, velocity.x) - ride,
         y = capsule.mode === 'topDown' ? travel(position.y, position2D.y, velocity.y) : 0
-      footsteps(simulation, capsule, Math.sqrt(x * x + y * y), movement.stepDistance ?? 1.4 * live.pixelsPerMetre, {
-        target: name,
-        position2D,
-      })
+      footsteps(
+        simulation,
+        capsule,
+        Math.sqrt(x * x + y * y),
+        { ...movement, stepDistance: movement.stepDistance ?? 1.4 * live.pixelsPerMetre },
+        {
+          target: name,
+          position2D,
+        },
+      )
     })
   }
   return result

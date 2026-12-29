@@ -1,4 +1,4 @@
-import { Events, ticksPerSecond, type Simulation, type Impact } from '@automataframework/core'
+import { Events, clamp, lerp, smoothStep, ticksPerSecond, type Simulation, type Impact } from '@automataframework/core'
 import { z } from 'zod'
 
 export const distance = z.number().nonnegative()
@@ -32,17 +32,18 @@ export function saveCharacters<Character>({ characters, movementFiles: files }: 
     ...(files.size && { movementFiles: Object.fromEntries(files) }),
   }
 }
-export function loadCharacters<Character>(
+export function loadCharacters<Character, Saved>(
   live: Roster<Character> & { bodies: Map<string, number> },
   data: {
-    characters?: Record<string, Character> | undefined
+    characters?: Record<string, Saved> | undefined
     movementFiles?: Record<string, string> | undefined
   },
-  idOf: (value: Character) => string,
+  idOf: (value: Saved) => string,
+  restore: (value: Saved, file?: string) => Character,
 ) {
   const entries = Object.entries(data.characters ?? {})
   if (entries.some(([id, item]) => id !== idOf(item) || !live.bodies.has(id))) throw Error('Invalid character body.')
-  live.characters = new Map(entries)
+  live.characters = new Map(entries.map(([id, item]) => [id, restore(item, data.movementFiles?.[id])]))
   live.movementFiles = new Map(Object.entries(data.movementFiles ?? {}))
   for (const id of live.movementFiles.keys()) if (!live.characters.has(id)) throw Error('Invalid character movement.')
 }
@@ -56,23 +57,45 @@ export function finishWalks({ walks }: Roster<unknown>) {
 export function travel(before: number, after: number, velocity: number) {
   const moved = after - before
   const expected = velocity / ticksPerSecond
-  const resolution = Math.max(Math.abs(before), Math.abs(after)) * 2 ** -21
+  const resolution = Math.max(Math.abs(before), Math.abs(after)) * (1 / 2097152)
   return moved && Math.abs(moved - expected) <= resolution ? expected : moved
 }
 
+/** Convert the distance left over in an older character save to a fraction of a step. */
+export function savedPhase(phase: number | undefined, previous: number | undefined, length: () => number) {
+  return phase ?? distance.parse(distance.parse(previous) / length())
+}
+
+type Gait = { speed: number; walkShare?: number; walkStepDistance?: number; stepDistance?: number | undefined }
+
+/**
+ * Advances a grounded capsule by the distance travelled this tick and returns the number of step events fired.
+ * @param simulation - Simulation receiving the events.
+ * @param capsule - Capsule counting fractional steps.
+ * @param walked - Ground distance travelled relative to the supporting surface.
+ * @param movement - Full speed and walking and running step lengths in the same units as the distance.
+ * @param impact - Position and subject of each step.
+ * @param stride - Fixed step length that overrides speed scaling.
+ */
 export function footsteps(
   simulation: Simulation,
-  counter: { distanceSinceStep: number },
+  capsule: { stepPhase: number },
   walked: number,
-  stepDistance: number,
+  { speed, walkShare = 0.4, walkStepDistance = 0.7, stepDistance = 1.4 }: Gait,
   impact: Impact,
-) {
-  const total = counter.distanceSinceStep + walked
-  const steps = total / stepDistance
-  // A subnormal step can round subtraction back to the original distance or flood a tick with events.
-  if (!(stepDistance > 0) || !Number.isFinite(stepDistance) || !Number.isFinite(steps) || steps > 65536)
+  stride?: number,
+): number {
+  const share =
+    walkShare === 1 ? 0 : speed > 0 ? clamp(((walked * ticksPerSecond) / speed - walkShare) / (1 - walkShare)) : 1
+  const length = stride ?? lerp(walkStepDistance, stepDistance, smoothStep(share))
+  const before = capsule.stepPhase ?? 0
+  const next = before + walked / length
+  // Snap round-off at step boundaries and bound the event count even for extreme saved phases.
+  const whole = Math.floor(next + Number.EPSILON * 16 * Math.max(1, next))
+  const steps = whole - Math.floor(before)
+  if (!(length > 0) || !Number.isFinite(length) || !Number.isFinite(steps) || steps < 0 || steps > 65536)
     throw new RangeError('Choose a positive stepDistance that gives at most 65536 steps per tick.')
-  const whole = Math.floor(steps + Number.EPSILON * 16)
-  counter.distanceSinceStep = Math.max(0, total - whole * stepDistance)
-  for (let index = 0; index < whole; index++) simulation.trigger(Events.step, impact)
+  capsule.stepPhase = Math.max(next, whole)
+  for (let index = 0; index < steps; index++) simulation.trigger(Events.step, impact)
+  return steps
 }

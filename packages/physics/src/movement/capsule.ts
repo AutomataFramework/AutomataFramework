@@ -1,7 +1,17 @@
 import { hoverSpeed } from '../capsule/hover.ts'
 import { gravityScale, stepSupport, supportState } from '../capsule/support.ts'
 import { liveWorld, type PhysicsSource } from '../world/world.ts'
-import { add3D, dot, normalize3D, type Vector3D, type WorldHit3D } from '@automataframework/core'
+import type { CameraTarget } from '@automataframework/3d/scene'
+import {
+  gameTick,
+  type Simulation,
+  type SimulationView,
+  add3D,
+  dot,
+  normalize3D,
+  type Vector3D,
+  type WorldHit3D,
+} from '@automataframework/core'
 import {
   addBody3D,
   bodyPosition3D,
@@ -46,6 +56,7 @@ export function addFloatingCapsule3D(
   return {
     id,
     floating,
+    stepPhase: 0,
     supported: false,
     grounded: false,
     steadyFrames: 0,
@@ -71,6 +82,24 @@ export function capsuleFeet(source: PhysicsSource, capsule: FloatingCapsule3D, i
   const feet = bodyPosition3D(source, capsule.id, into)
   feet.y -= rideHeight(capsule)
   return feet
+}
+
+/**
+ * Describes the capsule at its feet, with impact speed only on the landing tick.
+ * @param simulation - Simulation or view that owns the body.
+ * @param capsule - Character to follow.
+ */
+export function capsuleCameraTarget(simulation: Simulation | SimulationView, capsule: FloatingCapsule3D): CameraTarget {
+  const { id, facing3D, landed, stepPhase } = capsule
+  return {
+    body: id,
+    position3D: capsuleFeet(simulation, capsule),
+    facing3D: normalize3D(facing3D),
+    velocity3D: bodyVelocity3D(simulation, id),
+    grounded: capsule.supported ?? capsule.grounded,
+    landed: landed?.tick === gameTick(simulation) ? landed.speed : 0,
+    stridePhase: stepPhase,
+  }
 }
 
 function probe(source: PhysicsSource, capsule: FloatingCapsule3D) {

@@ -69,6 +69,7 @@ test('orbit follows the saved target with damping and settles exactly', async ()
   expect(first.rig).toBeDefined()
   expect(first.shot).toBe(first.saved)
   view.simulation.shared(actor).position3D.x = 3
+  expect(view.next().saved.position3D.x).toBe(first.saved.position3D.x)
   const moving = view.next()
   expect(moving.shot.position3D.x).toBeLessThan(moving.saved.position3D.x)
   expect(moving.shot.target3D.x).toBeCloseTo(moving.saved.target3D.x)
@@ -234,6 +235,7 @@ test('shoulder following starts at the saved shoulder and its arm settles at res
   const first = view.next()
   expect(first.shot).toBe(first.saved)
   view.simulation.shared(actor).position3D.x = 4
+  expect(view.next().saved.position3D.x).toBe(first.saved.position3D.x)
   const moving = view.next()
   expect(moving.shot.position3D.x).toBeLessThan(moving.saved.position3D.x)
   for (let tick = 0; tick < 180; tick++) view.next()

@@ -23,8 +23,8 @@ import {
   readLook,
   orbitShot,
   shoulderShot,
-  updateOrbitCamera,
-  updateShoulderCamera,
+  stepOrbitCamera,
+  stepShoulderCamera,
   type OrbitCamera,
   type ShoulderCamera,
 } from '../../../src/scene.ts'
@@ -112,8 +112,8 @@ export function orbitRoom(engine: PhysicsEngine3D, mode = '', obstacle = ''): Pl
         target,
       }
       const query = worldQuery3D(simulation)
-      updateOrbitCamera(simulation, camera, input, query, tick, settings)
-      if (shoulder) updateShoulderCamera(simulation, shoulder, input, query, tick, settings)
+      game.camera = stepOrbitCamera(simulation, camera, input, query, tick, settings)
+      if (shoulder) game.shoulder = stepShoulderCamera(simulation, shoulder, input, query, tick, settings)
     },
   })
   return {

@@ -17,6 +17,12 @@
       "path": "content/stage.json"
     },
     {
+      "id": "harbour-view",
+      "uid": "uid://6alin1mgh122a",
+      "kind": "cameras3D",
+      "path": "config/harbour-view.json"
+    },
+    {
       "id": "harbour",
       "uid": "uid://4c4phsqt6kr2n",
       "kind": "sectors3D",

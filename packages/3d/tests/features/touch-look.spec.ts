@@ -52,13 +52,14 @@ test('CAM-31 touch look and recenter', async ({ page }, info) => {
   await frame(0.2)
   expect((await page.evaluate(camera)).yaw).not.toBe(initial.yaw)
   await info.attach('turned', { body: await page.screenshot(), contentType: 'image/png' })
+  await frame(0.7)
   await page.locator('canvas').evaluate((canvas) => {
     for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
       canvas.dispatchEvent(
         new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 6, clientX: 160, clientY: 200 }),
       )
   })
-  await frame(0.6)
+  await frame(1.1)
   const centered = await page.evaluate(camera)
   expect(centered.yaw).toBeCloseTo(centered.facing)
   await info.attach('centered', { body: await page.screenshot(), contentType: 'image/png' })

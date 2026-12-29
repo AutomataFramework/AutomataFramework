@@ -1,6 +1,26 @@
-import { arcCosine, cosine, sine, clamp } from '@automataframework/core'
+import {
+  arcCosine,
+  cosine,
+  sine,
+  clamp,
+  secondsFromTicks,
+  secondOrderState,
+  stepSecondOrder,
+} from '@automataframework/core'
 import { smoothMotion, stride as sceneStride, type MotionFeet, type MotionIntent } from './motion-intent.ts'
+import { gaitIntent, type MotionState } from './responses.ts'
 import type { Frame3D } from './frame.ts'
+
+export function posture(intent: MotionIntent, feet: MotionState, reset: boolean) {
+  const follow = (key: keyof NonNullable<MotionState['posture']>) => {
+    const previous = reset ? undefined : feet.posture?.[key]
+    return previous
+      ? stepSecondOrder(previous, intent[key], gaitIntent, secondsFromTicks(1))
+      : secondOrderState(intent[key])
+  }
+  feet.posture = { lean: follow('lean'), crouch: follow('crouch'), shift: follow('shift'), react: follow('react') }
+  return feet.posture
+}
 
 export function cycle(frame: Frame3D, intent: MotionIntent, feet: MotionFeet) {
   const leg = frame.place('upperLegLeft').y - frame.place('footLeft').y

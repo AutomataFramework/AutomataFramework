@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { type ContentKind, type Extension, envelope, field } from '@automataframework/core'
-import { id, formatKinds, hudKind, hudSchemaWith, optionalLabel, ownId, typed, withTypes } from './screen-schemas.ts'
+import { type ContentKind, type Extension, envelope, field, slugId as id } from '@automataframework/core'
+import { hudKind, hudSchemaWith, optionalLabel, ownId, typed, withTypes } from '../screen-formats/schemas.ts'
+import { formatKinds } from './screen-schemas.ts'
 
 const tabs = [
   z.strictObject({

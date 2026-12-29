@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getHost } from '@automataframework/shell/kit'
   import { seenTips, type TipsFile } from '../journal/tips.ts'
-  import TipWords from '../ui-tips/TipWords.svelte'
+  import TipWords from '../ui-shared/TipWords.svelte'
   let { id, player }: { id: string; player: number } = $props()
   const { game, t } = getHost()
   const tips = $derived(seenTips(game.file('tips', id) as TipsFile, game.memory(player)))

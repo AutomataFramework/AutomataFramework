@@ -7,7 +7,17 @@
 - The 2D camera now uses a damped response and stops following when the target returns inside 90% of the still area. Existing saves resume without a content upgrade.
 - Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
 
-<!-- Public API: 157676c5b2ed8be51771df21ea8399157db286c9b9d7649fc7ac84390fd2bae2 -->
+<!-- Public API: 2b8e00c52e0ad805d39e9903e04d5d524045f2f083ab0e748189601aa8c8c334 -->
+
+### Floating capsule movement
+
+- Format 2 uses second-order steering and turning in 3D. A flick finishes after release. Braking switches to air values on the first unsupported tick. In 2D, set `dynamics` to `'secondOrder'` to opt in. The default jump still clears two 16-pixel tiles.
+- Read `supported` for contact this tick and `grounded` for sustained support. Landings fire on contact. Use `resetFloatingCapsule2D` or `resetFloatingCapsule3D` to clear motion at a checkpoint.
+- Existing format-1 files upgrade automatically. For the same tuning in code, use `movement3D({ format: 1 })` or `movement2D({ format: 1 })`. Both select linear steering, `airSteer: 0.35`, world gravity, six airborne ticks, no landing cooldown or step-up rule, no support grace or jump lockout, and a fixed step length. In 3D this also selects five rays, `jumpSpeed: 6.5` and `apexSpeed: 1`. Set `fallGravity: null` to keep world gravity in 3D.
+- `appearAt` accepts a `FloatingCapsule3D`. Teleports and respawns clear support history and jump lockout. Idle characters keep their assigned facing.
+- Old saves load. Replays recorded before the support and hover changes can follow different paths.
+
+<!-- Public API: 13cd0475ec3df13ec758829d2a85116129d1029405389590850fe8a14755c513 -->
 
 ### Camera settings and character movement
 

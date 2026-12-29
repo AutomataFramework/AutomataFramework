@@ -1,6 +1,22 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "movement",
   "uid": "uid://fr291vtqdrb8l",
-  "kind": "movement3D"
+  "kind": "movement3D",
+  "floating": {
+    "probeRays": 5
+  },
+  "movement": {
+    "dynamics": "linear",
+    "fallGravity": null,
+    "jumpIgnoreSupportTicks": 0,
+    "supportGraceTicks": 0,
+    "landAirTicks": 6,
+    "landCooldownTicks": 0,
+    "landStepUp": null,
+    "walkStepDistance": 1.4,
+    "airSteer": 0.35,
+    "jumpSpeed": 6.5,
+    "apexSpeed": 1
+  }
 }

@@ -1,7 +1,8 @@
 // Runs the unit tests a pull request can break. Every other run, and any doubt about the change, runs the full suite.
 // The packages come from the graph the browser selector uses (`scripts/package-graph.ts`).
 //
-// Usage: bun scripts/select-unit-tests.ts [--piece K --pieces N]   (after `pnpm build`; `pnpm test:ci` does both)
+// Usage: node scripts/select-unit-tests.ts --piece K --pieces N   (after `pnpm build`)
+//    or: bun scripts/select-unit-tests.ts   (`pnpm test:ci` builds first)
 // Environment: GITHUB_EVENT_NAME.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -133,10 +134,37 @@ export function select(input: Input): Selection {
   return { mode: 'some', why, files: [...chosen].toSorted() }
 }
 
+interface Shard {
+  piece: number
+  pieces: number
+}
+
+const invalidShard = 'Expected decimal integers with 1 <= --piece <= --pieces.'
+
+function validateShard(piece: number, pieces: number): void {
+  if (!Number.isSafeInteger(piece) || !Number.isSafeInteger(pieces) || piece < 1 || piece > pieces)
+    throw new Error(invalidShard)
+}
+
+export function parseShardArgs(argv: readonly string[]): Shard | undefined {
+  if (argv.length === 0) return
+  const { values } = parseArgs({
+    args: [...argv],
+    options: { piece: { type: 'string', multiple: true }, pieces: { type: 'string', multiple: true } },
+  })
+  if (values.piece?.length !== 1 || values.pieces?.length !== 1)
+    throw new Error('Provide --piece and --pieces together, once each.')
+  const decimal = /^[1-9]\d*$/
+  if (!decimal.test(values.piece[0]!) || !decimal.test(values.pieces[0]!)) throw new Error(invalidShard)
+  const piece = Number(values.piece[0])
+  const pieces = Number(values.pieces[0])
+  validateShard(piece, pieces)
+  return { piece, pieces }
+}
+
 /** Deal the sorted selection across workers so adjacent tests in a package run on different workers. */
 export function partitionFiles(files: readonly string[], piece: number, pieces: number): string[] {
-  if (!Number.isSafeInteger(piece) || !Number.isSafeInteger(pieces) || piece < 1 || piece > pieces)
-    throw new Error('Expected integers with 1 <= --piece <= --pieces.')
+  validateShard(piece, pieces)
   return files.filter((_, index) => index % pieces === piece - 1)
 }
 
@@ -176,7 +204,17 @@ export function gather(event: string, readers: Readers): Input {
   }
 }
 
+/** No paths tell test.ts to run everything. An empty piece must skip test.ts entirely. */
+export function resolveRunPaths(selection: Selection, input: Input, shard?: Shard): string[] | undefined {
+  if (!shard) return selection.mode === 'all' ? [] : testPaths(selection.files, input.files)
+  if (input.errors.some((error) => error.startsWith('files:'))) throw new Error('Cannot split an unreadable test list.')
+  const files = partitionFiles(selection.files, shard.piece, shard.pieces)
+  if (files.length === 0) return
+  return files.map((file) => './' + file)
+}
+
 if (import.meta.main) {
+  const shard = parseShardArgs(process.argv.slice(2))
   const root = join(import.meta.dirname, '..')
   const git = (...args: string[]): string[] =>
     execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split(/\r?\n/).filter(Boolean)
@@ -186,28 +224,14 @@ if (import.meta.main) {
     files: () => git('ls-files', '*.test.ts'),
     packages: () => readPackages(root),
   })
-  const { mode, why, files } = select(input)
+  const selection = select(input)
+  const { mode, why, files } = selection
   console.log(`Unit tests: ${mode}, ${files.length} of ${input.files.length} files.`)
   for (const line of why) console.log(`  why: ${line}`)
   if (mode === 'some') for (const file of files.filter((name) => name.startsWith('tests/'))) console.log(`  ${file}`)
-  let paths: string[]
-  if (process.argv.length === 2) {
-    // With no paths, test.ts runs the full suite.
-    paths = mode === 'all' ? [] : testPaths(files, input.files)
-  } else {
-    const { values } = parseArgs({
-      options: { piece: { type: 'string', multiple: true }, pieces: { type: 'string', multiple: true } },
-    })
-    if (values.piece?.length !== 1 || values.pieces?.length !== 1)
-      throw new Error('Provide --piece and --pieces together, once each.')
-    const piece = Number(values.piece[0])
-    const pieces = Number(values.pieces[0])
-    if (input.errors.some((error) => error.startsWith('files:')))
-      throw new Error('Cannot split an unreadable test list.')
-    paths = partitionFiles(files, piece, pieces).map((file) => './' + file)
-    console.log(`Unit tests (piece ${piece} of ${pieces}): ${paths.length} files.`)
-    if (paths.length === 0) process.exit(0)
-  }
+  const paths = resolveRunPaths(selection, input, shard)
+  if (shard) console.log(`Unit tests (piece ${shard.piece} of ${shard.pieces}): ${paths?.length ?? 0} files.`)
+  if (paths === undefined) process.exit(0)
   const { status } = spawnSync(
     process.versions.bun ? process.execPath : 'bun',
     [join(root, 'scripts/test.ts'), ...paths],

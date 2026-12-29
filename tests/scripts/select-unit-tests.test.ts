@@ -6,7 +6,9 @@ import {
   gather,
   isGuard,
   noteReaders,
+  parseShardArgs,
   partitionFiles,
+  resolveRunPaths,
   rootReads,
   select,
   testPaths,
@@ -219,6 +221,51 @@ describe('unit test pieces', () => {
       expect(result.stderr).not.toContain('trace: built-in: git')
       expect(result.stdout).toBe('')
     })
+
+  test('sharding requires exactly one pair of flags and no other arguments', () => {
+    const pair = ['--piece', '1', '--pieces', '4']
+    expect(parseShardArgs([])).toBeUndefined()
+    expect(parseShardArgs(pair)).toEqual({ piece: 1, pieces: 4 })
+    for (const args of [
+      ['--piece', '1'],
+      ['--pieces', '4'],
+      [...pair, '--piece', '1'],
+      [...pair, '--pieces', '4'],
+      [...pair, '--unknown'],
+      [...pair, 'extra'],
+    ])
+      expect(() => parseShardArgs(args), args.join(' ')).toThrow()
+  })
+
+  test('both flags require positive decimal integers in range', () => {
+    for (const value of ['0', '-1', '1.5', '0x1', '1e0', ' 1 ', '01', '9007199254740992']) {
+      expect(() => parseShardArgs(['--piece', value, '--pieces', '4']), value).toThrow()
+      expect(() => parseShardArgs(['--piece', '1', '--pieces', value]), value).toThrow()
+    }
+    expect(() => parseShardArgs(['--piece', '5', '--pieces', '4'])).toThrow()
+  })
+
+  test('only an unsharded full run passes no paths to the test runner', () => {
+    const data = input([], { files: ['c.test.ts', 'b.test.ts', 'a.test.ts'] })
+    const selection = select(data)
+    expect(selection.mode).toBe('all')
+    expect(resolveRunPaths(selection, data)).toEqual([])
+    expect(resolveRunPaths(selection, data, { piece: 1, pieces: 2 })).toEqual(['./a.test.ts', './c.test.ts'])
+    expect(resolveRunPaths(selection, data, { piece: 2, pieces: 2 })).toEqual(['./b.test.ts'])
+  })
+
+  test('an unreadable file list cannot be split, even when the selection is empty', () => {
+    const data = input([], { files: [], errors: ['changed: missing', 'files: it broke'] })
+    expect(() => resolveRunPaths(select(data), data, { piece: 1, pieces: 4 })).toThrow(
+      'Cannot split an unreadable test list.',
+    )
+    expect(resolveRunPaths(select(data), data)).toEqual([])
+  })
+
+  test('an empty piece skips the runner', () => {
+    const data = input([], { files: ['a.test.ts'] })
+    expect(resolveRunPaths(select(data), data, { piece: 2, pieces: 4 })).toBeUndefined()
+  })
 
   test.each([1, 2, 4])('%i pieces cover every selected file exactly once', (pieces) => {
     for (const selected of [[], files.slice(0, 1), files.slice(0, 3), files, select(input(['README.md'])).files]) {

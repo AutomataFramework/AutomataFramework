@@ -1,28 +1,53 @@
 import type { Simulation } from '@automataframework/core'
 import { moveDirection } from '@automataframework/3d/scene'
-import { checkpoint, clamp, clampLength2D, distance3D, hint, stick, win } from '@automataframework/core'
+import {
+  angleOf,
+  checkpoint,
+  clamp,
+  clampLength2D,
+  cosine,
+  distance3D,
+  hint,
+  secondOrderAngleState,
+  secondOrderState2D,
+  secondsFromTicks,
+  sine,
+  stepSecondOrder2D,
+  stepSecondOrderAngle,
+  stick,
+  win,
+} from '@automataframework/core'
 import { camera } from './camera.ts'
+import { starterMovement, starterTurn } from './responses.ts'
 import { coinPlaces, placeCoin, yard } from './things.ts'
 
 // How far from the middle of the yard the player may go, in metres.
 const across = 4
 const along = 3.08
+const seconds = secondsFromTicks(1)
 
 /** The player walks with the WASD keys or a stick, where the camera looks. Two keys at once go no faster than one. */
 export function movePlayer(simulation: Simulation) {
   const [x, y] = stick(simulation, 'move')
-  if (!x && !y) return
   const store = simulation.shared(yard)
   const { player } = store.get()
-  const facing3D = moveDirection(clampLength2D({ x, y }, 1), simulation.shared(camera).get().yaw)
-  const { position3D, speed } = player
+  const { position3D, speed, facing3D } = player
+  const direction = moveDirection(clampLength2D({ x, y }, 1), simulation.shared(camera).get().yaw)
+  const wanted = { x: direction.x * speed, y: direction.z * speed }
+  // Older saves hold only the direction the player faced.
+  const velocity2D = stepSecondOrder2D(player.velocity2D ?? secondOrderState2D(), wanted, starterMovement, seconds)
+  const turn = player.facing ?? secondOrderAngleState(angleOf(facing3D.x, facing3D.z))
+  const heading = x || y ? angleOf(direction.x, direction.z) : turn.previousTarget
+  const facing = stepSecondOrderAngle(turn, heading, starterTurn, seconds)
   store.setKey('player', {
     ...player,
-    facing3D,
+    velocity2D,
+    facing,
+    facing3D: { x: sine(facing.value), y: 0, z: cosine(facing.value) },
     position3D: {
       ...position3D,
-      x: clamp(position3D.x + facing3D.x * speed, -across, across),
-      z: clamp(position3D.z + facing3D.z * speed, -along, along),
+      x: clamp(position3D.x + velocity2D.value2D.x, -across, across),
+      z: clamp(position3D.z + velocity2D.value2D.y, -along, along),
     },
   })
 }

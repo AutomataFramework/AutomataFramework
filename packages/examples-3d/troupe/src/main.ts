@@ -1,3 +1,4 @@
+import { degreesPerRadian, shotAtHeight, startTurntable, turnView } from '../../shared/src/turntable.ts'
 import { readAsset } from '@automataframework/shell'
 import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
@@ -9,8 +10,6 @@ import * as studio from '@automataframework/3d'
 import * as cast from '@automataframework/characters'
 import { vintageLook } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-
-const camera = () => ({ yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
 
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
 
@@ -33,11 +32,16 @@ async function start() {
   const courtyard = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   const controls = lookControls()
   let stage: studio.Stage3D
-  const settings = scene.cameras3D().look
+  const framing = {
+    target3D: plaza,
+    distance: 4.32,
+    pitchLow: -0.65 * degreesPerRadian,
+    pitchHigh: 0.4 * degreesPerRadian,
+  }
 
   const players = () => ({ pair: cast.livePair(plaza), troupe: cast.troupe(script) })
   const initial = () => ({
-    ...camera(),
+    ...startTurntable(framing),
     ...players(),
     scene: 'sceneHandoff',
     status: 'tickNumber',
@@ -74,12 +78,8 @@ async function start() {
           const { game: show } = state
           const reset = core.wasPressed(simulation, 'recenter'),
             change = core.wasPressed(simulation, 'scene')
-          if (reset) Object.assign(show, camera())
-          const turns = scene.lookTurns(show.speed, scene.readLook(simulation), settings, core.secondsFromTicks(1))
-          for (const turn of Object.values(turns)) {
-            show.yaw += turn.x * 0.01745
-            show.pitch = core.clamp(show.pitch + turn.y * 0.01745, -0.65, 0.4)
-          }
+          if (reset) Object.assign(show, startTurntable(framing))
+          turnView(scene.readLook(simulation), show, framing)
           const [x, y] = core.stick(simulation, 'move')
           const cue = core.wasPressed(simulation, 'cue')
           if (core.wasPressed(simulation, 'hold')) show.hold = !show.hold
@@ -110,15 +110,18 @@ async function start() {
           const aspect = stage.canvas.width / stage.canvas.height
           const pair = actors.length === 2
           const width = pair ? 2 * (plaza.x - actors[0]!.position3D.x) + 0.78 : 2.42
-          const radius = aspect > 2.4 ? 5.4 : Math.max(4.32, width / (0.65 * aspect) - 0.42)
+          const radius = aspect > 2.4 ? 5.4 : Math.max(framing.distance, width / (0.65 * aspect) - 0.42)
           const contactPools = actors.map(({ position3D }) => ({ position3D, radius: 0.44, strength: 0.78 }))
           for (const pool of contactPools) studio.drawContactPool(renderer, pool)
           const { x, z } = plaza
-          studio.camera(renderer, {
-            fieldOfView: aspect < 1 ? Math.max(aspect < 0.8 ? 22 : 17.4, width * 7.45) : 36,
-            position3D: at(x - radius * core.sine(show.yaw), 1.94 - show.pitch * 3, z + radius * core.cosine(show.yaw)),
-            target3D: at(x, aspect < 0.8 ? 1.26 : aspect > 2.4 || aspect < 1 ? 1.2 : 0.96, z),
-          })
+          studio.camera(
+            renderer,
+            shotAtHeight(show.yaw, 1.94 - (show.pitch / degreesPerRadian) * 3, {
+              distance: radius,
+              fieldOfView: aspect < 1 ? Math.max(aspect < 0.8 ? 22 : 17.4, width * 7.45) : 36,
+              target3D: at(x, aspect < 0.8 ? 1.26 : aspect > 2.4 || aspect < 1 ? 1.2 : 0.96, z),
+            }),
+          )
           const size = cast.parcelWidth
           const parcel = { scale3D: at(size, size, size), color: '#ce8425', owner: 60100 }
           if (pair) studio.drawBox(renderer, { ...parcel, position3D: show.pair.object3D })

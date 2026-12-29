@@ -124,6 +124,7 @@ export function createFollowLookCamera(
  * @param position3D - Feet in world space.
  * @param facing3D - Direction for recentring.
  * @param velocity3D - Motion in metres per second.
+ * @example `followTarget(position3D, facing3D, velocity3D)`
  */
 export function followTarget(
   position3D: Vector3D,

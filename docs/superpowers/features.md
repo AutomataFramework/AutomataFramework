@@ -158,6 +158,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep short squashes within the frequency ceiling | `packages/core/tests/features/feel/squash.test.ts` | "a six-tick squash rings at the ceiling without softening" |
 | Stack squash hits on the same target | `packages/core/tests/features/feel/squash.test.ts` | "overlapping hits preserve velocity, stack once per tick and clear on rewind" |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
+| Turn around a subject and frame it off centre | `packages/3d/tests/features/camera-modes/turntable.test.ts` | "a quarter turn shifts the aim along camera right without moving the eye" |
+| Limit a turntable to a viewing arc | `packages/3d/tests/features/camera-modes/turntable.test.ts` | "bounded yaw and pitch stop at each end and turn back immediately" |
+| Follow the walker across the harbour with the orbit rig | `packages/examples-3d/world/tests/world.spec.ts` | "cross the harbour and return on" |
 | Restore the eye and direction of an older camera save | `packages/3d/tests/features/follow-look/core.test.ts` | "old orbit and shoulder saves keep the same eye and direction for a second" |
 | Use each base figure's own eye level | `packages/3d/tests/features/camera/rig.test.ts` | "base figures use their own bind-pose eye heights" |
 | Return from Photo Mode without losing a turn | `packages/3d/tests/features/camera/rig.test.ts` | "the default drive keeps its turn through photo mode" |
@@ -550,6 +553,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
 | Replay the same walk at three quality levels and change looks every 30 ticks. | `packages/tools/tests/journeys/look.spec.ts` | "RST-46 the Lantern Yard recording keeps every hash across tiers and switches" |
 | Keep the camera, figures and wall, check Less motion and release graphics memory on each switch. | `packages/tools/tests/journeys/look.spec.ts` | "RST-113 RST-47 RST-60 RST-85 switch on the next frame and release both looks on ${backend}" |
+| Accelerate and turn gradually in the 3D starter, coast to a stop on release and start a new game at rest. | `tests/starter-scene.test.ts` | "the 3D starter eases into a turn, coasts on release and resets both responses" |
+| Resume a turn in the 3D starter and replay the same movement tick for tick. | `tests/starter-scene.test.ts` | "the 3D starter replays each tick and resumes a turn from a save" |
 | Walk to three goals in [/starter-3d/](/starter-3d/) and keep the same camera and figure when switching styles. | `packages/tools/tests/journeys/starter-3d.spec.ts` | "RST-47 switch styles and reach all three goals in the 3D starter on ${backend}" |
 | Match the Modern sky to the fog and grade in all five moods while preserving Day. | `packages/3d/tests/modern/lighting.test.ts` | "sky preserves Day calibration and follows the fog and grade in every mood" |
 | Reuse the same sky mipmaps when returning to a mood. | `packages/3d/tests/modern/lighting.test.ts` | "sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight" |
@@ -1043,6 +1048,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Draw a [cloth sheet](../../packages/cloth/README.md#cloth-sheets) on four figures and lower the fifth to chains. | `packages/cloth/tests/sheet.test.ts` | "four 32 by 32 sheets use storage and the fifth panel falls back to chains" |
 | Compare a [hanging sheet](../../packages/cloth/README.md#cloth-sheets) in a steady breeze on WebGPU and WebGL2. | `packages/cloth/tests/sheet.test.ts` | "sheet constraints, collider clearance and wind deflection on compute and chains" |
 | [Compare cloth on meshes and splats](../../packages/characters/README.md#draw-cloth-in-vintage-and-modern) on `/figure/` in Vintage and Modern. | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}" |
+| Reverse a walk or run without lunging in the [pose example](../../packages/examples-3d/pose/) | `packages/characters/tests/reversal.test.ts` | "walk and run reversals keep both figures in stride and replay every joint" |
 | Keep planted feet steady on the deck, ramp and steps. | `packages/characters/tests/motion.test.ts` | "RST-40 stance stays locked on the deck and legs reach the ramp and steps" |
 | Check eight distinct gestures. | `packages/characters/tests/motion.test.ts` | "eight gestures drive distinct poses and preserve finite joint matrices" |
 | Pass a parcel | `packages/characters/tests/troupe.test.ts` | "RST-41 hands clear the other torso throughout the pass and meet at the grip" |
@@ -1052,6 +1058,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Curl each finger independently, spread the hand and point with a straight index finger. | `packages/characters/tests/expression.test.ts` | "RST-119 each curl moves only three joints, spread only the first joints and point keeps the index straight" |
 | Keep the eyes and lips aligned after body and face customization. | `packages/characters/tests/splat-face.test.ts` | "body and face sliders move the animation with the sculpted eyes and lips" |
 | Match untagged eyes to authored regions and replay poses. | `packages/characters/tests/splat-face.test.ts` | " infers the same face as the author and seeks back to rest without drift" |
+| Let the eyes lead the head and ease brows, cheeks and mouth corners while blinks and speech stay on cue. | `packages/characters/tests/dynamics.test.ts` | "eyes lead the head and expressions ease without delaying a blink or speech" |
+| Ease lean, crouch, shift and reactions without moving footfalls or the landing pulse. | `packages/characters/tests/dynamics.test.ts` | "posture follows all four intents while stride and landing stay on the authored tick" |
+| Resume an interrupted turn with the same face and body motion. | `packages/characters/tests/dynamics.test.ts` | "a mid-turn save restores moving eyes, head, expression and posture on every subsequent tick" |
+| Start at rest when loading older motion data, teleporting or respawning. | `packages/characters/tests/dynamics.test.ts` | "old saves, teleports and respawns start at the current target with no residual velocity" |
 | Mix seven expressions without changing neutral blinks or speech. | `packages/characters/tests/expression.test.ts` | "seven distinct expressions mix by weight and neutral preserves blink and speech bytes" |
 | Lead with the eyes and keep irises within the lids. | `packages/characters/tests/expression.test.ts` | "eyes lead until the gaze limit and both iris discs stay inside the lids for 1,000 seeded targets" |
 | Compare seven splat expressions on the dressed pair, both 48,000-splat base figures and Harbour. | `packages/examples-3d/figure/tests/faces.spec.ts` | "M4A.1o seven expressions on three templates at " |

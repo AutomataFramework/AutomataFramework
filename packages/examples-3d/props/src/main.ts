@@ -1,8 +1,9 @@
+import { degreesPerRadian, startTurntable, turnView } from '../../shared/src/turntable.ts'
 import { vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
 import { contactPool, modernLook } from '@automataframework/3d/modern'
 import { lookControls } from '../../pose/src/looks.ts'
-import { azimuth, elevation } from './orbit.ts'
+import { crateShot, framing } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -47,13 +48,10 @@ async function start() {
     contactPools,
   })
   const controls = lookControls()
-  const settings = scene.cameras3D().look
-  const speed = { x: 0, y: 0 }
-  let yaw = 0,
-    pitch = 0
+  let camera = startTurntable(framing)
   function select(index: number) {
     if (index === 1) level = (level + 1) % 3
-    else if (index === 2) yaw = pitch = speed.x = speed.y = 0
+    else if (index === 2) camera = startTurntable(framing)
     else visible = !visible
   }
 
@@ -62,6 +60,7 @@ async function start() {
     kinds: [],
     versions: [],
     start(_, simulation) {
+      camera = startTurntable(framing)
       Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
       const world = simulation.entities
       scene.spawnFigure(world, 'watchman-figure', { position3D: feet[0]! })
@@ -74,11 +73,7 @@ async function start() {
           const state = simulation.state
           controls.toggle(simulation)
           if (core.wasPressed(simulation, 'collision')) select(0)
-          const turns = scene.lookTurns(speed, scene.readLook(simulation), settings, core.secondsFromTicks(1))
-          for (const turn of Object.values(turns)) {
-            yaw += (turn.x * Math.PI) / 180
-            pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
-          }
+          turnView(scene.readLook(simulation), camera, framing)
           if (core.wasPressed(simulation, 'detail')) select(1)
           if (core.wasPressed(simulation, 'recenter')) select(2)
           tick = core.gameTick(state)
@@ -88,7 +83,7 @@ async function start() {
       ],
       onPrepare: [
         (simulation, renderer) => {
-          const position3D = eye()
+          const { position3D } = crateShot(camera, level)
           const portrait = innerHeight > innerWidth
           const targetHeight = portrait ? 1.17 : shortLandscape() ? 1.01 : 0.9
           const fieldOfView = portrait && level === 2 ? 42 : 50
@@ -104,18 +99,8 @@ async function start() {
     },
   })
 
-  function eye() {
-    const angle = azimuth - yaw
-    const radius = [3.45, 8.5, 15][level]!
-    // Lift over the lamps, figure and shop roof when circling behind the crate.
-    const clearance = 1 - Math.cos(yaw)
-    const rise = core.clamp(3.8 * clearance, elevation - pitch, 0.95)
-    const orbit = radius * Math.cos(rise)
-    const position3D = at(4.45 + Math.sin(angle) * orbit, 0.5 + radius * Math.sin(rise), 3.82 + Math.cos(angle) * orbit)
-    return position3D
-  }
   function describe() {
-    const position3D = eye()
+    const { position3D } = crateShot(camera, level)
     const detail = studio.selectDetail(crate, position3D, feet[1]!)
     const { level: mesh } = detail
     return { status: level === 2 ? 'far' : mesh, used: budget[mesh], limit: budget.limits[mesh] }
@@ -138,7 +123,7 @@ async function start() {
           studio.plainLook(),
         ],
       }),
-      galleryTools({ yaw: () => yaw, contactPools }, (view) => {
+      galleryTools({ yaw: () => camera.yaw / degreesPerRadian, contactPools }, (view) => {
         controls.connect(view)
       }),
     ],

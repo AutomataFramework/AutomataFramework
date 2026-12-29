@@ -8,6 +8,7 @@ export type SecondOrderState2D = { value2D: Vector2D; velocity2D: Vector2D; prev
 /**
  * Starts a 2D response at rest.
  * @param value2D - Initial position.
+ * @example `const velocity2D = secondOrderState2D()`
  */
 export function secondOrderState2D(value2D: Vector2D = { x: 0, y: 0 }): SecondOrderState2D {
   return { value2D: { ...value2D }, velocity2D: { x: 0, y: 0 }, previousTarget2D: { ...value2D } }
@@ -19,6 +20,7 @@ export function secondOrderState2D(value2D: Vector2D = { x: 0, y: 0 }): SecondOr
  * @param target2D - Desired position.
  * @param settings - Frequency, damping and initial response.
  * @param seconds - Elapsed time.
+ * @example `stepSecondOrder2D(velocity2D, wanted, starterMovement, secondsFromTicks(1))`
  */
 export function stepSecondOrder2D(
   state: SecondOrderState2D,

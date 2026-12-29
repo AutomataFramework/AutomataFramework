@@ -8,7 +8,14 @@
 - First-person views lean forward to see the feet, limit landing dip above high collars and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: 03966324018566979d91319a9585653077700a97b30536257332aca4adc2fdfa -->
+<!-- Public API: 6a28987ad0015c40d0e66bb29f0ce0ba753653b27058cc12b5e77c785aec1ef5 -->
+
+### Turntable camera
+
+- Use `createTurntableCamera`, `stepTurntableCamera` and `turntableShot` to circle a subject. Set yaw and pitch limits in degrees and use `offsetAcross` to frame the subject off centre.
+- The harbour example now follows the walker with the 3D camera rig in orbit mode.
+
+<!-- Public API: 4f186cbdb47ff0ac77a95a9432e251c43933ba86a35dcb83bbe69e89326b02cc -->
 
 ### Follow-look cameras
 
@@ -17,6 +24,12 @@
 - Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes. Level 1 halves shake and kick and removes roll. Level 2 disables shake and kick.
 
 <!-- Public API: cbc3adc89b0023edbdbb35e2f575eb084f42478a3c31060abfd1edda9093316a -->
+
+### Walking and running turns
+
+- Characters take a shorter step when they reverse direction so the trailing foot no longer pulls the hips into a deep lunge.
+
+<!-- Public API: fd8d55ef216fa9561c07abb0bc7ab4626225c12c102d295db035182a3a06b25a -->
 
 ### Landing and footstep feedback
 

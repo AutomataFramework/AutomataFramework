@@ -1,3 +1,4 @@
+import { degreesPerRadian, shotAtHeight } from '../../shared/src/turntable.ts'
 import { pointLight } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
 import { modernLook } from '@automataframework/3d/modern'
@@ -7,7 +8,7 @@ import * as studio from '@automataframework/3d'
 import * as physics from '@automataframework/physics'
 import { vintageLook } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-import { at, physicsGame } from './game.ts'
+import { at, framing, physicsGame } from './game.ts'
 
 const file = async (name: string) => readAsset('built/room/' + name)
 
@@ -33,12 +34,12 @@ async function start() {
       lamp.position3D = stagePlace3D(simulation, 'lamp')
       const { bodies, yaw, pitch } = simulation.game
       const aspect = stage.canvas.width / stage.canvas.height
-      const radius = aspect > 2.5 ? 10.6 : aspect < 1 ? Math.max(6.25, 4.25 / aspect) : 8.4
-      studio.camera(renderer, {
-        fieldOfView: 43,
-        position3D: at(6 - radius * Math.sin(yaw), 4.8 - pitch * 6, 3 + radius * Math.cos(yaw)),
-        target3D: at(6, aspect > 2.5 ? 2.85 : aspect < 1 ? 1.9 : 2.45, 3),
-      })
+      const distance = aspect > 2.5 ? 10.6 : aspect < 1 ? Math.max(6.25, 4.25 / aspect) : framing.distance
+      const target3D = at(6, aspect > 2.5 ? 2.85 : aspect < 1 ? 1.9 : framing.target3D.y, 3)
+      studio.camera(
+        renderer,
+        shotAtHeight(yaw, 4.8 - (pitch / degreesPerRadian) * 6, { ...framing, distance, target3D }),
+      )
       for (let i = 0; i < bodies; i++) {
         const id = 'load' + i
         const position3D = physics.bodyPosition3D(simulation, id)

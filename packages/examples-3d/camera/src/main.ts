@@ -2,7 +2,7 @@ import { readAsset, startGame } from '@automataframework/shell'
 import { play } from './play.ts'
 
 const firstPerson = new URLSearchParams(location.search).get('rig') === 'firstPerson'
-const game = await play(readAsset, false)
+const game = await play(readAsset)
 if (firstPerson) {
   document.title = 'First-person camera'
   const { __automataWords } = globalThis as { __automataWords?: Record<string, unknown> }

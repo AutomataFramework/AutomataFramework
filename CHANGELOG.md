@@ -7,7 +7,24 @@
 - The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
 - Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
 
-<!-- Public API: 106ac47be5b69ce2d2b4ceca84ab9f0c28b6cab23cc7404611437323e5f7d329 -->
+<!-- Public API: 7e24b4580c580c55694c8b5adf2aff843aa40cf3545f74b268e7b5a810ff207d -->
+
+### Floating capsule movement
+
+- Format 2 uses second-order steering and turning in 3D. A flick finishes after release. Braking switches to air values on the first unsupported tick. In 2D, set `dynamics` to `'secondOrder'` to opt in. The default jump still clears two 16-pixel tiles.
+- Read `supported` for contact this tick and `grounded` for sustained support. Landings fire on contact. Use `resetFloatingCapsule2D` or `resetFloatingCapsule3D` to clear motion at a checkpoint.
+- Existing format-1 files upgrade automatically. For the same tuning in code, use `movement3D({ format: 1 })` or `movement2D({ format: 1 })`. Both select linear steering, `airSteer: 0.35`, world gravity, six airborne ticks, no landing cooldown or step-up rule, no support grace or jump lockout, and a fixed step length. In 3D this also selects five rays, `jumpSpeed: 6.5` and `apexSpeed: 1`. Set `fallGravity: null` to keep world gravity in 3D.
+- `appearAt` accepts a `FloatingCapsule3D`. Teleports and respawns clear support history and jump lockout. Idle characters keep their assigned facing.
+- Old saves load. Replays recorded before the support and hover changes can follow different paths.
+
+<!-- Public API: 13cd0475ec3df13ec758829d2a85116129d1029405389590850fe8a14755c513 -->
+
+### Camera settings and character movement
+
+- Use `cameras3D` format 4 to tune look, follow, ground anchoring and field of view. Orbit, shoulder and first person each have their own pointer smoothing and landing dip. Older files keep box framing, move the stick dead zone to `look.stickDeadZone` and move `shoulder.dipMost` and `shoulder.dipFrom` into `shoulder.dip`.
+- Foot plants, arm reach and grip, and head turns now ease at different rates. Walkers turn gradually along a route and reach each waypoint on the same tick. Older pose and walker saves still load.
+
+<!-- Public API: 44bd8bb054d58dfa4d5ae0330a7d35a3e63f82b2e9d43f480c7b675e5eaa77ec -->
 
 ### V-01 and V-03 - Shared camera rig state
 

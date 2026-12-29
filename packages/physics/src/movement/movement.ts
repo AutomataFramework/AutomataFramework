@@ -1,13 +1,15 @@
-import type { PhysicsSource } from '../world/world.ts'
+import { gravityScale, lands, leaveSupport, recentlySupported, supportState } from '../capsule/support.ts'
+import { steerPlanar, steerState } from '../capsule/steer.ts'
+import { slopeLean, turnFacing } from '../capsule/turn.ts'
+import { liveWorld, type PhysicsSource } from '../world/world.ts'
 import {
   type Quaternion,
   angleOf,
   jumpTiming,
-  arcCosine,
-  clamp,
+  type Simulation,
+  gameTick,
   cosine,
   sine,
-  springToward,
   ticksPerSecond,
   type Vector3D,
   type WorldQuery3D,
@@ -38,31 +40,74 @@ function initialMotion(tick: number, height: number) {
     cut: false,
     air: 0,
     peak: height,
+    takeoff: height,
+    lastLandTick: null as number | null,
+    steering: steerState(),
+    turnVelocity: 0,
+    turnTarget: null as number | null,
+    leanNormal3D: { x: 0, y: 1, z: 0 },
     fall: 0,
-    lean: { value: 0, velocity: 0 },
-    reach: 0,
+    lean: { value: 0, velocity: 0, previousTarget: 0 },
+    reach: schema.parse(undefined).markReach,
   }
 }
 type Capsule = FloatingCapsule3D & { motion?: ReturnType<typeof initialMotion>; gravityScale?: number }
 
-function steer(capsule: Capsule, input: CharacterInput3D, velocity: Vector3D, settings: Settings) {
-  const { facing3D: facing, grounded, slopeNormal3D: normal } = capsule
+/**
+ * Returns a capsule to its spawn state and clears its movement history.
+ * @param simulation - Simulation that owns the body.
+ * @param capsule - Controller to reset.
+ * @param position3D - Optional new body centre.
+ */
+export function resetFloatingCapsule3D(
+  simulation: Simulation,
+  capsule: FloatingCapsule3D,
+  position3D?: Vector3D,
+): void {
+  const { id } = capsule
+  if (position3D) placeBody3D(simulation, id, position3D)
+  setBodyVelocity3D(simulation, id, { x: 0, y: 0, z: 0 })
+  setBodyGravityScale3D(simulation, id, 1)
+  const live = liveWorld(simulation)
+  live.walks.delete(id)
+  const character = live.characters.get(id)
+  if (character) character.distanceSinceStep = 0
+  const state: Capsule = capsule
+  delete state.gravityScale
+  Object.assign(capsule, {
+    ...supportState({ grounded: false, steadyFrames: 0 }, gameTick(simulation)),
+    hits: 0,
+    ground: null,
+    landed: null,
+    slopeNormal3D: { x: 0, y: 1, z: 0 },
+    facing3D: { x: 0, y: 0, z: 1 },
+    motion: initialMotion(gameTick(simulation), capsuleFeet(simulation, capsule).y),
+  })
+}
+
+function steer(
+  capsule: Capsule,
+  motion: ReturnType<typeof initialMotion>,
+  input: CharacterInput3D,
+  velocity: Vector3D,
+  settings: Settings,
+  tick: number,
+) {
+  const { facing3D, slopeNormal3D: normal } = capsule
+  const turn = turnFacing(
+    facing3D,
+    input.direction3D,
+    {
+      turnVelocity: motion.turnVelocity ?? 0,
+      turnTarget: motion.turnTarget ?? null,
+    },
+    settings,
+    seconds,
+  )
+  capsule.facing3D = turn.facing
+  motion.turnVelocity = turn.turnVelocity
+  motion.turnTarget = turn.turnTarget
   let { x, z } = input.direction3D
-  const length = Math.sqrt(x * x + z * z)
-  if (length > 0.1 && settings.turnRate) {
-    const turn = settings.turnRate * radians * seconds
-    const cross = facing.z * x - facing.x * z
-    const angle = angleOf(cross || 0, facing.x * x + facing.z * z)
-    if (Math.abs(angle) <= turn) capsule.facing3D = { x: x / length, y: 0, z: z / length }
-    else {
-      const side = sine(turn) * Math.sign(angle)
-      capsule.facing3D = {
-        x: facing.x * cosine(turn) + facing.z * side,
-        y: 0,
-        z: facing.z * cosine(turn) - facing.x * side,
-      }
-    }
-  }
   const along = normal.x * x + normal.z * z
   if (settings.slopeLimit && normal.y < cosine(settings.slopeLimit * radians) && along < 0) {
     const uphill = along / (normal.x * normal.x + normal.z * normal.z)
@@ -70,21 +115,18 @@ function steer(capsule: Capsule, input: CharacterInput3D, velocity: Vector3D, se
     z -= uphill * normal.z
   }
   const speed = settings.speed * ((input.sprint && settings.sprint) || 1)
-  const target = speed * Math.sqrt(x * x + z * z)
-  const flat = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
-  if (target > 0 && flat > target) {
-    const friction = grounded ? settings.groundFriction : settings.airFriction
-    const share = Math.max(target / flat, 1 - friction * seconds)
-    velocity.x *= share
-    velocity.z *= share
-  }
-  const dx = x * speed - velocity.x,
-    dz = z * speed - velocity.z
-  const change = (target ? settings.acceleration : settings.deceleration) * (grounded ? 1 : settings.airSteer) * seconds
-  const distance = Math.sqrt(dx * dx + dz * dz)
-  const share = distance ? Math.min(1, change / distance) : 0
-  velocity.x += dx * share
-  velocity.z += dz * share
+  const support = supportState(capsule, tick)
+  const next = steerPlanar(
+    { x: velocity.x, y: velocity.z },
+    { x: x * speed, y: z * speed },
+    { supported: support.supported, recent: recentlySupported(support, tick, settings.supportGraceTicks) },
+    settings,
+    motion.steering ?? steerState(),
+    seconds,
+  )
+  motion.steering = next.state
+  velocity.x = next.velocity2D.x
+  velocity.z = next.velocity2D.y
 }
 
 function slide(source: PhysicsSource, capsule: Capsule, rise: number, nudge: number) {
@@ -147,40 +189,40 @@ export function moveCapsule(
   settings?: MovementSettings3D,
 ) {
   const rules = schema.parse(settings)
-  const { id, grounded, floating } = capsule
+  const { id, floating } = capsule
+  const support = supportState(capsule, tick)
+  const gravity = gravityScale(rules.fallGravity, liveWorld(source).worldGravity)
   const velocity = bodyVelocity3D(source, id)
   const feet = capsuleFeet(source, capsule)
   const motion = (capsule.motion ??= initialMotion(tick, feet.y))
   motion.reach = rules.markReach
   capsule.landed = null
-  if (grounded) {
-    if (
-      motion.air >= rules.landAirTicks &&
-      motion.air &&
-      tick - motion.appeared >= rules.appearTicks &&
-      capsule.ground !== null
-    ) {
+  if (support.supported) {
+    if (motion.air && capsule.ground !== null) {
       const hit = worldQuery3D(source).ground(
         bodyPosition3D(source, id),
         floating.height / 2 + floating.hoverHeight + floating.reach,
         { mask: floating.groundMask, skip: [id] },
       )
       const drop = motion.peak - (hit?.position3D.y ?? feet.y)
-      if (drop >= rules.landDrop)
+      const rise = (hit?.position3D.y ?? feet.y) - (motion.takeoff ?? motion.peak)
+      if (lands(rules, tick, motion.appeared, motion.lastLandTick ?? undefined, motion.air, drop, rise, 1)) {
+        motion.lastLandTick = tick
         capsule.landed = { tick, drop, speed: motion.fall, ground: capsule.ground, position3D: hit?.position3D ?? feet }
+      }
     }
     motion.air = motion.fall = 0
-    motion.peak = feet.y
+    motion.takeoff = motion.peak = feet.y
   } else {
     motion.air++
     motion.peak = Math.max(motion.peak, feet.y)
     motion.fall = Math.max(motion.fall, -velocity.y)
   }
-  steer(capsule, input, velocity, rules)
+  steer(capsule, motion, input, velocity, rules, tick)
   const jump = jumpTiming(
     { lastGround: motion.lastGround, pressed: motion.pressed, airJumps: motion.extra, cut: motion.cut },
     input,
-    { rise: velocity.y, grounded },
+    { rise: velocity.y, grounded: support.supported },
     tick,
     rules,
   )
@@ -190,19 +232,14 @@ export function moveCapsule(
   motion.cut = jump.timers.cut
   velocity.y = jump.rise
   if (jump.jumped) {
-    capsule.grounded = false
-    capsule.steadyFrames = 0
+    Object.assign(capsule, leaveSupport(support, tick, rules.jumpIgnoreSupportTicks, rules.supportGraceTicks))
   }
   if (velocity.y > 0 && rules.cornerNudge) slide(source, capsule, velocity.y, rules.cornerNudge)
-  if (!capsule.steadyFrames) setBodyGravityScale3D(source, id, (capsule.gravityScale ?? 1) * jump.gravityShare)
+  if (!capsule.supported) setBodyGravityScale3D(source, id, (capsule.gravityScale ?? 1) * gravity * jump.gravityShare)
   setBodyVelocity3D(source, id, velocity)
-  const limit = rules.leanMost * radians
-  const slope = arcCosine(clamp(capsule.slopeNormal3D.y, -1, 1))
-  const lean = motion.lean
-  if (capsule.hits < floating.leanRays || !rules.leanShare || !limit) lean.value = lean.velocity = 0
-  else
-    springToward(lean, Math.min(limit, slope * rules.leanShare), { speed: floating.hoverFrequency, bounce: 0 }, seconds)
-  lean.value = clamp(lean.value, 0, limit)
+  const normal = capsule.hits >= floating.leanRays ? capsule.slopeNormal3D : null
+  if (normal && (normal.x || normal.z)) motion.leanNormal3D = normal
+  motion.lean = slopeLean(motion.lean, normal, recentlySupported(support, tick, rules.leanSupportTicks), rules, seconds)
   return { jumped: jump.jumped, velocity }
 }
 
@@ -212,7 +249,8 @@ export function moveCapsule(
  * @param into - Optional destination quaternion.
  */
 export function capsuleRotation(capsule: Capsule, into?: Quaternion): Quaternion {
-  const { facing3D, slopeNormal3D: normal } = capsule
+  const { facing3D } = capsule
+  const normal = capsule.motion?.leanNormal3D ?? capsule.slopeNormal3D
   const yaw = angleOf(facing3D.x, facing3D.z) / 2
   const tilt = normal.x || normal.z ? (capsule.motion?.lean.value ?? 0) / 2 : 0
   const scale = sine(tilt) / (Math.sqrt(normal.x * normal.x + normal.z * normal.z) || 1)
@@ -234,7 +272,9 @@ export function capsuleRotation(capsule: Capsule, into?: Quaternion): Quaternion
  */
 export function landingMark(source: PhysicsSource, capsule: Capsule, query: WorldQuery3D) {
   const reach = capsule.motion?.reach ?? schema.parse(undefined).markReach
-  return capsule.grounded || !reach
-    ? null
-    : query.ground(bodyPosition3D(source, capsule.id), reach, { mask: capsule.floating.groundMask, skip: [capsule.id] })
+  if (capsule.supported ?? capsule.grounded) return null
+  if (!reach) return null
+  const origin = capsuleFeet(source, capsule)
+  origin.y += 0.15
+  return query.ground(origin, reach, { mask: capsule.floating.groundMask, skip: [capsule.id] })
 }

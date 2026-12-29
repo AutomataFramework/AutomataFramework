@@ -92,7 +92,7 @@ export function turnShoulder(
   const { look, shoulder } = settings
   const { stick, drag, mouse } = lookTurns(camera.speed, input.look, look, seconds)
   const { pitchLow, pitchHigh, restPitch, recenterSeconds } = shoulder
-  const turning = length2D(input.look.stick) > look.deadZone || drag.x || drag.y
+  const turning = length2D(input.look.stick) > look.stickDeadZone || drag.x || drag.y
   const active = turning || mouse.x || mouse.y
   if (turning && camera.aimStrength && input.aimTargets?.length)
     helpTurn3D(

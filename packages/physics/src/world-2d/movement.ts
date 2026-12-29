@@ -3,12 +3,13 @@ import {
   fileUid,
   kind,
   ticksFromSeconds,
-  type ContentKind,
+  contentValue,
   type FieldUnit,
   type JumpTimers,
   type Vector2D,
   type DeepReadonly,
 } from '@automataframework/core'
+import { responseFields, upgradeMovement, checkHover } from '../shared/movement.ts'
 import { z } from 'zod'
 import { controller } from '../shared/fields.ts'
 
@@ -27,9 +28,9 @@ const floating = z
     hoverHeight: setting(amount.default(8), 'Hovers at', 'pixel'),
     raySpan: setting(amount.default(3.2), 'Spacing between rays', 'pixel'),
     reach: setting(amount.default(5.6), 'Reach below', 'pixel'),
-    hoverFrequency: setting(amount.max(10).default(3), 'Stiffness of the hover', 'hertz'),
+    hoverFrequency: setting(amount.max(30).default(3), 'Stiffness of the hover', 'hertz'),
     crushTicks: setting(z.int().positive().default(3), 'Crushed after', 'tick'),
-    dampingRatio: setting(share.default(1), 'Damping of the hover', 'share'),
+    dampingRatio: setting(amount.max(2).default(1), 'Damping of the hover', 'share'),
     heightTolerance: setting(amount.default(0.1), 'Room above ground', 'pixel'),
     settleSpeed: setting(amount.default(1), 'Settles below', speed),
     maxUpSpeed: setting(amount.default(320), 'Fastest rise', speed),
@@ -43,10 +44,11 @@ const floating = z
   .refine((value) => value.height >= 2 * value.radius, 'Make the capsule at least as tall as its diameter.')
 
 export const movementRules = z.strictObject({
+  ...responseFields(false),
   speed: setting(amount.default(80), 'Speed', speed),
   acceleration: setting(amount.default(640), 'Speeds up by', 'pixelPerSecondSquared'),
   deceleration: setting(amount.default(800), 'Slows down by', 'pixelPerSecondSquared'),
-  airSteer: setting(share.default(0.35), 'Steering in the air', 'share'),
+  airSteer: setting(share.default(0.6), 'Steering in the air', 'share'),
   groundFriction: setting(amount.default(8), 'Friction on the ground', 'perSecond'),
   airFriction: setting(amount.default(0.5), 'Friction in the air', 'perSecond'),
   slopeLimit: setting(amount.max(90).default(45), 'Steepest slope', 'degree'),
@@ -64,14 +66,13 @@ export const movementRules = z.strictObject({
     z.strictObject({ away: setting(amount, 'Away', speed), up: setting(amount, 'Up', speed) }).optional(),
     { label: 'Wall jump' },
   ),
-  landAirTicks: setting(ticks.default(6), 'Lands after air time of', 'tick'),
   landDrop: setting(amount.optional(), 'Lands after a drop of', 'pixel'),
   appearTicks: setting(ticks.default(30), 'Appears in', 'tick'),
   stepDistance: setting(positive.optional(), 'Distance per step', 'pixel'),
 })
 /** Validates planar character movement settings. */
 export const movementSchema2D = z.strictObject({
-  format: field(z.literal(1).default(1), { label: 'Format', control: 'hidden' }),
+  format: field(z.literal(2).default(2), { label: 'Format', control: 'hidden' }),
   id: field(z.string().min(1).default('movement'), { label: 'Id' }),
   uid: fileUid,
   kind: field(z.literal('movement2D').default('movement2D'), { label: 'Kind', control: 'hidden' }),
@@ -79,9 +80,11 @@ export const movementSchema2D = z.strictObject({
   floating: floating.prefault({}),
   movement: movementRules.prefault({}),
 })
-export const movementKind2D: ContentKind<z.output<typeof movementSchema2D>> = kind({
+export const movementKind2D = kind<z.output<typeof movementSchema2D>>({
   name: 'movement2D',
-  format: 1,
+  format: 2,
+  upgrades: { 1: upgradeMovement(false) },
+  check: checkHover,
   path: 'config/{id}.json',
   schema: movementSchema2D,
 })
@@ -90,7 +93,9 @@ export const movementKind2D: ContentKind<z.output<typeof movementSchema2D>> = ki
  * @param data - Movement configuration.
  */
 export function movement2D(data: unknown) {
-  return movementSchema2D.parse(data)
+  return typeof data === 'object' && data !== null && 'format' in data && data.format === 1
+    ? contentValue(movementKind2D, data)
+    : movementSchema2D.parse(data)
 }
 export const characterController2D = controller('movement2D')
 /** Configures a 2D character controller component. */
@@ -113,8 +118,13 @@ export type FloatingCapsule2D = {
   mode: 'sideView' | 'topDown'
   floating: z.output<typeof floating>
   jump: JumpTimers
-  air: { ticks: number; peak: number; fallSpeed: number }
+  air: { ticks: number; peak: number; fallSpeed: number; takeoff?: number }
+  lastLandTick?: number
+  steering?: { acceleration2D: Vector2D; previousTarget2D: Vector2D }
   crushedTicks: number
+  supported?: boolean
+  lastSupportTick?: number
+  ignoreSupportUntil?: number
   grounded: boolean
   steadyFrames: number
   hits: number

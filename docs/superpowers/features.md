@@ -546,6 +546,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Fade a whole wall behind the orbit camera | `packages/3d/tests/features/fade.spec.ts` | "CAM-81 walk behind a fading wall" |
 | Circle the capsule with the orbit camera | `packages/3d/tests/features/orbit.spec.ts` | "CAM-72 circle the capsule" |
 | Turn with stick, drag and mouse look input | `packages/3d/tests/features/look-input/look.test.ts` | "only the stick eases and all three channels flip vertically" |
+| Tune pointer smoothing and landing dip for each camera mode | `packages/3d/tests/features/camera-settings/settings.test.ts` | "format 4 gives each mode its own dip and pointer smoothing" |
+| Keep shoulder tuning when upgrading a camera file | `packages/3d/tests/features/camera-settings/settings.test.ts` | "format 3 keeps box framing and moves shoulder dip tuning without changing the file" |
 | Use the same camera settings in code and JSON | `packages/3d/tests/features/camera-settings/settings.test.ts` | "settings in code and JSON agree and nested fields default independently" |
 | Walk a figure between retro light areas while walls keep their light | `packages/3d/tests/features/retro-light.spec.ts` | "BFY-26 BFY-29 BFY-32 retro rooms" |
 | View the blockout on WebGL2 and WebGPU | `packages/3d/tests/features/blockout.spec.ts` | "3D-9 and 3D-10 blockout on" |
@@ -560,6 +562,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Detect missing, outdated or edited splats | `packages/tools/tests/features/commands/bake.test.ts` | "BAKE-13 check detects missing, stale and edited output until rebaked" |
 | On `/figure/`, compare bare figures and format 2 outfits as meshes and splats. | `packages/examples-3d/figure/tests/figure.spec.ts` | 'RST-68 figure controls and inspection on ' + backend |
 | Check that the baked Wave covers the mesh at 88 pixels | `packages/3d/tests/journeys/baked-figure.spec.ts` | "BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU" |
+| Replay foot plants, reaches, grips and head turns after a save | `packages/3d/tests/features/pose-solver/solver.test.ts` | "PHY-89 spring transitions, replay and JSON save preserve pose bits and hash" |
 | Plant Watchman’s feet on a slope, reach and look at a box | `packages/examples-3d/pose/tests/reach.spec.ts` | 'PHY-91 plants both feet and reaches for the box on ' + backend |
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
@@ -583,6 +586,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Build colliders for a named plane without a scene | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "a standalone tilemap collides even when its layer names a plane" |
 | Explain why a saved world cannot load | `packages/physics/tests/features/physics-2d/world.test.ts` | "2D saves distinguish an unsupported format from damaged world data" |
 | Ride a moving platform | `packages/physics/tests/features/physics-2d/world.test.ts` | "a position-driven platform carries a crate in 2D" |
+| Clear two tiles with either steering model | `packages/physics/tests/features/characters/side.test.ts` | "default side-view jumps clear two 16-pixel tiles in both steering modes" |
+| Reset a planar capsule after a jump | `packages/physics/tests/features/characters/side.test.ts` | "a planar reset leaves the platform and clears a buffered jump and steering" |
 | Find ground and sensors | `packages/physics/tests/features/physics-2d/world.test.ts` | "pixel queries see enabled layers, ground tags, rotated shapes and sorted sensors" |
 
 ## 3D physics
@@ -598,6 +603,13 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Reload a 3D capsule after editing its radius | `packages/physics/tests/features/characters/scene.test.ts` | "a floating radius edit rebuilds a 3D character with the same movement file" |
 | Count strides and keep the remainder on rollback | `packages/physics/tests/features/characters/scene.test.ts` | "ticks and repeats each step after rollback" |
 | Stop a pushed crate in zero gravity | `packages/physics/tests/features/characters/crates.test.ts` | "a top-down push ends at tick 36 and damping stops the crate within 240 more ticks" |
+| Upgrade movement files while retaining authored settings | `packages/physics/tests/features/movement/policy.test.ts` | "format 1 keeps authored tuning, world gravity and the old jump, probe and landing rules" |
+| Keep an idle capsule facing its assigned direction | `packages/physics/tests/features/movement/movement.test.ts` | "an idle capsule keeps its initial facing and a new facing after a turn settles" |
+| Finish a turn after releasing the stick | `packages/physics/tests/features/movement/movement.test.ts` | "a one-tick reverse flick finishes turning after release" |
+| Brake in the air immediately after leaving a ledge | `packages/physics/tests/features/movement/movement.test.ts` | "stick release three ticks beyond a ledge uses air brakes during steering grace" |
+| Descend a staircase and land once after a drop | `packages/physics/tests/features/movement/movement.test.ts` | "walking and running down twelve stairs cause no landings, a metre drop lands once on contact" |
+| Reset a spatial capsule at a checkpoint | `packages/physics/tests/features/movement/movement.test.ts` | "resetting a turning capsule clears jump, lean, velocity and landing history" |
+| Replay capsule movement through a save and load | `packages/physics/tests/features/characters/scene.test.ts` | "second-order character hashes agree every tick and after a tick-300 restore" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
 | Walk and jump with Keeper through the sector course | `packages/examples-3d/capsule/tests/replay.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |
@@ -670,6 +682,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Change difficulty in a recorded game | `packages/extensions/tests/features/journal/story.test.ts` | "C33 replay and mid-play load keep the difficulty change on the same tick" |
 | Apply a late difficulty command online | `packages/extensions/tests/features/journal/story.test.ts` | "C33 late difficulty.set converges to the on-time confirmed hash" |
 | Skip the crossing without losing the ticket or dialogue | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C25 skip at every ferry tick leaves the same facts, items, log and places" |
+| Turn at a corner without changing arrival time | `packages/worlds/tests/features/walker-3d/walker.test.ts` | "CUT-20 a bend changes edge speed and arrival faces from the start" |
 | Walk a sequence's `move` in a 3D world | `packages/worlds/tests/features/walker-3d/walker.test.ts` | "CUT-20 a move climbs a ramp in 241 ticks" |
 | Check camera steps in a sequence | `packages/tools/tests/features/check/sequences.test.ts` | "CUT-3 check camera steps in a sequence" |
 | Check the extension needed for a gift | `packages/tools/tests/features/check/sequences.test.ts` | "A give step needs items listed" |

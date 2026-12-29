@@ -310,6 +310,10 @@ test('a scene override changes only the fields it names', () => {
     expect(cameraComponents.camera3D.parse({ mode, settings: { fieldOfView: 65 } }).settings).toEqual({
       fieldOfView: 65,
     })
+  for (const mode of ['shoulder', 'orbit', 'firstPerson']) {
+    const settings = { dip: { response: { frequency: 2 } }, pointerSmoothing: false }
+    expect(cameraComponents.camera3D.parse({ mode, settings }).settings).toEqual(settings)
+  }
   expect(() => cameraComponents.camera3D.parse({ mode: 'orbit', rail: 'route' })).toThrow('Choose one camera')
 })
 test('a rail following a subject stops at walls and fades blocking props', async () => {

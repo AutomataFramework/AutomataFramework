@@ -5,7 +5,7 @@ export function updateFeel3D(
   { widen, dip }: { widen: Spring; dip: Spring },
   { velocity3D: { x, z }, landed }: CameraTarget,
   extra: number,
-  { widenFrom, widenFull, widenMost, dipFrom, dipMost }: CameraSettings['shoulder'],
+  { widenFrom, widenFull, widenMost, dip: { from: dipFrom, most: dipMost } }: CameraSettings['shoulder'],
 ) {
   const seconds = secondsFromTicks(1)
   const share = clamp(inverseLerp(widenFrom, widenFull, Math.sqrt(x * x + z * z)))

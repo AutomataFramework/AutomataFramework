@@ -1,4 +1,5 @@
-import type { Spring, Vector3D } from '@automataframework/core'
+import type { PoseWeight } from './responses.ts'
+import type { Vector3D } from '@automataframework/core'
 import { compose, multiply, type Matrix4, type Quaternion } from '../geometry/matrix.ts'
 /** Specifies stance, gaze and hand targets for a procedural pose. */
 export type PoseIntent = {
@@ -14,11 +15,14 @@ export type Plant3D = { target3D: Vector3D; normal3D: Vector3D }
 export type PoseSolverState = {
   phase: number
   previous3D?: Vector3D
-  feet?: Record<number, Spring>
+  feet?: Record<number, PoseWeight>
   plants?: Record<number, Plant3D>
-  look?: Spring
+  look?: PoseWeight
   lookAt3D?: Vector3D
-  arms: Record<string, { weight: Spring; reach: NonNullable<PoseIntent['reach']>; grip: Spring; turn?: Quaternion }>
+  arms: Record<
+    string,
+    { weight: PoseWeight; reach: NonNullable<PoseIntent['reach']>; grip: PoseWeight; turn?: Quaternion }
+  >
 }
 /** Creates initial state for the pose solver. */
 export function createPoseSolver(): PoseSolverState {

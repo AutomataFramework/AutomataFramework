@@ -1,12 +1,6 @@
-import {
-  clamp,
-  cosine,
-  normalize2D,
-  springToward,
-  ticksPerSecond,
-  type Vector2D,
-  type WorldHit2D,
-} from '@automataframework/core'
+import { cosine, normalize2D, ticksPerSecond, type Vector2D, type WorldHit2D } from '@automataframework/core'
+import { lands, stepSupport, supportState } from '../capsule/support.ts'
+import { hoverSpeed } from '../capsule/hover.ts'
 import type { PhysicsSource } from '../shared/snapshot.ts'
 import { bodyOf, bodyVelocity2D, placeBody2D } from '../bodies-2d/bodies.ts'
 import { cast } from '../bodies-2d/queries.ts'
@@ -65,19 +59,17 @@ function landing(
   const { air } = capsule
   air.peak = Math.min(air.peak, feet)
   air.fallSpeed = Math.max(air.fallSpeed, fall)
-  if (!capsule.grounded || !hit) {
+  if (!capsule.supported || !hit) {
     air.ticks++
     return
   }
   const drop = hit.position2D.y - air.peak
-  if (
-    air.ticks &&
-    air.ticks >= rules.landAirTicks &&
-    tick - capsule.appeared >= rules.appearTicks &&
-    drop >= (rules.landDrop ?? 0.3 * unit)
-  )
+  const rise = (air.takeoff ?? feet) - hit.position2D.y
+  if (lands(rules, tick, capsule.appeared, capsule.lastLandTick, air.ticks, drop, rise, unit)) {
     capsule.landed = { tick, drop, speed: air.fallSpeed, ground: hit.ground, position2D: hit.position2D }
-  capsule.air = { ticks: 0, peak: feet, fallSpeed: 0 }
+    capsule.lastLandTick = tick
+  }
+  capsule.air = { ticks: 0, peak: feet, fallSpeed: 0, takeoff: feet }
 }
 
 export function hover(
@@ -94,27 +86,25 @@ export function hover(
   const hit = probe(source, capsule, position, skip ? Infinity : floating.height / 2)
   const support = hit ? platform(source, hit.body) : { x: 0, y: 0 }
   const fall = velocity.y - support.y
-  const error = hit ? hit.distance - ride : Infinity
-  const held =
-    hit &&
-    -capsule.slopeNormal2D.y + 1e-6 >= cosine((rules.slopeLimit * Math.PI) / 180) &&
-    (steadyFrames || fall >= -floating.settleSpeed) &&
-    (error <= floating.heightTolerance || steadyFrames || error <= fall / ticksPerSecond)
-  capsule.steadyFrames = held ? steadyFrames + 1 : 0
-  capsule.grounded = capsule.steadyFrames >= floating.groundedFrames
-  capsule.standingOn = held ? hit.body : null
+  const previous = supportState(capsule, tick)
+  const error = hit ? ride - hit.distance : 0
+  const reachable = hit && -capsule.slopeNormal2D.y + 1e-6 >= cosine((rules.slopeLimit * Math.PI) / 180)
+  const seconds = 1 / ticksPerSecond
+  const result =
+    reachable && tick >= previous.ignoreSupportUntil
+      ? hoverSpeed(floating, {
+          error,
+          along: -fall,
+          edgeShare: 0,
+          seconds,
+          riding: previous.supported || (fall > 0 && error >= -fall * seconds),
+        })
+      : null
+  Object.assign(capsule, stepSupport(previous, result?.held ?? false, tick, floating.groundedFrames))
+  capsule.standingOn = result?.held && hit ? hit.body : null
   landing(capsule, hit, position.y + ride, velocity.y, tick, rules, liveWorld2D(source).pixelsPerMetre)
-  if (!held) return 0
-  const settled = Math.abs(error) <= floating.heightTolerance && Math.abs(fall) <= floating.settleSpeed
-  const speed = settled
-    ? 0
-    : springToward(
-        { value: 0, velocity: fall },
-        error,
-        { speed: floating.hoverFrequency, bounce: 1 - floating.dampingRatio },
-        1 / ticksPerSecond,
-      ).velocity
-  velocity.y = support.y + clamp(speed, -floating.maxUpSpeed, floating.maxDownSpeed)
+  if (!result?.held) return 0
+  velocity.y = support.y - (capsule.crushedTicks ? Math.min(0, result.speed) : result.speed)
   return support.x
 }
 

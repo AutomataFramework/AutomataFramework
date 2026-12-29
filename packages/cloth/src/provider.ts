@@ -1,0 +1,62 @@
+import type { SecondaryFigure, SecondaryMotion, Stage3D } from '@automataframework/3d'
+import { clothSheet, type ClothSheet } from './components/sheet.ts'
+import { springbone } from './chains/springbone.ts'
+import { sheetNode } from './sheet/node.ts'
+
+export function provider(stage: Stage3D | undefined, wind: (tick: number) => number, record: (count: number) => void) {
+  let sheets: ReturnType<typeof sheetNode> | undefined
+  const chains = springbone(wind, record)
+  let quiet = false
+  let objects: SecondaryFigure['colliders'] = []
+  function copy(figure: SecondaryFigure, sheet: ClothSheet) {
+    sheets ??= sheetNode(stage)
+    const panel = sheets.panel(figure, { ...sheet })
+    const springs = figure.springs.map((spring) =>
+      spring.panel === sheet.panel ? { ...spring, pinned: true, parent: -1 } : spring,
+    )
+    return { panel, key: JSON.stringify(sheet), other: { ...figure, springs } }
+  }
+  let copies = new WeakMap<SecondaryFigure, ReturnType<typeof copy>>()
+  function release(figure: SecondaryFigure) {
+    const previous = copies.get(figure)
+    if (previous) {
+      chains.release(previous.other)
+      copies.delete(figure)
+      sheets?.release(figure)
+    }
+    chains.release(figure)
+  }
+  const step: SecondaryMotion['step'] = (figure, bones, tick, offsets, entity) => {
+    const sheet = entity?.get(clothSheet)
+    let current = copies.get(figure)
+    if (!sheet) {
+      if (current) release(figure)
+      return chains.step(figure, bones, tick, offsets)
+    }
+    if (!current || current.key !== JSON.stringify(sheet)) {
+      release(figure)
+      current = copy(figure, sheet)
+      copies.set(figure, current)
+    }
+    const { other, panel } = current
+    Object.assign(other, { chains: figure.chains, colliders: figure.colliders, lessMotion: figure.lessMotion })
+    if (figure.chains.length || other.springs.some((spring) => !spring.pinned)) chains.step(other, bones, tick, offsets)
+    record(panel(bones, tick, offsets, wind, quiet || figure.lessMotion, objects))
+  }
+  return {
+    step,
+    release,
+    storage: (figure: SecondaryFigure) => sheets?.storage(figure),
+    reset() {
+      copies = new WeakMap()
+      chains.reset()
+      sheets?.reset()
+    },
+    prepare(colliders: SecondaryFigure['colliders'], enabled: boolean) {
+      objects = colliders
+      quiet = !enabled
+      chains.prepare(colliders, enabled)
+      sheets?.begin()
+    },
+  }
+}

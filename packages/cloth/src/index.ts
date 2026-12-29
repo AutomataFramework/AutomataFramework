@@ -1,8 +1,10 @@
 import { group, presentationFlag, presentationFlagOn, type Module } from '@automataframework/core'
-import { setSecondaryMotion } from '@automataframework/3d'
+import { render, setSecondaryMotion } from '@automataframework/3d'
 import { clothCollider, sceneColliders } from './colliders.ts'
 import { measurements } from './monitors.ts'
-export { clothCollider }
+import { clothSheet } from './components/sheet.ts'
+export { clothCollider, clothSheet }
+export type { ClothSheet } from './components/sheet.ts'
 
 const motion = presentationFlag({ id: 'cloth:motion', label: 'Cloth and hair move', default: true })
 /**
@@ -13,10 +15,11 @@ export function cloth(
   options: { wind?: (tick: number) => number; now?: () => number } = {},
 ): Module & { reset(): void } {
   let generation = 0
-  let springbone: typeof import('./chains/springbone.ts').springbone
+  let createProvider: typeof import('./provider.ts').provider
   return {
     name: 'cloth',
     after: ['3d'],
+    offers: { nodes: ['cloth.sheet'], shaders: ['cloth.sheet-step'] },
     presentationFlags: [motion],
     monitors: [
       { id: 'cloth:step', label: 'Cloth step', type: 'graph', unit: 'millisecond' },
@@ -26,14 +29,18 @@ export function cloth(
       generation++
     },
     async openRenderer() {
-      springbone = (await import('./chains/springbone.ts')).springbone
+      createProvider = (await import('./provider.ts')).provider
     },
     build(engine) {
       const stats = measurements()
-      let provider: ReturnType<typeof springbone>
-      let seen = generation
+      let provider: ReturnType<typeof createProvider>
+      const providers = new WeakMap<
+        import('@automataframework/core').Renderer,
+        { value: typeof provider; generation: number }
+      >()
       setSecondaryMotion(engine, {
         id: 'cloth',
+        storage: (figure) => provider.storage(figure),
         release(figure) {
           provider.release(figure)
         },
@@ -41,16 +48,26 @@ export function cloth(
           stats.measure(() => provider.step(...args))
         },
       })
-      engine.traits(clothCollider).systems({
+      engine.traits(clothCollider, clothSheet).systems({
         onPrepare: [
           group(
             'prepare cloth',
             [
               (view, renderer) => {
-                provider ??= springbone(options.wind ?? (() => 0), stats.count)
-                if (seen !== generation) {
-                  provider.reset()
-                  seen = generation
+                const previous = providers.get(renderer)
+                if (!previous) {
+                  provider = createProvider(
+                    renderer.plan.moduleNames.includes('3d') ? renderer.shared(render) : undefined,
+                    options.wind ?? (() => 0),
+                    stats.count,
+                  )
+                  providers.set(renderer, { value: provider, generation })
+                } else {
+                  provider = previous.value
+                  if (previous.generation !== generation) {
+                    provider.reset()
+                    previous.generation = generation
+                  }
                 }
                 stats.begin(options.now ?? renderer.now)
                 provider.prepare(sceneColliders(view), presentationFlagOn(renderer, motion.id))

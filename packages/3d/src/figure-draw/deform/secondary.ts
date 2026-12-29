@@ -9,11 +9,12 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import type { BoneRows } from '../../geometry/rows.ts'
+import type { SheetRows } from '../../geometry/sheet.ts'
 import type { Rig } from '../../rig/rig.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { figureCloth, type FigureCloth } from '../cloth/binding.ts'
 import type { PreparedFigure } from './overlays.ts'
-import { secondaryRows } from '../../draw/figure.ts'
+import { secondaryRows, sheetRows } from '../../draw/figure.ts'
 
 /** A collision surface in drawing space, or relative to a socket when attached. */
 export type ClothCollider =
@@ -24,6 +25,7 @@ export type ClothCollider =
 /** One drawn copy. Spring parents index springs, and order maps bone rows to rig joints. */
 export type SecondaryFigure = {
   readonly owner: number
+  readonly rows?: readonly number[]
   readonly springs: readonly Extract<FigureCloth['particles'][number], { kind: 'spring' }>[]
   readonly rig: Rig
   readonly order: readonly number[]
@@ -42,7 +44,8 @@ export type SecondaryFigure = {
 export type SecondaryMotion = {
   readonly id: string
   /** Writes packed XYZ offsets relative to each spring's skinned rest point and may rotate drawn bone rows. */
-  step(figure: SecondaryFigure, bones: BoneRows, tick: number, offsets: Float32Array): void
+  step(figure: SecondaryFigure, bones: BoneRows, tick: number, offsets: Float32Array, entity?: Entity): void
+  storage?(figure: SecondaryFigure): SheetRows | undefined
   release(figure: SecondaryFigure): void
 }
 
@@ -57,6 +60,7 @@ function createCopy(prepared: PreparedFigure, owner: number, rig: Rig) {
   })
   const figure: SecondaryFigure = {
     owner,
+    rows,
     rig,
     order: prepared.order,
     springs,
@@ -68,7 +72,7 @@ function createCopy(prepared: PreparedFigure, owner: number, rig: Rig) {
     figure,
     rows,
     packed: new Float32Array(rows.length * 3),
-    offsets: new Float32Array(512),
+    offsets: new Float32Array(Math.max(512, particles.length * 4)),
     bones: new Float32Array(prepared.order.length * 12),
     frame: 0,
   }
@@ -145,9 +149,12 @@ export function stepSecondary(
   if (copy.frame !== provider.frame) {
     copy.frame = provider.frame
     Object.assign(copy.figure, { chains: chains(view, entity), colliders, lessMotion: !!motionLevel(renderer) })
-    provider.motion.step(copy.figure, bones, tick, copy.packed.fill(0))
+    provider.motion.step(copy.figure, bones, tick, copy.packed.fill(0), entity)
     copy.bones.set(bones)
     copy.rows.forEach((row, index) => copy.offsets.set(copy.packed.subarray(index * 3, index * 3 + 3), row * 4))
   } else bones.set(copy.bones)
   secondaryRows.set(bones, copy.offsets)
+  const sheet = provider.motion.storage?.(copy.figure)
+  if (sheet) sheetRows.set(bones, sheet)
+  else sheetRows.delete(bones)
 }

@@ -11,7 +11,14 @@
 - Apply `gripPose(hand, prop)` to an open hand. Provide the prop's radial distances in metres through `ConvexSupport`.
 - Adjust eight additional body controls and five face controls. Omit the new controls or set them to 0.5 to keep existing proportions.
 
-<!-- Public API: b9fd8d8b3b8476127d878e85bd8e9806044a6c1a7a923324e52b1bcf96a69065 -->
+<!-- Public API: e40bda388be8f3ea6eae89aabe1ee0b842543bbbb6692ec39e960ec9d0004ea3 -->
+
+### M4A.1ac - Draw cloth sheets
+
+- Add [`clothSheet`](packages/cloth/README.md#cloth-sheets) to move a named grid of garment springs. WebGPU computes the offsets before drawing. Low quality, WebGL2 and the fifth sheet use spring chains and report the panel in `lowered()`.
+- Figure motion providers can now read the drawn entity and attach storage rows for vertex sampling.
+
+<!-- Public API: 65dc8488189da5679221d4969cafd26636d0f1171de57749d9a6d54048fb8953 -->
 
 ### M4A.1ab - Draw spring chains with the cloth extension
 

@@ -102,6 +102,7 @@ export function selectLook3D(
     lowered,
     passes: () => fitted.passes,
     quality: () => level,
+    wind: () => adaptLook3D(settings, level, lessMotion, files, weather).air.wind,
     qualities: () =>
       (Object.keys(selected.start.passes) as QualityLevel[]).filter(
         (quality) => fit(selected.start.passes[quality]).lowered.length === 0,

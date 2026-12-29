@@ -59,6 +59,7 @@ export function graphView(
   photos = false,
 ) {
   const { targets, renderer } = owner
+  const head: RenderNode[] = []
   const tail: RenderNode[] = []
   let prepareSplats = splatView()
   let splats: ReturnType<typeof prepareSplats> | undefined
@@ -130,7 +131,16 @@ export function graphView(
     const scene = JSON.stringify([look.name, settings.edges, passes, selection.deband(), state?.revision?.()])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
     const size = [width, height, across, down]
-    const next = JSON.stringify([orthographic, materialStencil, tail.length, size, scene, enabled, palettes?.key])
+    const next = JSON.stringify([
+      orthographic,
+      materialStencil,
+      head.length,
+      tail.length,
+      size,
+      scene,
+      enabled,
+      palettes?.key,
+    ])
     if (next === key && graph) return
     close(sceneKey === scene)
     sceneKey = scene
@@ -157,7 +167,8 @@ export function graphView(
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
-    graph = buildGraph(owner, [...passesInOrder, ...last], extra, now, materialStencil, effects.warm)
+    const early = head.map((node) => ({ ...node, before: [...passesInOrder, ...extra].map((pass) => pass.name) }))
+    graph = buildGraph(owner, [...passesInOrder, ...last], [...early, ...extra], now, materialStencil, effects.warm)
     material = new NodeMaterial()
     picture = texture(targets.get(output()).texture)
     material.fragmentNode = picture
@@ -192,6 +203,7 @@ export function graphView(
   }
   return {
     controls,
+    head,
     tail,
     shutdown: () => graph?.shutdown(),
     read,

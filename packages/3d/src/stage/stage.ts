@@ -64,6 +64,15 @@ export type Stage3D = Omit<Stage, 'view'> & {
   readTargets(): Promise<Targets>
   quality(level: 1 | 2 | 3): void
   quality3D(): 1 | 2 | 3
+  /** Install a renderer-owned node before all scene draws. */
+  addFigureNode?(
+    node: RenderNode,
+    lowered: () => readonly import('../look/adapter.ts').LoweredPass[],
+  ): {
+    owner: import('@automataframework/core').RenderType<'owner'>
+    quality(): QualityLevel
+    wind(): { direction: number; speed: number }
+  }
   project3D(point: Vector3D): Projected
   readTargets3D(): Promise<Targets>
   gpuBytes3D(): number
@@ -251,14 +260,18 @@ export async function openSurface3D(
   let start = 0
   let released = false
   const cards = stageView(renderer, pipelines)
+  const reductions: (() => readonly import('../look/adapter.ts').LoweredPass[])[] = []
   const lowered = () => [
+    ...reductions.flatMap((read) => read()),
     ...pipelines.lowered().filter(({ pass }) => !graph.lowered().some((entry) => entry.pass === pass)),
     ...graph.lowered(),
     ...(pipelines.state()?.lampFrame?.lowered ?? []),
     ...graph
       .trace()
       .flatMap(({ node, reason }) =>
-        reason && reason !== noLateDraw ? [{ pass: node, from: true, to: false, reason }] : [],
+        reason && reason !== noLateDraw && !graph.head.some((pass) => pass.name === node)
+          ? [{ pass: node, from: true, to: false, reason }]
+          : [],
       ),
   ]
   Object.assign(stage, {
@@ -332,6 +345,11 @@ export async function openSurface3D(
       })
     },
     quality3D: () => drawing.quality,
+    addFigureNode(node, read) {
+      graph.head.push(node)
+      reductions.push(read)
+      return { owner, quality: pipelines.quality, wind: pipelines.wind }
+    },
     limitPixelRatio(next) {
       cap = next
       fit(...box)
@@ -417,7 +435,7 @@ export async function openSurface3D(
       released = true
       live.close()
       graph.controls.close()
-      for (const node of nodes) node.destroy?.()
+      for (const node of [...graph.head, ...nodes]) node.destroy?.()
       for (const state of states.values()) state.destroy?.()
       releaseView()
       if (!options.canvas) canvas.remove()

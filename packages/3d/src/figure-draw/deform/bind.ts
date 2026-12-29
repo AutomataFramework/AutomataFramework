@@ -10,7 +10,8 @@ import { cutoutCard } from '../../shaders/figure-surface/cards.ts'
 import { cardLayer } from '../parts/cards.ts'
 import { coverage } from '../parts/coverage.ts'
 import { figureCloth } from '../cloth/binding.ts'
-import { posedRows } from '../../draw/figure.ts'
+import { withSheet } from '../../shaders/shared/cloth.ts'
+import { posedRows, sheetRows } from '../../draw/figure.ts'
 import { frameFor } from './deformers.ts'
 import { morphTargets, morphs, writeMorphs } from './morphs.ts'
 
@@ -28,6 +29,9 @@ function storage(cache: typeof offsets, key: object, batch: Batch, size: number)
   }
   return values
 }
+export function bindSheet(source: ShaderSource, rows?: Float32Array, cloth?: Binding) {
+  return withSheet(source, cloth && rows ? sheetRows.get(rows) : undefined)
+}
 export function drawnCloth(batch: Batch, provided?: Binding) {
   const { geometry, joints } = batch
   if (posedRows.get(geometry)) return
@@ -36,7 +40,7 @@ export function drawnCloth(batch: Batch, provided?: Binding) {
   const cloth = figureCloth(geometry)
   const attributes = provided?.attributes ?? cloth?.attributes
   if (!attributes) return
-  const rows = storage(offsets, cloth?.particles ?? attributes, batch, 512)
+  const rows = storage(offsets, cloth?.particles ?? attributes, batch, state.frame.offsets.length)
   rows.set(state.frame.offsets)
   if (provided)
     for (let i = 0; i < provided.offsets.length; i++) {

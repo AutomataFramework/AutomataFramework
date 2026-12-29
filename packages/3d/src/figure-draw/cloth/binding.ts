@@ -9,6 +9,7 @@ const triple = z.tuple([number, number, number])
 export const particle = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('spring'),
+    panel: z.string().min(1).optional(),
     region: z.enum(['hair', 'hem', 'soft']),
     parent: z.int().min(-1),
     pinned: z.boolean(),

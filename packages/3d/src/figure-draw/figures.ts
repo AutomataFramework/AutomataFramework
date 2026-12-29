@@ -77,7 +77,7 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
     const modelExtras = file.source.extras
     const lattice =
       modelExtras && typeof modelExtras === 'object' && 'automataCloth' in modelExtras ? modelExtras.automataCloth : []
-    const parsed = z.array(particle).max(128).safeParse(lattice)
+    const parsed = z.array(particle).max(1024).safeParse(lattice)
     if (!parsed.success) throw Error(path + ' has an invalid cloth lattice.')
     const particles = parsed.data
     if (

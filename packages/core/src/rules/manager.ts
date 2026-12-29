@@ -10,7 +10,7 @@ import { Events, observe } from '../engine/keys.ts'
 import type { EventKey, Observer, Simulation } from '../engine/types.ts'
 import { ZodType, strictObject } from 'zod'
 import { rumble } from '../requests/player-feedback.ts'
-import { notice } from '../requests/popups.ts'
+import { notice } from '../feedback-requests/popups.ts'
 import { hostOf, type Command, type FiredRule, type SimulationHost } from '../world/host.ts'
 import {
   type RuleMemory,

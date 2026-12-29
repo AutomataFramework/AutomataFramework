@@ -74,6 +74,7 @@ const sceneParts = new Set([
   'rig-fit',
   'pose',
   'figure-content',
+  'camera-settings',
   'camera-content',
   'animation/solvers',
   'animation',
@@ -274,6 +275,7 @@ test('only the drawing adapter imports the camera library, through its core entr
   expect(read(adapter)).not.toMatch(/performance\.now|Math\.random/)
 })
 const cameraParts = new Set([
+  'camera-settings',
   'camera-content',
   'cameras',
   'cameras/drawing',

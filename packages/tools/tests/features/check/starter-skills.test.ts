@@ -34,6 +34,11 @@ function make(name: string) {
   create(folder, template, '1.0.0')
   return folder
 }
+const generated = templates.map((base) => {
+  const folder = join(root, base)
+  create(folder, join(starter, base), '1.0.0')
+  return folder
+})
 const game = make('square-hunt')
 const commands = await loadCommands(game)
 const read = (path: string) => readFileSync(join(game, path), 'utf8')
@@ -80,9 +85,9 @@ function expectSkillCopies(folder: string) {
 
 test("the starter's skills are the tools' own, in both places", () => {
   expect(skillFiles).toEqual(skills.map((name) => `${name}/SKILL.md`))
-  for (const base of templates) {
-    for (const place of places) expect(files(join(starter, base, place))).toEqual(skillFiles)
-    expectSkillCopies(join(starter, base))
+  for (const folder of generated) {
+    for (const place of places) expect(files(join(folder, place))).toEqual(skillFiles)
+    expectSkillCopies(folder)
   }
 })
 
@@ -95,15 +100,14 @@ function packed(cwd: string): string[] {
   return JSON.parse(output)[0].files.map(({ path }: { path: string }) => path)
 }
 
-test('npm pack includes the guide, MCP settings and every skill in both starter folders and the tools', () => {
+test('npm pack includes the shared starter files and tools skills', () => {
   const fromTools = packed(tools)
   const fromStarter = packed(starter)
+  for (const file of files(join(starter, 'shared/screens'))) expect(fromStarter).toContain('shared/screens/' + file)
   for (const file of ['AGENTS.md', 'CLAUDE.md', '.mcp.json']) expect(fromStarter).toContain(`template/${file}`)
   for (const file of skillFiles) {
     expect(fromTools).toContain(`skills/${file}`)
-    for (const base of templates) {
-      for (const place of places) expect(fromStarter).toContain(`${base}/${place}/${file}`)
-    }
+    expect(fromStarter).toContain(`shared/skills/${file}`)
   }
 }, 35_000)
 
@@ -372,8 +376,7 @@ test('RST-69 and RST-82 both starters teach the public look adapters', () => {
   ])
     expect(guide).toContain(term)
   expect(guide).not.toMatch(/apiKey|sdk/i)
-  for (const base of templates) {
-    const folder = join(starter, base)
+  for (const folder of generated) {
     expect(readFileSync(join(folder, 'AGENTS.md'), 'utf8')).toContain(skillPath('choose-a-look'))
     for (const place of places) expect(readFileSync(join(folder, place, 'choose-a-look/SKILL.md'), 'utf8')).toBe(guide)
   }

@@ -5,11 +5,14 @@ import {
   changeEach,
   changeFields,
   contentValue,
+  describeZodIssue,
   envelope,
   field,
   kind,
   nameConditions,
+  positiveNumber,
   recordId,
+  slugId,
   uniqueIds,
   withIds,
 } from '@automataframework/core'
@@ -18,12 +21,15 @@ import { crafted, form, nameParts, optionalPosition, position, rotation, size, v
 
 const id = z
   .string()
-  .regex(/^[a-z][a-z0-9-]*$/, 'Start with a lowercase letter and use lowercase letters, digits or hyphens')
+  .regex(
+    new RegExp(slugId.toJSONSchema().pattern!),
+    'Start with a lowercase letter and use lowercase letters, digits or hyphens',
+  )
 const text = z.string().min(1)
 const ownId = field(id, { label: 'Id' })
 const surface = z.enum(['mesh', 'splat'])
 const placement = { position3D: position, rotation3D: rotation }
-const positive = z.number().positive()
+const positive = positiveNumber()
 const properties = {
   id: recordId,
   position3D: optionalPosition,
@@ -148,8 +154,16 @@ export const environmentSchema: z.ZodType<Environment> = file.superRefine(
   },
 )
 
+const schemaMessage = (issue: z.core.$ZodIssue) => issue.message
 const pieceWords = (issue: z.core.$ZodIssue) =>
-  issue.code === 'unrecognized_keys' ? 'Remove unknown field ' + issue.keys[0] : issue.message
+  describeZodIssue(issue, {
+    unrecognized_keys: () => (issue.code === 'unrecognized_keys' ? 'Remove unknown field ' + issue.keys[0] : undefined),
+    invalid_type: schemaMessage,
+    invalid_union: schemaMessage,
+    invalid_value: schemaMessage,
+    too_small: schemaMessage,
+    too_big: schemaMessage,
+  })
 
 const namePiece = changeFields({ parts: nameParts, collider: withIds('collider') })
 const nameTravel = changeFields({ travel: changeFields({ when: nameConditions }) })

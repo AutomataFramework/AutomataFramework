@@ -1,7 +1,7 @@
 import { normalize3D, cross, dot, subtract3D, type Vector3D } from '@automataframework/core'
 import { readFileSync, readdirSync, lstatSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
-import type { CompiledSectors } from '../../plan-compile/check.ts'
+import type { CompiledSectors } from '../../plan-compile/compile.ts'
 import { blueprintSchema, type Blueprint } from '../../kits/schema.ts'
 import { compileBlueprint } from '../../kits/compile.ts'
 import { measureSpan } from '../span.ts'

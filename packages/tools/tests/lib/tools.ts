@@ -1,3 +1,4 @@
+import { copyShared } from '../../../create-automata/src/lib/shared.ts'
 // Runs a command the two ways a person or an agent can: the command line, and the MCP server.
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -21,6 +22,7 @@ export function templateGame(): string {
   mkdirSync(root, { recursive: true })
   const dir = mkdtempSync(join(root, 'game-'))
   cpSync(join(repo, 'packages', 'create-automata', 'template'), dir, { recursive: true })
+  copyShared(dir)
   rmSync(join(dir, 'tsconfig.json'))
   for (const file of ['public/automata.json', 'package.json']) {
     const path = join(dir, file)

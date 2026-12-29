@@ -1,9 +1,16 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "walk",
   "uid": "uid://27ko0ll84nd7u",
   "kind": "movement2D",
   "movement": {
+    "jumpIgnoreSupportTicks": 0,
+    "supportGraceTicks": 0,
+    "landAirTicks": 6,
+    "landCooldownTicks": 0,
+    "landStepUp": null,
+    "walkStepDistance": 22.4,
+    "airSteer": 0.35,
     "wallSlideSpeed": 32,
     "wallJump": {
       "away": 72,

@@ -1,7 +1,7 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { buzz } from '../../../src/index.ts'
-import { takeBuzzes } from '../../../src/requests/buzz.ts'
+import { takeBuzzes } from '../../../src/feedback-requests/buzz.ts'
 
 test('buzz only queues how long to buzz, whole milliseconds from 1 to 1000, with a limit so a replay cannot fill memory', () => {
   const simulation = testSimulation()

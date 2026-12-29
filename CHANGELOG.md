@@ -6,7 +6,48 @@
 
 - Rebuild authored figures and their splats to let hair and cloth collide with the torso, shoulders, arms and legs. Use `bodyColliders` from `@automataframework/characters/author` to fit the same capsules to a shaped base figure.
 
-<!-- Public API: d513748024efbc610fe5c3c41757c78e51ef19c148cf3963ad7312491f4d0dd5 -->
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
+
+### Floating capsule movement
+
+- Format 2 uses second-order steering and turning in 3D. A flick finishes after release. Braking switches to air values on the first unsupported tick. In 2D, set `dynamics` to `'secondOrder'` to opt in. The default jump still clears two 16-pixel tiles.
+- Read `supported` for contact this tick and `grounded` for sustained support. Landings fire on contact. Use `resetFloatingCapsule2D` or `resetFloatingCapsule3D` to clear motion at a checkpoint.
+- Existing format-1 files upgrade automatically. For the same tuning in code, use `movement3D({ format: 1 })` or `movement2D({ format: 1 })`. Both select linear steering, `airSteer: 0.35`, world gravity, six airborne ticks, no landing cooldown or step-up rule, no support grace or jump lockout, and a fixed step length. In 3D this also selects five rays, `jumpSpeed: 6.5` and `apexSpeed: 1`. Set `fallGravity: null` to keep world gravity in 3D.
+- `appearAt` accepts a `FloatingCapsule3D`. Teleports and respawns clear support history and jump lockout. Idle characters keep their assigned facing.
+- Old saves load. Replays recorded before the support and hover changes can follow different paths.
+
+<!-- Public API: 13cd0475ec3df13ec758829d2a85116129d1029405389590850fe8a14755c513 -->
+
+### Camera settings and character movement
+
+- Use `cameras3D` format 4 to tune look, follow, ground anchoring and field of view. Orbit, shoulder and first person each have their own pointer smoothing and landing dip. Older files keep box framing, move the stick dead zone to `look.stickDeadZone` and move `shoulder.dipMost` and `shoulder.dipFrom` into `shoulder.dip`.
+- Foot plants, arm reach and grip, and head turns now ease at different rates. Walkers turn gradually along a route and reach each waypoint on the same tick. Older pose and walker saves still load.
+
+<!-- Public API: 44bd8bb054d58dfa4d5ae0330a7d35a3e63f82b2e9d43f480c7b675e5eaa77ec -->
+
+### V-01 and V-03 - Shared camera rig state
+
+- Register a camera with `createCameraRigState` in core. Each simulation keeps its own priority stack, target handles and blend timing.
+- The 3D rig now saves the start tick of each blend. Loading an older save converts the elapsed ticks so the camera finishes on the same tick.
+
+<!-- Public API: 653e17e6c16cb5d83c17896baac651a8cf6dfa034b8d6ccafe35c78fcb5a27f5 -->
+
+### Core dynamics and camera feedback
+
+- Follow scalar, vector and angle targets with `stepSecondOrder` and its variants. Use `secondOrderCeiling` to find the highest frequency that preserves the response at your step length. In array loops, pass the result of `secondOrderValue` and the target velocity to `secondOrderVelocity`.
+- Normalize rotations, build yaw rotations and blend along the shorter arc with `slerpQuaternions`.
+- Sample decaying camera shake and directional kick with `cameraShake(renderer)`. Set each player's gain with `setShakeStrength`. Empty kicks leave the decay timer unchanged. Reduced motion halves translation and removes roll.
+- Repeated squash hits add to each target's current displacement and preserve its return velocity. Squashes shorter than ten ticks use the frequency ceiling. Rewinding clears squash and camera motion.
+
+<!-- Public API: 12f62e16285e6383101bc070515af04e0791f6ab103a38e5cb62d6a3dc443bb6 -->
+
+### Shared validation and PNG helpers
+
+- Use `slugId`, `positiveNumber`, `unitShare` and `angleDegrees` from core to validate content fields. Supply domain wording to `describeZodIssue` by issue code.
+- Read and write PNG chunks, calculate checksums, join bytes and undo PNG filters with core. The 3D bake entry still exports `joinBytes`. Its `packGlb` result now specifies an ArrayBuffer.
+- Stock textures and baked RGBM lightmaps load all IDAT chunks, including images split across multiple chunks.
+
+<!-- Public API: 629073af44d10fb8d9351112a40d47f0ef3ab24fe976a7917131a602b2868651 -->
 
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 

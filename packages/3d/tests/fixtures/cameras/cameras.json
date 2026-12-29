@@ -1,6 +1,9 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "cameras",
   "uid": "uid://4us476d4i3m37",
-  "kind": "cameras3D"
+  "kind": "cameras3D",
+  "softZone": {
+    "enabled": false
+  }
 }

@@ -1,4 +1,11 @@
 import {
+  type SecondOrderAngleState,
+  angleOf,
+  sine,
+  cosine,
+  secondOrderAngleState,
+  stepSecondOrderAngle,
+  secondsFromTicks,
   type Vector2D,
   type Vector3D,
   clamp,
@@ -17,9 +24,19 @@ import type { PathMap3D } from './paths.ts'
 export type Walker3D = {
   position3D: Vector3D
   facing3D: Vector3D
+  turn?: SecondOrderAngleState
   walk: Walk
   flat2D: Vector2D
   from2D: Vector2D | null
+}
+
+export const walkerTurn = { frequency: 3, dampingRatio: 0.85, initialResponse: 0 }
+
+function turnAlongEdge(actor: Walker3D, x: number, z: number) {
+  if (!x && !z) return
+  const turn = actor.turn ?? secondOrderAngleState(angleOf(actor.facing3D.x, actor.facing3D.z))
+  actor.turn = stepSecondOrderAngle(turn, angleOf(x, z), walkerTurn, secondsFromTicks(1))
+  actor.facing3D = { x: sine(actor.turn.value), y: 0, z: cosine(actor.turn.value) }
 }
 
 function facing(x: number, z: number, fallback: Vector3D) {
@@ -101,6 +118,8 @@ export function settleWalker(actor: Walker3D, map: PathMap3D): void {
     const end = map.positions3D[map.positions2D.findIndex((place) => at(flat2D, place))]!
     actor.position3D = { ...end }
     actor.facing3D = facing(end.x - start.x, end.z - start.z, actor.facing3D)
+    // A skip has no intermediate edges. Both paths finish with the same heading and no angular velocity.
+    delete actor.turn
     actor.walk = createWalk()
     actor.from2D = null
     return
@@ -118,5 +137,5 @@ export function settleWalker(actor: Walker3D, map: PathMap3D): void {
     y: lerp(start3D.y, end3D.y, share),
     z: lerp(start3D.z, end3D.z, share),
   }
-  actor.facing3D = facing(end3D.x - start3D.x, end3D.z - start3D.z, actor.facing3D)
+  turnAlongEdge(actor, end3D.x - start3D.x, end3D.z - start3D.z)
 }

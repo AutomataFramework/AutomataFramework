@@ -3,9 +3,10 @@
 // Usage: bun scripts/test.ts [<path or Bun option>...]
 //    or: bun scripts/test.ts --package <package>... [<Bun option>...]
 // Give an option its value with `=`; after `--package`, a word on its own is read as a package.
-import { existsSync, globSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdtempDisposableSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
+import { copyScreens } from '../packages/create-automata/src/lib/shared.ts'
 
 const root = join(import.meta.dirname, '..')
 
@@ -150,6 +151,23 @@ export function testTurns(args: string[], windows: boolean): string[][] {
   return turns.map((paths) => paths.concat(options))
 }
 
+export function needsStarter(args: readonly string[]): boolean {
+  return !args.some(isPath) || args.some((path) => path.replaceAll('\\', '/').includes('packages/core/tests'))
+}
+
+// The rollback fixture imports the 2D starter in place to resolve workspace packages.
+function prepareStarter() {
+  const starter = join(root, 'packages/create-automata/template')
+  const screens = join(starter, 'public/screens')
+  const added = readdirSync(join(root, 'packages/create-automata/shared/screens'))
+    .map((name) => join(screens, name))
+    .filter((path) => !existsSync(path))
+  copyScreens(starter)
+  return () => {
+    for (const file of added) rmSync(file, { force: true })
+  }
+}
+
 if (import.meta.main) {
   const windows = process.platform === 'win32'
   const parallel = '--parallel=' + testParallelism(windows, availableParallelism())
@@ -167,14 +185,19 @@ if (import.meta.main) {
       writeFileSync(timings, JSON.stringify(testTimings(files)))
       options.push('--timings=' + timings)
     }
-    const tests = Bun.spawn([process.execPath, 'test', ...options, ...paths], {
-      cwd: root,
-      env: testEnvironment(windows, process.env),
-      stdin: 'inherit',
-      stdout: 'inherit',
-      stderr: 'inherit',
-    })
-    return await tests.exited
+    const cleanup = needsStarter(args) ? prepareStarter() : undefined
+    try {
+      const tests = Bun.spawn([process.execPath, 'test', ...options, ...paths], {
+        cwd: root,
+        env: testEnvironment(windows, process.env),
+        stdin: 'inherit',
+        stdout: 'inherit',
+        stderr: 'inherit',
+      })
+      return await tests.exited
+    } finally {
+      cleanup?.()
+    }
   }
 
   let args: string[]

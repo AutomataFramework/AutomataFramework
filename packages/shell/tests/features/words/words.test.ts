@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createWords } from '../../../src/words/words.ts'
 import { compileWords as compileGameWords } from '../../../src/words/plugin.ts'
+import { shellMessages } from '../../../src/words/built-in.ts'
 import * as shell from '../../../compiled/messages.js'
 import { compileWords } from '../../../scripts/compile-words.ts'
 
@@ -67,6 +68,20 @@ test('a word with no Spanish shows the English, and a name nobody wrote shows th
   expect(words.has('nothing')).toBe(false)
   expect(words.word('constructor')).toBe('constructor')
   expect(words.has('toString')).toBe(false)
+})
+
+test('the built-in packs match every compiled message, including English fallback and missing inputs', () => {
+  const actual = createWords({ shell: shellMessages }, () => 'en')
+  const compiled = createWords({ shell: shell.m }, () => 'en')
+  expect(Object.keys(shellMessages).toSorted()).toEqual(Object.keys(shell.m).toSorted())
+  const english = shellWords('en')
+  for (const name of Object.keys(shell.m)) {
+    const inputs = Object.fromEntries([...english[name]!.matchAll(/\{(\w+)\}/g)].map(([, key]) => [key, key]))
+    for (const locale of ['en', 'es', 'ja']) {
+      expect(actual.word(name, inputs, locale)).toBe(compiled.word(name, inputs, locale))
+      expect(actual.word(name, {}, locale)).toBe(compiled.word(name, {}, locale))
+    }
+  }
 })
 
 test('the compiled shell words are the ones the words files now say', async () => {

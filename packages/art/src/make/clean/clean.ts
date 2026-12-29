@@ -5,7 +5,7 @@ import {
   type PixelArtMark,
   type PixelArtRequest,
   type Picture,
-} from '../../pixels/index.ts'
+} from '../../pixel-cleanup/index.ts'
 
 /** The MIT source of the pipeline. */
 export const UNFAKE = {

@@ -53,7 +53,7 @@ test('RST-82 a large prop declares its camera and quotes the maker’s own clear
 })
 test('RST-82 skills and Step 23 source and builds stay neutral', () => {
   const cwd = join(import.meta.dir, '../..')
-  const folders = ['tools/skills', 'create-automata/template', 'create-automata/template-3d']
+  const folders = ['tools/skills', 'create-automata/shared', 'create-automata/template', 'create-automata/template-3d']
   for (const name of ['base', 'build', 'characters', 'vintage', 'modern', 'sample', 'examples']) {
     const pack = name + '-3d'
     if (!existsSync(join(cwd, pack))) continue

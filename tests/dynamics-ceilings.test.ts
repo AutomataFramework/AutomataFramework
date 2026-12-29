@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { secondOrderCeiling, secondsFromTicks } from '../packages/core/src/index.ts'
+import { followSettings } from '../packages/2d/src/camera/follow.ts'
 import { squashSettings } from '../packages/core/src/feel/squash.ts'
 import { eyes, eyeSeconds, headGaze, expression, gaitIntent } from '../packages/characters/src/gait/responses.ts'
 import { meterFill, sliceSeconds, stickReturn } from '../packages/shell/src/lib/response.ts'
@@ -18,6 +19,11 @@ const responses = [
   { name: 'headGaze', settings: headGaze, seconds },
   { name: 'expression', settings: expression, seconds },
   { name: 'gaitIntent', settings: gaitIntent, seconds },
+  ...[2, 4, 5.5].map((ticks) => ({
+    name: ticks + '-tick 2D camera follow',
+    settings: followSettings(ticks),
+    seconds: secondsFromTicks(1),
+  })),
   { name: 'meter fill', settings: meterFill, seconds: sliceSeconds },
   { name: 'floating stick return', settings: stickReturn, seconds: sliceSeconds },
   ...[movement2D({}), movement3D({})].flatMap(({ kind, movement }) => [

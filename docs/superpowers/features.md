@@ -145,6 +145,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | --- | --- | --- |
 | Track a moving target without steady lag | `packages/core/tests/features/maths/dynamics.test.ts` | "response two cancels constant-speed lag and response zero retains the damping lag" |
 | Blend rotations along the shorter arc | `packages/core/tests/features/maths/quaternion.test.ts` | "yaw blends take the short arc and stay normalized near coincident endpoints" |
+| Keep a shaken camera inside its sweep (use Walk in `/camera/?shake`) | `packages/3d/tests/features/camera/shake.test.ts` | "full trauma and kick at 200 percent stay inside the swept room for 600 frames" |
+| Keep audio and lights steady through a hit, and skip shake in photos and 2D card frames | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a hit shakes projection, figures and the graph together while audio, lights, photos and cards stay steady" |
+| Keep pixel art on the grid when the camera shakes | `packages/2d/tests/shake.test.ts` | "shake combines noise and kick in screen pixels before zoom and pixel snapping" |
+| Cover canvas edges during a shell kick | `packages/shell/tests/features/feel/feel.test.ts` | "a kick with little or no trauma keeps every corner covered at 200 percent" |
 | Reduce camera shake and directional kick together | `packages/core/tests/features/feel/camera-shake.test.ts` | "reduced motion halves offset and kick, removes roll and leaves saves unchanged" |
 | Let a camera kick finish when an empty kick arrives | `packages/core/tests/features/feel/camera-shake.test.ts` | "empty kicks leave the original decay deadline intact" |
 | Keep short squashes within the frequency ceiling | `packages/core/tests/features/feel/squash.test.ts` | "a six-tick squash rings at the ceiling without softening" |
@@ -309,6 +313,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Learn who holds the open worlds. | `packages/core/tests/features/engine/lifecycle.test.ts` | "a development build warns at 12 open worlds and refuses the 17th, naming each holder" |
 | Learn everything that failed to stop. | `packages/core/tests/features/engine/lifecycle.test.ts` | "shared things stop newest first, and all their errors come in one" |
 | Follow a subject while it crosses a still area and reaches the camera limits | `packages/2d/tests/camera.test.ts` | "the camera follows once per tick, respects the still area and clamps its centre" |
+| Hold at the stage edge and leave it consistently | `packages/2d/tests/camera.test.ts` | "a stationary subject beyond the limits leaves the camera at rest on odd and even ticks" |
+| Keep following until the subject returns inside 90% of the still area | `packages/2d/tests/camera.test.ts` | "follow continues through the outer tenth of the still area and stops inside it" |
+| Start at rest after a target change or cut | `packages/2d/tests/camera.test.ts` | "changing the subject or cutting to a shot discards follow velocity" |
+| Resume 2D camera follow after a save | `packages/2d/tests/camera.test.ts` | "two runs and a save during follow give identical hashes every tick" |
 | Load a saved camera move and return to a previous subject | `packages/2d/tests/camera.test.ts` | "a saved blend resumes on the same tick and hands back to the newest winning request" |
 | Convert stage pixels to world units at three scales | `packages/2d/tests/camera.test.ts` | "stage pixels map to world units and back with y inverted and independent depth" |
 | Choose terrain tiles by sides or corners | `packages/2d/tests/terrain.test.ts` | "all 16 side and 47 corner patterns select the matching tile" |

@@ -6,6 +6,7 @@
   "picking",
   "renderer",
   "draw",
+  "stage-prepare",
   "stage",
   "editor",
   "light/model",

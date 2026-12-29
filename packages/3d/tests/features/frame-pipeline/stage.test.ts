@@ -1,15 +1,35 @@
 import { readFileSync } from 'node:fs'
 import { look } from '../../../src/scene.ts'
-import { contentValue, createSimulationHost } from '@automataframework/core'
+import {
+  cameraShake,
+  contentValue,
+  createEngine,
+  createFeel,
+  createSimulation,
+  createSimulationHost,
+  drawFrame,
+  Events,
+  newState,
+  openRenderer,
+  picking,
+  stageCards2D,
+  step,
+} from '@automataframework/core'
+import * as camera from '../../../src/cameras/camera.ts'
+import { commands3D } from '../../../src/draw/commands.ts'
+import type { FrameDraws } from '../../../src/figure-draw/frame.ts'
+import { lampFrame } from '../../../src/light/lamps.ts'
+import * as listener from '../../../src/stage/frame/listener.ts'
+import { openSurface3D } from '../../../src/stage/stage.ts'
 import { fixtureStage } from '../../lib/stage.ts'
-import { plainLook, type LookDefinition } from '../../../src/look-definition/definition.ts'
-import { expect, mock, test } from 'bun:test'
-import { newState } from '@automataframework/core'
+import { defineLook3D, plainLook, type LookDefinition } from '../../../src/look-definition/definition.ts'
+import { expect, mock, spyOn, test } from 'bun:test'
 
 import { blockout, manifest } from '../../lib/blockout/game.ts'
 import { openView } from '../../lib/reference-view.ts'
 
-mock.module('../../../src/stage/open.ts', () => ({ openView }))
+const open = mock(openView)
+mock.module('../../../src/stage/open.ts', () => ({ openView: open }))
 
 async function render(looks: LookDefinition[]) {
   using own = createSimulationHost()
@@ -23,6 +43,7 @@ async function render(looks: LookDefinition[]) {
     pixelArt: false,
     read: async () => new Blob(),
   })
+  expect(stage.shakesItself?.()).toBe(true)
   const game = blockout()
   stage.draw(game, newState(game, { players: 1, seed: 1 }, own))
   const targets = await stage.readTargets3D()
@@ -80,5 +101,83 @@ test('each look cell replaces the shell cap and the device still limits the canv
   } finally {
     if (device) Object.defineProperty(globalThis, 'devicePixelRatio', device)
     else Reflect.deleteProperty(globalThis, 'devicePixelRatio')
+  }
+})
+
+test('a hit shakes projection, figures and the graph together while audio, lights, photos and cards stay steady', async () => {
+  const feel = createFeel({
+    format: 1,
+    id: 'feel',
+    kind: 'feel',
+    entries: [{ id: 'hit', event: 'hit', camera: { trauma: 1 } }],
+  })
+  const { plan, content } = await createEngine()
+    .add(feel, { name: '2d', build: (engine) => engine.shared(stageCards2D) })
+    .shared(picking, commands3D)
+    .build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 7 })
+  const parent = {} as HTMLElement
+  using renderer = await openRenderer(plan, { parent })
+  const canvas = { style: {} } as HTMLCanvasElement
+  const view = await openView(canvas)
+  open.mockResolvedValueOnce(view)
+  using graph = spyOn(view.graph, 'draw')
+  using matrices = spyOn(camera, 'matricesForShot')
+  using listen = spyOn(listener, 'listenFromShot')
+  const beforeDraw3D = mock((frame: FrameDraws) => frame.camera)
+  const lights = lampFrame('retro')
+  const pipeline = defineLook3D('plain', plainLook().start, undefined, async () => ({
+    nodes: () => [],
+    lampFrame: lights,
+  }))
+  const stage = await openSurface3D(
+    renderer,
+    { manifest, parent, canvas, pixelArt: false, read: async () => new Blob() },
+    { look: 'plain', looks: [pipeline], beforeDraw3D },
+  )
+  const drawing = renderer.shared(commands3D)
+  function present() {
+    expect(cameraShake(renderer)).toBeDefined()
+    stage.present()
+    expect(stage.shakesItself?.()).toBe(true)
+    const drawn = graph.mock.lastCall![1]
+    expect(matrices.mock.lastCall![0]).toBe(drawn)
+    expect(beforeDraw3D.mock.lastCall![0].camera).toBe(drawn)
+    return drawn
+  }
+  try {
+    expect(stage.shakesItself?.()).toBe(true)
+    simulation.trigger(Events.hit)
+    step(simulation, [])
+    stage.begin()
+    drawFrame(simulation, renderer, 0, 0.5)
+    const shot = { position3D: { x: 0, y: 0, z: 4 }, target3D: { x: 0, y: 0, z: 0 } }
+    drawing.shot = shot
+    const shaken = present()
+    expect(shaken.position3D).not.toEqual(shot.position3D)
+    expect(shaken.target3D).not.toEqual(shot.target3D)
+    expect(listen.mock.lastCall![1]).toBe(shot)
+    expect(lights.focus).toBe(shot.target3D)
+
+    stage.begin()
+    drawing.shot = shot
+    drawing.rig = { shot, saved: shot, fades: {}, photo: { filter: 'none', exposure: 0 } }
+    expect(present()).toBe(shot)
+
+    stage.begin()
+    drawing.rig = undefined
+    renderer.shared(stageCards2D).read = () => ({
+      front: 1,
+      back: 0,
+      area: { left: 0, top: 0, width: 10, height: 8 },
+      cards: [],
+      lights: [],
+      background: '#000000',
+    })
+    const card = present()
+    expect(card.position3D).toEqual({ x: 5, y: -4, z: 2 })
+    expect(card.target3D).toBe(lights.focus)
+  } finally {
+    stage.release()
   }
 })

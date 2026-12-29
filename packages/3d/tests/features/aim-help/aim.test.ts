@@ -34,7 +34,7 @@ function rig(aimTargets: AimTarget[], strength = 1, query: WorldQuery3D | null =
   let tick = 0
   function run() {
     updateShoulderCamera(testSimulation(), camera, { target, look, recenter: false, aimTargets }, query, ++tick)
-    return camera.yaw
+    return camera.yawTarget * 57.29577951308232
   }
   return { camera, look, run }
 }
@@ -57,7 +57,7 @@ test('CAM-33 a simultaneous mouse turn is added after stick and drag assistance'
   mixed.look.drag.y = assisted.look.drag.y = 0.02
   mixed.look.mouse = mouse.look.mouse = { x: 0.2, y: -0.1 }
   expect(mixed.run()).toBeCloseTo(assisted.run() + mouse.run(), 10)
-  expect(mixed.camera.pitch).toBeCloseTo(assisted.camera.pitch + mouse.camera.pitch, 10)
+  expect(mixed.camera.pitchTarget).toBeCloseTo(assisted.camera.pitchTarget + mouse.camera.pitchTarget, 10)
 })
 
 test('CAM-34 stronger aim help takes longer to cross a target', () => {
@@ -87,7 +87,7 @@ test('CAM-35 lean is bounded, stops at the target and leaves idle aim alone', ()
   moving.look.stick.x = 1
   moving.camera.yaw = 1
   const yaw = moving.run()
-  const turn = moving.camera.speed.x * secondsFromTicks(1) * 0.4
+  const turn = moving.camera.look.stickSpeed * secondsFromTicks(1) * 0.4
   expect(yaw).toBeLessThan(1 + turn)
   expect(yaw).toBeGreaterThanOrEqual(1 + turn - 30 * secondsFromTicks(1))
   const near = rig([mark()])

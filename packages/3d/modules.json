@@ -19,6 +19,7 @@
   "animation",
   "cameras",
   "cameras/photo",
+  "follow-look",
   "camera-modes",
   "camera-rig",
   "effects",

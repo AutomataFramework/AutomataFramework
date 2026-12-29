@@ -1,9 +1,9 @@
-import { angleOf, type Entity, type Simulation } from '@automataframework/core'
+import { angleOf, distance3D, type Entity, type Simulation } from '@automataframework/core'
 import { pose as poseComponent, type PoseLayer, type Figure } from '@automataframework/3d/scene'
 import { motion, type GroundQuery } from '../gait/motion-intent.ts'
 import { frame3D } from '../gait/frame.ts'
 import { action } from './actions.ts'
-import { body } from '../gait/body.ts'
+import { body, bodyIntent } from '../gait/body.ts'
 import { hands } from './hands.ts'
 import { gazePoint } from '../face/gaze.ts'
 import { face } from './face.ts'
@@ -27,15 +27,19 @@ export function proceduralLayer(
     if (rig !== figure.rig) throw Error('Use the figure being stepped.')
     const { intent, feet } = entity.get(motion)!
     const frame = frame3D(local, rig, intent.position3D, angleOf(intent.facing3D.x, intent.facing3D.z))
+    const solved = entity.get(poseComponent)!
+    const previous = solved.root
+    const position3D = { x: previous[12]!, y: previous[13]!, z: previous[14]! }
+    const reset = !feet.tick || distance3D(position3D, intent.position3D) > 1.5
     root.set(frame.root)
-    entity.get(poseComponent)!.root = Array.from(root)
-    const pose = action(intent, root)
+    solved.root = Array.from(root)
+    const pose = action(bodyIntent(intent, feet, reset), root)
     const stride = cycle(frame, pose, feet)
     body(frame, pose, feet.tick, stride)
-    gait(frame, pose, feet, ground, stride, entity.get(poseComponent)!.matrices)
+    gait(frame, pose, feet, ground, stride, solved.matrices)
     hands(frame, pose, stride.run * stride.weight)
     const target = pose.gaze && gazePoint(frame, pose.gaze.target, figure, simulation)
-    face(frame, pose, feet, target)
+    face(frame, pose, feet, reset, target)
     feet.tick++
   }
 }

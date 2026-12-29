@@ -135,7 +135,7 @@ async function start() {
     return {
       middle: owner[Math.floor(height / 2) * width + Math.floor(width / 2)]!,
       z: bodyPosition3D(own, 'player').z,
-      pivot: state.game.camera.pivot3D.z,
+      pivot: state.game.camera.pivot3D.value3D.z,
       tier: state.game.camera.tier,
     }
   }

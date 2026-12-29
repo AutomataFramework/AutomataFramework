@@ -158,6 +158,13 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep short squashes within the frequency ceiling | `packages/core/tests/features/feel/squash.test.ts` | "a six-tick squash rings at the ceiling without softening" |
 | Stack squash hits on the same target | `packages/core/tests/features/feel/squash.test.ts` | "overlapping hits preserve velocity, stack once per tick and clear on rewind" |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
+| Restore the eye and direction of an older camera save | `packages/3d/tests/features/follow-look/core.test.ts` | "old orbit and shoulder saves keep the same eye and direction for a second" |
+| Follow a jump at eye height in first person | `packages/3d/tests/features/follow-look/core.test.ts` | "first person follows a jump inside the air band immediately" |
+| Turn with a pointer or ease into a stick turn | `packages/3d/tests/features/follow-look/core.test.ts` | "pointer turns immediately and stops on release while stick still eases in" |
+| Resume smooth tracking at running speed | `packages/3d/tests/features/follow-look/core.test.ts` | "orbit hands off at 8.5 metres per second without drifting behind" |
+| Keep a subject framed without jitter at the dead zone | `packages/3d/tests/features/follow-look/core.test.ts` | "the soft zone starts and stops correction at separate frame offsets" |
+| Reduce follow camera shake and kick without rolling the view | `packages/3d/tests/features/follow-look/core.test.ts` | "reduced motion halves follow camera shake and kick once and removes roll" |
+| Limit sprint widening and landing motion | `packages/3d/tests/features/follow-look/core.test.ts` | "first person uses one sprint response and caps the lens and landing dip" |
 | Interrupt a camera blend with a new shot | `packages/core/tests/camera-rig.test.ts` | "smooth and straight blends count game ticks and restart from the displayed pose" |
 | Resume a 3D camera move from an older save | `packages/3d/tests/features/camera/rig.test.ts` | "a saved elapsed glide resumes at the same tick and saves its start instead" |
 | Draw a damped camera and return to the saved pose | `packages/3d/tests/features/camera/drawing.test.ts` | "orbit follows the saved target with damping and settles exactly" |
@@ -1037,6 +1044,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Curl each finger independently, spread the hand and point with a straight index finger. | `packages/characters/tests/expression.test.ts` | "RST-119 each curl moves only three joints, spread only the first joints and point keeps the index straight" |
 | Keep the eyes and lips aligned after body and face customization. | `packages/characters/tests/splat-face.test.ts` | "body and face sliders move the animation with the sculpted eyes and lips" |
 | Match untagged eyes to authored regions and replay poses. | `packages/characters/tests/splat-face.test.ts` | " infers the same face as the author and seeks back to rest without drift" |
+| Let the eyes lead the head and ease brows, cheeks and mouth corners while blinks and speech stay on cue. | `packages/characters/tests/dynamics.test.ts` | "eyes lead the head and expressions ease without delaying a blink or speech" |
+| Ease lean, crouch, shift and reactions without moving footfalls or the landing pulse. | `packages/characters/tests/dynamics.test.ts` | "posture follows all four intents while stride and landing stay on the authored tick" |
+| Resume an interrupted turn with the same face and body motion. | `packages/characters/tests/dynamics.test.ts` | "a mid-turn save restores moving eyes, head, expression and posture on every subsequent tick" |
+| Start at rest when loading older motion data, teleporting or respawning. | `packages/characters/tests/dynamics.test.ts` | "old saves, teleports and respawns start at the current target with no residual velocity" |
 | Mix seven expressions without changing neutral blinks or speech. | `packages/characters/tests/expression.test.ts` | "seven distinct expressions mix by weight and neutral preserves blink and speech bytes" |
 | Lead with the eyes and keep irises within the lids. | `packages/characters/tests/expression.test.ts` | "eyes lead until the gaze limit and both iris discs stay inside the lids for 1,000 seeded targets" |
 | Compare seven splat expressions on the dressed pair, both 48,000-splat base figures and Harbour. | `packages/examples-3d/figure/tests/faces.spec.ts` | "M4A.1o seven expressions on three templates at " |

@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 import { memoryHost } from '@automataframework/core'
+import { browserHost } from '../../../src/platform/browser.ts'
+import { createSafeStart } from '../../../src/startup/safe-start.ts'
 import { openStorage, watchActivity } from '../../../src/platform/storage.ts'
 
 test('writes are visible synchronously and pause flushes after the last save', async () => {
@@ -48,4 +50,28 @@ test('writes are visible synchronously and pause flushes after the last save', a
   resume()
   await visible
   expect(activity.paused()).toBe(false)
+})
+
+test('reload protects startup without pausing gameplay until pagehide', async () => {
+  const store = await openStorage(memoryHost().storage, 'game')
+  const previous = { window: globalThis.window, document: globalThis.document }
+  const page = Object.assign(new EventTarget(), { navigator: {} })
+  Object.assign(globalThis, { window: page, document: Object.assign(new EventTarget(), { hidden: false }) })
+  try {
+    const host = browserHost()
+    const activity = watchActivity(host)
+    const safe = createSafeStart({ lifecycle: host.lifecycle, frame() {}, reload() {} })
+    safe.open(store, 'game')
+    expect(store.get('automata:game:start')).toBe('starting')
+    page.dispatchEvent(new Event('beforeunload'))
+    safe.failed()
+    expect(store.get('automata:game:start')).toBeNull()
+    expect(activity.paused()).toBe(false)
+    page.dispatchEvent(new Event('pagehide'))
+    expect(activity.paused()).toBe(true)
+    page.dispatchEvent(new Event('pageshow'))
+    expect(activity.paused()).toBe(false)
+  } finally {
+    Object.assign(globalThis, previous)
+  }
 })

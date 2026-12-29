@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Figure cloth and directional wind
+
+- Attach, replace or clear cloth on registered figures with `setFigureCloth`. Use `clothParticleSchema` to validate springs and flexion nodes. Existing figures still load.
+- Rebuild fitted figures and splats to blend neighbouring hair guides and garment springs. Covered guides mark their first two nodes with a zero displacement cap.
+- Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
+- Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
+
+<!-- Public API: 49f7146c2501273eedc287d942214d25250601bb960c90f5abcd1917f665371a -->
+
 ### M4A.1n - Fit hair to collars and hats
 
 - Bend locks over worn collars and necklines across the check poses. A worn hat presses the cap and locks inside its shell and trims the locks at the brim. Rebuild authored figures and splats to pick up the fit.

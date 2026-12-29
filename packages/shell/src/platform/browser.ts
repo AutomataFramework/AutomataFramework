@@ -48,7 +48,6 @@ function activity(pausing: boolean, listener: () => void) {
     },
     options,
   )
-  window.addEventListener('beforeunload', () => update(true), options)
   window.addEventListener('pagehide', () => update(true), options)
   window.addEventListener('pageshow', () => update(document.hidden), options)
   return () => controller.abort()

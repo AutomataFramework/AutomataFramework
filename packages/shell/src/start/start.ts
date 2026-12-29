@@ -126,6 +126,7 @@ export function startGame<GameState>(
   Object.assign(window, { __automata: api })
   const platform = options.host ?? browserHost()
   const safe = createSafeStart({
+    events: window,
     lifecycle: platform.lifecycle,
     frame: (run) => requestAnimationFrame(run),
     reload: () => location.reload(),

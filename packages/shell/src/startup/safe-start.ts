@@ -3,6 +3,7 @@ import type { Dialog } from '../dialogs/modals.ts'
 import type { Step } from './startup.ts'
 
 export type StartPage = {
+  events: EventTarget
   lifecycle: HostPort['lifecycle']
   frame(run: () => void): void
   reload(): void
@@ -72,11 +73,15 @@ export function createSafeStart(page: StartPage) {
       if (value === 'starting' || value === 'recovering') found = value
       if (write(working()) === null) return store
       phase = 'loading'
-      const pause = page.lifecycle.onPause(() => {
+      const pause = () => {
+        if (paused) return
         paused = true
         if (phase === 'loading') write(found)
-      })
-      const resume = page.lifecycle.onResume(() => {
+      }
+      // WebKit can reject loads before pagehide. Pausing gameplay this early would push history during reload.
+      page.events.addEventListener('beforeunload', pause)
+      const stopPause = page.lifecycle.onPause(pause)
+      const stopResume = page.lifecycle.onResume(() => {
         paused = false
         if (pendingFailure) {
           pendingFailure = false
@@ -84,8 +89,9 @@ export function createSafeStart(page: StartPage) {
         } else if (phase === 'loading') write(working())
       })
       leave = () => {
-        pause()
-        resume()
+        page.events.removeEventListener('beforeunload', pause)
+        stopPause()
+        stopResume()
       }
       if (!found) return store
       const memory = new Map([[settings, found === 'starting' ? readingSettings(store, settings) : null]])

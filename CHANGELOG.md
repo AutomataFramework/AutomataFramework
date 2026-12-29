@@ -8,7 +8,7 @@
 - Pass `capsuleCameraTarget(simulation, capsule)` to a follow camera for feet position, support, landing speed and stride phase. The 3D sample now follows the keeper's feet and dips on impact.
 - Call `syncCapsuleFigure` from `@automataframework/worlds/play` to blend the walk clip by speed and plant the feet. The pose stores the solver and optional reach and gaze targets. Pass a figure as the third argument to `stepFigures` to advance only that figure.
 
-<!-- Public API: e8bd81fe64156852c089301c556998e59b3b2905acea46a91bd05f79c089d42d -->
+<!-- Public API: 80d75ddc05c159d6b85ee404347a79f3371aba9f42cc204658e8de276ec9b9d8 -->
 
 ### Landing and footstep feedback
 
@@ -16,7 +16,7 @@
 - `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
 - `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
 
-<!-- Public API: 60b74fa1b4b053a0d01202c4183a2952aef97aa2d7371ffe2bf3f6d72130d541 -->
+<!-- Public API: b6b351e8e6ac0ea3ec002553d87af4ff4ed7c498dc445f381869159810fecd76 -->
 
 ### Follow-look cameras
 

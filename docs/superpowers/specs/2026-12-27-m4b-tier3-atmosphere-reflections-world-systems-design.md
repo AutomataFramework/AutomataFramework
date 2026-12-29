@@ -547,6 +547,8 @@ export const fogVolume = z.strictObject({
 - Weather writes three global uniforms: `wetness`, `rainStrength`, `snowStrength`. The puddles and the wet surface of M4A.0g (*from M4A*) read `wetness`. Rain and snow sheets are emitter presets that draw in the late cards slot (*from M4A*) and move to the GPU path in `M4B.7a`.
 - God rays are not built here. Section 10.5 says why, and decision D10 records it.
 
+**Snow on the ground.** Follow the `snow` example in [dxu/wobble-fx](https://github.com/dxu/wobble-fx). Use `snowStrength` to build up a procedural heightfield on upward-facing surfaces. Snow crystals glint as the view changes. Backlit crystals form a halo round the sun, and the wind blows particles of spindrift close to the ground. Give the weather and atmosphere example a breakdown mode that lets the player switch each layer on and off independently.
+
 ---
 
 ## 7. `M4B.2`: reflections, global light, environment maps and the baker (`R5-11`, phase 3)
@@ -718,6 +720,8 @@ Five preset materials in `packages/3d/presets/materials/`, each data only, each 
 | `hit-flash` | The thing itself | Unlit white, additive, strength from instance uniform 0 |
 | `rim-highlight` | The thing itself | Fresnel term, additive, strength from instance uniform 1 |
 | `x-ray` | The thing itself | `depth.test: 'farther'`, no depth write, one flat colour |
+
+**Cloth.** Keep runtime cloth analytical and deterministic. Do not run a neural solver in the game. [Neural Deformable Optimizer (NeDO)](https://arxiv.org/abs/2612.31513) suggests two options for future garment tools. Drape the garment offline on the figure in its rest pose until the drape converges. Adapt the solver's iteration budget to the error that remains.
 
 ### 9.3 Surface detail and lobes (`M4B.4c`, `M4B.4d`)
 

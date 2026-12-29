@@ -13,6 +13,10 @@ Use a stable owner for each copy when passing matrices to `drawFigure`. Call `mo
 
 ## Collisions
 
+Rebuild authored figures and their splats to include body capsules. Hair and cloth follow the pose of the torso, shoulders, arms and legs. For a shaped base figure, `bodyColliders(body)` from `@automataframework/characters/author` returns bind-pose capsules indexed by rig joint.
+
+Sheets use up to 16 colliders on both compute and fallback paths. Scene colliders come first, followed by per-copy shapes and then body capsules. The default figures use 13 body capsules.
+
 Give an object a `clothCollider` trait. Shapes use metres in the object's local pose. Without a pose, the coordinates are in drawing space. A capsule runs from `offset3D` to `tail3D`. A plane faces along `normal3D`.
 
 ```ts

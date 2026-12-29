@@ -1,6 +1,6 @@
 <script lang="ts">
   import SkillCard from './SkillCard.svelte'
-  import { dock } from '../ui-wheel/dock.ts'
+  import { dock } from '../ui-shared/dock.ts'
   import { getHost, type TabProps } from '@automataframework/shell/kit'
   import { itemCountOf } from '@automataframework/core'
   import { skillStatus, type SkillsFile } from '../progression/skills.ts'

@@ -16,6 +16,8 @@ export type CameraTarget = {
   velocity3D: Vector3D
   grounded: boolean
   landed: number
+  stridePhase?: number
+  eyeHeight?: number
 }
 
 /** Format 1 wrote the orbit camera's turn speed in radians per second. */

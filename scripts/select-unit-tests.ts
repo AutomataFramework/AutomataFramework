@@ -8,6 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isNote, packageOf, reaches, readPackages, readsFile, unitReads, type PackageJson } from './package-graph.ts'
+import { suiteDurations } from './test.ts'
 
 export interface Input {
   event: string
@@ -162,10 +163,33 @@ export function parseShardArgs(argv: readonly string[]): Shard | undefined {
   return { piece, pieces }
 }
 
-/** Deal the sorted selection across workers so adjacent tests in a package run on different workers. */
-export function partitionFiles(files: readonly string[], piece: number, pieces: number): string[] {
+export function partitionFiles(
+  files: readonly string[],
+  piece: number,
+  pieces: number,
+  weights: ReadonlyMap<string, number> = suiteDurations,
+): string[] {
   validateShard(piece, pieces)
-  return files.filter((_, index) => index % pieces === piece - 1)
+  const weighted: string[] = []
+  const unweighted: string[] = []
+  for (const file of files) {
+    if ((weights.get(file) ?? 0) > 0) weighted.push(file)
+    else unweighted.push(file)
+  }
+
+  const buckets: string[][] = Array.from({ length: pieces }, () => [])
+  const loads = Array.from({ length: pieces }, () => 0)
+  const longestFirst = weighted.toSorted().toSorted((left, right) => weights.get(right)! - weights.get(left)!)
+  for (const file of longestFirst) {
+    let target = 0
+    for (let index = 1; index < pieces; index++) if (loads[index]! < loads[target]!) target = index
+    buckets[target]!.push(file)
+    loads[target]! += weights.get(file)!
+  }
+
+  // Keep adjacent unmeasured tests in a package on different workers.
+  unweighted.forEach((file, index) => buckets[index % pieces]!.push(file))
+  return buckets[piece - 1]!.toSorted()
 }
 
 const folderOf = (file: string): string => /^packages\/[^/]+\/tests\//.exec(file)?.[0] ?? file

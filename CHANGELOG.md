@@ -10,7 +10,15 @@
 - Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
 - Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
 
-<!-- Public API: 0198adb058f5371c5be8ee1156926798bf43922fee77696f20abb7b393e5fcd5 -->
+<!-- Public API: 01fe85e744676803939cbad0bf67093b49b3455313d10f3f64f9894c26870209 -->
+
+### Capsule cameras and figures
+
+- In the capsule course, steer relative to the orbit camera with WASD or the left stick. A half-tilt gives half speed.
+- Pass `capsuleCameraTarget(simulation, capsule)` to a follow camera for feet position, support, landing speed and stride phase. The 3D sample now follows the keeper's feet and dips on impact.
+- Call `syncCapsuleFigure` from `@automataframework/worlds/play` to blend the walk clip by speed and plant the feet. The pose stores the solver and optional reach and gaze targets. Pass a figure as the third argument to `stepFigures` to advance only that figure.
+
+<!-- Public API: 5acd955c5659f0b467c1b4cfe46817350f8d8980d88cbbca5c49756c52717e70 -->
 
 ### Turntable camera
 

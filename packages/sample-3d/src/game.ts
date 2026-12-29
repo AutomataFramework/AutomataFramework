@@ -13,7 +13,6 @@ import { view } from './features/view/draw.ts'
 
 type Yard = ReturnType<typeof initialProgress> & {
   capsule: ReturnType<typeof keeper>
-  solver: ReturnType<typeof spawnKeeper>
   camera: ReturnType<typeof createShoulderCamera>
 }
 
@@ -27,21 +26,19 @@ export function lanternYard(engine: PhysicsEngine3D) {
   const memory = sharedAtom('memory', initial.memory)
   const play = sharedAtom('play', initial.play)
   const capsule = sharedAtom<'capsule', ReturnType<typeof keeper> | null>('capsule', null)
-  const solver = sharedAtom<'solver', ReturnType<typeof spawnKeeper> | null>('solver', null)
   const camera = sharedAtom('camera', createShoulderCamera())
 
   function start(simulation: Simulation) {
-    const entities = simulation.entities
     world ??= harbour(simulation)
     const progress = enter(simulation, world)
     const player = keeper(simulation, world, progress.play, options)
     simulation.shared(play).set(progress.play)
     simulation.shared(capsule).set(player)
-    simulation.shared(solver).set(spawnKeeper(entities, player))
+    spawnKeeper(simulation, player)
     simulation.shared(camera).set(createShoulderCamera(options.cameras))
   }
   const game = defineGame({
-    shared: [life, levels, memory, play, capsule, solver, camera],
+    shared: [life, levels, memory, play, capsule, camera],
     modules: [
       module3D({ looks: [plainLook()], look: 'automata' }),
       physicsModule3D(engine, (simulation) => (options ??= settings(simulation)).physics),
@@ -70,14 +67,13 @@ export function lanternYard(engine: PhysicsEngine3D) {
             },
             { mapPlane: world.mapPlane },
           )
-          animateKeeper(simulation.entities, player, next.solver, state.outcome === 'win')
-          follow(simulation, next.camera, player, gameTick(state), options)
+          animateKeeper(simulation, player, state.outcome === 'win', options.movement.movement.speed)
+          next.camera = follow(simulation, next.camera, player, gameTick(state), options)
           simulation.shared(life).set(next.life)
           simulation.shared(levels).set(next.levels)
           simulation.shared(memory).set(next.memory)
           simulation.shared(play).set(next.play)
           simulation.shared(capsule).set(player)
-          simulation.shared(solver).set(next.solver)
           simulation.shared(camera).set(next.camera)
         },
       ],

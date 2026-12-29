@@ -55,22 +55,15 @@ test('ungraded parentless springs stay fixed under acceleration and wind', () =>
 })
 
 test('ungraded links move like explicit one-third, two-thirds and full-depth links', () => {
-  const chain: Spring[] = [
-    anchor,
-    ...[0, 1, 2].map((parent): Spring => ({
-      ...anchor,
-      parent,
-      pinned: false,
-      position: [0, -(parent + 1) * 0.1, 0],
-    })),
-  ]
-  const wind = (tick: number) => (tick <= 60 ? 6 : 60)
-  const legacy = draw(wind, chain)
-  const graded = draw(
-    wind,
-    chain.map((spring, index) => ({ ...spring, depth: index / 3 })),
-  )
+  const first: Spring = { ...anchor, pinned: false, parent: 0, position: [0, -0.1, 0] }
+  const second: Spring = { ...first, parent: 1, position: [0, -0.2, 0] }
+  const third: Spring = { ...first, parent: 2, position: [0, -0.3, 0] }
+  let speed = 6
+  const wind = () => speed
+  const legacy = draw(wind, [anchor, first, second, third])
+  const graded = draw(wind, [anchor, { ...first, depth: 1 / 3 }, { ...second, depth: 2 / 3 }, { ...third, depth: 1 }])
   for (let tick = 1; tick <= 120; tick++) {
+    if (tick === 61) speed = 60
     legacy.step(tick)
     graded.step(tick)
     expect(legacy.offsets).toEqual(graded.offsets)

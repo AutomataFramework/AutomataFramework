@@ -53,8 +53,13 @@ export function strands(figure: SecondaryFigure) {
   const previousRest = new Float64Array(size)
   const previousRestVelocity = new Float64Array(size)
   const project = constraints(offset, relativeVelocity)
+  const hops: number[] = []
+  for (const { parent } of figure.springs) hops.push(parent < 0 ? 0 : hops[parent]! + 1)
+  const maxHops = Math.max(1, ...hops)
   const nodes = figure.springs.map((spring, index) => {
-    const { parent, region, pinned, depth = pinned ? 0 : 1 } = spring
+    const { parent, region, pinned } = spring
+    const fixed = pinned || (parent < 0 && spring.depth === undefined)
+    const depth = spring.depth ?? (fixed ? 0 : hops[index]! / maxHops)
     const settings = response(curves[region], depth)
     return {
       spring,
@@ -62,7 +67,7 @@ export function strands(figure: SecondaryFigure) {
       parent,
       step: secondOrderStep(settings, interval),
       drag: depth * depth * 0.006,
-      cap: pinned ? 0 : (spring.cap ?? settings.cap),
+      cap: fixed ? 0 : (spring.cap ?? settings.cap),
       length: parent < 0 ? 0 : span(spring.position, figure.springs[parent]!.position),
       normal: parent < 0 && spring.normal ? triple() : undefined,
       rest: triple(),

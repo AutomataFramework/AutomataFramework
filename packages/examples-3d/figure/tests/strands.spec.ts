@@ -2,11 +2,8 @@ import { expect, test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { bundle } from '../../../../tests/lib/bundle.ts'
 import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
-import { motionFiles } from './motion-files.ts'
-import { frames, seed, takes } from '../../../cloth/tests/motion-log.ts'
-import type { Journey } from '../../../cloth/tests/motion-page.ts'
+import { frames, prepareStrandCapture, seed, takes, type Journey } from '../../../../scripts/strand-capture.ts'
 
 declare global {
   interface Window {
@@ -18,13 +15,13 @@ const capture = process.env.STRAND_CAPTURE
 const items = capture === 'all' ? Object.keys(takes) : capture ? [capture] : ['H1', 'H13', 'H14']
 const quality = process.env.STRAND_QUALITY ?? 'medium'
 const look = process.env.STRAND_LOOK ?? 'plain'
-let files: Awaited<ReturnType<typeof motionFiles>>
+let fixture: Awaited<ReturnType<typeof prepareStrandCapture>>
 test.use({
   launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
 })
 test.beforeAll(async () => {
   test.setTimeout(300000)
-  files = await motionFiles(items.some((id) => ['H6', 'H8', 'H12'].includes(id)))
+  fixture = await prepareStrandCapture(items.some((id) => ['H6', 'H8', 'H12'].includes(id)))
 })
 for (const fps of [60, 30]) {
   test('Keeper and Watchman walk, turn and stop at ' + fps + ' fps', async ({ page, browserName }, report) => {
@@ -38,13 +35,13 @@ for (const fps of [60, 30]) {
       const key = new URL(route.request().url()).pathname.slice(1)
       if (!key)
         return route.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0"></body>' })
-      const body = files.get(key)
+      const body = fixture.files.get(key)
       return body ? route.fulfill({ body }) : route.fulfill({ status: 404 })
     })
     await page.goto('http://localhost/')
     await page.addScriptTag({
       type: 'module',
-      content: await bundle(join(import.meta.dirname, '../../../cloth/tests/motion-page.ts')),
+      content: fixture.script,
     })
     await page.waitForFunction(() => !!window.journey)
     await page.evaluate(([style, level]) => window.journey.open(style, level), [look, quality] as const)
@@ -88,8 +85,8 @@ for (const fps of [60, 30]) {
       if (id === 'H1') expect(result.moving).toBe(2)
       if (id === 'H8') expect(result.covered).toBeGreaterThan(0)
       if (id === 'H13') expect(result.maximum).toBe(0)
+      expect(result.releases).toBe(id === 'H14' ? 5 : 0)
       if (id === 'H14') {
-        expect(result.releases - samples[4]!.releases).toBe(5)
         expect(result.bytes).toBeGreaterThan(0)
         expect(result.listeners).toBeGreaterThan(0)
         expect(cycles).toEqual(Array(5).fill(cycles[0]))

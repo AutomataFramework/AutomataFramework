@@ -198,10 +198,12 @@ function simulate(stiffness: number, objects: ClothCollider[] = [], ticks = 1) {
   for (let i = 0; i < ticks; i++) step.run(i, 0)
   return Array.from(offsets.attribute.array)
 }
-// Isolate the integration pass so constraint iterations cannot mask a wrong row or damping.
+const colour = (i: number) => ((i % columns) + Math.floor(i / columns)) % 2
+// Isolate integration and the first constraint so later passes cannot mask a wrong grade.
 for (const pinned of ['left', 'right', 'top', 'bottom'] as const) {
   const sheet = { ...skirt, pinned }
   const storage = new Map<string, Float32Array>()
+  let constrain!: () => void
   const probe = {
     ...owner,
     buffer(...args: Parameters<RenderOwner['buffer']>) {
@@ -212,6 +214,7 @@ for (const pinned of ['left', 'right', 'top', 'bottom'] as const) {
     renderer: {
       compute(steps: (() => void)[]) {
         steps[0]!()
+        constrain = steps[1]!
       },
     },
   } as unknown as RenderOwner
@@ -221,17 +224,24 @@ for (const pinned of ['left', 'right', 'top', 'bottom'] as const) {
   storage.get('cloth.oldPlaces')!.fill(-1)
   step.run(0, 0)
   const scratch = storage.get('cloth.scratch')!
+  const integrated = scratch.slice()
+  // Zero rest lengths and unit separation give every active point a unit pull along X.
+  scratch.fill(0)
+  for (let index = 0; index < columns * rows; index++) scratch[index * 4] = colour(index)
+  constrain()
+  const constrained = storage.get('cloth.oldPlaces')!
   for (let index = 0; index < columns * rows; index++) {
     const row = Math.floor(index / columns),
       column = index % columns
     const depth = { left: column, right: columns - 1 - column, top: row, bottom: rows - 1 - row }[pinned]
     const count = pinned === 'left' || pinned === 'right' ? columns : rows
-    const { damping } = rowResponse(sheet, depth, count)
-    assert(Math.abs(scratch[index * 4]! - (1 - damping)) < 1e-6)
+    const { damping, stiffness } = rowResponse(sheet, depth, count)
+    assert(Math.abs(integrated[index * 4]! - (1 - damping)) < 1e-6)
+    if (colour(index) === 0) assert(Math.abs(constrained[index * 4]! - stiffness) < 1e-6, pinned + ' depth ' + depth)
   }
 }
+edges.length = 0
 const free = simulate(0)
-const colour = (i: number) => ((i % columns) + Math.floor(i / columns)) % 2
 for (let round = 1; round <= 8; round++) {
   const neighbours = edges.filter(([p]) => p === round)
   assert(neighbours.length > 0)

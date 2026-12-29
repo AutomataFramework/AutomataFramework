@@ -9,7 +9,15 @@ import {
   type Game,
   type Manifest,
 } from '@automataframework/core'
-import { camera, clear3D, drawFigure, light, plainLook, setSecondaryMotion } from '@automataframework/3d'
+import {
+  camera,
+  clear3D,
+  drawFigure,
+  light,
+  plainLook,
+  setSecondaryMotion,
+  type SecondaryMotion,
+} from '@automataframework/3d'
 import { vintageLook } from '@automataframework/3d/vintage'
 import { modernLook } from '@automataframework/3d/modern'
 import { clips, placeFigure, playClip3D, pose, rig, spawnFigure, stepFigures } from '@automataframework/3d/scene'
@@ -85,7 +93,7 @@ async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') 
     (tick) => log[tick]!.wind,
     () => {},
   )
-  setSecondaryMotion(engine, {
+  const motion: SecondaryMotion = {
     id: 'cloth',
     release(figure) {
       releases++
@@ -109,7 +117,7 @@ async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') 
         }
       }
     },
-  })
+  }
   let index = 0
   const game: Game<number> = {
     traits: [rig, pose, clips],
@@ -190,7 +198,9 @@ async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') 
       take = takes[id]!
       log = frames(take)
       for (const actor of world.query(rig)) actor.destroy()
+      setSecondaryMotion(engine, null)
       solver.reset()
+      setSecondaryMotion(engine, motion)
       releases = roots = slide = maximum = covered = 0
       moving.clear()
     },

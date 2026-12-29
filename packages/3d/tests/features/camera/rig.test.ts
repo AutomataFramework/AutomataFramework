@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { sceneSubjects3D } from '../../../src/module/subjects.ts'
 import { createSequenceRunner, sequenceKind, type SequenceFile } from '../../../../extensions/src/entries/sequences.ts'
 import { expect, test } from 'bun:test'
@@ -32,6 +34,7 @@ import {
   addCameraTargetSource,
   followTarget,
   giveFigures,
+  loadFigures,
   spawnFigure,
   placeFigure,
   compose,
@@ -707,6 +710,48 @@ test('target sources run in order and fall back to the moving figure and its bin
   expect(fallback).toMatchObject({ facing3D: point(0, 0, 1), grounded: true, landed: 0, eyeHeight: 1.85 })
   giveFigures(new Map(), hostOf(simulation.entities))
   expect(resolveTarget(simulation, actor).target.eyeHeight).toBeUndefined()
+})
+
+test('the default drive keeps its turn through photo mode', async () => {
+  using simulation = await run({ format: 4, mode: 'orbit', turns: true, orbit: { pointerSmoothing: false } })
+  cameraRig3D(simulation, 'rig')
+  const { drives } = simulation.shared(cameraState3D).state
+  const initial = drives['']!.camera!
+  step(simulation, [{ down: [], sticks: { 'look-mouse': [0.4, -0.2] } }])
+  cameraRig3D(simulation, 'rig')
+  const turned = structuredClone(drives['']!.camera!)
+  expect(turned.yaw).not.toBe(initial.yaw)
+  expect(turned.pitch).not.toBe(initial.pitch)
+  const photo = useCamera3D(simulation, { mode: 'photo' })
+  step(simulation, [])
+  expect(cameraRig3D(simulation, 'rig').mode).toBe('photo')
+  expect(drives['']?.camera).toEqual(turned)
+  releaseCamera3D(simulation, photo, { blendTicks: 0 })
+  step(simulation, [])
+  expect(cameraRig3D(simulation, 'rig').mode).toBe('orbit')
+  const { yaw, pitch, yawTarget, pitchTarget } = turned
+  expect(drives['']!.camera).toMatchObject({ yaw, pitch, yawTarget, pitchTarget })
+})
+
+test('base figures use their own bind-pose eye heights', async () => {
+  using simulation = await run()
+  const ids = ['automata-boy', 'automata-girl']
+  const figures = await loadFigures(
+    {
+      content: ids.map((id) => ({ id, kind: 'figure3D', path: 'figures/' + id + '.json' })),
+      assets: ids.map((id) => ({ id: id + '-body', kind: 'model3D', role: 'figure', path: 'models/' + id + '.glb' })),
+    },
+    (file) => readFile(join(import.meta.dirname, '../../../../base-figures', file)),
+  )
+  if (!figures.ok) throw Error(figures.problems[0]!.message)
+  giveFigures(figures.value, hostOf(simulation.entities))
+  const [boy, girl] = ids.map((id) => {
+    const actor = spawnFigure(simulation.entities, id)
+    return resolveTarget(simulation, actor).target.eyeHeight
+  })
+  expect(boy).toBeCloseTo(1.617, 2)
+  expect(girl).toBeCloseTo(1.501, 2)
+  expect(boy!).toBeGreaterThan(girl!)
 })
 
 test('the rig upgrades a saved shoulder drive and hands a live turn back across all modes', async () => {

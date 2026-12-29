@@ -1,3 +1,4 @@
+import { cameraAxes } from '../../../src/cameras/camera.ts'
 import { prepareSway } from '../../../src/cameras/sway/state.ts'
 import { drawnShotFor } from '../../../src/cameras/shake.ts'
 import { cameraState3D } from '../../../src/camera-rig/rig.ts'
@@ -5,6 +6,7 @@ import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import {
+  dot,
   drawFrame,
   hashState,
   headBob,
@@ -24,6 +26,8 @@ import {
 import { camera, drawnCameraFades, render } from '../../../src/index.ts'
 import {
   addCameraTargetSource,
+  createFollowLookCamera,
+  followLookShot,
   followTarget,
   path3D,
   pathPoint3D,
@@ -226,6 +230,61 @@ test('feel impulse and noise use the simulation seed and fractional tick, and ob
   rendererHost(first.renderer).motion = 2
   expect(drawn(first, 0.5)).toBe(shot)
 })
+
+for (const mode of ['firstPerson', 'orbit', 'shoulder'] as const) {
+  test(mode + ' receives half shake and no roll at reduced motion', async () => {
+    using view = await run({ mode })
+    view.next()
+    view.simulation.trigger(Events.hit)
+    view.next()
+    const tracking = createFollowLookCamera(mode)
+    tracking.yaw = 0
+    tracking.pitch = 0
+    const draw = (motion: 0 | 1) => {
+      setMotion(motion, rendererHost(view.renderer))
+      view.draw(0.5)
+      const shot = followLookShot(tracking, undefined, motion)
+      const drawn = drawnShotFor(view.renderer, shot, [320, 180], { card: false, photo: false })
+      const { position3D, target3D, up3D } = drawn
+      const shake =
+        mode === 'firstPerson'
+          ? Math.atan2(target3D.x - position3D.x, position3D.z - target3D.z)
+          : position3D.x - shot.position3D.x
+      return { shake, roll: dot(up3D!, cameraAxes({ position3D, target3D }).right) }
+    }
+    const full = draw(0)
+    const reduced = draw(1)
+    expect(Math.abs(full.shake)).toBeGreaterThan(0.0001)
+    expect(reduced.shake).toBeCloseTo(full.shake / 2, 7)
+    expect(reduced.roll).toBeCloseTo(0, 8)
+  })
+
+  test(mode + ' removes dip and widening only from the drawn pose', async () => {
+    using view = await run({ mode, format: 4 })
+    const { simulation } = view
+    const target = followTarget(point(0), point(0, 0, -1), point(10))
+    addCameraTargetSource(simulation, () => target)
+    const id = useCamera3D(simulation, { mode, target: simulation.spawn(), blendTicks: 0 })
+    for (let tick = 0; tick < 10; tick++) view.next()
+    target.landed = 10
+    view.next()
+    target.landed = 0
+    view.next()
+    const tracking = simulation.shared(cameraState3D).state.drives[id]!.camera!
+    expect(tracking.dip.value).toBeLessThan(0)
+    expect(tracking.widen.value).toBeGreaterThan(0)
+    const rest = followLookShot(tracking, undefined, 1)
+    const before = hashState(view.simulation)
+    for (const motion of [1, 2] as const) {
+      setMotion(motion, rendererHost(view.renderer))
+      const { shot } = view.draw()
+      expect(shot.position3D.y).toBeCloseTo(rest.position3D.y)
+      expect(shot.target3D.y).toBeCloseTo(rest.target3D.y)
+      expect(shot.projection).toEqual({ type: 'perspective', fieldOfView: rest.fieldOfView! })
+      expect(hashState(view.simulation)).toBe(before)
+    }
+  })
+}
 
 test('the same impact reaches the drawn shot with and without the camera adapter', async () => {
   using direct = await run({ extensions: [] })

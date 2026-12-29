@@ -77,7 +77,8 @@ export const cameraState3D = createCameraRigState<
     const control = (rig.drives[id] ??= { start, elapsed: 0, value: 0, velocity: 0 })
     const outgoing = rig.active !== id ? previousDrive : undefined
     const end = drive(simulation, control, goal, query, outgoing)
-    if (outgoing && !rig.shots.some((shot) => shot.id === rig.active)) delete rig.drives[rig.active!]
+    if (outgoing && goal.mode !== 'photo' && !rig.shots.some((shot) => shot.id === rig.active))
+      delete rig.drives[rig.active!]
     if ((goal.mode === 'fixed' || goal.mode === 'rail') && end.projection.type === 'perspective' && goal.widen)
       end.projection = {
         ...end.projection,

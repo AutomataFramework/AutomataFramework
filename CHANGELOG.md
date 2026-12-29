@@ -4,11 +4,11 @@
 
 ### First-person views and 3D camera transitions
 
-- Use `addCameraTargetSource` to supply subject motion. The rig follows bind-pose eye height, keeps turns across camera changes and eases into wider zones.
+- Use `addCameraTargetSource` to supply subject motion. The rig follows bind-pose eye height, keeps turns through Photo Mode and eases into wider zones. Without an eye socket or joint, the loader measures `Figure.bindEyeHeight` from eye regions or head landmarks.
 - First-person views sweep from the neck and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
-- Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves.
+- Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: bd7400ebc4acafd706d3dc00db593be63fb79e389a0acc591f19177212985a0c -->
+<!-- Public API: 2641673f0bac240556ca71f4c5a2d60533bd41dd86f00b712cd47db244689dfb -->
 
 ### Follow-look cameras
 

@@ -253,7 +253,7 @@ test('active look suppresses lead and reduced motion never changes the stored ca
   const saved = structuredClone(camera)
   for (const motion of [0, 1, 2] as const) {
     const shot = followLookShot(camera, undefined, motion)
-    expect(shot.shakeShare).toBe(1 - motion / 2)
+    expect(shot.shakeShare).toBe(1)
     expect(shot.fieldOfView).toBeCloseTo(motion ? 52 : 67)
   }
   expect(camera).toEqual(saved)

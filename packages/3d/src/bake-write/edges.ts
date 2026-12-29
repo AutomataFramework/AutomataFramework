@@ -40,12 +40,12 @@ export function overlayEdges() {
             }
       }
     },
-    radius(point: Vector3D, normal: Vector3D, rank: number, size: number) {
+    radius(point: Vector3D, normal: Vector3D, rank: number, size: number, samePanel: boolean) {
       const near = cells.get(key(cell(point.x), cell(point.y), cell(point.z)))
       if (!near && !large.length) return size
       let limit = size * size
       for (const edge of large.length ? large.concat(near ?? []) : near!) {
-        if (edge.rank <= rank) continue
+        if (samePanel ? edge.rank !== rank : edge.rank <= rank) continue
         const offset = subtract3D(edge.start, point)
         const along = clamp(-dot(offset, edge.tangent), 0, edge.length)
         const delta = add3D(offset, scale3D(edge.tangent, along))
@@ -53,7 +53,9 @@ export function overlayEdges() {
         if (depth <= -0.03 || depth > 0.06) continue
         limit = clamp(dot(delta, delta) - depth * depth, 0, limit)
       }
-      return clamp(Math.sqrt(limit), clamp(size, 0, 0.0032), size)
+      // Keep enough overlap for a bent sleeve to cover its lining.
+      const minimum = samePanel ? size / 2 : clamp(size, 0, 0.0032)
+      return clamp(Math.sqrt(limit), minimum, size)
     },
   }
 }

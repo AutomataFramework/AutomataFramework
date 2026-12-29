@@ -509,7 +509,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Mark covered roots and upper guide nodes with zero displacement under a hat. | `packages/characters/tests/guides.test.ts` | "hat boundaries separate guides and only restrain the first two nodes" |
 | Keep wisps on their outer locks without moving the roots. | `packages/characters/tests/strands.test.ts` | name + ' measures fitted rows across lining, layers, pieces and wisps, excluding scalp and lashes' |
 | Separate overlapping rows of covered and exposed roots. | `packages/characters/tests/guides.test.ts` | 'interleaved hat roots keep separate ' + (closed ? 'closed' : 'open') + ' guide rings' |
-| At 60 and 30 fps, keep hair clear of the hat, collar and face, the skirt clear of the calf and the jacket over the shirt and skin with its collar closed. | `packages/cloth/tests/clearance.test.ts` | testId + ' fitted mesh clearance' |
+| At 60 and 30 fps, keep hair clear of the hat, collar and face, the skirt clear of the calf and the jacket over the shirt and skin with its collar closed. Limit hem travel to 3 mm and soft panel travel to 5 mm. | `packages/cloth/tests/clearance.test.ts` | testId + ' fitted mesh clearance' |
 | Let the tips move below the fitted brim. | `packages/characters/tests/strands.test.ts` | "Keeper binds the fitted separates hat without restraining the lower locks" |
 | Blend garment springs and carry narrow bands with the fabric beneath them. | `packages/characters/tests/garment-binding.test.ts` | name + ' blends garment springs by distance and orders parents by depth' |
 | Turn a gust across the figure. | `packages/cloth/tests/lifecycle.test.ts` | "scalar wind matches positive X velocity and crosswind moves the tip along Z" |
@@ -976,6 +976,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Diagnose visible layers by rank and normal distance. | `packages/3d/tests/features/bake/layers.test.ts` | "only a higher worn layer hides a sample within four centimetres of its footprint" |
 | Keep fabric colours inside the atlas gutter. | `packages/characters/tests/atlas-seams.test.ts` | "red and blue pieces keep their own colour at every sampled seam" |
 | Spend more samples where sleeves stretch. | `packages/3d/tests/features/bake/stretch.test.ts` | "a bending sleeve spends more of its sample budget on the elbow than the cuff" |
+| Limit upper and lower sleeve splats at open cuffs and keep full overlap mid-sleeve. | `packages/3d/tests/features/bake-splats/cuff.test.ts` | "upper and lower sleeve splats stop at open cuffs and keep their full overlap mid-sleeve" |
 | Distinguish a passing limb from a penetration. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a foreground limb must exit clear of the outer face to occlude it" |
 | Limit foreground splat coverage to the contact range. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "foreground splats stop occluding the report beyond the four centimetre contact range" |
 | Resolve support sections on renamed rigs. | `packages/characters/tests/clearance.test.ts` | "joint aliases and explicit bone maps preserve the same support sections" |

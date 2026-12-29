@@ -113,10 +113,10 @@ function jacketProbe({ garment, outfit, parts }: ReturnType<typeof fit>) {
       // The collar stand starts 3 mm inside the neckline.
       expect(opening).toBeLessThan(0.003)
       expect(peak).toBeLessThanOrEqual(0.005)
-      for (const offset of Object.values(peaks)) {
-        expect(offset).toBeGreaterThan(0)
-        expect(offset).toBeLessThanOrEqual(0.005)
-      }
+      expect(peaks.hem).toBeGreaterThan(0)
+      expect(peaks.hem).toBeLessThanOrEqual(0.003)
+      expect(peaks.soft).toBeGreaterThan(0)
+      expect(peaks.soft).toBeLessThanOrEqual(0.005)
       expect(bodyHits).toEqual([])
       expect(shirtHits).toEqual([])
     },

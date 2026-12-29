@@ -78,6 +78,7 @@ export function sceneBodies(current: (source: PhysicsSource) => SceneWorld) {
           id,
           { x: world[12]!, y: world[13]!, z: world[14]! },
           settings.floating,
+          settings.movement,
         )
         live.characters.set(id, { capsule, distanceSinceStep: 0 })
         if (movement) live.movementFiles.set(id, movement)

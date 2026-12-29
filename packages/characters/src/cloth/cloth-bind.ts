@@ -1,4 +1,4 @@
-import { bindGuides } from '../cloth-guides/guides.ts'
+import { bindGuides, type GuideSupports } from '../cloth-guides/guides.ts'
 import type { surface } from '../garment-cut/garment-fit.ts'
 import type { Rig } from '@automataframework/3d/scene'
 import type { Panel3D } from '../recipe-outfit/outfit.ts'
@@ -11,7 +11,7 @@ type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' 
   strandIds?: Uint16Array
   strandArc?: Float32Array
   capVertices?: number
-  supports?: import('../garment-contact/worn.ts').GarmentSupports
+  supports?: GuideSupports
 }
 type Garment = Surface & {
   rig: Rig

@@ -32,12 +32,7 @@ function bind(count = 24, hat: boolean | 'interleaved' = false, closed = false) 
     strandArc: Float32Array.from(arc),
     weights: ids.flatMap(() => [1, 0, 0, 0]),
     joints: ids.flatMap(() => [0, 0, 0, 0]),
-    ...(hat && {
-      supports: {
-        hat: { brimY: 0.05, inside: () => Infinity, brim: () => ({ height: Infinity, radius: Infinity }) },
-        collars: [],
-      },
-    }),
+    ...(hat && { supports: { hat: { brimY: 0.05 } } }),
   }
   return bindCloth(
     { positions: new Float32Array(), pins: [], joints: [], weights: [], free: [], groups: [], rig, panels: [] },

@@ -11,8 +11,8 @@ import {
 } from '@automataframework/core'
 import type { ClothParticle } from '@automataframework/3d'
 import { point3D } from '../garment-cut/garment-fit.ts'
-import type { GarmentSupports } from '../garment-contact/worn.ts'
 
+export type GuideSupports = { hat: { brimY: number } | undefined }
 type Hair = {
   positions: Float32Array
   joints: number[]
@@ -20,7 +20,7 @@ type Hair = {
   rigid?: number[]
   capVertices?: number
   solidVertices?: number
-  supports?: GarmentSupports
+  supports?: GuideSupports
 }
 type Row = { arc: number; point: Vector3D }
 type Strand = { id: number; turn: number; covered: boolean; rows: Row[]; vertices: number[]; length: number }

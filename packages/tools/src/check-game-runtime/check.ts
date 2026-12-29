@@ -12,11 +12,11 @@ import {
   planFor,
 } from '@automataframework/core'
 import type { Loaded } from '../check-words/words.ts'
-import { codeFiles, gameFile, gameOf } from './code.ts'
-import { playerProblems } from './player.ts'
-import { requiredTraitProblems } from './required-traits.ts'
+import { codeFiles, gameFile, gameOf } from '../check-game-state/code.ts'
+import { playerProblems } from '../check-game-state/player.ts'
+import { requiredTraitProblems } from '../check-game-state/required-traits.ts'
 import { problemsOfSystems } from './systems.ts'
-import { testStateProblems } from './test-states.ts'
+import { testStateProblems } from '../check-game-state/test-states.ts'
 import { triggerProblems } from './triggers.ts'
 
 type Given = {

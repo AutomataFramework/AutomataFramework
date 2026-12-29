@@ -1,4 +1,4 @@
-import { openTestState, stateUsesDevelopment } from '../check-game/test-states.ts'
+import { openTestState, stateUsesDevelopment } from '../check-game-state/test-states.ts'
 import { readerFor } from '../check-models/read-model.ts'
 import { coreText } from '../check-models/models.ts'
 import { existsSync, readFileSync } from 'node:fs'

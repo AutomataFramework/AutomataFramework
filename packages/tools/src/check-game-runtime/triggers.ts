@@ -8,7 +8,7 @@ import {
   type EnginePlan,
 } from '@automataframework/core'
 import type { Loaded } from '../check-words/words.ts'
-import { type CodeFile, placeOfName } from './code.ts'
+import { type CodeFile, placeOfName } from '../check-game-state/code.ts'
 
 /** Rules that wait for a name that nothing fires. The code may register a trigger by hand, so its texts count too. */
 export function triggerProblems(

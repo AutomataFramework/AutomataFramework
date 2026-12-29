@@ -1,6 +1,6 @@
 import { bakeDigest } from '@automataframework/3d/bake'
 import { materialCopies, prepareMaterialFolder } from '../picture-materials/sample.ts'
-import { readPlan, type PlanSource, withSectorPlans } from '../plan-compile/files.ts'
+import { readPlan, type PlanSource, withSectorPlans } from '../plan-check/files.ts'
 import { validatePlacements } from '../asset-place/place.ts'
 import { scatterSplats3D } from '../surfaces/scatter.ts'
 import { kitLibrary } from '../anatomy/kits/pack.ts'

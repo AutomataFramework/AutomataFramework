@@ -5,7 +5,7 @@ import {
   type Systems,
   orderProblemDetails,
 } from '@automataframework/core'
-import { type CodeFile, codeFiles, gameFile as file, gameOf, lineWhere, quoted } from './code.ts'
+import { type CodeFile, codeFiles, gameFile as file, gameOf, lineWhere, quoted } from '../check-game-state/code.ts'
 
 type ListedSystems = NonNullable<Systems[keyof Systems]>
 

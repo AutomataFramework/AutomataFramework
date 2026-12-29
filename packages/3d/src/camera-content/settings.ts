@@ -29,7 +29,7 @@ function upgradeFraming(file: unknown) {
   const source = file as { shoulder?: Record<string, unknown>; look?: Record<string, unknown> }
   const upgraded = { softZone: { enabled: false }, ...source }
   const { look, shoulder } = source
-  if (look && typeof look === 'object' && 'deadZone' in look) {
+  if (look && typeof look === 'object' && 'deadZone' in look && !('stickDeadZone' in look)) {
     const { deadZone, ...rest } = look
     upgraded.look = { stickDeadZone: deadZone, ...rest }
   }

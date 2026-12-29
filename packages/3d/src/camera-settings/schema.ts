@@ -177,7 +177,7 @@ export const modeOverrides = z.union([
 export const settings = z.strictObject({
   ...rigFields,
   format: field(z.literal(4), { label: 'Format', control: 'hidden' }),
-  id: field(slugId.min(1).optional(), { label: 'Id' }),
+  id: field(slugId.optional(), { label: 'Id' }),
   uid: fileUid,
   kind: field(z.literal('cameras3D').optional(), { label: 'Kind', control: 'hidden' }),
   look: lookSchema.prefault({}),

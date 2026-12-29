@@ -94,6 +94,12 @@ test('a legacy dead zone still filters the stick independently of filtered look'
   expect(() => cameras3D({ format: 3, shoulder: { dipFrom: -1 } })).toThrow('"shoulder.dipFrom"')
 })
 
+test('unversioned settings preserve separate look and stick dead zones', () => {
+  const { look } = cameras3D({ look: { deadZone: 0.05, stickDeadZone: 0.3 } })
+  expect(look.deadZone).toBe(0.05)
+  expect(look.stickDeadZone).toBe(0.3)
+})
+
 test('partial scene settings inherit nested responses and replace the whole lens', () => {
   const mode = cameras3D({
     format: 4,

@@ -203,6 +203,23 @@ test('a package with every test chosen is passed as its folder, and one with a f
 })
 
 describe('unit test pieces', () => {
+  for (const [args, message] of [
+    [['--piece', '0', '--pieces', '4'], '1 <= --piece <= --pieces'],
+    [['--piece', '1'], 'Provide --piece and --pieces together'],
+    [['--piece', '5', '--pieces', '4'], '1 <= --piece <= --pieces'],
+    [['--piece', '0x1', '--pieces', '4'], '1 <= --piece <= --pieces'],
+  ] as const)
+    test(`the CLI refuses ${args.join(' ')} before reading Git`, () => {
+      const result = spawnSync('node', ['scripts/select-unit-tests.ts', ...args], {
+        encoding: 'utf8',
+        env: { ...process.env, GIT_DIR: 'scripts/select-unit-tests.ts', GIT_TRACE: '1' },
+      })
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain(message)
+      expect(result.stderr).not.toContain('trace: built-in: git')
+      expect(result.stdout).toBe('')
+    })
+
   test.each([1, 2, 4])('%i pieces cover every selected file exactly once', (pieces) => {
     for (const selected of [[], files.slice(0, 1), files.slice(0, 3), files, select(input(['README.md'])).files]) {
       const shards = Array.from({ length: pieces }, (_, index) => partitionFiles(selected, index + 1, pieces))

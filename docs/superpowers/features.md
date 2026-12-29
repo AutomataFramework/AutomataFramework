@@ -1039,6 +1039,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Draw a [cloth sheet](../../packages/cloth/README.md#cloth-sheets) on four figures and lower the fifth to chains. | `packages/cloth/tests/sheet.test.ts` | "four 32 by 32 sheets use storage and the fifth panel falls back to chains" |
 | Compare a [hanging sheet](../../packages/cloth/README.md#cloth-sheets) in a steady breeze on WebGPU and WebGL2. | `packages/cloth/tests/sheet.test.ts` | "sheet constraints, collider clearance and wind deflection on compute and chains" |
 | [Compare cloth on meshes and splats](../../packages/characters/README.md#draw-cloth-in-vintage-and-modern) on `/figure/` in Vintage and Modern. | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}" |
+| Reverse a walk or run without lunging in the [pose example](../../packages/examples-3d/pose/) | `packages/characters/tests/reversal.test.ts` | "walk and run reversals keep both figures in stride and replay every joint" |
 | Keep planted feet steady on the deck, ramp and steps. | `packages/characters/tests/motion.test.ts` | "RST-40 stance stays locked on the deck and legs reach the ramp and steps" |
 | Check eight distinct gestures. | `packages/characters/tests/motion.test.ts` | "eight gestures drive distinct poses and preserve finite joint matrices" |
 | Pass a parcel | `packages/characters/tests/troupe.test.ts` | "RST-41 hands clear the other torso throughout the pass and meet at the grip" |

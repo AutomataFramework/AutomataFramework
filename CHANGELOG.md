@@ -17,6 +17,12 @@
 
 <!-- Public API: cbc3adc89b0023edbdbb35e2f575eb084f42478a3c31060abfd1edda9093316a -->
 
+### Walking and running turns
+
+- Characters take a shorter step when they reverse direction so the trailing foot no longer pulls the hips into a deep lunge.
+
+<!-- Public API: fd8d55ef216fa9561c07abb0bc7ab4626225c12c102d295db035182a3a06b25a -->
+
 ### Landing and footstep feedback
 
 - Capsules count fractional steps in `stepPhase`. Walks use shorter steps than runs. Physics converts saved `distanceSinceStep` values on load. Use `capsule.stepPhase` in place of `LandingFeel.distance` for progress in steps.

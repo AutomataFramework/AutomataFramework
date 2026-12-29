@@ -71,7 +71,10 @@ test('the guard does catch what it looks for, outside comments only', () => {
     'Math.min(Math.max(x, a), b)',
     'Math.max(Math.min(x, b), a)',
     'Math.min(b, Math.max(x, a))',
+    'Math.min(limit(x), Math.max(a, b))',
+    'Math.max (limit(x), Math.min (a, b))',
   ])
     expect(cameraForbidden.test(planted)).toBe(true)
+  expect(cameraForbidden.test('Math.min(limit(x), y) + Math.max(a, b)')).toBe(false)
   expect(forbidden.test('Math.sqrt(x * x + y * y)')).toBe(false)
 })

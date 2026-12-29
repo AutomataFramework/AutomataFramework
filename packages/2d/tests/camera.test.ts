@@ -137,10 +137,47 @@ test('the camera follows once per tick, respects the still area and clamps its c
   expect(read().x).toBeCloseTo(28.2)
   expect(read().y).toBeCloseTo(7.9)
   placeSubject(simulation, 'runner', { x: 300, y: -100 })
-  step(simulation, [])
-  read()
-  step(simulation, [])
-  expect(read()).toEqual({ x: 100, y: 0 })
+  let previous = read()
+  for (let tick = 0; tick < 40; tick++) {
+    step(simulation, [])
+    const current = read()
+    expect(current.x).toBeGreaterThan(previous.x)
+    expect(current.x).toBeLessThan(100)
+    expect(current.y).toBeLessThan(previous.y)
+    expect(current.y).toBeGreaterThan(0)
+    previous = current
+  }
+  expect(previous.x).toBeCloseTo(100)
+  expect(previous.y).toBeCloseTo(0)
+})
+
+test('a stationary subject beyond the limits leaves the camera at rest on odd and even ticks', async () => {
+  using early = await run()
+  using late = await run()
+  const games = [early, late]
+  for (const game of games) placeSubject(game, 'runner', { x: 300, y: -100 })
+  const edge = { x: 100, y: 0 }
+  expect(cameraRig2D(early, 'follow').position2D).toEqual(edge)
+  // Start one camera a tick later so both saves have the same clock but opposite follow parity.
+  for (const game of games) step(game, [])
+  expect(cameraRig2D(late, 'follow').position2D).toEqual(edge)
+  cameraRig2D(early, 'follow')
+  function advance() {
+    for (const game of games) {
+      step(game, [])
+      cameraRig2D(game, 'follow')
+    }
+    expect(serialize(early)).toEqual(serialize(late))
+    expect(hashState(early)).toBe(hashState(late))
+  }
+  for (let tick = 0; tick < 4; tick++) {
+    advance()
+    expect(cameraRig2D(early, 'follow').position2D).toEqual(edge)
+    expect(early.shared(cameraState2D).rig.follow?.velocity2D).toEqual({ x: 0, y: 0 })
+  }
+  for (const game of games) placeSubject(game, 'runner', { x: 20, y: 10 })
+  for (let tick = 0; tick < 3; tick++) advance()
+  expect(cameraRig2D(early, 'follow').position2D.x).toBeLessThan(edge.x)
 })
 
 test('follow continues through the outer tenth of the still area and stops inside it', async () => {

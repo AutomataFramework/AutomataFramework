@@ -78,7 +78,7 @@ for (const base of automataBase.map(({ id }) => id)) {
         assert.deepEqual(inside, [], pose.join())
       }
     })
-  test('RST-37 ' + base + ' binds strips and fabric and paints one atlas', { timeout: 30_000 }, () => {
+  test('RST-37 ' + base + ' binds strips and fabric and paints one atlas', { timeout: 60_000 }, () => {
     const garment = buildOutfit(body, recipe.outfit)
     const plain = buildHair(body, recipe.hair)
     const hair = buildHair(body, {

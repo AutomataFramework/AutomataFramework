@@ -15,12 +15,15 @@ export type CameraRequest2D = {
 type Rig = core.CameraRig<CameraRequest2D, Camera2D>['state'] & { follow?: Follow }
 type Blend = NonNullable<Rig['blend']>
 
+// A missing entity must not fall back to the default follow target after loading.
+const missingTarget = -1 as core.Entity
+
 /** @internal */
 export const cameraState2D = core.createCameraRigState<CameraRequest2D, Camera2D, Rig, Blend, [string]>('cameraRig2D', {
   open: (saved) => saved ?? { next: 0, shots: [] },
   remap(request, entityOf) {
     return typeof request.target === 'number'
-      ? { ...request, target: (entityOf(request.target) ?? -1) as Subject }
+      ? { ...request, target: entityOf(request.target) ?? missingTarget }
       : request
   },
   frame(simulation, rig, active, settings) {
@@ -78,7 +81,7 @@ function destination(
     return { position2D: { ...named.position2D }, zoom: named.zoom }
   }
   const subject = request?.target ?? settings.follow.target
-  const target = subject === -1 ? undefined : core.findSubject(simulation, subject)
+  const target = subject === missingTarget ? undefined : core.findSubject(simulation, subject)
   if (target) return follow(settings, target, rig, previous)
   if (rig) delete rig.follow
   return previous ?? { position2D: { x: 0, y: 0 }, zoom: settings.zoom }

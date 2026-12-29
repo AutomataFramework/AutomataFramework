@@ -35,7 +35,7 @@ export function follow(
   const origin = previous && (!last || last.target === key) ? previous.position2D : undefined
   const x = origin && aim(origin.x, place.x, last?.horizontal, stillArea?.width)
   const y = origin && aim(origin.y, place.y, last?.vertical, stillArea?.height)
-  const goal = origin ? { x: x ?? origin.x, y: y ?? origin.y } : limit(place, limits)
+  const goal = limit(origin ? { x: x ?? origin.x, y: y ?? origin.y } : place, limits)
   let motion: SecondOrderState2D
   if (origin && smoothTicks > 1) {
     const state = last ? { ...last, value2D: origin } : core.secondOrderState2D(origin)
@@ -47,7 +47,6 @@ export function follow(
   const position2D = limit({ x: horizontal ? value2D.x : goal.x, y: vertical ? value2D.y : goal.y }, limits)
   if (!horizontal || position2D.x !== value2D.x) velocity2D.x = 0
   if (!vertical || position2D.y !== value2D.y) velocity2D.y = 0
-  if (rig)
-    rig.follow = { target: key, horizontal, vertical, velocity2D, previousTarget2D: limit(previousTarget2D, limits) }
+  if (rig) rig.follow = { target: key, horizontal, vertical, velocity2D, previousTarget2D }
   return { position2D, zoom }
 }

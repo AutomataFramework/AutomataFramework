@@ -343,6 +343,21 @@ test('a saved blend resumes on the same tick and hands back to the newest winnin
   expect(finish()).toBe(hash)
 })
 
+test('a saved shot with a destroyed target holds its pose instead of following the default runner', async () => {
+  using game = await run()
+  const target = game.spawn(position2D({ x: 12, y: 30 }))
+  useCamera2D(game, { target })
+  expect(cameraRig2D(game, 'follow').position2D).toEqual({ x: 12, y: 30 })
+  target.destroy()
+  const saved = structuredClone(serialize(game))
+  expect(saved.shared?.cameraRig2D).toMatchObject({ shots: [{ request: { target: -1 } }] })
+  expect(restoreState(saved, game).ok).toBe(true)
+  for (let tick = 0; tick < 3; tick++) {
+    step(game, [])
+    expect(cameraRig2D(game, 'follow').position2D).toEqual({ x: 12, y: 30 })
+  }
+})
+
 test('stage pixels map to world units and back with y inverted and independent depth', () => {
   for (const density of [1, 2.5, 32]) {
     const stage = stageUnits(density)

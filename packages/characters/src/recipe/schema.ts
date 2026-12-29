@@ -5,8 +5,10 @@ import {
   envelope,
   field,
   kind,
+  positiveNumber,
   recordId,
   uniqueIds,
+  unitShare,
   withIds,
 } from '@automataframework/core'
 import { z } from 'zod'
@@ -14,13 +16,13 @@ import type { BaseFigureTemplate } from './template.ts'
 import { type Base, baseSchema3D, contours, controls, controlLimits, neutrals } from './controls.ts'
 import { id, colour, outfit as outfitSchema, layeredOutfit } from '../recipe-outfit/outfit.ts'
 export { colour }
-const share = z.number().min(0).max(1)
+const share = unitShare()
 const point = z.tuple([z.number(), z.number(), z.number()])
 const line = { label: 'Guide line', unit: 'metre', control: 'path3D' } as const
 const piece = z.strictObject({
   id: recordId,
   guide: field(z.tuple([point, point, point, point]), line),
-  width: field(z.number().positive(), { label: 'Width', unit: 'metre' }),
+  width: field(positiveNumber(), { label: 'Width', unit: 'metre' }),
 })
 const style = (label: string) => field(share.optional(), { label, unit: 'share' })
 const hairSchema = z.strictObject({

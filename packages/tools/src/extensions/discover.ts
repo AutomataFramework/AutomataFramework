@@ -1,3 +1,4 @@
+import { issuesToProblems } from '../lib/issues-to-problems.ts'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseJson } from '@automataframework/core'
@@ -22,7 +23,7 @@ export function discover(cwd: string) {
       throw Error(
         key +
           '/extension.json: ' +
-          result.error.issues
+          issuesToProblems(file, result.error.issues, () => 1)
             .map(
               ({ path, message }) =>
                 path.join('.') +

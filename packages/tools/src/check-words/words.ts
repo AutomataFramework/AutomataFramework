@@ -1,3 +1,4 @@
+import { issuesToProblems } from '../lib/issues-to-problems.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -93,13 +94,15 @@ export function wordProblems(
         if (!parsed.ok) throw Error()
         const result = coreKinds.messages.schema.safeParse(parsed.value)
         if (result.success) words.set(file, result.data)
-        else
+        else {
+          const { line } = issuesToProblems(file, result.error.issues.slice(0, 1), parsed.lineOf)[0]!
           problems.push({
             file,
-            line: parsed.lineOf(result.error.issues[0]!.path as Path),
+            line,
             message: 'The words for "' + language + '" need a text or a list of variants.',
             fix: 'Give each variant a match with words for each case.',
           })
+        }
       } catch {
         problems.push({
           file,

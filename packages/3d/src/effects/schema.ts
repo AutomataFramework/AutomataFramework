@@ -1,14 +1,28 @@
-import { type ContentKind, contentValue, envelope, field, kind } from '@automataframework/core'
+import {
+  type ContentKind,
+  angleDegrees,
+  contentValue,
+  describeZodIssue,
+  envelope,
+  field,
+  kind,
+  positiveNumber,
+  slugId,
+  unitShare,
+} from '@automataframework/core'
 import { z } from 'zod'
 
 const name = z
   .string()
-  .regex(/^[a-z][a-z0-9-]*$/, 'must start with a lowercase letter and use only lowercase letters, digits and hyphens')
+  .regex(
+    new RegExp(slugId.toJSONSchema().pattern!),
+    'must start with a lowercase letter and use only lowercase letters, digits and hyphens',
+  )
 const color = z.string().regex(/^#[a-fA-F0-9]{6}$/, 'must be a color like #ffb060')
 const range = (low: number, high: number) => z.number().min(low).max(high)
-const positive = (high: number) => z.number().positive().max(high)
+const positive = (high: number) => positiveNumber().max(high)
 const whole = (low: number, high: number) => range(low, high).refine(Number.isInteger, 'must be a whole number')
-const share = range(0, 1)
+const share = unitShare()
 const direction3D = z
   .strictObject({ x: z.number(), y: z.number(), z: z.number() })
   .refine((vector) => vector.x !== 0 || vector.y !== 0 || vector.z !== 0, 'must have at least one nonzero coordinate')
@@ -41,7 +55,7 @@ const lamp = z
     color: field(color, { label: 'Colour', control: 'colour' }),
     strength: field(positive(8), { label: 'Strength', unitless: strength }),
     radius: field(positive(64), { label: 'Radius', unit: 'metre' }),
-    cone: field(range(1, 89), { label: 'Cone', unit: 'degree', control: 'angle' }),
+    cone: field(angleDegrees(1, 89), { label: 'Cone', unit: 'degree', control: 'angle' }),
     flicker: field(share, { label: 'Flicker', unit: 'share' }),
   })
   .partial()
@@ -84,38 +98,18 @@ const file = z.strictObject({
 /** Describes a validated 3D effects content file. */
 export type EffectFile = z.infer<typeof file>
 
-function requirement(issue: z.core.$ZodIssue): string {
-  switch (issue.code) {
-    case 'too_small':
-      return 'must be ' + (issue.inclusive ? 'at least ' : 'greater than ') + issue.minimum
-    case 'too_big':
-      return 'must be at most ' + issue.maximum
-    case 'invalid_type':
-      return issue.expected === 'number' ? 'must be a finite number' : 'must be of type ' + issue.expected
-    case 'invalid_value':
-      return 'must be ' + issue.values.join(' or ')
-    case 'invalid_union':
-      return 'must be retro or modern'
-    case 'invalid_key':
-      return issue.issues[0]!.message
-    case 'unrecognized_keys':
-      return 'is unknown and should be removed'
-    default:
-      return issue.message
-  }
-}
-
 const effectsKind3D: ContentKind<EffectFile> = kind({
   name: 'effects3D',
   format: 1,
   path: 'content/{id}.json',
   schema: file,
   explain(issue) {
+    const requirement = describeZodIssue(issue, { invalid_union: () => 'must be retro or modern' })
     const keys = issue.code === 'unrecognized_keys' ? issue.keys : []
     return (keys.length ? keys.map((key) => issue.path.concat(key)) : [issue.path]).map((path) => {
       const entry = String(path[1] ?? 'Effects file')
       const place = path.length > 2 ? path.slice(2).join('.') : String(path[0] ?? 'file')
-      const message = entry + ' "' + place + '" ' + requirement(issue) + '.'
+      const message = entry + ' "' + place + '" ' + requirement + '.'
       return { path, message, fix: '' }
     })
   },

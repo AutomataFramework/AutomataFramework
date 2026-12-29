@@ -412,7 +412,7 @@ test('invalid runtime lattices leave all parts and active copies intact', () => 
   expect(releases).toBe(0)
   const old = first.particles[0]!
   expect(clothParticleSchema.parse({ ...old, unknown: true })).toEqual(old)
-  const root = { ...old, depth: 0, normal: [0, 1, 0], cap: 0 }
+  const root = { ...old, depth: 0, normal: [0, 1, 0] as [number, number, number], cap: 0 }
   expect(clothParticleSchema.parse(root)).toEqual(root)
   live.close()
 })

@@ -70,11 +70,15 @@ export function bindCloth(garment: Garment, hair: Surface) {
       if (next < 0 || !nearest[next]) break
       add(next)
     }
+    if (!samples.length && nearest.length) {
+      if (start >= 128) throw Error('Lower hair locks to stay within 128 secondary nodes.')
+      add(0)
+    }
     const anchors = samples.filter((vertex) => pinned.has(vertex))
     if (!anchors.length && samples.length) anchors.push(samples[0]!)
     const ordered = samples
       .map((vertex) => ({ vertex, gap: Math.sqrt(Math.min(...anchors.map((pin) => distance(vertex, pin)))) }))
-      .sort((a, b) => a.gap - b.gap)
+      .toSorted((a, b) => a.gap - b.gap)
     const maximum = ordered.at(-1)?.gap || 1
     for (const [index, { vertex, gap }] of ordered.entries()) {
       let parent = -1,
@@ -104,7 +108,7 @@ export function bindCloth(garment: Garment, hair: Surface) {
       const at = i * 4
       const closest = ordered
         .map(({ vertex }, index) => ({ index, distance: distance(i, vertex) }))
-        .sort((a, b) => a.distance - b.distance)
+        .toSorted((a, b) => a.distance - b.distance)
         .slice(0, 3)
       const first = closest[0]!
       const anchor = first.distance === 0 && ordered[first.index]!.gap === 0

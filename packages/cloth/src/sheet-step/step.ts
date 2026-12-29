@@ -87,13 +87,13 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
     const integrate = dispatch((index) => {
       const anchor = anchors.element(index)
       const position = from.element(index).xyz
-      const velocity = position.sub(next.element(index).xyz).mul(drag)
+      const momentum = position.sub(next.element(index).xyz).mul(drag)
       const force = wind
         .add(vec3(windX, windY, windZ))
         .mul(sheet.wind)
         .mul(time.sin().mul(0.1).add(1))
         .add(vec3(0, -gravity, 0))
-      const advanced = position.add(velocity).add(force.mul(seconds * seconds))
+      const advanced = position.add(momentum).add(force.mul(seconds * seconds))
       temp.element(index).assign(vec4(select(anchor.w.lessThan(0), anchor.xyz, advanced), 1))
     })
     const constraints = colours.map((colour) =>

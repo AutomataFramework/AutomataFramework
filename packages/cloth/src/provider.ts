@@ -2,7 +2,6 @@ import type { SecondaryFigure, SecondaryMotion, Stage3D } from '@automataframewo
 import { clothSheet, type ClothSheet } from './components/sheet.ts'
 import { springbone } from './chains/springbone.ts'
 import { sheetNode } from './sheet/node.ts'
-
 import type { Wind } from './components/wind.ts'
 
 function sameSheet(a: ClothSheet, b: ClothSheet) {

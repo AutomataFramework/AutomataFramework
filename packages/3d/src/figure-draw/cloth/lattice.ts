@@ -56,8 +56,8 @@ export function setFigureCloth(owner: Owner, id: string, lattices?: readonly (Fi
     length(id, 'cloth attributes', (part.positions.length / 3) * 8, attributes.length)
     const start = particles.length
     if (start + lattice.particles.length > 128) throw RangeError('At most 128 secondary nodes per figure.')
-    function row(index: number) {
-      const joint = order[index]
+    function row(bone: number) {
+      const joint = order[bone]
       if (joint === undefined || !Number.isInteger(joint) || joint < 0 || joint >= count)
         throw RangeError('Invalid cloth joint.')
       return joint

@@ -17,7 +17,7 @@ export const jointCollider = z.object({
 /** A bind-pose capsule in model space, attached to a rig joint. */
 export type JointCollider = z.infer<typeof jointCollider>
 const distance = number.nonnegative()
-const direction = triple.refine(([x, y, z]) => x * x + y * y + z * z > 0)
+const direction = triple.refine((axis) => axis.some((value) => value !== 0))
 /** Validates a spring or a joint flexion correction. */
 export const clothParticleSchema = z.discriminatedUnion('kind', [
   z.object({

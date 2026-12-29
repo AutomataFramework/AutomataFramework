@@ -288,14 +288,14 @@ export function fitHair3D(
     let previous: Vector3D | undefined
     let arc = 0
     for (let row = 0; row < rows; row++) {
-      const first = start + row * across.length
+      const rowStart = start + row * across.length
       const mean = (axis: number) =>
-        across.reduce((sum, _, i) => sum + fitted[(first + i) * 3 + axis]!, 0) / across.length
+        across.reduce((sum, _, i) => sum + fitted[(rowStart + i) * 3 + axis]!, 0) / across.length
       const point = { x: mean(0), y: mean(1), z: mean(2) }
       if (previous) arc += length3D(subtract3D(point, previous))
       previous = point
-      strandIds.fill(id, first, first + across.length)
-      strandArc.fill(arc, first, first + across.length)
+      strandIds.fill(id, rowStart, rowStart + across.length)
+      strandArc.fill(arc, rowStart, rowStart + across.length)
     }
   }
   return {

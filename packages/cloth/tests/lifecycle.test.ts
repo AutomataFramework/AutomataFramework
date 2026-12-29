@@ -1,4 +1,5 @@
 import { test, expect } from 'bun:test'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { Object3D } from 'three/webgpu'
 import type { ClothCollider } from '@automataframework/3d'
@@ -19,12 +20,13 @@ function moving(wind: Wind) {
   return { motion, offsets, step }
 }
 
+const sample = (wind: Wind) => {
+  const { step, offsets } = moving(wind)
+  step(5)
+  return offsets
+}
+
 test('scalar wind matches positive X velocity and crosswind moves the tip along Z', () => {
-  const sample = (wind: Wind) => {
-    const { step, offsets } = moving(wind)
-    step(5)
-    return offsets
-  }
   expect(sample(() => 8)).toEqual(sample(() => ({ x: 8, y: 0, z: 0 })))
   expect(sample(() => 8)[3]!).toBeGreaterThan(0)
   expect(sample(() => ({ x: 0, y: 0, z: -8 }))[5]!).toBeLessThan(0)
@@ -49,44 +51,23 @@ test('600 moving contact steps construct only three collider objects', () => {
 })
 
 test('plain Node loads cloth without a GPU and listener counts stabilize after release', () => {
-  execFileSync(
-    'node',
-    [
-      '--input-type=module',
-      '-e',
-      `
- import assert from 'node:assert/strict'
- import {EventDispatcher} from 'three/webgpu'
- const reached=new Set()
- for(const method of ['addEventListener','removeEventListener','dispatchEvent']){
- const original=EventDispatcher.prototype[method]
- EventDispatcher.prototype[method]=function(...args){
- reached.add(this)
- return original.apply(this,args)
- }
- }
- await import('@automataframework/cloth')
- const {provider}=await import('./src/provider.ts')
- const {figure,flag,bones}=await import('./tests/panels.ts')
- const solver=provider(undefined,()=>1,()=>{})
- let baseline
- for(let cycle=0;cycle<5;cycle++){
- const copy=figure(flag)
- copy.springs[0].pinned=true
- copy.springs[1].parent=0
- for(let tick=0;tick<3;tick++)solver.step(copy,bones,tick,new Float32Array(60))
- solver.release(copy)
- assert(reached.size>0)
- const counts=new Map()
- for(const dispatcher of reached){
- const count=Object.values(dispatcher._listeners??{}).reduce((sum,list)=>sum+list.length,0)
- if(count)counts.set(dispatcher,count)
- }
- baseline??=counts
- assert.deepEqual(counts,baseline)
- }
- `,
-    ],
-    { cwd: new URL('../', import.meta.url) },
-  )
+  execFileSync('node', [fileURLToPath(import.meta.resolve('./listeners.ts'))], { stdio: 'inherit' })
+})
+
+test('the pool replaces only a changed shape and removes absent colliders', () => {
+  const { motion, step, offsets } = moving(() => 0)
+  const objects: ClothCollider[] = [
+    { shape: 'ball', radius: 0.01 },
+    { shape: 'ball', radius: 0.01 },
+  ]
+  motion.prepare(objects, true)
+  step(1)
+  const start = new Object3D().id
+  objects[1] = { shape: 'plane', normal3D: { x: 1, y: 0, z: 0 }, offset3D: { x: 0.1, y: 0, z: 0 } }
+  step(2)
+  expect(offsets[3]!).toBeGreaterThanOrEqual(0.1)
+  objects.pop()
+  for (let tick = 3; tick <= 90; tick++) step(tick)
+  expect(Math.abs(offsets[3]!)).toBeLessThan(0.001)
+  expect(new Object3D().id - start - 1).toBe(1)
 })

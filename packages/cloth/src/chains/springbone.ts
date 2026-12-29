@@ -34,28 +34,20 @@ class Capsule extends VRMSpringBoneColliderShapeCapsule {
   }
 }
 
+const shapes = { ball: Sphere, capsule: Capsule, plane: VRMSpringBoneColliderShapePlane }
 function updateCollider(previous: VRMSpringBoneCollider | undefined, value: ClothCollider) {
-  const shape = previous?.shape
-  let surface = previous
-  if (value.shape === 'plane') {
-    const plane = shape instanceof VRMSpringBoneColliderShapePlane ? shape : new VRMSpringBoneColliderShapePlane()
-    plane.normal.copy(value.normal3D).normalize()
-    if (plane !== shape) surface = new VRMSpringBoneCollider(plane)
-  } else if (value.shape === 'capsule') {
-    const capsule = shape instanceof Capsule ? shape : new Capsule()
-    capsule.tail.copy(value.tail3D)
-    capsule.radius = value.radius
-    if (capsule !== shape) surface = new VRMSpringBoneCollider(capsule)
-  } else {
-    const sphere = shape instanceof Sphere ? shape : new Sphere()
-    sphere.radius = value.radius
-    if (sphere !== shape) surface = new VRMSpringBoneCollider(sphere)
-  }
-  const offset = surface!.shape.offset!
-  if (value.offset3D) offset.copy(value.offset3D)
-  else offset.setScalar(0)
-  surface!.updateWorldMatrix(false, false)
-  return surface!
+  const old = previous?.shape
+  const Shape = shapes[value.shape]
+  const shape = old instanceof Shape ? old : new Shape()
+  if (value.offset3D) shape.offset.copy(value.offset3D)
+  else shape.offset.setScalar(0)
+  if (value.shape === 'plane' && shape instanceof VRMSpringBoneColliderShapePlane)
+    shape.normal.copy(value.normal3D).normalize()
+  if (value.shape === 'capsule' && shape instanceof Capsule) shape.tail.copy(value.tail3D)
+  if (value.shape !== 'plane' && 'radius' in shape) shape.radius = value.radius
+  const surface = previous && shape === old ? previous : new VRMSpringBoneCollider(shape)
+  surface.updateWorldMatrix(false, false)
+  return surface
 }
 
 // Follow the preceding row's position. Inheriting its rotation compounds the swing down long sheets.

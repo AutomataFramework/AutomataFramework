@@ -43,8 +43,8 @@ test('open guides preserve strand order, linear displacement and the short bang 
     hair: { _CLOTH_WEIGHTS: weights, _CLOTH_PARTICLES: indices },
   } = result
   assert.equal(particles.length, 33)
-  assert.deepEqual([...indices.slice(0, 4)], [0, 0, 0, 0])
-  assert.deepEqual([...weights.slice(0, 4)], [1, 0, 0, 0])
+  assert.deepEqual(Array.from(indices.slice(0, 4)), [0, 0, 0, 0])
+  assert.deepEqual(Array.from(weights.slice(0, 4)), [1, 0, 0, 0])
   for (let id = 0; id < 24; id++) {
     let last = 0
     for (let row = 0; row < rows; row++) {
@@ -92,7 +92,7 @@ test('hat boundaries separate guides and only restrain the first two nodes', () 
   for (let id = 0; id < 24; id++) {
     const at = (1 + id * rows) * 4
     for (const index of [at, at + 2]) {
-      const node = particles[hair._CLOTH_PARTICLES[index]!]!
+      const node = particles[hair['_CLOTH_PARTICLES'][index]!]!
       assert.ok(node.kind === 'spring')
       assert.equal(node.cap, id < 7 ? 0 : undefined)
     }
@@ -104,7 +104,7 @@ test('closed guides wrap, small sets keep every strand and dense sets stop at tw
   const binding = bind(24, false, true).hair
   const wrapped = Array.from({ length: 24 }, (_, id) => {
     const at = (1 + id * rows) * 4
-    return binding._CLOTH_PARTICLES[at] === 29 && binding._CLOTH_PARTICLES[at + 2] === 1
+    return binding['_CLOTH_PARTICLES'][at] === 29 && binding['_CLOTH_PARTICLES'][at + 2] === 1
   })
   assert.equal(wrapped.filter(Boolean).length, 3)
 })

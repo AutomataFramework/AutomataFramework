@@ -3,7 +3,9 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { appearance, bindCloth, buildOutfit, buildHair } from '../src/author.ts'
 import { shapeBody } from './files.ts'
+import { rig } from '../../3d/tests/features/figure-live/parts.ts'
 
+const squared = (a: readonly number[], b: readonly number[]) => a.reduce((sum, v, i) => sum + (v - b[i]!) ** 2, 0)
 for (const name of ['keeper', 'watchman'])
   test(name + ' blends garment springs by distance and orders parents by depth', { timeout: 60000 }, () => {
     const recipe = appearance(
@@ -23,7 +25,6 @@ for (const name of ['keeper', 'watchman'])
     const springs = particles.flatMap((node, index) =>
       node.kind === 'spring' && node.region !== 'hair' ? [{ node, index }] : [],
     )
-    const squared = (a: readonly number[], b: readonly number[]) => a.reduce((sum, v, i) => sum + (v - b[i]!) ** 2, 0)
     const pins = springs.filter(({ node }) => node.pinned)
     const gaps = springs.map(({ node }) =>
       Math.sqrt(Math.min(...pins.map((pin) => squared(node.position, pin.node.position)))),
@@ -52,7 +53,7 @@ for (const name of ['keeper', 'watchman'])
       const point = Array.from(garment.positions.slice((i / 4) * 3, (i / 4) * 3 + 3))
       const closest = springs
         .map(({ node, index }) => ({ index, squared: squared(point, node.position), pinned: node.pinned }))
-        .sort((a, b) => a.squared - b.squared)
+        .toSorted((a, b) => a.squared - b.squared)
       if (fixed.has(i / 4) || (closest[0]!.pinned && closest[0]!.squared === 0)) {
         assert.deepEqual([...slots], [1, 0, 0, 0])
         continue
@@ -67,3 +68,22 @@ for (const name of ['keeper', 'watchman'])
       if (slots[3]) assert.equal(particles[indices[i + 3]!]!.kind, 'flexion')
     }
   })
+
+test('a rigid surface without samples keeps a valid pinned anchor', () => {
+  const mesh = { positions: new Float32Array(), pins: [], joints: [], weights: [] }
+  const garment = {
+    ...mesh,
+    positions: Float32Array.of(1, 2, 3),
+    joints: [0, 0, 0, 0],
+    weights: [1, 0, 0, 0],
+    rigid: [0],
+    rig,
+    free: [],
+    groups: [],
+    panels: [],
+  }
+  const result = bindCloth(garment, mesh)
+  const anchor = result.particles[result.garment['_CLOTH_PARTICLES'][0]!]!
+  assert.ok(anchor.kind === 'spring' && anchor.pinned)
+  assert.deepEqual([...result.garment['_CLOTH_WEIGHTS']], [1, 0, 0, 0])
+})

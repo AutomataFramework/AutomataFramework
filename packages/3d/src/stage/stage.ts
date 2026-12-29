@@ -1,5 +1,6 @@
 import { surfaceWeather } from '../look/weather/uniforms.ts'
 import { pickViews } from '@automataframework/core'
+import { drawnShotFor } from '../cameras/shake.ts'
 import { stageView } from './cards/stage.ts'
 import { loadMaterials } from '../material-draw/library.ts'
 import { cell } from '../look/cell.ts'
@@ -327,7 +328,7 @@ export async function openSurface3D(
       )
         fit(...box)
     },
-    shakesItself: () => !!motionLevel(renderer) || drawing.rig?.shot === drawing.shot,
+    shakesItself: () => true,
     readTargets3D: graph.read,
     project3D: (point) => (matrix ? project(matrix, view, point) : { ...middle }),
     background: () => drawing.background,
@@ -403,18 +404,27 @@ export async function openSurface3D(
       const submitted = now()
       counter.time('drawMs', submitted - start)
       view = shown.view
-      const override = cards.prepare() ?? stage.projection?.(drawing.shot, size, view)
+      const card = cards.prepare()
+      const override = card ?? stage.projection?.(drawing.shot, size, view)
       const shot = override?.shot ?? drawing.shot
       cards.stageLights(shot.target3D)
-      const camera = matricesForShot(shot, size, view)
-      matrix = override ? { ...camera, toPicture: override.matrix, projection: override.projection } : camera
+      const drawnShot = drawnShotFor(renderer, shot, size, {
+        view,
+        card: card !== undefined,
+        photo: drawing.rig?.photo !== undefined,
+      })
+      const camera = matricesForShot(drawnShot, size, view)
+      matrix =
+        override && drawnShot === shot
+          ? { ...camera, toPicture: override.matrix, projection: override.projection }
+          : camera
       const lens = matrix.projection
       focalLength = lens.type === 'orthographic' ? height / lens.height : focalLength3D(height, lens.fieldOfView)
       const frame = list(matrix.toPicture, counter.count)
-      beforeDraw3D?.(frameDraws3D(own, frame, shot), renderer)
+      beforeDraw3D?.(frameDraws3D(own, frame, drawnShot), renderer)
       live.flush()
       pipelines.state()?.contacts?.(drawing.contactPools)
-      const pick = graph.draw(frame, shot, passes, override?.projection, cards.compose, drawing.rig?.photo)
+      const pick = graph.draw(frame, drawnShot, passes, override?.projection, cards.compose, drawing.rig?.photo)
       if (pick) {
         const picks = pickViews(renderer)
         picks.canvas = canvas

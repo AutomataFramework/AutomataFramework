@@ -1,10 +1,7 @@
 import {
-  BasicMultiChannelPerlinNoise,
   ConfinerExtension,
   FollowZoomExtension,
   HardLookAtAim,
-  ImpulseField,
-  ImpulseListenerNoise,
   OrbitFollowBody,
   PanTiltAim,
   SplineDollyBody,
@@ -15,17 +12,7 @@ import {
   type CameraState,
   type ConfinerBounds,
 } from '@pmndrs/klipp'
-import {
-  add3D,
-  distance3D,
-  feelShake,
-  motionLevel,
-  scale3D,
-  secondsFromTicks,
-  subtract3D,
-  type Renderer,
-  type Vector3D,
-} from '@automataframework/core'
+import { add3D, distance3D, scale3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { pathPoint3D } from '../../camera-content/path.ts'
 import { focalLength3D } from '../camera.ts'
 import { pose } from '../../camera-rig/poses.ts'
@@ -62,38 +49,6 @@ function rail(frame: CameraFrame, body: SplineDollyBody) {
     [Math.ceil(at) - 1, at, Math.floor(at) + 1].map((place) => point(pathPoint3D(path, place))),
   )
   body.position = 1
-}
-
-function noise(camera: VirtualCamera) {
-  let previous: ReturnType<typeof feelShake>
-  let remove: (() => void) | undefined
-  let time = 0
-  return (frame: CameraFrame, renderer: Renderer) => {
-    const shake = motionLevel(renderer) ? undefined : feelShake(renderer)
-    time = frame.time
-    if (previous === shake) return
-    remove?.()
-    previous = shake
-    if (!shake) return
-    const field = new ImpulseField()
-    field.clock = () => time
-    time = secondsFromTicks(shake.tick)
-    field.generate({ position: [0, 0, 0], direction: [0, 0.04, 0] })
-    const perlin = new BasicMultiChannelPerlinNoise({
-      seed: shake.seed,
-      positionAmplitude: [0.08, 0.06, 0],
-      positionFrequency: [16, 21, 0],
-    })
-    const listener = new ImpulseListenerNoise({ field, shake: perlin, gain: shake.strength })
-    // Prime at the event tick so the first visible sample includes any skipped frames.
-    listener.update(cameraState.create(), 0, true)
-    remove = camera.addNoise({
-      update(out) {
-        listener.update(out, 0, false)
-      },
-    })
-    time = frame.time
-  }
 }
 
 function forward([x, y, z, w]: CameraState['quaternion']) {
@@ -137,13 +92,12 @@ function cameraFor(first: CameraFrame, width: number, source?: CameraState) {
   camera.aim = pan ?? (settings.aim === 'HardLookAtAim' ? new HardLookAtAim(target) : null)
   let frame = first
   let lastTime = first.time
-  const shake = noise(camera)
   const fade = wallOpacity()
   let fades: Record<string, number> = {}
   const confiner = settings.extensions?.includes('ConfinerExtension')
     ? new ConfinerExtension<ConfinerBounds | null>(null)
     : undefined
-  // The saved stack chooses the winning priority. Mix before confinement, aim, shake and sweeps.
+  // The saved stack chooses the winning priority. Mix before confinement, aim and sweeps.
   if (source) camera.addExtension({ applyAfter: 'body', update: (out) => blendPosition(out, source, frame, !!dolly) })
   if (confiner) camera.addExtension(confiner)
   const initialProjection = first.rig.pose.projection
@@ -169,7 +123,7 @@ function cameraFor(first: CameraFrame, width: number, source?: CameraState) {
       fades = fade(frame, vector(out.position))
     },
   })
-  function draw(next: CameraFrame, renderer: Renderer) {
+  function draw(next: CameraFrame) {
     frame = next
     const saved = frame.rig.pose
     const { position3D, target3D, projection } = saved
@@ -190,7 +144,6 @@ function cameraFor(first: CameraFrame, width: number, source?: CameraState) {
       pan.tilt.setValue(-saved.pitch)
     }
     if (confiner) confiner.bounds = bounds(frame)
-    shake(frame, renderer)
     camera.update(out, frame.time - lastTime, frame === first)
     lastTime = frame.time
     const eye = vector(out.position)
@@ -217,7 +170,7 @@ export function cameraDrawing() {
     last = undefined
     live = undefined
   }
-  function prepare(frame: CameraFrame | undefined, renderer: Renderer) {
+  function prepare(frame: CameraFrame | undefined) {
     if (!frame) {
       reset()
       return
@@ -233,7 +186,7 @@ export function cameraDrawing() {
       live = cameraFor(frame, width, frame.blend ? live?.camera.state : undefined)
     }
     last = frame
-    return live.draw(frame, renderer)
+    return live.draw(frame)
   }
   return { prepare, reset }
 }

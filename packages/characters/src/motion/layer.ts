@@ -36,7 +36,7 @@ export function proceduralLayer(
     const pose = action(bodyIntent(intent, feet, reset), root)
     const stride = cycle(frame, pose, feet)
     body(frame, pose, feet.tick, stride)
-    gait(frame, pose, feet, ground, stride)
+    gait(frame, pose, feet, ground, stride, solved.matrices)
     hands(frame, pose, stride.run * stride.weight)
     const target = pose.gaze && gazePoint(frame, pose.gaze.target, figure, simulation)
     face(frame, pose, feet, reset, target)

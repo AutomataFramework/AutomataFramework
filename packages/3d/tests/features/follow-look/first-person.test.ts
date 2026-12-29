@@ -38,7 +38,7 @@ test('the eye uses the override, then the bind height, then 1.58 metres', () => 
     shakeRoom: 0.16,
     shakeMode: 'rotate',
     playerFieldOfView: { base: 68, most: 80 },
-    mask: { subject: 12, hair: true, headwear: true, within: 0.35 },
+    mask: { subject: 12, hair: true, headwear: true, within: 0.23 },
   })
   expect(eye({ hideHead: false }).mask).toBeUndefined()
 })
@@ -49,10 +49,11 @@ test('pitch turns the eye over the chest and sweeps from the neck', () => {
     const initial = { ...createFirstPersonCamera(settings), pitch }
     const camera = stepFirstPersonCamera(simulation, initial, controls(), null, 1, settings)
     const eye = firstPersonShot(camera, settings)
-    const pivot = eye.mask!.pivot3D
+    const pivot = camera.pivot3D.value3D
+    expect(eye.mask!.pivot3D.y).toBeCloseTo(1.58)
     expect(pivot.y).toBeCloseTo(1.48)
-    expect(eye.position3D.z).toBeCloseTo(pitch === -80 ? -0.11237 : -0.10659, 4)
-    expect(eye.position3D.y - pivot.y).toBeCloseTo(pitch === -80 ? -0.06142 : -0.07098, 4)
+    expect(eye.position3D.z).toBeCloseTo(pitch === -80 ? -0.19237 : -0.18659, 4)
+    expect(eye.position3D.y - pivot.y).toBeCloseTo(0.1, 4)
     const world: WorldQuery3D = {
       sight: () => null,
       ground: () => null,
@@ -107,4 +108,17 @@ test('pointer flicks turn immediately without roll, while strafe and stick turni
     expect(still.position3D.y).toBeGreaterThan(full.position3D.y)
   }
   expect(landing).toEqual(saved)
+})
+
+test('a high collar limits vertical landing travel without reducing the nod', () => {
+  const input = controls()
+  input.target.eyeHeight = 1.5
+  input.target.collarHeight = 1.428
+  input.target.landed = 18
+  const start = createFirstPersonCamera()
+  const camera = stepFirstPersonCamera(simulation, start, input, null, 1)
+  const shot = firstPersonShot(camera)
+  expect(shot.sway!.nod).toBeCloseTo((2.5 * Math.PI) / 180, 9)
+  expect(shot.position3D.y).toBeGreaterThanOrEqual(1.448)
+  expect(shot.position3D.y - shot.sway!.bob.up).toBeGreaterThanOrEqual(1.448)
 })

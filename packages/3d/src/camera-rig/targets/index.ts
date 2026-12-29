@@ -42,12 +42,18 @@ export function addCameraTargetSource(simulation: Simulation, source: CameraTarg
   }
 }
 
-function bindHeight(simulation: Simulation, subject: Entity) {
+/** Returns bind-pose camera measurements for a spawned figure.
+ * @param simulation - World containing the figure.
+ * @param subject - Figure entity.
+ */
+export function figureCameraView(simulation: Simulation, subject: Entity) {
   const figureId = subject.get(rig)?.figure
   if (!figureId) return
   const figure = registeredFigure(simulation.entities, figureId)
   if (!figure) return
-  return eyeMarkerHeight(figure.rig, figure.sockets) ?? figure.bindEyeHeight
+  if (figure.view) return figure.view
+  const eyeHeight = eyeMarkerHeight(figure.rig, figure.sockets) ?? figure.bindEyeHeight
+  if (eyeHeight !== undefined) return { eyeHeight }
 }
 
 function provided(simulation: Simulation, entity: Entity) {
@@ -85,10 +91,10 @@ export function resolveTarget(
       ? scale3D(subtract3D(position3D, previous3D), 1 / seconds)
       : undefined
   const target = supplied ?? { ...followTarget(position3D, facing, velocity), body: String(subject ?? '') }
-  const eyeHeight = target.eyeHeight ?? (entity !== undefined ? bindHeight(simulation, entity) : undefined)
+  const view = entity !== undefined ? figureCameraView(simulation, entity) : undefined
   return {
     key,
     found: !!found || !!supplied || !!root,
-    target: { ...target, ...(eyeHeight !== undefined && { eyeHeight }), subject: index },
+    target: { ...view, ...target, subject: index },
   }
 }

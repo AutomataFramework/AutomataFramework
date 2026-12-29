@@ -2185,7 +2185,7 @@ cameraShakeDefaults: CameraShakeSettings
 ### `cameraShakeLimits`
 
 ```typescript
-cameraShakeLimits: { readonly offsetPixels: { readonly x: 14; readonly y: 11; }; readonly offset3D: { readonly x: 0.14; readonly y: 0.11; }; readonly rollRadians: 0.045; readonly rotateRadians: 0.021; readonly kickPixels: 10; readonly kick3D: 0.1; }
+cameraShakeLimits: { readonly offsetPixels: { readonly x: 14; readonly y: 11; }; readonly offset3D: { readonly x: 0.14; readonly y: 0.11; }; readonly rollRadians: 0.045; readonly rotateRadians: 0.0209; readonly kickPixels: 10; readonly kick3D: 0.1; }
 ```
 
 ### `cameraShakeState`

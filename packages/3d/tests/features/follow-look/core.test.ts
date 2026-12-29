@@ -1,3 +1,4 @@
+import { swayState } from '../../../src/cameras/sway/state.ts'
 import { expect, test } from 'bun:test'
 import {
   cameraShake,
@@ -304,6 +305,7 @@ test('first person uses one sprint response and caps the lens and landing dip', 
 
 test('reduced motion halves follow camera shake and kick once and removes roll', async () => {
   const { plan, content } = await createEngine()
+    .shared(swayState)
     .add(
       createFeel({
         format: 1,

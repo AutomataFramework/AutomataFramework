@@ -25,8 +25,9 @@ export function shakenShot(shot: Shot, sample: CameraShakeSample, nearHalfDiagon
   const { right, up, back } = cameraAxes(shot)
   const angle = roll * rollRadians * share
   if (shot.shakeMode === 'rotate') {
-    const yaw = clamp(across + kick2D.x, -1, 1) * rotateRadians * share
-    const pitch = clamp(vertical + kick2D.y, -1, 1) * rotateRadians * share
+    const turn = clampLength2D({ x: across + kick2D.x, y: vertical + kick2D.y }, 1)
+    const yaw = turn.x * rotateRadians * share
+    const pitch = turn.y * rotateRadians * share
     const heading = turnToward(scale3D(back, -1), right, yaw)
     const turnedRight = turnToward(right, back, yaw)
     const forward = turnToward(heading, up, pitch)

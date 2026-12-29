@@ -164,7 +164,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Follow a figure at its bind-pose eye height | `packages/3d/tests/features/camera/rig.test.ts` | "target sources run in order and fall back to the moving figure and its bind-pose eyes" |
 | Step out to orbit or shoulder without losing a turn | `packages/3d/tests/features/camera/rig.test.ts` | "the rig upgrades a saved shoulder drive and hands a live turn back across all modes" |
 | Look down over the chest in `/camera/?rig=firstPerson` | `packages/3d/tests/features/follow-look/first-person.test.ts` | "pitch turns the eye over the chest and sweeps from the neck" |
-| Keep the player's head shadow while looking through their eyes | `packages/3d/tests/features/camera/mask.test.ts` | "view passes hide the head, hair and head-bound garments at 35 cm while shadows keep every triangle" |
+| Keep both feet visible and close the neck during camera transitions | `packages/3d/tests/features/camera/base-view.test.ts` | "hides the raw head, closes the neck and sees both toes without near clipping" |
+| Keep hard landings above the coat in first person | `packages/characters/tests/camera.test.ts` | "Keeper clears the collar and coat front throughout a hard landing" |
+| Keep the player's head shadow while looking through their eyes | `packages/3d/tests/features/camera/mask.test.ts` | "view passes hide the head, hair and head-bound garments at 23 cm while shadows keep every triangle" |
 | Set head bob and vertical field of view per player | `packages/3d/tests/features/camera/drawing.test.ts` | "player preferences affect the drawn lens and stride bob without changing aim or the saved game" |
 | Follow a jump at eye height in first person | `packages/3d/tests/features/follow-look/core.test.ts` | "first person follows a jump inside the air band immediately" |
 | Turn with a pointer or ease into a stick turn | `packages/3d/tests/features/follow-look/core.test.ts` | "pointer turns immediately and stops on release while stick still eases in" |

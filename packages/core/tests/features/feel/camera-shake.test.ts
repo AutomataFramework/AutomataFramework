@@ -77,7 +77,7 @@ test('empty kicks leave the original decay deadline intact', () => {
 })
 
 test('noise is continuous, bounded and seeded across three independent channels', () => {
-  expect(cameraShakeLimits.rotateRadians).toBe(0.021)
+  expect(cameraShakeLimits.rotateRadians).toBe(0.0209)
   expect(cameraShakeDefaults).toEqual({ noiseSpeed: 18, decayPerSecond: 2, kickTicks: 9 })
   for (let index = -1000; index <= 1000; index++) {
     const position = index / 13

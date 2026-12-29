@@ -55,6 +55,8 @@ export type FollowLookCamera = {
   stride: number
   eye?: {
     offset3D: Vector3D
+    headRadius?: number
+    minimumY?: number
     subject: number
     pace: number
     strafe: number

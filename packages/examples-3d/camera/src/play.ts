@@ -103,6 +103,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
           const target = {
             body: id,
             subject: 60001,
+            ...(firstPerson && scene.figureCameraView(simulation, entity)),
             position3D,
             velocity3D: at(direction * 2.1, 0, 0),
             facing3D: at(0, 0, -1),

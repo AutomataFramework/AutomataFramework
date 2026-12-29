@@ -1,5 +1,13 @@
 import { expect, test } from 'bun:test'
-import { type Grows, type Rectangle, fitScale, viewOf } from '../../../src/renderer/fit.ts'
+import {
+  type Grows,
+  type Rectangle,
+  type Shown,
+  type View,
+  fitScale,
+  insideView,
+  viewOf,
+} from '../../../src/renderer/fit.ts'
 
 test('a game scales up to fit the window and keeps its shape', () => {
   expect(fitScale(960, 540, 320, 180, false)).toBe(3)
@@ -26,6 +34,14 @@ const rectangle = ([left, top, width, height]: number[]): Rectangle => ({
   width: width ?? 0,
   height: height ?? 0,
 })
+
+test('a clear box clips to the view and rounds inward to whole game pixels', () => {
+  const box = rectangle([0, 0, 640, 360])
+  const shown: Shown = viewOf({ box, keep: box, size: [320, 180], grows: 'both', wholeSteps: false })
+  const clear: View = insideView(shown, rectangle([-4, 3, 641, 360]))
+  expect(clear).toEqual({ left: 0, top: 2, right: 318, bottom: 180 })
+})
+
 const notchScale = 339 / 180
 const shortScale = 212 / 180
 

@@ -37,31 +37,28 @@ export function connectPreviews(parts: Setup) {
       if (haptics.phone && host.canBuzz) parts.platform.haptic(haptics)
     }
     const previous = picture.style.translate
+    const previousScale = picture.style.scale
+    let tick = 1
     let frame = 0
     function stop() {
       cancelAnimationFrame(frame)
       if (light.isConnected) {
         light.remove()
         picture.style.translate = previous
+        picture.style.scale = previousScale
       }
     }
     function draw() {
-      const next = display.frame(
-        performance.now(),
-        host.hints.tick(),
-        settings.all(),
-        false,
-        picture.clientWidth,
-        host.hints.view().scale,
-      )
+      const next = display.frame(performance.now(), tick++, settings.all(), false, picture, host.hints.view().scale)
       picture.style.translate = next.translate
+      picture.style.scale = next.scale
       light.classList.toggle('hit-edge', !!settings.get('contrast'))
       light.style.border = next.band + 'px solid var(--bad)'
       light.style.opacity = String(next.flash)
       if (next.running) frame = requestAnimationFrame(draw)
       else stop()
     }
-    display.add(items, performance.now())
+    display.add(items, performance.now(), tick)
     draw()
     return () => {
       stop()

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Camera shake across stages
+
+- The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
+- Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
+
+<!-- Public API: 8d3ac15a2c98ab06494f3dbcd41cd4e83eee126ece8dfd52cda92ba1f3a45d24 -->
+
 ### Core dynamics and camera feedback
 
 - Follow scalar, vector and angle targets with `stepSecondOrder` and its variants. Use `secondOrderCeiling` to find the highest frequency that preserves the response at your step length. In array loops, pass the result of `secondOrderValue` and the target velocity to `secondOrderVelocity`.

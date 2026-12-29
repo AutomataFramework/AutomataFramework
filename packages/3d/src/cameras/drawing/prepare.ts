@@ -1,9 +1,11 @@
 import { rendererShared, type Renderer, type SimulationView } from '@automataframework/core'
 import { blendPose, progress } from '../../camera-rig/poses.ts'
+import { camerasKind } from '../../camera-content/settings.ts'
 import { cameraState3D } from '../../camera-rig/rig.ts'
 import type { CameraRig } from '../../camera-content/requests.ts'
 import { photoShot, type PhotoCamera } from '../photo/photo.ts'
 import type { ResolvedScene } from '../../scene/resolve.ts'
+import { defaultShakeRoom } from '../shake.ts'
 import { cameraDrawing } from './adapter.ts'
 import { frameOf, type CameraQuery } from './frame.ts'
 
@@ -38,7 +40,7 @@ export function prepareRig(
       }
     }
   }
-  const prepared = drawing.adapter.prepare(frameOf(simulation, renderer, scene, query), renderer)
+  const prepared = drawing.adapter.prepare(frameOf(simulation, renderer, scene, query))
   // The saved blend starts at the held pose. Only this renderer knows where the flight ended.
   if (drawing.photo && rig && blend) {
     const share = progress(blend.elapsed, blend.ticks, blend.straight)
@@ -47,5 +49,12 @@ export function prepareRig(
     return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
   }
   drawing.photo = undefined
+  if (rig && (rig.mode === 'orbit' || rig.mode === 'shoulder')) {
+    const shakeRoom = simulation.content(camerasKind, rig.id).shoulder.armRadius
+    if (shakeRoom !== defaultShakeRoom) {
+      const shot = { ...(prepared?.shot ?? rig.pose), shakeRoom }
+      return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
+    }
+  }
   return prepared
 }

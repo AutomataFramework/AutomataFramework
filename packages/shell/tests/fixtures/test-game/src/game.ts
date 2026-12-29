@@ -346,6 +346,15 @@ export function testGame(colours: () => readonly string[] = () => []) {
   const recording = (globalThis as { localRecording?: { start: Start; runs: [number, Inputs][] } }).localRecording
   const levels =
     new URLSearchParams(globalThis.location?.search).has('levels') || globalThis.location?.pathname.endsWith('/levels/')
+  const fallback = new URLSearchParams(globalThis.location?.search).has('fallback')
+  const fallbackStage = {
+    name: 'fallback-stage',
+    after: ['2d'],
+    build() {},
+    async openRenderer(renderer: Renderer) {
+      Object.assign(renderer.shared(stage2D), { shakesItself: () => false })
+    },
+  }
   const graphicsTest = {
     name: 'graphics-test',
     build() {},
@@ -369,7 +378,7 @@ export function testGame(colours: () => readonly string[] = () => []) {
       ? [module2D(), survival]
       : globalThis.location?.search.includes('lowered')
         ? [module2D(), graphicsTest]
-        : [module2D()],
+        : [module2D(), ...(fallback ? [fallbackStage] : [])],
     traits: [star, player],
     kinds: [],
     versions: [{ part: 'world', from: 1, step: upgradeWorld }],

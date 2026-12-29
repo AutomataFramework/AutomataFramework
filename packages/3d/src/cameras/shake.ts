@@ -12,7 +12,7 @@ import {
   scale3D,
 } from '@automataframework/core'
 import { swayFor } from './sway/state.ts'
-import { turnToward } from './angles.ts'
+import { strideWave, turnToward } from './angles.ts'
 import { cameraAxes, focalLength3D, type Shot } from './camera.ts'
 
 export const defaultShakeRoom = 0.3
@@ -63,7 +63,7 @@ function presented(renderer: Renderer, shot: Shot): Shot {
     const fieldOfView = Math.min(80, lens.most, current + degrees - lens.base)
     shot = { ...shot, fieldOfView, ...(shot.projection && { projection: { type: 'perspective', fieldOfView } }) }
   }
-  const sway = swayFor(renderer, shot.sway)
+  const sway = swayFor(renderer, strideWave, shot.sway)
   if (!sway) return shot
   const { right, up, back } = cameraAxes(shot)
   const position3D = add3D(shot.position3D, add3D(scale3D(up, sway.up), scale3D(right, sway.across)))
@@ -80,7 +80,7 @@ export function drawnShotFor(
   frame: { card: boolean; photo: boolean; view?: View },
 ) {
   if (frame.card || frame.photo) {
-    swayFor(renderer)
+    swayFor(renderer, strideWave)
     return shot
   }
   shot = presented(renderer, shot)

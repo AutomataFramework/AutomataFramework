@@ -7,7 +7,6 @@ import {
   type Renderer,
   type SecondOrderSettings,
 } from '@automataframework/core'
-import { strideWave } from '../angles.ts'
 import { landingResponse } from './response.ts'
 
 /** Draw-time eye movement. Distances are metres and angles are radians. */
@@ -39,7 +38,11 @@ export function prepareSway(renderer: Renderer, tick: number, active: string, bl
   state.gameTick = tick
 }
 
-export function swayFor(renderer: Renderer, sway?: ShotSway) {
+export function swayFor(
+  renderer: Renderer,
+  strideWave: (phase: number) => { vertical: number; across: number },
+  sway?: ShotSway,
+) {
   const state = renderer.shared(swayState)
   if (!sway) {
     delete state.drawn

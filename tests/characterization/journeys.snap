@@ -302,6 +302,8 @@
   "3d/tests/modern/sky.spec.ts / webgpu renders a non-HDR scattering sky with temporal AA, AO and contact shadows across resize",
   "3d/tests/vintage/line-scale.spec.ts / webgl2 Vintage reduces lines with camera distance at constant GPU bytes",
   "3d/tests/vintage/line-scale.spec.ts / webgpu Vintage reduces lines with camera distance at constant GPU bytes",
+  "3d/tests/vintage/pixel-grid.spec.ts / webgl2 Vintage fills the screen with nearest pixels and supports whole and sharp scaling without settled flicker or resource growth",
+  "3d/tests/vintage/pixel-grid.spec.ts / webgpu Vintage fills the screen with nearest pixels and supports whole and sharp scaling without settled flicker or resource growth",
   "3d/tests/vintage/vintage-atmospheres.spec.ts / RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on both backends",
   "3d/tests/vintage/vintage-atmospheres.spec.ts / RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching on webgl2",
   "3d/tests/vintage/vintage-atmospheres.spec.ts / RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching on webgpu",

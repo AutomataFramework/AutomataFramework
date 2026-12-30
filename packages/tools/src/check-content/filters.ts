@@ -1,10 +1,19 @@
 import type { Loaded } from '../check-words/words.ts'
-import { reservedFilterNames, type FilterEntry } from '@automataframework/core'
+import type { FilterEntry } from '@automataframework/core'
 
 export function filterNotes(file: Loaded, say: (message: string) => void) {
-  const { filters: entries = [] } = file.value as { filters?: readonly FilterEntry[] }
-  for (const name of reservedFilterNames)
-    if (entries.some((entry) => entry.name === name))
-      say('Note: ' + file.path + ' The filter "' + name + '" is reserved and draws nothing yet.')
-  return entries.filter((entry) => !reservedFilterNames.some((name) => name === entry.name))
+  const { filters = [] } = file.value as { filters?: readonly FilterEntry[] }
+  const active = filters.filter((entry) => entry.on)
+  const palette = active.findIndex((entry) => entry.name === 'paletteSnap')
+  if (
+    palette >= 0 &&
+    active
+      .slice(palette + 1)
+      .some(
+        ({ name, settings }) =>
+          name === 'pixel' && typeof settings === 'object' && settings && 'fit' in settings && settings.fit === 'sharp',
+      )
+  )
+    say('Note: ' + file.path + ' Put paletteSnap after pixel with sharp scaling to avoid blending palette colours.')
+  return active
 }

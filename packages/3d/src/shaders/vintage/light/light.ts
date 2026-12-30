@@ -12,6 +12,7 @@ import {
   ivec2,
   length,
   mix,
+  normalize,
   smoothstep,
   step,
   textureLoad,
@@ -67,7 +68,6 @@ const lampCurve = (hardCones: boolean) =>
   })
 
 export const lampLight = lampCurve(false)
-
 export const pointLights = (
   { draw, lights, record, radial }: Lighting,
   world: Triple,
@@ -182,3 +182,10 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
       .add(pointLights(data, world, normal))
     return total.mul(contact.min(0.42).mul(normal.y.max(0)).oneMinus())
   })()
+export const skyLight = Fn(([sky, tint]: [Triple, Triple]) => {
+  const z = sky.y.abs().oneMinus().sub(sky.z.abs())
+  const sign = vec2(sky.y.greaterThanEqual(0).select(1, -1), sky.z.greaterThanEqual(0).select(1, -1))
+  const bent = vec3(sky.yz.sub(sign.mul(z.negate().max(0))), z)
+  const hemi = mix(vec3(0.76, 0.56, 0.44), vec3(0.78, 0.87, 1), normalize(bent).y.mul(0.5).add(0.5))
+  return vec4(tint.mul(vec3(0.27, 0.23, 0.21).add(hemi.mul(sky.x.mul(0.46).add(0.2)))), sky.x.mul(0.75).add(0.25))
+})

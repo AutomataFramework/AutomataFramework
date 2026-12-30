@@ -6,7 +6,7 @@ import type { Json } from '../../lib/json.ts'
 import type { FrameView } from '../../view/stage.ts'
 import { inputLength, shaderInput } from '../programs/program.ts'
 import type { GpuTexture, RenderOwner, ShaderNode } from '../contract/types.ts'
-import { reservedFilterNames, type FilterAccess, type FilterEntry, type ScreenFilter } from '../../view/filters.ts'
+import type { FilterAccess, FilterEntry, ScreenFilter } from '../../view/filters.ts'
 
 /**
  * Resolves a list of filter settings against registered filters.
@@ -17,12 +17,10 @@ export function filterSteps(
   filters: readonly ScreenFilter[],
   entries: readonly FilterEntry[],
 ): { id: string; filter: ScreenFilter; settings: Json }[] {
-  const reserved: readonly string[] = reservedFilterNames
-  for (const { name } of filters) if (reserved.includes(name)) throw Error('"' + name + '" is a reserved filter name.')
   const scene: Step[] = [],
     display: Step[] = []
   for (const { id, name, on, settings } of entries) {
-    if (!on || reserved.includes(name)) continue
+    if (!on) continue
     const filter =
       filters.findLast((item) => item.name === name) ??
       (name === colourMatrixFilter.name ? colourMatrixFilter : undefined)

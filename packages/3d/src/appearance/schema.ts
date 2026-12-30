@@ -4,6 +4,7 @@ import { id, linear } from '../materials/colour.ts'
 import { lightProblems, lightSchema } from '../materials/light.ts'
 import { files } from '../look-presets/files.ts'
 import { atmosphereFields, fogFields, skies } from '../atmospheres/files.ts'
+import { pixelSchema } from './pixel.ts'
 import { passes } from './passes.ts'
 import type { Atmosphere, LookSettings } from './types.ts'
 const number = z.number()
@@ -70,8 +71,9 @@ const filterSchema = z
     on: field(z.boolean(), { label: 'Enabled' }),
   })
   .superRefine((entry, context) => {
-    if (entry.name !== 'grade') return
-    const checked = gradeSchema.safeParse(entry.settings)
+    const schema = entry.name === 'grade' ? gradeSchema : entry.name === 'pixel' ? pixelSchema : undefined
+    if (!schema) return
+    const checked = schema.safeParse(entry.settings)
     if (!checked.success)
       for (const issue of checked.error.issues) context.addIssue({ ...issue, path: ['settings', ...issue.path] })
   })

@@ -121,8 +121,10 @@ export function graphView(
     const state = selection.state()
     const settings = selection.look3D()
     const passes = selection.passes()
-    grid.gridLines = look.lighting === 'plain' ? 0 : (settings.gridLines ?? 0)
-    if (passes.lineScale === 1 && !passes.lineDistance && across < down) grid.gridLines *= down / across
+    const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
+    const pixel = enabled.some((entry) => entry.name === 'pixel')
+    grid.gridLines = look.lighting === 'plain' ? 0 : (settings.gridLines ?? look.start.gridLines ?? 0)
+    if (!pixel && passes.lineScale === 1 && !passes.lineDistance && across < down) grid.gridLines *= down / across
     const scale = grid.gridLines
       ? mostLines(grid, passes, down) / down
       : typeof passes.resolutionScale === 'number'
@@ -130,7 +132,6 @@ export function graphView(
         : (state?.scale?.() ?? 1)
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
-    const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
     const activeLook = selection.current() === look.name
     const scene = JSON.stringify([
       look.name,
@@ -158,12 +159,14 @@ export function graphView(
     if (!secondary) releaseScene = state?.releaseScene
     if (!destination) renderer.setSize(across, down, false)
     targets.resize(width, height)
+    const registry = pixel && state?.filters ? [...state.filters, ...filters] : filters
     nativeScreen.set(
       owner,
       !!destination ||
         enabled.some(
           (entry) =>
-            entry.name === 'colourMatrix' || filters.some((item) => item.name === entry.name && item.space === 'scene'),
+            entry.name === 'colourMatrix' ||
+            registry.some((item) => item.name === entry.name && item.space === 'scene'),
         ),
     )
     const appearance = { ...settings, lighting: look.lighting }
@@ -172,9 +175,10 @@ export function graphView(
         ? state.secondaryNodes(owner, () => selection.frameLook()!, orthographic, activeLook)
         : (secondary && state ? state.nodes : look.nodes)(owner, appearance, passes, orthographic)
     const active = palettes
-      ? filters.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
-      : filters
-    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo)
+      ? registry.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
+      : registry
+    const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
+    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock)
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))

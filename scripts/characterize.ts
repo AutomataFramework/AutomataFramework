@@ -28,6 +28,7 @@ const changedProgram = (line: string) => {
     /^(vintage|modern) (sprite|scene|mesh|decal|rain|pond|clear and water|light clusters)/.test(name)
   )
 }
+const pixel = (line: string) => line.includes(' | vintage pixel | ') || line.includes(' | PIXEL_GRID | ')
 const paletteVariant = (line: string) =>
   /^(webgpu|webgl2) \| (palette grid|palette snap \| (TABLE|DITHER)) \| /.test(line)
 const radialLight = (line: string) =>
@@ -96,15 +97,17 @@ if (mode === '--times' && output) {
       }
       console.log('frames-m4a-1 matched')
       check('frames-m4a-0', { ...current, chromium })
+      const earlier = shaders.filter((line) => !pixel(line))
       const previous: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-a-24d.snap'), 'utf8'))
       const original: string[] = JSON.parse(readFileSync(join(baseline, 'shaders.snap'), 'utf8'))
       compare(
         'shaders-a-24d',
         previous.filter((line) => !changedProgram(line)),
-        shaders.filter((line) => !changedProgram(line) && !radialLight(line) && !paletteVariant(line)),
+        earlier.filter((line) => !changedProgram(line) && !radialLight(line) && !paletteVariant(line)),
       )
       compare('shaders', original.filter(radialLight), shaders.filter(radialLight))
-      check('shaders-m4a-0', shaders)
+      check('shaders-m4a-0', earlier)
+      check('shaders-m4b-0', shaders.filter(pixel))
     }
   })
 }

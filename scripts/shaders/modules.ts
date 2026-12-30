@@ -33,6 +33,7 @@ import { plainLook } from '../../packages/3d/src/shaders/plain/look.ts'
 import { plainMesh } from '../../packages/3d/src/shaders/plain/mesh.ts'
 import { plainScene } from '../../packages/3d/src/shaders/plain/scene.ts'
 import { plainSplat } from '../../packages/3d/src/shaders/plain/splat.ts'
+import { pixelUpscale } from '../../packages/3d/src/shaders/vintage/pixel/upscale.ts'
 import { vintageScreen } from '../../packages/3d/src/shaders/vintage/screen/screen.ts'
 import { vintageRain } from '../../packages/3d/src/shaders/vintage/scene/rain.ts'
 import { vintageMesh } from '../../packages/3d/src/shaders/vintage/figures/figure.ts'
@@ -124,6 +125,7 @@ export const modules: Record<string, Module> = {
   vintageMesh: { source: vintageMesh, targets: surface, geometry: () => 'skinned' },
   vintageSplat: { source: vintageSplat, targets: surface, geometry: () => 'skinnedSplat' },
   vintageRain: { source: vintageRain, targets: surface, geometry: () => 'splat', state: { blend: 'over' } },
+  pixelUpscale: { source: pixelUpscale, ...step },
   vintageScreen: { source: vintageScreen, ...step },
   modernScene: { source: modernScene, ...forward('mesh') },
   modernPond: { source: modernPond, ...forward('mesh') },

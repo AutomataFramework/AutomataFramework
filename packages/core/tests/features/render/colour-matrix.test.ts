@@ -33,11 +33,11 @@ test('colourMatrix validates three affine rows and exposure in stops', () => {
 
 test('colourMatrix keeps its authored position and builds one shader for all exposures', () => {
   const steps = filterSteps(
-    [gradeFilter, crtFilter],
+    [gradeFilter, crtFilter, { ...gradeFilter, name: 'pixel' }],
     [other('crt'), entry, other('pixel'), other('grade'), { ...entry, id: 'paper', settings: { rows, exposure: 2 } }],
   )
-  expect(steps.map((step) => step.id)).toEqual(['ink', 'grade', 'paper', 'crt'])
-  for (const item of [steps[0]!, steps[2]!]) {
+  expect(steps.map((step) => step.id)).toEqual(['ink', 'pixel', 'grade', 'paper', 'crt'])
+  for (const item of [steps[0]!, steps[3]!]) {
     expect(item.filter).toBe(colourMatrixFilter)
     expect(filterStep(item)).toMatchObject({ history: false, features: [] })
   }

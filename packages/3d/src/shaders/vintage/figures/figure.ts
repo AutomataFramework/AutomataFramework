@@ -94,7 +94,7 @@ export function figureColour(
   pigment: Triple,
   bark: boolean,
   unlit: boolean,
-  finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
+  finish?: ReturnType<typeof import('../../shared/sprite/quad.ts').spriteFinish>,
   orthographic = false,
   rough?: Scalar,
 ) {

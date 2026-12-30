@@ -91,7 +91,7 @@ export function figureResult(
   axis: Triple,
   base: Triple,
   splat: boolean,
-  finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
+  finish?: ReturnType<typeof import('../../shared/sprite/quad.ts').spriteFinish>,
 ) {
   const { data, point, prior } = vertex,
     { draw, lights } = data

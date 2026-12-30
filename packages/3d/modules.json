@@ -40,6 +40,7 @@
   "look/later",
   "look",
   "shaders/shared",
+  "shaders/shared/sprite",
   "shaders/shared/deform",
   "shaders/figure-surface",
   "shaders/surface",

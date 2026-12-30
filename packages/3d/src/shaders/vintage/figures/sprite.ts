@@ -2,7 +2,7 @@ import { radialInputs, radialLighting } from '../../shared/radial.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { Fn, vec4 } from 'three/tsl'
-import { spriteFinish, spriteVertex, spriteInputs } from '../../shared/sprite.ts'
+import { spriteFinish, spriteVertex, spriteInputs } from '../../shared/sprite/quad.ts'
 import { litInputs, lightingInputs } from '../light/inputs.ts'
 import { figureColour } from './figure.ts'
 

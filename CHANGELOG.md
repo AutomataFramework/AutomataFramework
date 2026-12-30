@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4B.1b Time of day
+
+- Use `sunDirection3D(time, clock)` for the direction toward the sun at a local solar hour. A clock on an atmosphere steers its live sun while the baked light keys stay in place. Try `/modern/?time=day` to watch sunrise through sunset in one minute.
+- `blendAtmosphere3D` and its existing name `blendAtmosphere` now blend scattering, fog, clouds, snow, wetness and clock settings. North follows the shorter arc. Wetness follows rain when omitted.
+
+<!-- Public API: 5e7c75f98ad1990b9c275b9900ac21bee87fbf97280de0e180269101973ee668 -->
+
 ### Scattering skies in Modern
 
 - Set `passes.medium.sky`, `passes.high.sky` or `passes.ultra.sky` to `scattering` to light the sky cube from the atmosphere. Every preset still uses `gradient`, as do devices without float render targets.

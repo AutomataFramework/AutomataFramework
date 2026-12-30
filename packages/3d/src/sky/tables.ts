@@ -1,19 +1,12 @@
 import { Vector3 } from 'three/webgpu'
 import { uniform } from 'three/tsl'
+import { earth } from './clock/blend.ts'
 import type { AtmosphereFields } from '../atmospheres/files.ts'
 
 type Scattering = NonNullable<AtmosphereFields['scattering']>
 export type SkyInput = {
   scattering: Scattering | undefined
   sun: { x: number; y: number; z: number; power: number; colour: number[] }
-}
-
-const earth: Scattering = {
-  rayleigh: [0.0058, 0.0135, 0.0331],
-  mie: 0.003996,
-  mieDirection: 0.8,
-  ozone: 1,
-  ground: [0.08, 0.065, 0.052],
 }
 
 export function skyTables() {

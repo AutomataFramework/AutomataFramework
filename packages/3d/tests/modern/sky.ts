@@ -15,7 +15,12 @@ import type { RenderOwner } from '@automataframework/core/render'
 
 const width = 160,
   height = 90
-function setup(owner: RenderOwner, atmosphere: string, sky: 'gradient' | 'scattering' | 'original', extra = false) {
+export function setup(
+  owner: RenderOwner,
+  atmosphere: string,
+  sky: 'gradient' | 'scattering' | 'original',
+  extra = false,
+) {
   owner.renderer.setSize(width, height, false)
   owner.targets.destroy()
   owner.targets.resize(width, height)

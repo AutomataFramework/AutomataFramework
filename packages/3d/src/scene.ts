@@ -73,6 +73,7 @@ export { surfaceMaterial, surfaceMaterials } from './built-scene/material.ts'
 export * from './look/grade.ts'
 
 export * from './look/appearance-settings.ts'
+export { sunDirection3D as sunDirection } from './sky/clock/sun.ts'
 export * from './figure-draw/index.ts'
 export { isFigureBatch, type FigureBatch } from './draw/figure.ts'
 export * from './scene/sectors.ts'

@@ -1,3 +1,4 @@
+import { liveAtmosphere } from '../appearance/weather.ts'
 import { puddleClock } from './weather/clock.ts'
 import type { PassSettings } from '../appearance/types.ts'
 /** Records a render setting reduced from its requested value. */
@@ -7,13 +8,7 @@ export type LoweredPass = {
   readonly to: number | boolean | string
   readonly reason: string
 }
-import {
-  atmospherePresets,
-  blendAtmosphere,
-  gradeOf,
-  type Atmosphere,
-  type LookSettings,
-} from './appearance-settings.ts'
+import { atmospherePresets, gradeOf, type Atmosphere, type LookSettings } from './appearance-settings.ts'
 import type { QualityLevel } from '@automataframework/core'
 export type Appearance = { looks: Map<string, LookSettings>; atmospheres: Map<string, Atmosphere> }
 export function adaptLook3D(
@@ -31,7 +26,7 @@ export function adaptLook3D(
   }
   const from = find(look.atmosphere)
   const to = weather ? find(weather.id) : from
-  const air = weather ? blendAtmosphere(from, to, weather.strength) : from
+  const air = liveAtmosphere(from, to, weather?.strength ?? 0)
   const key = weather
     ? { from: from.lightKey ?? '', to: to.lightKey ?? '', mix: weather.strength }
     : (from.lightKey ?? '')

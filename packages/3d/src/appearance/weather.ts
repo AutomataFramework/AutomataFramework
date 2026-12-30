@@ -1,7 +1,8 @@
 import { clamp } from '@automataframework/core'
 import type { GradeControl, GradeSettings } from '@automataframework/core'
 import type { Atmosphere, LookSettings } from './types.ts'
-import type { LinearColour } from '../materials/colour.ts'
+import { sunDirection3D } from '../sky/clock/sun.ts'
+import { blendFog, blendWeather, interpolation } from '../sky/clock/blend.ts'
 
 /**
  * Applies the look's grade overrides to atmospheric settings unless grading is disabled.
@@ -18,21 +19,26 @@ export function grow(previous: number, rain: number, seconds: number) {
   return clamp(previous + Math.max(0, seconds) * (rain > 0 ? 1 / 90 : -1 / 240))
 }
 
+export function liveAtmosphere(from: Atmosphere, to: Atmosphere, strength: number): Atmosphere {
+  const air = blendAtmosphere(from, to, strength)
+  if (!air.clock || !air.sun) return air
+  return { ...air, sun: { ...air.sun, direction3D: sunDirection3D(air.time, air.clock) } }
+}
+
 const neutral: GradeSettings = { gamma: 1, gain: 1, sharpness: 0.24 }
 /**
  * Interpolates two atmospheres with a clamped blend factor.
  * @param from - Starting atmosphere.
  * @param to - Destination atmosphere.
  * @param strength - Share of the destination from zero to one.
+ * @returns The original endpoint or a blend retaining the starting light key.
  */
 export function blendAtmosphere(from: Atmosphere, to: Atmosphere, strength: number): Atmosphere {
   const share = clamp(strength)
   if (share === 0) return from
   if (share === 1) return to
-  const mix = (a: number, b: number) => a + (b - a) * share
-  function colour(a: LinearColour, b: LinearColour): LinearColour {
-    return [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])]
-  }
+  const blend = interpolation(share)
+  const { mix, colour } = blend
   const grade: Partial<Record<GradeControl, number>> & { deband?: boolean } = {}
   const deband = (share < 0.5 ? from : to).grade.deband
   if (deband !== undefined) grade.deband = deband
@@ -46,13 +52,14 @@ export function blendAtmosphere(from: Atmosphere, to: Atmosphere, strength: numb
   const sun = blendSun(from.sun, to.sun, mix)
   return {
     ...from,
-    time: mix(from.time, to.time),
+    ...blendWeather(from, to, blend),
     sky: {
       top: colour(from.sky.top, to.sky.top),
       horizon: colour(from.sky.horizon, to.sky.horizon),
       ground: colour(from.sky.ground, to.sky.ground),
     },
     fog: {
+      ...blendFog(from.fog, to.fog, mix),
       colour: colour(from.fog.colour, to.fog.colour),
       density: mix(from.fog.density, to.fog.density),
       height: mix(from.fog.height, to.fog.height),

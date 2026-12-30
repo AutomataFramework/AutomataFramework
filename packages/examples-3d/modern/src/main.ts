@@ -32,6 +32,9 @@ async function start() {
   const vintage = vintageLook({ lightField, pointLights: [lamp] })
   materials.glow = { ...materials.glow, emissive: 1.35 }
   const controls = lookControls()
+  const query = new URLSearchParams(location.search)
+  const solar = query.get('time') === 'day' ? { latitude: 42, day: 81, north: 0 } : undefined
+  const sun = solar ? { ...studio.atmospherePresets.day!.sun!, direction: studio.sunDirection3D(6, solar) } : undefined
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
@@ -47,7 +50,7 @@ async function start() {
       if (limit) cell.pixelRatio = 1.5
       cell.views = 1
     }
-    if (controls.active() === 'modern' && new URLSearchParams(location.search).get('sky') === 'scattering')
+    if (controls.active() === 'modern' && (solar || query.get('sky') === 'scattering'))
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
     stage.setLook({ passes })
   }
@@ -128,6 +131,7 @@ async function start() {
             game: { progress, x, yaw, pitch, splat, box, sun: outside },
           } = simulation.state
           film.time = core.secondsFromTicks(tick)
+          if (sun && solar) sun.direction = studio.sunDirection3D(6 + core.clamp(film.time / 5, 0, 12), solar)
           const jitter = outside || progress > 0 || currentSky() !== 'day'
           if (controls.active() === 'modern' && stage.look().jitter !== jitter) stage.setLook({ jitter })
           const aspect = stage.canvas.width / stage.canvas.height
@@ -162,7 +166,17 @@ async function start() {
   const tools = {}
   const ready = (value: modern.ModernControls) => (controls.modern = value)
   const timing = (ms: number) => (path.ms = ms)
-  const gallery = modern.modernLook({ scene: { meshes }, ready, lightField, materials, points, film, water, timing })
+  const gallery = modern.modernLook({
+    scene: { meshes },
+    ...(sun && { sun }),
+    ready,
+    lightField,
+    materials,
+    points,
+    film,
+    water,
+    timing,
+  })
   startGame({
     ...game,
     modules: [

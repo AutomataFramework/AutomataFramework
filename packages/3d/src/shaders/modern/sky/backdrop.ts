@@ -12,7 +12,7 @@ import {
 } from 'three/tsl'
 import type { CubeTexture, Texture } from 'three/webgpu'
 
-export function backdrop(cube: Texture, hdr: boolean) {
+export function backdrop(cube: Texture, hdr: boolean, extra: boolean) {
   const clip = vec4(screenUV.mul(vec2(2, -2)).add(vec2(-1, 1)), 1, 1)
   const view = cameraProjectionMatrixInverse.mul(clip)
   const ray = cameraWorldMatrix.mul(vec4(view.xyz, 0)).xyz
@@ -24,7 +24,7 @@ export function backdrop(cube: Texture, hdr: boolean) {
     fragmentNode: mrt({
       output: vec4(colour, 1),
       owner: vec4(0),
-      ...(hdr && { velocity: vec4(2, 2, 0, 1), normal: vec4(0) }),
+      ...(extra && { velocity: vec4(2, 2, 0, 1), normal: vec4(0) }),
     }),
   }
 }

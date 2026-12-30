@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test'
 import { contentValue, writeContent } from '@automataframework/core'
 import { atmosphere } from '../../src/appearance/schema.ts'
 import { skies } from '../../src/atmospheres/files.ts'
+import { CubeTexture } from 'three/webgpu'
+import { backdrop } from '../../src/shaders/modern/sky/backdrop.ts'
 import { skyTables } from '../../src/sky/tables.ts'
 
 const scattering = {
@@ -67,4 +69,15 @@ test('the sky cache compares optical values, including in-place edits, and belon
   expect(changed(source)).toBe(true)
   expect(changed(source)).toBe(false)
   expect(changed({ ...source, scattering: undefined })).toBe(true)
+})
+
+test('a non-HDR scattering backdrop writes the extra forward targets only when requested', () => {
+  const cube = new CubeTexture()
+  for (const extra of [false, true]) {
+    const { fragmentNode } = backdrop(cube, false, extra)
+    expect(fragmentNode.has('output')).toBe(true)
+    expect(fragmentNode.has('owner')).toBe(true)
+    expect(fragmentNode.has('velocity')).toBe(extra)
+    expect(fragmentNode.has('normal')).toBe(extra)
+  }
 })

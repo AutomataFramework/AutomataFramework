@@ -16,11 +16,28 @@ for (const api of ['webgl2', 'webgpu'] as const) {
     for (const { id, original, gradient } of result) expect(gradient, id).toBe(original)
   })
 
+  test(
+    api + ' renders a non-HDR scattering sky with temporal AA, AO and contact shadows across resize',
+    async ({ page }) => {
+      const errors = await openRenderPage(page, fixture)
+      const { results, lines } = await run<typeof Checks, 'extraTargets'>(page, 'extraTargets', api)
+      expect(errors).toEqual([])
+      const first = results[0]!
+      const resized = results[1]!
+      expect(first).toMatchObject({ api, sky: 'scattering', hdr: false })
+      expect(results.map((row) => row.builds)).toEqual([1, 1])
+      expect(first.halo[0]!).toBeGreaterThan(first.side[0]! + 10)
+      expect(resized.halo[0]!).toBeLessThan(first.halo[0]! - 10)
+      expect(resized.zenith[2]!).toBeGreaterThan(resized.zenith[0]! + 10)
+      expect(lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | ') && !line.includes('sky-backdrop |')))
+    },
+  )
+
   test(api + ' rebuilds the scattering sky only when the sun or air changes', async ({ page }) => {
     const errors = await openRenderPage(page, fixture)
     const { results, lines } = await run<typeof Checks, 'scatter'>(page, 'scatter', api)
     expect(errors).toEqual([])
-    expect(lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | ')))
+    expect(lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | ') && !line.includes('EXTRA')))
     const first = results[0]!
     expect(first).toMatchObject({ api, sky: 'scattering', size: api === 'webgpu' ? 128 : 64 })
     expect(first.halo[0]!).toBeGreaterThan(first.side[0]! + 10)

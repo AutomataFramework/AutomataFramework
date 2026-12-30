@@ -1,5 +1,5 @@
-import { NodeMaterial, QuadMesh } from 'three/webgpu'
-import { Fn, screenUV, vec2 } from 'three/tsl'
+import { NodeMaterial, QuadMesh, RepeatWrapping, type StorageTexture, type TextureNode } from 'three/webgpu'
+import { Fn, screenUV, storageTexture, vec2 } from 'three/tsl'
 import type { GpuTexture, RenderOwner } from '@automataframework/core/render'
 import type { RenderNode } from '../render-graph/types.ts'
 import { skyView, transmittance } from '../shaders/modern/sky/scattering.ts'
@@ -9,8 +9,8 @@ import { faces, sampleView, viewDirection } from '../shaders/modern/sky/projecti
 import { skyTables, type SkyInput } from './tables.ts'
 import { fillCube } from './cube.ts'
 
-export function scatteringSky(cube: GpuTexture, hdr: boolean, input: () => SkyInput) {
-  const material = Object.assign(new NodeMaterial(), backdrop(cube.texture, hdr), {
+export function scatteringSky(cube: GpuTexture, hdr: boolean, extra: boolean, input: () => SkyInput) {
+  const material = Object.assign(new NodeMaterial(), backdrop(cube.texture, hdr, extra), {
     depthWrite: false,
     name: 'sky-backdrop',
   })
@@ -30,12 +30,17 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
   const packed = { width: size * 3, height: size * 2 }
   const table = (name: string, width: number, height: number) => {
     targets.add(name, { format: 'rgba16float', size: { width, height }, filter: 'linear', storage: compute })
-    return targets.get(name).texture
   }
-  const transmission = table('transmittance', 256, 64)
-  const view = compute ? table('sky-view', 192, 108) : undefined
+  table('transmittance', 256, 64)
+  if (compute) table('sky-view', 192, 108)
   targets.add('sky-faces', { format: 'rgba8unorm', size: packed, storage: compute })
-  const atlas = targets.get('sky-faces').texture
+  const steps: ReturnType<typeof dispatch>[] = []
+  const outputs = new Map<string, ReturnType<typeof storageTexture>>()
+  function output(name: string) {
+    const node = storageTexture(targets.get(name).texture as StorageTexture)
+    outputs.set(name, node)
+    return node
+  }
   let dirty = false
   const group: RenderNode = {
     name: 'atmosphere',
@@ -44,10 +49,15 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
     ...(compute && { compute: 'optional' }),
     when: () => (dirty = changed(input())),
     build(context) {
-      if (view) {
-        context.compute(dispatch(transmission, (uv) => transmittance(air, uv)))
-        context.compute(dispatch(view, (uv) => skyView(air, viewDirection(uv), transmission)))
-        context.compute(dispatch(atlas, (uv) => faces(uv, (ray) => sampleView(view, ray))))
+      const transmission = context.read('transmittance') as TextureNode
+      if (compute) {
+        const view = context.read('sky-view') as TextureNode
+        steps.push(
+          dispatch(output('transmittance'), (uv) => transmittance(air, uv)),
+          dispatch(output('sky-view'), (uv) => skyView(air, viewDirection(uv), transmission)),
+          dispatch(output('sky-faces'), (uv) => faces(uv, (ray) => sampleView(view, ray))),
+        )
+        for (const step of steps) context.compute(step)
         return {}
       }
       // WebGL draws the view in face order, folding projection into the second pass.
@@ -58,7 +68,14 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
         )(),
       }
     },
+    update() {
+      for (const [name, node] of outputs) {
+        node.value = targets.get(name).texture
+        if (name === 'sky-view') node.value.wrapS = RepeatWrapping
+      }
+    },
     destroy() {
+      for (const step of steps) step.dispose()
       sky.material.dispose()
     },
   }
@@ -72,7 +89,7 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
       writes: [],
       when: () => dirty,
       build: () => ({}),
-      update: () => fillCube(owner, atlas, cube.texture, size),
+      update: () => fillCube(owner, targets.get('sky-faces').texture, cube.texture, size),
     },
   ]
 }

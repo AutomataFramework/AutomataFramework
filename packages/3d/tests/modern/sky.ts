@@ -15,7 +15,7 @@ import type { RenderOwner } from '@automataframework/core/render'
 
 const width = 160,
   height = 90
-function setup(owner: RenderOwner, atmosphere: string, sky: 'gradient' | 'scattering' | 'original') {
+function setup(owner: RenderOwner, atmosphere: string, sky: 'gradient' | 'scattering' | 'original', extra = false) {
   owner.renderer.setSize(width, height, false)
   owner.targets.destroy()
   owner.targets.resize(width, height)
@@ -41,7 +41,12 @@ function setup(owner: RenderOwner, atmosphere: string, sky: 'gradient' | 'scatte
   const passes = { ...qualityPresets.low, shadowCascades: 0 }
   if (sky === 'scattering') {
     passes.sky = fitted.passes.sky
-    passes.hdr = fitted.passes.hdr
+    passes.hdr = !extra && fitted.passes.hdr
+    if (extra) {
+      passes.antiAliasing = 'temporal'
+      passes.ambientOcclusion = 'half'
+      passes.contactShadows = 8
+    }
     passes.skyCubeSize = fitted.passes.skyCubeSize
   }
   const nodes = physicalNodes(owner, passes, settings, { meshes }, false, undefined, false, false, () => look)
@@ -73,9 +78,12 @@ export const presets = (api: Api) =>
     return results
   })
 
-export const scatter = (api: Api) =>
+export const scatter = (api: Api) => captureSky(api, false)
+export const extraTargets = (api: Api) => captureSky(api, true)
+
+const captureSky = (api: Api, extra: boolean) =>
   withOwner(api, async (owner) => {
-    const { draw, graph, settings, look, passes } = setup(owner, 'day', 'scattering')
+    const { draw, graph, settings, look, passes } = setup(owner, 'day', 'scattering', extra)
     const results = []
     const shaders = new Map<string, string[]>()
     const { _nodes, _objects } = owner.renderer as unknown as {
@@ -93,8 +101,11 @@ export const scatter = (api: Api) =>
       if (!Array.isArray(step)) shaders.set(step.name, [_nodes.getForCompute(step).computeShader])
       return result
     }
-    for (let index = 0; index < 6; index++) {
-      if (index === 2) settings.sun.direction.x = 0.5
+    for (let index = 0; index < (extra ? 2 : 6); index++) {
+      if (index === (extra ? 1 : 2)) {
+        if (extra) owner.targets.resize(width * 2, height * 2)
+        settings.sun.direction.x = 0.5
+      }
       if (index === 4)
         look.air = {
           ...look.air,
@@ -112,7 +123,7 @@ export const scatter = (api: Api) =>
         const { name } = rendered.material
         if (['sky-backdrop', 'transmittance', 'sky-faces'].includes(name)) {
           const { vertexShader, fragmentShader } = rendered.getNodeBuilderState()
-          shaders.set(name, [vertexShader, fragmentShader])
+          shaders.set(extra && name === 'sky-backdrop' ? 'sky-backdrop EXTRA' : name, [vertexShader, fragmentShader])
         }
       }
       const row = graph.trace().find(({ node }) => node === 'atmosphere')!
@@ -123,6 +134,7 @@ export const scatter = (api: Api) =>
         passes: row.passes,
         memory: memory(owner),
         sky: passes.sky,
+        hdr: passes.hdr,
         size: passes.skyCubeSize,
         zenith: pixel(80, 4),
         halo: pixel(80, 29),

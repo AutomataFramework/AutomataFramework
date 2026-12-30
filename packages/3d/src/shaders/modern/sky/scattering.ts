@@ -1,5 +1,5 @@
 import { Loop, dot, float, mix, texture, vec2, vec3, vec4 } from 'three/tsl'
-import type { Texture } from 'three/webgpu'
+import type { TextureNode } from 'three/webgpu'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
 
 type Air = { rayleigh: Triple; mie: Scalar; ozone: Scalar; forward: Scalar; ground: Triple; sun: Triple; light: Triple }
@@ -17,7 +17,7 @@ function path(height: Scalar, cosine: Scalar) {
   const blocked = along.lessThan(height.mul(start.add(radius)).sqrt().negate())
   function altitudeAt(offset: Scalar) {
     const squared = offset.mul(offset.add(along.mul(2))).add(start.pow2())
-    return squared.sqrt().sub(radius).max(0)
+    return squared.max(0).sqrt().sub(radius).max(0)
   }
   return { distance, blocked, altitudeAt }
 }
@@ -40,7 +40,7 @@ export function transmittance(air: Air, uv: Pair) {
   return vec4(ray.blocked.select(vec3(0), depth.negate().exp()), 1)
 }
 
-export function skyView(air: Air, direction: Triple, table: Texture) {
+export function skyView(air: Air, direction: Triple, table: TextureNode) {
   const ray = path(float(0.002), direction.y.max(0))
   const cosine = dot(direction, air.sun).clamp(-1, 1)
   const rayleighScale = 3 / (16 * Math.PI)

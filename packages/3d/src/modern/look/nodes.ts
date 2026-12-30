@@ -93,9 +93,14 @@ export function physicalNodes(
     mipLevels: Math.log2(skyCubeSize) + 1,
     use: ['read'],
   })
+  const extra =
+    hdr || passes.contactShadows > 0 || passes.ambientOcclusion !== 'off' || passes.antiAliasing === 'temporal'
   const scattering =
     passes.sky === 'scattering'
-      ? scatteringSky(sky, hdr, () => ({ scattering: current?.()?.air.scattering, sun: sunlight3D(settings.sun) }))
+      ? scatteringSky(sky, hdr, extra, () => ({
+          scattering: current?.()?.air.scattering,
+          sun: sunlight3D(settings.sun),
+        }))
       : undefined
   function upload(sun: typeof lighting.sun) {
     if (scattering) return

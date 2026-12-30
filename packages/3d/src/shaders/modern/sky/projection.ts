@@ -1,5 +1,5 @@
 import { atan, float, normalize, texture, vec2, vec3, vec4 } from 'three/tsl'
-import type { Texture } from 'three/webgpu'
+import type { TextureNode } from 'three/webgpu'
 import type { Pair, Row, Triple } from '../../shared/records.ts'
 
 export function viewDirection(uv: Pair) {
@@ -9,8 +9,9 @@ export function viewDirection(uv: Pair) {
   return vec3(angle.sin().mul(horizontal), height, angle.cos().mul(horizontal))
 }
 
-export function sampleView(view: Texture, ray: Triple): Row {
-  const azimuth = atan(ray.x, ray.z)
+export function sampleView(view: TextureNode, ray: Triple): Row {
+  const vertical = ray.z.abs().add(ray.x.abs()).lessThan(1e-6)
+  const azimuth = atan(ray.x, vertical.select(1, ray.z))
     .div(2 * Math.PI)
     .fract()
   return texture(view, vec2(azimuth, ray.y.mul(0.5).add(0.5))).level(float(0))

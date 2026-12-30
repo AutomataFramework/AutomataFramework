@@ -1,0 +1,232 @@
+{
+  "format": 2,
+  "id": "marla",
+  "uid": "uid://51aaala5sr1ub",
+  "kind": "brain",
+  "near": {
+    "steps": 4,
+    "stepSize": 16
+  },
+  "dayTicks": 64800,
+  "schedule": [
+    {
+      "id": "entry-1",
+      "from": 0,
+      "want": "market"
+    },
+    {
+      "id": "entry-2",
+      "from": 4,
+      "want": "docks"
+    },
+    {
+      "id": "entry-3",
+      "from": 8,
+      "want": "market"
+    }
+  ],
+  "wants": [
+    {
+      "id": "market",
+      "score": 0,
+      "tree": {
+        "id": "root-1",
+        "type": "sequence",
+        "children": [
+          {
+            "id": "action-1",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "lamp-1"
+            }
+          },
+          {
+            "id": "wait-2",
+            "type": "wait",
+            "ticks": 40
+          },
+          {
+            "id": "action-3",
+            "type": "action",
+            "name": "light",
+            "params": {
+              "lamp": "lamp-1"
+            }
+          },
+          {
+            "id": "wait-4",
+            "type": "wait",
+            "ticks": 80
+          },
+          {
+            "id": "action-5",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "lamp-2"
+            }
+          },
+          {
+            "id": "wait-6",
+            "type": "wait",
+            "ticks": 40
+          },
+          {
+            "id": "action-7",
+            "type": "action",
+            "name": "light",
+            "params": {
+              "lamp": "lamp-2"
+            }
+          },
+          {
+            "id": "wait-8",
+            "type": "wait",
+            "ticks": 80
+          },
+          {
+            "id": "action-9",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "lamp-4"
+            }
+          },
+          {
+            "id": "wait-10",
+            "type": "wait",
+            "ticks": 40
+          },
+          {
+            "id": "action-11",
+            "type": "action",
+            "name": "light",
+            "params": {
+              "lamp": "lamp-4"
+            }
+          },
+          {
+            "id": "wait-12",
+            "type": "wait",
+            "ticks": 80
+          },
+          {
+            "id": "action-13",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "lamp-3"
+            }
+          },
+          {
+            "id": "wait-14",
+            "type": "wait",
+            "ticks": 40
+          },
+          {
+            "id": "action-15",
+            "type": "action",
+            "name": "light",
+            "params": {
+              "lamp": "lamp-3"
+            }
+          },
+          {
+            "id": "wait-16",
+            "type": "wait",
+            "ticks": 80
+          }
+        ]
+      }
+    },
+    {
+      "id": "docks",
+      "score": 0,
+      "tree": {
+        "id": "root-1",
+        "type": "sequence",
+        "children": [
+          {
+            "id": "action-1",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "lamp-5"
+            }
+          },
+          {
+            "id": "wait-2",
+            "type": "wait",
+            "ticks": 40
+          },
+          {
+            "id": "action-3",
+            "type": "action",
+            "name": "light",
+            "params": {
+              "lamp": "lamp-5"
+            }
+          },
+          {
+            "id": "wait-4",
+            "type": "wait",
+            "ticks": 80
+          },
+          {
+            "id": "action-5",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "lamp-6"
+            }
+          },
+          {
+            "id": "wait-6",
+            "type": "wait",
+            "ticks": 40
+          },
+          {
+            "id": "action-7",
+            "type": "action",
+            "name": "light",
+            "params": {
+              "lamp": "lamp-6"
+            }
+          },
+          {
+            "id": "wait-8",
+            "type": "wait",
+            "ticks": 80
+          },
+          {
+            "id": "action-9",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "lamp-7"
+            }
+          },
+          {
+            "id": "wait-10",
+            "type": "wait",
+            "ticks": 40
+          },
+          {
+            "id": "action-11",
+            "type": "action",
+            "name": "light",
+            "params": {
+              "lamp": "lamp-7"
+            }
+          },
+          {
+            "id": "wait-12",
+            "type": "wait",
+            "ticks": 80
+          }
+        ]
+      }
+    }
+  ]
+}

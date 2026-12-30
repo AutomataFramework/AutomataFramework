@@ -1,0 +1,105 @@
+{
+  "format": 1,
+  "id": "satchel",
+  "uid": "uid://0e8pj970te1ae",
+  "kind": "items",
+  "kinds": [
+    {
+      "id": "tool",
+      "label": "kindTool"
+    },
+    {
+      "id": "food",
+      "label": "kindFood"
+    },
+    {
+      "id": "odd",
+      "label": "kindOdd"
+    }
+  ],
+  "slots": [
+    {
+      "id": "hand",
+      "label": "slotHand"
+    }
+  ],
+  "stats": [
+    {
+      "id": "sight",
+      "label": "statSight"
+    },
+    {
+      "id": "light",
+      "label": "statLight"
+    }
+  ],
+  "items": [
+    {
+      "id": "coins",
+      "name": "itemCoins",
+      "icon": "item-coins",
+      "kind": "odd",
+      "stack": 99,
+      "says": "itemCoinsSays"
+    },
+    {
+      "id": "lens",
+      "name": "itemLens",
+      "icon": "item-lens",
+      "kind": "tool",
+      "stack": 1,
+      "says": "itemLensSays",
+      "slot": "hand",
+      "stats": {
+        "sight": 3
+      }
+    },
+    {
+      "id": "lantern",
+      "name": "itemLantern",
+      "icon": "item-lantern",
+      "kind": "tool",
+      "stack": 1,
+      "says": "itemLanternSays",
+      "slot": "hand",
+      "stats": {
+        "light": 3
+      }
+    },
+    {
+      "id": "bun",
+      "name": "itemBun",
+      "icon": "item-bun",
+      "kind": "food",
+      "stack": 5,
+      "says": "itemBunSays",
+      "use": {
+        "spends": true
+      }
+    },
+    {
+      "id": "hook",
+      "name": "itemHook",
+      "icon": "item-hook",
+      "kind": "odd",
+      "stack": 1,
+      "says": "itemHookSays"
+    },
+    {
+      "id": "bottle",
+      "name": "itemBottle",
+      "icon": "item-bottle",
+      "kind": "odd",
+      "stack": 1,
+      "says": "itemBottleSays"
+    },
+    {
+      "id": "chime",
+      "name": "itemChime",
+      "icon": "item-chime",
+      "kind": "odd",
+      "stack": 1,
+      "says": "itemChimeSays"
+    }
+  ]
+}

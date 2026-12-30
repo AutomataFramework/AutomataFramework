@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "docks",
+  "uid": "uid://9ibhusvflrctu",
+  "kind": "places",
+  "doors": [
+    {
+      "id": "west",
+      "position2D": {
+        "x": 520,
+        "y": 256
+      },
+      "to": "market",
+      "arrive": "east"
+    },
+    {
+      "id": "slip",
+      "position2D": {
+        "x": 920,
+        "y": 196
+      },
+      "to": "docks",
+      "arrive": "slip"
+    }
+  ],
+  "checkpoints": [],
+  "signs": []
+}

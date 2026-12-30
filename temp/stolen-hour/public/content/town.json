@@ -1,0 +1,972 @@
+{
+  "format": 2,
+  "id": "town",
+  "uid": "uid://fp54eb86tbheg",
+  "kind": "dialogue",
+  "cards": [
+    {
+      "id": "arrival",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "arrivalHear"
+        },
+        {
+          "id": "line-2",
+          "speaker": "wren",
+          "words": "arrivalNothing"
+        },
+        {
+          "id": "line-3",
+          "speaker": "mayor",
+          "words": "arrivalStolen"
+        },
+        {
+          "id": "line-4",
+          "speaker": "mayor",
+          "words": "arrivalFerry",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "arrivalSix",
+              "goto": "arrival-end"
+            },
+            {
+              "id": "choice-2",
+              "words": "arrivalWorth",
+              "goto": "arrival-worth"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arrival-worth",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "arrivalWorthSays"
+        }
+      ],
+      "goto": "arrival-end"
+    },
+    {
+      "id": "arrival-end",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "arrivalTake"
+        }
+      ]
+    },
+    {
+      "id": "mayor-name",
+      "about": "mayor",
+      "when": [
+        {
+          "id": "condition-1",
+          "type": "flag",
+          "name": "goal.chime.done",
+          "value": true
+        }
+      ],
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "mayorWho",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "nameIvo",
+              "goto": "wrong-ivo"
+            },
+            {
+              "id": "choice-2",
+              "words": "nameBram",
+              "goto": "wrong-bram"
+            },
+            {
+              "id": "choice-3",
+              "words": "nameMarla",
+              "goto": "mayor-marla"
+            },
+            {
+              "id": "choice-4",
+              "words": "notYet"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mayor-marla",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "mayorSure",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "proofOil",
+              "when": [
+                {
+                  "id": "condition-1",
+                  "type": "flag",
+                  "name": "found.clues.oil",
+                  "value": true
+                }
+              ],
+              "then": [
+                {
+                  "id": "action-1",
+                  "type": "custom",
+                  "name": "goals.complete",
+                  "params": {
+                    "id": "accuse"
+                  }
+                },
+                {
+                  "id": "action-2",
+                  "type": "custom",
+                  "name": "sequences.start",
+                  "params": {
+                    "id": "unmasked"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "choice-2",
+              "words": "proofFeeling",
+              "goto": "mayor-proof"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mayor-proof",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "mayorProof"
+        }
+      ]
+    },
+    {
+      "id": "wrong-ivo",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "wrongIvo",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "setFlag",
+              "name": "case.wrong",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "line-2",
+          "words": "wrongEnd"
+        }
+      ]
+    },
+    {
+      "id": "wrong-bram",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "wrongBram",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "setFlag",
+              "name": "case.wrong",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "line-2",
+          "words": "wrongEnd"
+        }
+      ]
+    },
+    {
+      "id": "mayor",
+      "about": "mayor",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "mayorAsks",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "askBegin",
+              "goto": "mayor-begin"
+            },
+            {
+              "id": "choice-2",
+              "words": "askClimb",
+              "goto": "mayor-climb"
+            },
+            {
+              "id": "choice-3",
+              "words": "nothingYet"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mayor-begin",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "mayorBegin"
+        }
+      ]
+    },
+    {
+      "id": "mayor-climb",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "mayor",
+          "words": "mayorClimb"
+        }
+      ]
+    },
+    {
+      "id": "odette",
+      "about": "odette",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "odette",
+          "words": "odetteHello",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "askSaw",
+              "goto": "odette-saw"
+            },
+            {
+              "id": "choice-2",
+              "words": "askBun",
+              "when": [
+                {
+                  "id": "condition-1",
+                  "type": "item",
+                  "name": "coins",
+                  "atLeast": 1
+                }
+              ],
+              "goto": "odette-bun"
+            },
+            {
+              "id": "choice-3",
+              "words": "goodEvening"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "odette-saw",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "odette",
+          "words": "odetteBoots",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "journal.find",
+              "params": {
+                "found": "clues",
+                "id": "boots"
+              }
+            },
+            {
+              "id": "action-2",
+              "type": "custom",
+              "name": "goals.complete",
+              "params": {
+                "id": "witness"
+              }
+            }
+          ]
+        },
+        {
+          "id": "line-2",
+          "speaker": "odette",
+          "words": "odetteLamps"
+        }
+      ]
+    },
+    {
+      "id": "odette-bun",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "odette",
+          "words": "odetteBun",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "items.take",
+              "params": {
+                "id": "coins"
+              }
+            },
+            {
+              "id": "action-2",
+              "type": "custom",
+              "name": "items.give",
+              "params": {
+                "id": "bun"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pell",
+      "about": "pell",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "pell",
+          "words": "pellHello",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "askCart",
+              "then": [
+                {
+                  "id": "action-1",
+                  "type": "custom",
+                  "name": "case.trade",
+                  "params": {}
+                }
+              ]
+            },
+            {
+              "id": "choice-2",
+              "words": "askOdd",
+              "goto": "pell-odd"
+            },
+            {
+              "id": "choice-3",
+              "words": "anotherTime"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pell-odd",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "pell",
+          "words": "pellOdd"
+        }
+      ]
+    },
+    {
+      "id": "ivo",
+      "about": "ivo",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "ivo",
+          "words": "ivoHello",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "askAngry",
+              "goto": "ivo-bill"
+            },
+            {
+              "id": "choice-2",
+              "words": "askRemove",
+              "goto": "ivo-out"
+            },
+            {
+              "id": "choice-3",
+              "words": "goodEvening"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ivo-bill",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "ivo",
+          "words": "ivoBill",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "journal.find",
+              "params": {
+                "found": "clues",
+                "id": "bill"
+              }
+            }
+          ]
+        },
+        {
+          "id": "line-2",
+          "speaker": "ivo",
+          "words": "ivoHands"
+        }
+      ]
+    },
+    {
+      "id": "ivo-out",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "ivo",
+          "words": "ivoOut"
+        }
+      ]
+    },
+    {
+      "id": "bram",
+      "about": "bram",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "bram",
+          "words": "bramHello",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "askSix",
+              "goto": "bram-alibi"
+            },
+            {
+              "id": "choice-2",
+              "words": "askBoots",
+              "when": [
+                {
+                  "id": "condition-1",
+                  "type": "flag",
+                  "name": "found.clues.boots",
+                  "value": true
+                }
+              ],
+              "goto": "bram-boots"
+            },
+            {
+              "id": "choice-3",
+              "words": "goodEvening"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bram-alibi",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "bram",
+          "words": "bramAlibi",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "journal.find",
+              "params": {
+                "found": "clues",
+                "id": "alibi"
+              }
+            },
+            {
+              "id": "action-2",
+              "type": "custom",
+              "name": "goals.complete",
+              "params": {
+                "id": "alibi"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bram-boots",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "bram",
+          "words": "bramBoots"
+        },
+        {
+          "id": "line-2",
+          "speaker": "bram",
+          "words": "bramTrail"
+        }
+      ]
+    },
+    {
+      "id": "marla",
+      "about": "marla",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "marla",
+          "words": "marlaHello",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "askLate",
+              "goto": "marla-late"
+            },
+            {
+              "id": "choice-2",
+              "words": "askLadder",
+              "when": [
+                {
+                  "id": "condition-1",
+                  "type": "flag",
+                  "name": "found.clues.ladder",
+                  "value": true
+                }
+              ],
+              "goto": "marla-ladder"
+            },
+            {
+              "id": "choice-3",
+              "words": "goodEvening"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marla-late",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "marla",
+          "words": "marlaLate"
+        }
+      ]
+    },
+    {
+      "id": "marla-ladder",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "marla",
+          "words": "marlaLadder"
+        }
+      ]
+    },
+    {
+      "id": "tower-done",
+      "about": "tower",
+      "when": [
+        {
+          "id": "condition-1",
+          "type": "flag",
+          "name": "found.clues.oil",
+          "value": true
+        }
+      ],
+      "priority": 2,
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "towerDone"
+        }
+      ]
+    },
+    {
+      "id": "tower-lens",
+      "about": "tower",
+      "when": [
+        {
+          "id": "condition-1",
+          "type": "flag",
+          "name": "equip.hand.lens",
+          "value": true
+        }
+      ],
+      "priority": 1,
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "towerOil",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "journal.find",
+              "params": {
+                "found": "clues",
+                "id": "oil"
+              }
+            },
+            {
+              "id": "action-2",
+              "type": "custom",
+              "name": "goals.complete",
+              "params": {
+                "id": "tower"
+              }
+            }
+          ]
+        },
+        {
+          "id": "line-2",
+          "words": "towerMarks",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "journal.find",
+              "params": {
+                "found": "clues",
+                "id": "ladder"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tower",
+      "about": "tower",
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "towerMarks",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "journal.find",
+              "params": {
+                "found": "clues",
+                "id": "ladder"
+              }
+            }
+          ]
+        },
+        {
+          "id": "line-2",
+          "words": "towerNeedsLens"
+        }
+      ]
+    },
+    {
+      "id": "boathouse-done",
+      "about": "boathouse",
+      "when": [
+        {
+          "id": "condition-1",
+          "type": "flag",
+          "name": "goal.chime.done",
+          "value": true
+        }
+      ],
+      "priority": 2,
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "boathouseDone"
+        }
+      ]
+    },
+    {
+      "id": "boathouse-lit",
+      "about": "boathouse",
+      "when": [
+        {
+          "id": "condition-1",
+          "type": "flag",
+          "name": "equip.hand.lantern",
+          "value": true
+        }
+      ],
+      "priority": 1,
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "boathouseLit"
+        },
+        {
+          "id": "line-2",
+          "words": "boathouseChime",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "items.give",
+              "params": {
+                "id": "chime"
+              }
+            },
+            {
+              "id": "action-2",
+              "type": "custom",
+              "name": "journal.find",
+              "params": {
+                "found": "clues",
+                "id": "chime"
+              }
+            },
+            {
+              "id": "action-3",
+              "type": "custom",
+              "name": "goals.complete",
+              "params": {
+                "id": "chime"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boathouse",
+      "about": "boathouse",
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "boathouseDark"
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "about": "board",
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "boardFerry"
+        },
+        {
+          "id": "line-2",
+          "words": "boardLost"
+        }
+      ]
+    },
+    {
+      "id": "fountain-empty",
+      "about": "fountain",
+      "when": [
+        {
+          "id": "condition-1",
+          "type": "flag",
+          "name": "fountain.taken",
+          "value": true
+        }
+      ],
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "fountainEmpty"
+        }
+      ]
+    },
+    {
+      "id": "fountain",
+      "about": "fountain",
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "fountainCoins",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "takeCoins",
+              "then": [
+                {
+                  "id": "action-1",
+                  "type": "custom",
+                  "name": "items.give",
+                  "params": {
+                    "count": 2,
+                    "id": "coins"
+                  }
+                },
+                {
+                  "id": "action-2",
+                  "type": "setFlag",
+                  "name": "fountain.taken",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "choice-2",
+              "words": "makeWish"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crates-empty",
+      "about": "crates",
+      "when": [
+        {
+          "id": "condition-1",
+          "type": "flag",
+          "name": "crates.taken",
+          "value": true
+        }
+      ],
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "cratesOil"
+        }
+      ]
+    },
+    {
+      "id": "crates",
+      "about": "crates",
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "cratesHook",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "items.give",
+              "params": {
+                "id": "hook"
+              }
+            },
+            {
+              "id": "action-2",
+              "type": "setFlag",
+              "name": "crates.taken",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "line-2",
+          "words": "cratesOil"
+        }
+      ]
+    },
+    {
+      "id": "barrel-empty",
+      "about": "barrel",
+      "when": [
+        {
+          "id": "condition-1",
+          "type": "flag",
+          "name": "barrel.taken",
+          "value": true
+        }
+      ],
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "barrelEmpty"
+        }
+      ]
+    },
+    {
+      "id": "barrel",
+      "about": "barrel",
+      "lines": [
+        {
+          "id": "line-1",
+          "words": "barrelBottle",
+          "then": [
+            {
+              "id": "action-1",
+              "type": "custom",
+              "name": "items.give",
+              "params": {
+                "id": "bottle"
+              }
+            },
+            {
+              "id": "action-2",
+              "type": "setFlag",
+              "name": "barrel.taken",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "confession",
+      "lines": [
+        {
+          "id": "line-1",
+          "speaker": "marla",
+          "words": "confessLamps"
+        },
+        {
+          "id": "line-2",
+          "speaker": "wren",
+          "words": "confessElse"
+        },
+        {
+          "id": "line-3",
+          "speaker": "marla",
+          "words": "confessEvening",
+          "choices": [
+            {
+              "id": "choice-1",
+              "words": "letHerRing",
+              "then": [
+                {
+                  "id": "action-1",
+                  "type": "setFlag",
+                  "name": "case.mercy",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "choice-2",
+              "words": "mayorDecides"
+            }
+          ]
+        },
+        {
+          "id": "line-4",
+          "speaker": "mayor",
+          "words": "confessAsk"
+        }
+      ]
+    }
+  ]
+}

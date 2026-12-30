@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "case",
+  "uid": "uid://4ik301v2s9h7s",
+  "kind": "goals",
+  "goals": [
+    {
+      "id": "meet",
+      "words": "goalMeet"
+    },
+    {
+      "id": "witness",
+      "words": "goalWitness",
+      "needs": [
+        "meet"
+      ]
+    },
+    {
+      "id": "tower",
+      "words": "goalTower",
+      "needs": [
+        "meet"
+      ]
+    },
+    {
+      "id": "chime",
+      "words": "goalChime",
+      "needs": [
+        "meet"
+      ]
+    },
+    {
+      "id": "accuse",
+      "words": "goalAccuse",
+      "needs": [
+        "chime"
+      ],
+      "final": true
+    },
+    {
+      "id": "alibi",
+      "words": "goalAlibi",
+      "needs": [
+        "meet"
+      ],
+      "optional": true
+    }
+  ]
+}

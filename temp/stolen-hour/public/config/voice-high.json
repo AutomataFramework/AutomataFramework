@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "voice-high",
+  "uid": "uid://1ivnn6u0neb14",
+  "kind": "sound",
+  "voice": {
+    "wave": "triangle",
+    "hertz": {
+      "from": 430,
+      "to": 520
+    },
+    "seconds": {
+      "attack": 0.008,
+      "hold": 0.03,
+      "release": 0.06
+    }
+  },
+  "gain": 0.5,
+  "pitchSpread": 0.12,
+  "bus": "voice"
+}

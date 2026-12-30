@@ -1,0 +1,133 @@
+{
+  "format": 1,
+  "id": "feel",
+  "uid": "uid://8779rj6o2j0jm",
+  "kind": "feel",
+  "entries": [
+    {
+      "id": "step",
+      "event": "step",
+      "sound": {
+        "id": "step",
+        "gain": 0.22,
+        "pitch": 1,
+        "pitchSpread": 0.12
+      }
+    },
+    {
+      "id": "clue",
+      "event": "clue",
+      "sound": {
+        "id": "clue",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.03
+      },
+      "particles": "glints",
+      "haptics": {
+        "strength": 0.4,
+        "milliseconds": 30,
+        "phone": true
+      }
+    },
+    {
+      "id": "light",
+      "event": "light",
+      "sound": {
+        "id": "lamp",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.03
+      },
+      "particles": "embers"
+    },
+    {
+      "id": "coin",
+      "event": "coin",
+      "sound": {
+        "id": "coin",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.03
+      },
+      "haptics": {
+        "strength": 0.2,
+        "milliseconds": 15,
+        "phone": true
+      }
+    },
+    {
+      "id": "munch",
+      "event": "munch",
+      "sound": {
+        "id": "munch",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.03
+      }
+    },
+    {
+      "id": "equip",
+      "event": "equip",
+      "sound": {
+        "id": "equip",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.03
+      },
+      "haptics": {
+        "strength": 0.2,
+        "milliseconds": 15,
+        "phone": true
+      }
+    },
+    {
+      "id": "door",
+      "event": "door",
+      "sound": {
+        "id": "door",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.03
+      }
+    },
+    {
+      "id": "chime",
+      "event": "chime",
+      "sound": {
+        "id": "chime",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.03
+      },
+      "particles": "embers",
+      "camera": {
+        "trauma": 0.3
+      },
+      "hitstopTicks": 8,
+      "haptics": {
+        "strength": 0.9,
+        "milliseconds": 160,
+        "phone": true
+      }
+    },
+    {
+      "id": "wrong",
+      "event": "wrong",
+      "sound": {
+        "id": "wrong",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.03
+      },
+      "camera": {
+        "trauma": 0.3
+      },
+      "haptics": {
+        "strength": 0.7,
+        "milliseconds": 120,
+        "phone": true
+      }
+    }
+  ]
+}

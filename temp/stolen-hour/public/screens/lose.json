@@ -1,0 +1,38 @@
+{
+  "format": 2,
+  "id": "lose",
+  "uid": "uid://f8q72kumvlf8b",
+  "kind": "screen",
+  "title": "caseCold",
+  "above": "gameName",
+  "items": [
+    {
+      "type": "text",
+      "id": "result",
+      "words": "result",
+      "shows": {
+        "clock": "game.clock",
+        "clues": "game.clues"
+      }
+    },
+    {
+      "type": "button",
+      "id": "retry",
+      "label": "lastNote",
+      "does": "retry",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "start-again",
+      "label": "startAgain",
+      "does": "new-game"
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
+  ]
+}

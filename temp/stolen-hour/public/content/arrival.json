@@ -1,0 +1,110 @@
+{
+  "format": 3,
+  "id": "arrival",
+  "uid": "uid://2g73g4076eoui",
+  "kind": "sequence",
+  "skippable": true,
+  "paths": "streets",
+  "steps": [
+    {
+      "id": "look-up",
+      "type": "camera2D",
+      "shot": {
+        "blendTicks": 90,
+        "ease": "smooth",
+        "shot": {
+          "position2D": {
+            "x": 256,
+            "y": 110
+          },
+          "zoom": 1.35
+        }
+      },
+      "ticks": 90
+    },
+    {
+      "id": "silence",
+      "type": "say",
+      "words": "sceneSix",
+      "ticks": 170
+    },
+    {
+      "id": "enter",
+      "type": "parallel",
+      "lanes": [
+        {
+          "id": "camera",
+          "steps": [
+            {
+              "id": "back",
+              "type": "camera2D",
+              "shot": {
+                "release": true,
+                "blendTicks": 100,
+                "ease": "smooth"
+              },
+              "ticks": 100
+            }
+          ]
+        },
+        {
+          "id": "mayor",
+          "steps": [
+            {
+              "id": "hurry",
+              "type": "move",
+              "who": "mayor",
+              "to": "meet"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heard-out",
+      "type": "block",
+      "skippable": false,
+      "steps": [
+        {
+          "id": "talk",
+          "type": "say",
+          "talk": "town",
+          "card": "arrival"
+        }
+      ]
+    },
+    {
+      "id": "purse",
+      "type": "give",
+      "item": "coins",
+      "count": 6
+    },
+    {
+      "id": "open-case",
+      "type": "run",
+      "then": [
+        {
+          "id": "met",
+          "type": "custom",
+          "name": "goals.complete",
+          "params": {
+            "id": "meet"
+          }
+        },
+        {
+          "id": "square",
+          "type": "custom",
+          "name": "map.find",
+          "params": {
+            "map": "quillbrook",
+            "place": "tower"
+          }
+        }
+      ]
+    },
+    {
+      "id": "keep",
+      "type": "checkpoint"
+    }
+  ]
+}

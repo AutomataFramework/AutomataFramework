@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "guide",
+  "uid": "uid://2ejqdtckdnmce",
+  "kind": "select",
+  "tabs": [
+    {
+      "type": "journal",
+      "id": "casebook",
+      "label": "casebook",
+      "goals": "case",
+      "found": "clues",
+      "talk": true
+    },
+    {
+      "type": "map",
+      "id": "map",
+      "map": "quillbrook"
+    },
+    {
+      "type": "inventory",
+      "id": "satchel",
+      "label": "satchel",
+      "items": "satchel"
+    },
+    {
+      "type": "equipment",
+      "id": "hand",
+      "items": "satchel"
+    }
+  ],
+  "wheel": {
+    "items": "satchel",
+    "kinds": [
+      "tool",
+      "food"
+    ],
+    "play": "slow",
+    "speed": 25
+  }
+}

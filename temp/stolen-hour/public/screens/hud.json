@@ -1,0 +1,35 @@
+{
+  "format": 2,
+  "id": "hud",
+  "uid": "uid://38edi9pkn1sh0",
+  "kind": "hud",
+  "items": [
+    {
+      "id": "hour",
+      "shows": "game.clock",
+      "label": "hour",
+      "where": "top-left",
+      "type": "text"
+    },
+    {
+      "id": "coins",
+      "icon": "circle",
+      "shows": "game.coins",
+      "label": "itemCoins",
+      "where": "top-left",
+      "type": "text"
+    },
+    {
+      "type": "goal",
+      "goals": "case",
+      "id": "goal",
+      "where": "top"
+    },
+    {
+      "type": "minimap",
+      "map": "quillbrook",
+      "id": "minimap",
+      "where": "top-right"
+    }
+  ]
+}

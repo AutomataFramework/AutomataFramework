@@ -1,0 +1,52 @@
+{
+  "format": 2,
+  "id": "menu",
+  "uid": "uid://e343slpuo480t",
+  "kind": "screen",
+  "title": "gameName",
+  "items": [
+    {
+      "type": "text",
+      "id": "how",
+      "words": "howToPlay"
+    },
+    {
+      "type": "button",
+      "id": "continue",
+      "label": "continueCase",
+      "does": "continue",
+      "main": true,
+      "when": "has-save"
+    },
+    {
+      "type": "button",
+      "id": "new-game",
+      "label": "openCase",
+      "does": "new-game",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "saves",
+      "label": "saves",
+      "does": "saves",
+      "opens": true,
+      "when": "has-save"
+    },
+    {
+      "type": "button",
+      "id": "language",
+      "label": "language",
+      "does": "language",
+      "opens": true,
+      "shows": "language"
+    },
+    {
+      "type": "button",
+      "id": "settings",
+      "label": "settings",
+      "does": "settings",
+      "opens": true
+    }
+  ]
+}

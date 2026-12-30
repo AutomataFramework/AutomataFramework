@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "embers",
+  "uid": "uid://759baloks05dq",
+  "kind": "emitter",
+  "seed": 13,
+  "count": 26,
+  "life": 1,
+  "size": 0.32,
+  "speed": {
+    "least": 30,
+    "most": 100
+  },
+  "spread": 70,
+  "direction": [0, -1, 0],
+  "gravity": -40,
+  "colours": [
+    "#fff6d8",
+    "#ffd166",
+    "#ff9f5a"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "camera",
+  "uid": "uid://350k3dgf1g5p9",
+  "kind": "cameras2D",
+  "zoom": 1,
+  "follow": {
+    "target": "eye",
+    "smoothTicks": 1
+  },
+  "shots": []
+}

@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "id": "clues",
+  "uid": "uid://9cm95inr7eg3m",
+  "kind": "found",
+  "groups": [
+    {
+      "id": "things",
+      "label": "cluesThings"
+    },
+    {
+      "id": "people",
+      "label": "cluesPeople"
+    }
+  ],
+  "counts": true,
+  "things": [
+    {
+      "id": "ladder",
+      "group": "things",
+      "name": "clueLadder",
+      "says": "clueLadderSays",
+      "icon": "clue-ladder"
+    },
+    {
+      "id": "oil",
+      "group": "things",
+      "name": "clueOil",
+      "says": "clueOilSays",
+      "icon": "clue-oil"
+    },
+    {
+      "id": "chime",
+      "group": "things",
+      "name": "clueChime",
+      "says": "clueChimeSays",
+      "icon": "item-chime"
+    },
+    {
+      "id": "boots",
+      "group": "people",
+      "name": "clueBoots",
+      "says": "clueBootsSays",
+      "icon": "clue-boots"
+    },
+    {
+      "id": "alibi",
+      "group": "people",
+      "name": "clueAlibi",
+      "says": "clueAlibiSays",
+      "icon": "clue-log"
+    },
+    {
+      "id": "bill",
+      "group": "people",
+      "name": "clueBill",
+      "says": "clueBillSays",
+      "icon": "clue-bill"
+    }
+  ]
+}

@@ -38,7 +38,7 @@ export default defineConfig({
         '**/examples-3d/world/tests/sustained.spec.ts',
         '**/examples-3d/figure/tests/faces.spec.ts',
       ],
-      grep: new RegExp('sustained play|M4A\\.1o|' + (name === 'webkit-3d' ? 'webgpu' : 'webgl2') + ' Vintage fits'),
+      grep: new RegExp('sustained play|M4A\\.1o|' + (name === 'webkit-3d' ? 'webgpu' : 'webgl2') + ' Vintage fills'),
       use: { browserName: 'webkit' as const },
     })),
   ],

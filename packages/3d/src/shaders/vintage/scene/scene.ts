@@ -79,11 +79,13 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
     colour: Fn(() => {
       const maps = mappedSurface(input, draw, uv, axis, tangent)
       const metal = sceneDraw.metallic
+      const transmission = draw(mapRows.transmission.index).x
       const ambient = data.lights.sunTintAmbient.w
       // Strong ambient gain already lifts shadows. Reserve the full tint lift for daylight.
       const lift = smoothstep(0.75, 1, ambient)
       const exposure = lift.mul(smoothstep(2.4, 3.7, ambient).mul(0.22).oneMinus())
-      const albedo = mix(sceneDraw.colour, sceneDraw.colour.sqrt(), exposure.mul(metal.oneMinus())).toVar()
+      const tintLift = transmission.greaterThan(0).select(0, exposure.mul(metal.oneMinus()))
+      const albedo = mix(sceneDraw.colour, sceneDraw.colour.sqrt(), tintLift).toVar()
       const base = mix(albedo, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
       const normal = axis.toVar()
       const footprint = footprintOf(uv).toVar()
@@ -100,7 +102,6 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
         base.assign(wornColour(base, uv, footprint, wear))
       })
       const view = normalize((eye ?? air.eye).sub(world)).toVar()
-      const transmission = draw(mapRows.transmission.index).x
       If(transmission.greaterThan(0), () => {
         normal.assign(faceViewer(normal, view))
       })
@@ -120,12 +121,14 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
         })
       })
       base.assign(wetColour(base, wet.w))
-      If(maps.enabled.or(sceneDraw.hasPicture.equal(0)), () => {
+      const stockMaterial = maps.enabled.or(sceneDraw.hasPicture.equal(0))
+      If(stockMaterial, () => {
         base.addAssign(wetRoughness(rough, wet.w).oneMinus().mul(sheen))
       })
       const irradiance = lighting(normal).toVar()
       const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
-      const diffuse = irradiance.mul(daylight.mul(normal.y.max(0)).mul(0.24).add(1))
+      const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
+      const diffuse = irradiance.mul(upwardLight.add(1))
       // Compress the reflected light before tinting it so a strong blue sky cannot bleach the metal.
       const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
       const sky = sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))

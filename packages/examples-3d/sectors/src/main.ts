@@ -36,7 +36,7 @@ async function start() {
   const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
   const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox(m, at(x, y, z), at(w, h, d), 1000 + i))
   // The back wall and ceiling limit sky visibility for the crate and its trim.
-  for (const piece of fixtures.slice(0, 5)) piece.sky.fill(108)
+  for (const piece of fixtures.slice(0, 5)) piece.sky.fill(68)
   const lamps = boxes.filter(([m]) => m === 'glow').map(([, x, y, z]) => at(x, y, z))
   let tick = 0
   const look = vintageLook({

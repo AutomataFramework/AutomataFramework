@@ -61,6 +61,7 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
       const { passes } = adaptLook3D(look, level, false)
       expect<unknown>(passes, id + '/' + level).toEqual({
         views: 0,
+        sky: 'gradient',
         paletteTable: 0,
         translucentSplats: { low: 0, medium: 16384, high: 65536, ultra: 131072 }[level],
         shadowCascades: old.cascades,

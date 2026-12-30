@@ -1,0 +1,148 @@
+{
+  "frames": {
+    "webgpu-day": {
+      "status": "provisional",
+      "unit": "M4B.1a",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "36123b51107e87f5451b25688b7220d6042a39aa517c6be19e6f50b2a41935b0",
+      "skyCubeSize": 128,
+      "zenith": [
+        83,
+        108,
+        137
+      ],
+      "halo": [
+        201,
+        199,
+        196
+      ],
+      "horizon": [
+        242,
+        232,
+        199
+      ]
+    },
+    "webgpu-sun": {
+      "status": "provisional",
+      "unit": "M4B.1a",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "b766adbbc54cb9d7d668c0ad7ac036940b50099884671b65a33c0798f6de5067",
+      "skyCubeSize": 128,
+      "zenith": [
+        64,
+        89,
+        123
+      ],
+      "halo": [
+        117,
+        145,
+        163
+      ],
+      "horizon": [
+        214,
+        199,
+        157
+      ]
+    },
+    "webgpu-air": {
+      "status": "provisional",
+      "unit": "M4B.1a",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "befd86a1bb24d55c2fd77a681be5165aa3bc37fa42f4cfaaa9ee03fca43ce94c",
+      "skyCubeSize": 128,
+      "zenith": [
+        111,
+        80,
+        64
+      ],
+      "halo": [
+        161,
+        137,
+        120
+      ],
+      "horizon": [
+        193,
+        210,
+        222
+      ]
+    },
+    "webgl2-day": {
+      "status": "provisional",
+      "unit": "M4B.1a",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "ef50e14842c1f8717ab9ba309cfad031c21ab70d536bdb2a943db7ae4f73dff4",
+      "skyCubeSize": 64,
+      "zenith": [
+        83,
+        95,
+        112
+      ],
+      "halo": [
+        156,
+        154,
+        152
+      ],
+      "horizon": [
+        204,
+        187,
+        151
+      ]
+    },
+    "webgl2-sun": {
+      "status": "provisional",
+      "unit": "M4B.1a",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "30d521ade530dc62274e564deaac3a711607dc4398771509794c68f681e0a09d",
+      "skyCubeSize": 64,
+      "zenith": [
+        69,
+        86,
+        104
+      ],
+      "halo": [
+        101,
+        115,
+        127
+      ],
+      "horizon": [
+        164,
+        151,
+        122
+      ]
+    },
+    "webgl2-air": {
+      "status": "provisional",
+      "unit": "M4B.1a",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "88a1e900f3c9173120c01fd647cc6fcfe1ac60c79a6fdb0382e98eb9bad8413a",
+      "skyCubeSize": 64,
+      "zenith": [
+        96,
+        80,
+        70
+      ],
+      "halo": [
+        126,
+        112,
+        102
+      ],
+      "horizon": [
+        146,
+        161,
+        172
+      ]
+    }
+  }
+}

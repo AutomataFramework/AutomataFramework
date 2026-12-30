@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Scattering skies in Modern
+
+- Set `passes.medium.sky`, `passes.high.sky` or `passes.ultra.sky` to `scattering` to light the sky cube from the atmosphere. Every preset still uses `gradient`, as do devices without float render targets.
+- Tune Rayleigh and Mie scattering, ozone and ground colour in `atmosphere3D.scattering`. The optional clock, cloud, snow, wetness and additional fog settings are stored for later rendering passes.
+
+<!-- Public API: deff913b268fcfb1225598745d63619834db55df8fd66a17a4d743e7496f053a -->
+
 ### Vintage pixel grids
 
 - Apply `vintageLowPixel` or `vintageHighPixel` from `@automataframework/3d/vintage` to a Vintage look. Low draws 240 lines with snapped vertices. High draws 480 lines without vertex snapping. Both fill the screen with point filtering and use the stock `automata56` palette.

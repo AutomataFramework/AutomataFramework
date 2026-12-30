@@ -1,3 +1,4 @@
+import { skyNodes, type SkyView } from '../../sky/sky-node.ts'
 import { modernCards, bloomChain } from '../cards/modern.ts'
 import { lightRows } from '../../shaders/modern/frame/layout.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
@@ -10,7 +11,7 @@ import { modernWater } from '../../shaders/modern/water/surface.ts'
 import { modernBloomDown, modernBloomUp, modernComposite, modernExposure } from '../../shaders/modern/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
 import type { RenderNode } from '../types.ts'
-import { lightingNodes, type View } from './lighting/lighting.ts'
+import { lightingNodes, type View as LitView } from './lighting/lighting.ts'
 import { screenNode, type Screen } from '../passes/screen.ts'
 import { finishScreen } from '../finish.ts'
 import { candidate } from './candidates.ts'
@@ -44,10 +45,12 @@ function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, imag
   return { ...last, writes: [...last.writes, 'meter'] }
 }
 
+type View = LitView & SkyView
 export function modernNodes(owner: RenderOwner, settings: PassSettings, view: View, library = false, shadowScale = 1) {
   const extra =
     settings.contactShadows > 0 || settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
   const nodes = lightingNodes(owner, { ...settings, extra }, view, shadowScale)
+  if (view.scattering) nodes.unshift(...skyNodes(owner, view.scattering))
   const { targets } = owner
   const { bloom, hdr } = settings
   const format = hdr ? 'rgba16float' : 'rgba8unorm'

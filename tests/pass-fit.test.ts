@@ -22,6 +22,7 @@ const webgl2: GpuInfo = {
 test('each tier has a trace rule for each light and a fit decision for every pass setting', () => {
   const baseline = [
     'views',
+    'sky',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',
@@ -89,3 +90,29 @@ for (const [tier, ceiling] of Object.entries({ low: 1, medium: 1, high: 2, ultra
       for (const gpu of [webgpu, webgl2]) expect(look.fit(gpu, requested).passes.views).toBe(ceiling)
   })
 }
+
+for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
+  test(tier + ' keeps the gradient and caps the scattering sky', () => {
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].sky).toBe('gradient')
+    expect(schema.parse({}).sky).toBe('gradient')
+    expect(schema.safeParse({ sky: 'scattering' }).success).toBe(tier !== 'low')
+    expect(schema.safeParse({ sky: 'unknown' }).success).toBe(false)
+  })
+
+test('only missing float targets lower scattering to the gradient', () => {
+  const requested = { ...qualityPresets.medium, sky: 'scattering' } as const
+  for (const look of [modernLook(), vintageLook()]) {
+    for (const extension of ['EXT_color_buffer_float', 'EXT_color_buffer_half_float']) {
+      const gpu = { ...webgl2, features: new Set([extension]) }
+      expect(look.fit(gpu, requested).passes.sky).toBe('scattering')
+    }
+    expect(look.fit(webgpu, requested).passes.sky).toBe('scattering')
+    const result = look.fit(webgl2, requested)
+    expect(result.passes.sky).toBe('gradient')
+    expect(result.lowered.filter(({ pass }) => pass === 'sky')).toMatchObject([
+      { pass: 'sky', from: 'scattering', to: 'gradient' },
+    ])
+  }
+  expect(traceTable.sky).toEqual({ plain: 'unread', retro: 'unread', physical: 'read' })
+})

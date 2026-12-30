@@ -9,6 +9,7 @@ import vintageDusk from './vintage-dusk.json' with { type: 'json' }
 import vintageFog from './vintage-fog.json' with { type: 'json' }
 import vintageNight from './vintage-night.json' with { type: 'json' }
 import vintageRain from './vintage-rain.json' with { type: 'json' }
+export { atmosphereFields, fogFields, type AtmosphereFields, type FogFields } from './later/schema.ts'
 export const skies = Object.freeze([
   dayOutdoors,
   day,

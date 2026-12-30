@@ -1,0 +1,37 @@
+import { field, type QualityLevel, type RenderType } from '@automataframework/core'
+import { z } from 'zod'
+
+export type LaterPasses = {
+  /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
+  views: number
+}
+
+export const laterDefaults: LaterPasses = { views: 0 }
+const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
+
+export function laterFields(tier: QualityLevel) {
+  return {
+    views: field(z.int().min(0).max(ceilings[tier]).default(laterDefaults.views), {
+      label: 'Second views',
+      unit: 'count',
+    }),
+  }
+}
+
+type Capability = (gpu: RenderType<'gpu'>) => boolean
+const supported: Record<keyof LaterPasses, Capability> = {
+  views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
+}
+
+export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, requested: Settings) {
+  const passes = { ...requested }
+  const lowered = []
+  for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
+    const from = requested[pass],
+      to = laterDefaults[pass]
+    if (supported[pass](gpu) || from === to) continue
+    Object.assign(passes, { [pass]: to })
+    lowered.push({ pass, from, to, reason: gpu.name + ' cannot draw ' + pass + '.' })
+  }
+  return { passes, lowered }
+}

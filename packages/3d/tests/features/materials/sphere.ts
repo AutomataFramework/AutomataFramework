@@ -3,8 +3,7 @@ import { expression, vec3, vec4, float } from 'three/tsl'
 import { shader } from '@automataframework/core'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { frame } from '../render-graph/frame.ts'
-import { renderView3D } from '../../../src/render-graph/execution/graph.ts'
+import { drawFixture, frame } from '../render-graph/frame.ts'
 import { materialBinder } from '../../../src/material-draw/bind.ts'
 import { module3D, plainLook, material as sceneMaterial, type Light } from '../../../src/index.ts'
 import inkFile from '../../../../../docs/examples/ink.json' with { type: 'json' }
@@ -82,7 +81,7 @@ async function draw(owner: RenderOwner) {
     }
     const binding = await bind(mesh, { material, look, sun, eye, pictures: { paint: map } })
     binding.update()
-    renderView3D(owner, target, { frame: view, pass: { name: 'sphere', scene, clear: [0, 0, 0, 0] } })
+    drawFixture(owner, target, view, scene)
     const pixels = Array.from(await target.read())
     return { pixels, error: binding.program.error }
   }

@@ -111,6 +111,22 @@ export function selectLook3D(
     deband: () => deband,
     lessMotion: () => lessMotion,
     selected: () => selected,
+    forView(name: string | undefined, quality: QualityLevel, filters: LookSettings['filters']) {
+      const look = name === undefined ? selected : looks.find((entry) => entry.name === name)
+      if (!look) throw Error('Unknown second view look "' + name + '".')
+      const source = look === selected ? settings : look.start
+      const passes = source.passes[quality]
+      const budget = gpu ? look.fit(gpu, passes).passes : passes
+      if (look !== selected)
+        states.get(look)?.configure?.(adaptLook3D(source, quality, lessMotion, files, undefined, clock))
+      return {
+        selected: () => look,
+        state: () => states.get(look),
+        passes: () => budget,
+        look3D: () => ({ ...source, filters }),
+        quality: () => quality,
+      }
+    },
     state: () => states.get(selected),
     look3D: () => settings,
     setLook3D,

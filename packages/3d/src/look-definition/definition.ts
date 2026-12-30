@@ -46,6 +46,7 @@ export type LookState = {
   splatLod?(): import('../figure-draw/render/shared.ts').SplatLod3D
   sources?: readonly ShaderSource[]
   nodes: LookDefinition['nodes']
+  secondaryNodes?: LookDefinition['nodes']
   configure?(frame: FrameLook3D): void
   environment?(light: import('../light/field.ts').LightField): void | Promise<void>
   prepare?(scene: BuiltScene | null, read: (path: string) => Promise<Blob>): Promise<void>

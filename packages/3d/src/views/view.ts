@@ -1,0 +1,121 @@
+import { clamp, type Renderer } from '@automataframework/core'
+import { targetSet, type RenderTexture } from '@automataframework/core/render'
+import { Matrix4, Vector4 } from 'three/webgpu'
+import { projection, type Shot } from '../cameras/camera.ts'
+import type { NodeTrace } from '../render-graph/types.ts'
+import { graphView } from '../stage/frame/view.ts'
+import { frameHooks3D } from '../stage/frame/listener.ts'
+import type { Surface } from '../stage/stage.ts'
+import { sessions } from './texture.ts'
+import type { SecondView } from './types.ts'
+
+const tiers = ['low', 'medium', 'high', 'ultra'] as const
+type Pipelines = Surface['views']['pipelines']
+
+export function viewRecord(stage: Surface, renderer: Renderer, into?: RenderTexture) {
+  const { owner, list, filters, now } = stage.views
+  let tick = 0
+  const targets = targetSet(owner.texture, () => tick)
+  const graph = graphView({ ...owner, targets }, [], now, filters, renderer, true, false, into)
+  const hooks = frameHooks3D()
+  return {
+    close: graph.controls.close,
+    read: graph.read,
+    trace: graph.trace,
+    publish: graph.publish,
+    draw(matrix: ReturnType<typeof projection>, shot: Shot, pipelines: Pipelines) {
+      tick++
+      graph.sync(pipelines, pipelines.quality())
+      return graph.draw(
+        list(matrix, () => {}),
+        shot,
+        hooks,
+      )
+    },
+  }
+}
+
+function draw(record: ReturnType<typeof viewRecord>, into: RenderTexture, view: SecondView, main: Pipelines) {
+  const { width, height } = into
+  const { camera, look, filters = [], cutAt, clip } = view
+  const near = cutAt === undefined ? camera.near : clamp(camera.position3D.y - cutAt, camera.near, camera.far)
+  if (!(near < camera.far)) throw RangeError('Cut the view before the far plane.')
+  const shot = { ...camera, near }
+  const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
+  if (clip) {
+    // Replace the zero-depth plane, preserving the opposite far corner in clip space.
+    const { x, y, z } = clip.normal3D
+    const plane = new Vector4(x, y, z, -clip.distance)
+    const projected = plane.clone().applyMatrix4(new Matrix4().fromArray(matrix).invert().transpose())
+    const span = Math.abs(projected.x) + Math.abs(projected.y) + projected.z + projected.w
+    if (!(span > 0)) throw RangeError('Clip plane excludes the whole view.')
+    plane.toArray().forEach((value, axis) => (matrix[axis * 4 + 2] = value / span))
+  }
+  const ceiling = tiers.indexOf(main.quality())
+  const requested = view.quality ? tiers.indexOf(view.quality) : ceiling - 1
+  const tier = tiers[clamp(requested, 0, ceiling)]!
+  record.draw(matrix, shot, { ...main, ...main.forView(look, tier, filters) })
+}
+
+export function installViews(stage: Surface, renderer: Renderer) {
+  const { owner, pipelines, filters } = stage.views
+  const { begin, present, trace3D, release, shutdown } = stage
+  const records = new Map<RenderTexture, ReturnType<typeof viewRecord>>()
+  const requests = new Map<RenderTexture, SecondView>()
+  let requested = 0
+  const rows: NodeTrace[] = []
+  sessions.set(owner, {
+    request(into, view) {
+      if (requested++ >= pipelines.passes().views) {
+        rows.push({
+          node: into.name,
+          skipped: true,
+          reason: 'views',
+          passes: 0,
+          draws: 0,
+          triangles: 0,
+          cpuMilliseconds: 0,
+          gpuMilliseconds: undefined,
+        })
+        return
+      }
+      for (const entry of view.filters ?? [])
+        if (entry.on && !filters.some((filter) => filter.name === entry.name && filter.space === 'scene'))
+          throw Error('Second views need a scene filter: ' + entry.name)
+      requests.set(into, { ...view, camera: structuredClone(view.camera) })
+    },
+    release(into) {
+      requests.delete(into)
+      records.get(into)?.close()
+      records.delete(into)
+    },
+  })
+  stage.begin = () => {
+    requested = 0
+    rows.length = 0
+    requests.clear()
+    begin()
+  }
+  stage.present = () => {
+    present()
+    for (const [into, view] of requests) {
+      const record = records.get(into) ?? viewRecord(stage, renderer, into)
+      records.set(into, record)
+      draw(record, into, view, pipelines)
+      for (const row of record.trace()) rows.push({ ...row, node: into.name + '/' + row.node })
+    }
+    // Publish only after every camera has sampled the previous frame.
+    for (const into of requests.keys()) records.get(into)!.publish()
+  }
+  stage.trace3D = () => [...trace3D(), ...rows]
+  stage.shutdown = () => {
+    for (const record of records.values()) record.close()
+    records.clear()
+    shutdown()
+  }
+  stage.release = () => {
+    for (const into of records.keys()) into.destroy()
+    sessions.delete(owner)
+    release()
+  }
+}

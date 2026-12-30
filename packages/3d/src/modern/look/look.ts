@@ -101,21 +101,19 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
   }
   void update(initial)
   let assets: ReturnType<typeof physicalAssets> | undefined
-  let assetOwner: Parameters<LookState['nodes']>[0] | undefined
   const nodes: LookState['nodes'] = (owner, appearance, passes, orthographic = false) => {
-    if (assetOwner && assetOwner !== owner)
-      return physicalNodes(owner, passes, settings, scene, false, undefined, orthographic, appearance.edges, () => look)
-    assetOwner = owner
     assets ??= physicalAssets(owner, passes, settings, scene)
     return physicalNodes(owner, passes, settings, scene, false, assets, orthographic, appearance.edges, () => look)
   }
   return {
     nodes,
+    secondaryNodes(owner, appearance, passes, orthographic) {
+      return physicalNodes(owner, passes, settings, scene, false, undefined, orthographic, appearance.edges, () => look)
+    },
     sources,
     releaseScene() {
       assets?.cache.destroy()
       assets = undefined
-      assetOwner = undefined
     },
     splatLod: () => settings.splatLod,
     frameTime,

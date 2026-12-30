@@ -1,5 +1,6 @@
 import { pointLight } from '../../shared/src/room.ts'
 import { bulb, block } from '../../shared/src/props.ts'
+import { securityMonitor } from './monitor.ts'
 import { basin } from './basin.ts'
 import { readAsset, startGame } from '@automataframework/shell'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
@@ -32,13 +33,17 @@ async function start() {
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
+  let monitor: Awaited<ReturnType<typeof securityMonitor>>
   const tier = () => modern.modernTier(stage.quality3D(), stage.rendererName3D() === 'webgpu')
   const moods = ['day', 'dusk', 'night', 'rain', 'fog']
   const currentSky = () => stage.look3D().atmosphere.replace(/^vintage-/, '')
   function sizeLook() {
-    if (controls.active() === 'plain' || stage.rendererName3D() !== 'webgl2') return
+    const limit = controls.active() !== 'plain' && stage.rendererName3D() === 'webgl2'
     const passes = structuredClone(stage.look().passes)
-    for (const cell of Object.values(passes)) cell.pixelRatio = 1.5
+    for (const cell of Object.values(passes)) {
+      if (limit) cell.pixelRatio = 1.5
+      cell.views = 1
+    }
     stage.setLook({ passes })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
@@ -72,6 +77,8 @@ async function start() {
             player.box = player.station === 'Pool'
             player.sun = player.progress === 1
             player.walking = !player.walking && player.station === 'Bay'
+            if (player.station === 'Box') player.station = 'Monitor'
+            else if (player.station === 'Monitor') player.station = 'Bay'
           }
           if (switched || mood !== previous || (mood === 'night' && outside !== player.sun)) {
             const night = player.sun ? { exposure: -4.8, lift: 0.013 } : { exposure: -1, lift: 0.02 }
@@ -104,7 +111,8 @@ async function start() {
           contactPools[0]!.position3D = at(origin.x + player.x + 2.5 * progress ** 2, origin.y, z)
           scene.placeFigure(world.queryFirst(scene.pose)!, { position3D: contactPools[0]!.position3D })
           scene.stepFigures(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer(3 * progress)] : []))
-          player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
+          if (player.station !== 'Monitor')
+            player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
         },
       ],
       onPrepare: [
@@ -139,6 +147,7 @@ async function start() {
                   ),
                 },
           )
+          monitor.place(renderer, simulation.state.game.station === 'Monitor', film.time, aspect)
           const id = 'watchman-figure' + (splat ? '-splat' : '')
           studio.drawFigure(renderer, id, simulation.query(scene.pose)[0]!, { owner: 60001 })
         },
@@ -153,8 +162,13 @@ async function start() {
     ...game,
     modules: [
       ...(game.modules ?? []),
-      studio.module3D({ scene: 'stage', looks: [vintage, gallery, studio.plainLook()] }),
-      galleryTools(tools, (surface) => {
+      studio.module3D({
+        scene: 'stage',
+        looks: [vintage, gallery, studio.plainLook()],
+        beforeDraw3D: () => monitor?.draw(),
+      }),
+      galleryTools(tools, async (surface) => {
+        monitor = await securityMonitor(surface.canvas)
         stage = surface
         controls.connect(stage)
         sizeLook()

@@ -1,3 +1,4 @@
+import { laterDefaults, fitLater } from './appearance/later/passes.ts'
 import { qualityPresets } from './appearance/passes.ts'
 import { lookPresets } from './look/appearance-settings.ts'
 export * from './modern/frame/graph.ts'
@@ -40,10 +41,12 @@ export function modernLook(
       return { ...state, environment: (lightField) => state.update({ lightField }) }
     },
     (gpu, passes) => {
-      if (gpu.api === 'webgpu') return { passes, lowered: [] }
-      const fitted = { ...passes }
-      const lowered = []
+      const result = fitLater(gpu, passes)
+      if (gpu.api === 'webgpu') return result
+      const { passes: fitted } = result
+      const lowered: import('./look/adapter.ts').LoweredPass[] = [...result.lowered]
       for (const pass of Object.keys(qualityPresets.low) as (keyof typeof passes)[]) {
+        if (Object.hasOwn(laterDefaults, pass)) continue
         if (pass === 'outlineSeams' || pass === 'bloomKeys') continue
         if (pass === 'lineDistance' || pass === 'lineScale') continue
         if (pass === 'pixelRatio' || pass === 'resolutionScale' || pass === 'minimumScale') continue

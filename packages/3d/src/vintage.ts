@@ -1,3 +1,4 @@
+import { fitLater } from './appearance/later/passes.ts'
 import { lookPresets } from './look/appearance-settings.ts'
 export {
   nativeGrid,
@@ -22,22 +23,28 @@ export function vintageLook(
   options: Options & { scene?: BuiltScene; ready?(controls: VintageControls): void } = {},
 ): LookDefinition {
   const { scene, ready, ...settings } = options
-  return defineLook3D('vintage', lookPresets.vintage, scene, async (_, built) => {
-    const { adapter3D } = await import('./vintage/settings/adapter.ts')
-    const { vintageNodes, sources } = await import('./vintage/look/nodes.ts')
-    const { stockSceneFiles } = await import('./look/stock.ts')
-    let sceneFiles = built
-    const state = adapter3D(settings)
-    ready?.({ update: state.update })
-    return {
-      ...state,
-      sources,
-      async prepare(current, read) {
-        sceneFiles = await stockSceneFiles(current, read, settings.textures)
-      },
-      nodes: (owner, look, passes, orthographic) =>
-        vintageNodes(owner, state.settings, sceneFiles, passes, orthographic, look.gridLines, state.current),
-      environment: (lightField) => state.update({ lightField }),
-    }
-  })
+  return defineLook3D(
+    'vintage',
+    lookPresets.vintage,
+    scene,
+    async (_, built) => {
+      const { adapter3D } = await import('./vintage/settings/adapter.ts')
+      const { vintageNodes, sources } = await import('./vintage/look/nodes.ts')
+      const { stockSceneFiles } = await import('./look/stock.ts')
+      let sceneFiles = built
+      const state = adapter3D(settings)
+      ready?.({ update: state.update })
+      return {
+        ...state,
+        sources,
+        async prepare(current, read) {
+          sceneFiles = await stockSceneFiles(current, read, settings.textures)
+        },
+        nodes: (owner, look, passes, orthographic) =>
+          vintageNodes(owner, state.settings, sceneFiles, passes, orthographic, look.gridLines, state.current),
+        environment: (lightField) => state.update({ lightField }),
+      }
+    },
+    fitLater,
+  )
 }

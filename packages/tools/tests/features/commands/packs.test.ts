@@ -273,10 +273,16 @@ test('automata check reports navigation milestones and distances from walkable g
   await asWritten(cwd, ['check', '--write'])
   expect((await cli(cwd, ['environment', 'build', 'tower'])).code).toBe(0)
   const checked = await cli(cwd, ['check'])
-  expect(checked.said).toContain('hall has navigationLink3D. Agents do not use it yet (M4A and M4B.7).')
+  expect(checked.said).not.toContain('hall has navigationLink3D. Agents do not use it yet')
   expect(checked.said).toContain('hall has navigationObstacle3D. Agents do not use it yet (M4A and M4B.7).')
   expect(checked.code).toBe(0)
   const invalid = JSON.parse(readFileSync(plan, 'utf8'))
+  invalid.sectors[0].components.navigationLink3D.from3D = [-0.2, 0, 1]
+  writeFileSync(plan, JSON.stringify(invalid))
+  expect((await cli(cwd, ['environment', 'build', 'tower'])).code).toBe(0)
+  const detached = await cli(cwd, ['check'])
+  expect(detached.code).toBe(1)
+  expect(detached.said).toContain('hall navigationLink3D has an end farther than 0.5 metres from the baked mesh.')
   invalid.sectors[0].components.navigationLink3D.from3D = [1, 1.25, 1]
   writeFileSync(plan, JSON.stringify(invalid))
   const failed = await cli(cwd, ['check'])

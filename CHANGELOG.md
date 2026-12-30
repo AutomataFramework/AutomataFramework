@@ -8,7 +8,14 @@
 - [Duck music under speech](docs/examples/audio-effects.json) with `duck`. Set `by` to the trigger bus, `amount` from 0 to 1 and attack and release from 0 to 10 seconds.
 - Pass `{ head: true }` as the fifth argument of `listenFrom3D` for headphones. Supply `velocity3D` in metres per second relative to the listener or update a loop's position. Doppler keeps moving sounds between half and double speed.
 
-<!-- Public API: b45601e86351cb9ae27cabfce717b709d52bd019191b31ac2027ed4feacc510c -->
+<!-- Public API: d50843b9a275c9e26cd493137038855ba9924114820735128583665c58cb5c49 -->
+
+### Walk across baked navigation meshes
+
+- Load the existing mesh and scene links with `readNavigation`. Use `findPath` to request a route or pass the mesh routes to `walkerFor` to follow it. A walker can refuse a move such as a ladder.
+- `automata check` names the sector when a link misses the baked mesh by more than half a metre.
+
+<!-- Public API: 0c96d72708db2a90167ed998e24aef9df37cbfe2e920c97faab1ccb131591db8 -->
 
 ### First-person views and 3D camera transitions
 

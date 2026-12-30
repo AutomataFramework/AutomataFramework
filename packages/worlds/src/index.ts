@@ -26,3 +26,12 @@ export { worldQuestions } from './play/questions.ts'
 export { readBuiltWorld, type BuiltWorld } from './play/read.ts'
 export { loadEnvironment, crossPortal, environmentLoader } from './play/load.ts'
 export { landingFeelEntries } from './play/landing.ts'
+
+export {
+  readNavigation,
+  type LinkType,
+  type NavigationRoutes,
+  type PathFlags,
+  type PathStep,
+} from './navigation/links.ts'
+export { findPath } from './navigation/search.ts'

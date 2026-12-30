@@ -570,6 +570,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Accelerate and turn gradually in the 3D starter, coast to a stop on release and start a new game at rest. | `tests/starter-scene.test.ts` | "the 3D starter eases into a turn, coasts on release and resets both responses" |
 | Resume a turn in the 3D starter and replay the same movement tick for tick. | `tests/starter-scene.test.ts` | "the 3D starter replays each tick and resumes a turn from a save" |
 | Walk to three goals in [/starter-3d/](/starter-3d/) and keep the same camera and figure when switching styles. | `packages/tools/tests/journeys/starter-3d.spec.ts` | "RST-47 switch styles and reach all three goals in the 3D starter on ${backend}" |
+| Load each unmodified atmosphere in Modern. | `packages/3d/tests/modern/sky.spec.ts` | "keeps all eleven gradient presets pixel identical" |
+| Open /modern/?sky=scattering at Medium or above and move the sun. | `packages/3d/tests/modern/sky.spec.ts` | "rebuilds the scattering sky only when the sun or air changes" |
 | Match the Modern sky to the fog and grade in all five moods while preserving Day. | `packages/3d/tests/modern/lighting.test.ts` | "sky preserves Day calibration and follows the fog and grade in every mood" |
 | Reuse the same sky mipmaps when returning to a mood. | `packages/3d/tests/modern/lighting.test.ts` | "sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight" |
 | Switch Vintage and Modern by touch and keyboard across twelve examples, including `/looks/` and `/modern/`. | `packages/examples-3d/modern/tests/switch.spec.ts` | "RST-46 and RST-47 switch a running example by touch and keyboard in ${name} on ${backend}" |

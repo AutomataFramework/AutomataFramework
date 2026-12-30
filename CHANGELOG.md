@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Scattering skies in Modern
+
+- Set `passes.medium.sky`, `passes.high.sky` or `passes.ultra.sky` to `scattering` to light the sky cube from the atmosphere. Every preset still uses `gradient`, as do devices without float render targets.
+- Tune Rayleigh and Mie scattering, ozone and ground colour in `atmosphere3D.scattering`. The optional clock, cloud, snow, wetness and additional fog settings are stored for later rendering passes.
+
+<!-- Public API: 45bee52fedd214d63c47048f921275593024d9a72d1c557f175dba3580298e8c -->
+
 ### Live cameras on 3D surfaces
 
 - Set `passes.high.views` to 1 or 2 to draw extra cameras at High. All tiers default to zero. Low and Medium allow one view each, and Ultra allows four. Editor panes use no game slots.

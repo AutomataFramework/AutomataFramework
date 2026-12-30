@@ -1,3 +1,4 @@
+export { scatteringSky } from '../../sky/sky-node.ts'
 import { length3D } from '@automataframework/core'
 import { sky3D, type sunlight3D } from './sky.ts'
 type Sun = ReturnType<typeof sunlight3D>

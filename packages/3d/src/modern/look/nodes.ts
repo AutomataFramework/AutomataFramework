@@ -25,8 +25,8 @@ import { lights3D } from '../lights/lights.ts'
 import { pointView3D } from '../lights/matrices.ts'
 import { poseHistory3D } from '../pbr/history.ts'
 import { intersects3D } from '../lights/bounds.ts'
-import { skyCubes3D } from '../sky/cube.ts'
-import { skyClear3D } from '../sky/sky.ts'
+import { scatteringSky, skyCubes3D } from '../sky/cube.ts'
+import { skyClear3D, sunlight3D } from '../sky/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../surface/scene.ts'
 import { neutral3D } from '../baked-light/atlas.ts'
 import { probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
@@ -93,7 +93,12 @@ export function physicalNodes(
     mipLevels: Math.log2(skyCubeSize) + 1,
     use: ['read'],
   })
+  const scattering =
+    passes.sky === 'scattering'
+      ? scatteringSky(sky, hdr, () => ({ scattering: current?.()?.air.scattering, sun: sunlight3D(settings.sun) }))
+      : undefined
   function upload(sun: typeof lighting.sun) {
+    if (scattering) return
     for (const { pixels, face, level } of cube(skyCubeSize, sun).faces)
       sky.write(pixels, { layer: face, mipLevel: level })
   }
@@ -129,6 +134,7 @@ export function physicalNodes(
     passes,
     {
       film,
+      scattering,
       lights: lighting.data,
       shadowViews,
       surfaces,
@@ -151,7 +157,7 @@ export function physicalNodes(
   )
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
-  const first = nodes[0]!
+  const first = nodes.find((node) => !node.when)!
   const refresh = first.update
   const close = first.destroy
   first.update = (frame) => {

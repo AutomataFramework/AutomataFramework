@@ -159,7 +159,9 @@ function measured(
       gpuMilliseconds: undefined,
       skipped: true,
     }
-    if (!steps || node.when?.(frame) === false) {
+    const skip = !steps || node.when?.(frame) === false
+    if (node.name === 'atmosphere') trace.skyRebuilds = skip ? 0 : 1
+    if (skip) {
       if (node.when === hasLate) trace.reason = noLateDraw
       return trace
     }

@@ -1,5 +1,5 @@
-import type { Json, ResourceUID, QualityLevel } from '@automataframework/core'
-import type { GradeSettings } from '@automataframework/core'
+import type { Json, ResourceUID, QualityLevel, GradeSettings } from '@automataframework/core'
+import type { AtmosphereFields, FogFields } from '../atmospheres/files.ts'
 import type { LinearColour } from '../materials/colour.ts'
 import type { Light } from '../materials/light.ts'
 /** Names a built-in or custom lighting model. */
@@ -64,14 +64,14 @@ export type PassSettings = import('./later/passes.ts').LaterPasses & {
   lineDistance?: { near: number; far: number; farScale: number }
 }
 /** Defines sky colours and environmental lighting at a time of day. */
-export type Atmosphere = {
+export type Atmosphere = AtmosphereFields & {
   format: 1
   kind: 'atmosphere3D'
   uid?: ResourceUID
   readonly id: string
   time: number
   sky: { top: LinearColour; horizon: LinearColour; ground: LinearColour }
-  fog: { colour: LinearColour; density: number; height: number; falloff: number }
+  fog: FogFields & { colour: LinearColour; density: number; height: number; falloff: number }
   rain: number
   wind: { direction: number; speed: number }
   sun?: Extract<Light, { type: 'sun' }>

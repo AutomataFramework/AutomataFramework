@@ -47,6 +47,8 @@ async function start() {
       if (limit) cell.pixelRatio = 1.5
       cell.views = 1
     }
+    if (controls.active() === 'modern' && new URLSearchParams(location.search).get('sky') === 'scattering')
+      for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
     stage.setLook({ passes })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }

@@ -27,7 +27,8 @@ import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
 import { parallelEye } from '../../shared/view-position.ts'
-import { illuminate, peak, vintageGrade } from '../light/light.ts'
+import { surfaceLight, vertexFeatures, vertexLighting } from '../painted/light.ts'
+import { peak, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface } from './finish.ts'
 import { mappedSurface, wornColour } from '../../surface/tint.ts'
@@ -58,7 +59,8 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
     ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world)
     : undefined
   const grade = (lit: Triple) => vintageGrade(lit, world, eye ?? air.eye, air.fog, air.lowSun)
-  const lighting = (normal: Triple) => illuminate(data, world, normal, light.rgb, light.w)
+  const settings = vertexLighting(data, choice.features, place, axis)
+  const lighting = (normal: Triple) => surfaceLight(settings, world, normal, light.rgb, light.w)
   const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
   if (decal)
     return {
@@ -132,7 +134,7 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
       // Compress the reflected light before tinting it so a strong blue sky cannot bleach the metal.
       const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
       const sky = sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
-      // As the low sun brightens, dim reflections instead of adding warm diffuse light to metal.
+      // As the low sun brightens, dim the specular response to keep metal free of warm diffuse light.
       const lowSun = air.lowSun.mul(smoothstep(0.15, 0.45, data.lights.sunDirectionStrength.w))
       const gain = mix(0.72, lift.mul(0.5).add(0.22), lowSun)
       const reflection = sky.add(energy.div(energy.add(0.3)).mul(gain))
@@ -151,7 +153,7 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
 }
 export const vintageScene: ShaderSource = {
   name: 'vintage scene',
-  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY'],
+  features: [...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY'],
   parameters: [],
   inputs: [
     ...inputs,

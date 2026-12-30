@@ -84,3 +84,25 @@ The inspection stage draws at tick zero with seed 7. It shifts the projection ri
 number of native pixels and reads 640 × 360 RGBA, 16-bit owners and linear depth. Counts cover the
 active sun and up to 32 point lights, plus geometry draws and triangles in the colour pass.
 The command releases the stage. Direct callers should call `release()` when finished.
+
+## Painted light
+
+Open `/looks/?vertexLight=both` to see warm and cool vertex lighting in the courtyard. Use `lamps` to move the local lamp sum to vertices, `painted` for the RGB stream alone or `off` for the original lighting. The example fills the stream directly so the normal courtyard bake stays unchanged.
+
+Each stroke has a stable id. Append it with `sceneKind3D().ops.addPaintedLight(file, scene.paintedLight, stroke)` and remove it with `removePaintedLight(file, scene.paintedLight, stroke.id)`. Apply the returned operation through the editor like any other content change.
+
+```json
+{
+  "id": "window",
+  "position3D": [2, 1, 3],
+  "radius": 4,
+  "colour": [0.5, 0.3, 0.1],
+  "strength": 0.75,
+  "mode": "add",
+  "sector": "hall"
+}
+```
+
+The baker starts at white. In file order it adds, multiplies or replaces linear RGB, blending by strength with linear falloff over the radius in metres. Omit `sector` to paint across boundaries. Each output byte represents a multiple of 1/128. Unpainted scenes have no stream.
+
+A single scene and plan pair automatically. For multiple files the build looks for the scene matching the plan id. You can also pass `paintedLight: scene.paintedLight` directly to `bakeLight`. For an imported mesh, set the material's `vertexColour` to `tint` to multiply its base colour by `COLOR_0`, or to `light` to use it as the Vintage stream. Plain and Modern omit that light and record the omission in the trace.

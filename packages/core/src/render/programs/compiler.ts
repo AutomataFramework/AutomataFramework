@@ -38,6 +38,8 @@ export function hiddenCompiler(renderer: WebGPURenderer) {
   function compile(program: Program, entry: PipelineEntry) {
     const mesh = keep('mesh:' + program.handle.key + entry.geometry, () => {
       const made = new Mesh(programGeometry(entry.geometry), program.handle.material)
+      if (entry.choice?.features?.includes('PAINTED_LIGHT'))
+        made.geometry.setAttribute('paintedLight', made.geometry.getAttribute('tint').clone())
       made.frustumCulled = false
       return made
     })

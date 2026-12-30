@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Painted light in Vintage
+
+- Set `vertexLight` to `lamps` to evaluate local lights at vertices, `painted` to multiply lighting by vertex RGB or `both` to combine them. Existing looks start with this setting off.
+- Add scene strokes through `sceneKind3D().ops` and pass the scene's `paintedLight` to `bakeLight`. The [courtyard](packages/3d/vintage.md#painted-light) shows the same stream format.
+- Choose `vertexColour: "tint"` for imported colour or `"light"` for Vintage illumination. Modern and Plain report omitted light in the frame trace.
+
+<!-- Public API: 3a3b31deb76303c79022ef1d8e0887effc1b2aa5124123d825fa51148d38a586 -->
+
 ### Live cameras on 3D surfaces
 
 - Set `passes.high.views` to 1 or 2 to draw extra cameras at High. All tiers default to zero. Low and Medium allow one view each, and Ultra allows four. Editor panes use no game slots.

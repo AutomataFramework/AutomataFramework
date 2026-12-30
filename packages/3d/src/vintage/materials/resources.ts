@@ -1,3 +1,4 @@
+import { paintedVertices } from '../../geometry/vertex-colour.ts'
 import { baseColour, glow, type Material } from '../../materials/material.ts'
 import { surfaceMaps } from '../../render-graph/geometry/maps.ts'
 import { type BuiltMesh, type TextureSource } from '../../index.ts'
@@ -17,6 +18,7 @@ export function vintageSurface(
     transparent: file.opacity < 1,
   }
   const vertices = new Float32Array(mesh.sky.length * 17)
+  if (mesh.paintedLight) paintedVertices.set(vertices, mesh.paintedLight)
   const centre = { x: 0, y: 0, z: 0 }
   for (let index = 0; index < mesh.sky.length; index++) {
     const start = index * 17,

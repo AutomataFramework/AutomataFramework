@@ -17,7 +17,8 @@ import {
   type ShaderSource,
 } from '@automataframework/core/render'
 import { srgbToLinear } from '@automataframework/core'
-import { type BufferGeometry } from 'three/webgpu'
+import { paintedVertices } from '../../geometry/vertex-colour.ts'
+import { BufferAttribute, type BufferGeometry } from 'three/webgpu'
 import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
@@ -202,6 +203,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         )
       mesh?.geometry.dispose()
       mesh = build(command)
+      const paint = !physical && paintedVertices.get(vertices)
+      if (paint) mesh.geometry.setAttribute('paintedLight', new BufferAttribute(Float32Array.from(paint), 3))
       meshes.set(vertices, mesh)
       if (batch?.geometry.live) batch.geometry.live.dirty = false
     }

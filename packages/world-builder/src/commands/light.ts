@@ -1,3 +1,4 @@
+import { sceneStrokes } from '../environment/paint.ts'
 import { validatePlacements } from '../asset-place/place.ts'
 import { failure } from './failure.ts'
 import { existsSync, lstatSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs'
@@ -46,7 +47,7 @@ export const environmentLight = {
         const { geometry: assets } = validatePlacements(io.cwd, { sectors: world.sectors, assets: placed })
         const coarse =
           existsSync(join(folder, 'manifest.json')) && JSON.parse(read('manifest.json').toString()).profile === 'coarse'
-        const geometry = { world, shell, assets, ...(anatomy && { anatomy }) }
+        const geometry = { paintedLight: sceneStrokes(io.cwd, name), world, shell, assets, ...(anatomy && { anatomy }) }
         const bytes = bakeLight(geometry, coarse ? coarseBakeProfile : undefined)
         const temporary = join(folder, 'light.bin.tmp')
         writeFileSync(temporary, bytes, { flag: 'wx' })

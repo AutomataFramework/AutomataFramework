@@ -1,3 +1,184 @@
 {
-  "frames": {}
+  "frames": {
+    "webgpu/vintage/vertex-light/painted": {
+      "status": "provisional",
+      "unit": "M4B.0c",
+      "samples": [
+        [
+          42,
+          155,
+          240
+        ],
+        [
+          113,
+          106,
+          96
+        ],
+        [
+          17,
+          56,
+          91
+        ],
+        [
+          31,
+          106,
+          178
+        ]
+      ],
+      "presented": "bca71cdc5d7e7c3b915203252bab03ff3efadd9f39008aea4432f18a4b5af16f",
+      "width": 352,
+      "height": 352,
+      "omitted": false
+    },
+    "webgpu/vintage/vertex-light/lamps": {
+      "status": "provisional",
+      "unit": "M4B.0c",
+      "samples": [
+        [
+          192,
+          175,
+          154
+        ],
+        [
+          114,
+          106,
+          96
+        ],
+        [
+          18,
+          56,
+          92
+        ],
+        [
+          114,
+          107,
+          97
+        ]
+      ],
+      "presented": "0406fe1171580ec9fc9e19927921a75dcaea6082e415191af4145bccf6c0d492",
+      "width": 352,
+      "height": 352,
+      "omitted": false
+    },
+    "webgpu/vintage/vertex-light/both": {
+      "status": "provisional",
+      "unit": "M4B.0c",
+      "samples": [
+        [
+          38,
+          148,
+          239
+        ],
+        [
+          114,
+          106,
+          96
+        ],
+        [
+          18,
+          56,
+          92
+        ],
+        [
+          31,
+          107,
+          178
+        ]
+      ],
+      "presented": "c5889db5e37e2148b29aaf1bc7f13f38b60014f67b3d4c5d04ad8a853024df66",
+      "width": 352,
+      "height": 352,
+      "omitted": false
+    },
+    "webgl2/vintage/vertex-light/painted": {
+      "status": "provisional",
+      "unit": "M4B.0c",
+      "samples": [
+        [
+          42,
+          155,
+          240
+        ],
+        [
+          113,
+          106,
+          96
+        ],
+        [
+          17,
+          56,
+          91
+        ],
+        [
+          31,
+          106,
+          178
+        ]
+      ],
+      "presented": "1286eded78fef7d230a04cb3ced38371d258a70abe28bbba9671068ce16984f5",
+      "width": 352,
+      "height": 352,
+      "omitted": false
+    },
+    "webgl2/vintage/vertex-light/lamps": {
+      "status": "provisional",
+      "unit": "M4B.0c",
+      "samples": [
+        [
+          192,
+          175,
+          153
+        ],
+        [
+          114,
+          106,
+          96
+        ],
+        [
+          18,
+          56,
+          92
+        ],
+        [
+          114,
+          107,
+          97
+        ]
+      ],
+      "presented": "823d4f99867cfa24c835e6084dec2e56cffb463a49b6385d85d2e1620ff65973",
+      "width": 352,
+      "height": 352,
+      "omitted": false
+    },
+    "webgl2/vintage/vertex-light/both": {
+      "status": "provisional",
+      "unit": "M4B.0c",
+      "samples": [
+        [
+          38,
+          148,
+          239
+        ],
+        [
+          114,
+          106,
+          96
+        ],
+        [
+          18,
+          56,
+          92
+        ],
+        [
+          31,
+          107,
+          178
+        ]
+      ],
+      "presented": "80ca6b4261dff08391a707ab02281de463bc29d21d47a75454a7d24bea6a2c5b",
+      "width": 352,
+      "height": 352,
+      "omitted": false
+    }
+  }
 }

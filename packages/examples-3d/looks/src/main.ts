@@ -16,6 +16,7 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 async function start() {
   const query = new URLSearchParams(location.search)
+  const vertexLight = query.get('vertexLight')
   const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
   let sky = core.clamp(skies.indexOf(query.get('atmosphere') as (typeof skies)[number]), 0, skies.length - 1)
   let edges = query.get('edges') === '1'
@@ -27,6 +28,16 @@ async function start() {
   const built = async (name: string) => new Uint8Array(await (await read('built/courtyard/' + name)).arrayBuffer())
   const lightField = studio.readLightField(await built('light.bin'))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
+  if (vertexLight === 'painted' || vertexLight === 'both') {
+    for (const mesh of shell.meshes) {
+      const bytes = new Uint8Array(mesh.positions.length)
+      for (let index = 0; index < bytes.length; index += 3) {
+        const west = mesh.positions[index]! < 4
+        bytes.set(west ? [192, 112, 64] : [64, 128, 192], index)
+      }
+      mesh.paintedLight = bytes
+    }
+  }
   type Fixture = [Parameters<typeof vintageBox>[0], number, number, number, number, number, number]
   const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
   const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox(m, at(x, y, z), at(w, h, d), 1000 + i))
@@ -61,6 +72,11 @@ async function start() {
       })
     controls.vintage!.update(lighting(sky))
     stage.setLook3D({ edges })
+    if (
+      controls.active() === 'vintage' &&
+      (vertexLight === 'lamps' || vertexLight === 'painted' || vertexLight === 'both')
+    )
+      stage.setLook3D({ vertexLight })
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
     if (seams || distance) {

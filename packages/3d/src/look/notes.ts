@@ -102,6 +102,7 @@ export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?:
   if (photo) omitted.focus = { node: 'focus', reason: 'Depth of field arrives in M4B.6.' }
   for (const key of Object.keys(traceTable) as Setting[]) {
     if (!Object.hasOwn(passes, key) && !Object.hasOwn(look, key)) continue
+    if (key === 'vertexLight' && look.vertexLight === 'off') continue
     const rule = traceTable[key][lighting]
     const note = typeof rule === 'function' ? rule(passes, defaults) : rule
     if (note === 'unread' || (typeof note === 'object' && note.unread)) unread.push(key)

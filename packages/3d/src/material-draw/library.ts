@@ -48,7 +48,7 @@ export async function loadMaterials(
       else {
         const material = contentValue(sceneMaterial, data)
         definitions.set(entry.id, material)
-        if (material.stencil || material.shader) materials.set(material.id, { material })
+        materials.set(material.id, { material })
       }
     }),
   )

@@ -10,6 +10,7 @@
   "surfaces",
   "navigation",
   "light",
+  "light/paint",
   "light-bake",
   "kits",
   "anatomy",

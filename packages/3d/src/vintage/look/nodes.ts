@@ -1,3 +1,4 @@
+import { vertexLightRequested } from '../../material-draw/instances.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'
 import { lateCards, lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
@@ -149,6 +150,7 @@ export function vintageNodes(
         film.set([x, y, z], filmOffset.eye)
         film.set(draws.projection, filmOffset.projection)
       }
+      vertexLightRequested.delete(draws)
       cache.begin()
       for (const pool of pools) pool.begin()
       const look = current?.()
@@ -174,6 +176,12 @@ export function vintageNodes(
           !surfaceFeatures.includes('ORTHOGRAPHIC')
         )
           surfaceFeatures.push('ORTHOGRAPHIC')
+        const mode = look?.look.vertexLight
+        if (source.features.includes('VERTEX_LAMPS') && !surfaceFeatures.includes('UNLIT')) {
+          if (mode === 'lamps' || mode === 'both') surfaceFeatures.push('VERTEX_LAMPS')
+          if ((mode === 'painted' || mode === 'both') && geometry.hasAttribute('paintedLight'))
+            surfaceFeatures.push('PAINTED_LIGHT')
+        }
         if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))

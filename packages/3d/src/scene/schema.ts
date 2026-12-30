@@ -1,3 +1,4 @@
+import { paintedLight, paintedScene } from './paint/strokes.ts'
 import { builtInComponents } from './components/registry.ts'
 import { sortingLayers } from './components/sprite.ts'
 import {
@@ -22,6 +23,7 @@ function sceneShape(components: Record<string, zod.ZodType>) {
   return zod.strictObject({
     ...envelope('scene3D', 2, id),
     sortingLayers,
+    paintedLight,
     prefabs: zod.record(id, zod.strictObject({ objects })).default({}),
     objects,
   })
@@ -88,9 +90,9 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
  * Creates a scene validator with custom components.
  * @param options - Additional scene definitions.
  */
-export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
+export function sceneKind3D(options: Options = {}) {
   const components = builtInComponents(options.components)
-  return kind<Scene3D>({
+  return paintedScene<Scene3D>({
     name: 'scene3D',
     format: 2,
     path: 'content/{id}.json',

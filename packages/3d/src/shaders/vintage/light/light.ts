@@ -179,6 +179,6 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
     const total = ambient
       .mul(tint.w)
       .add(direct)
-      .add(pointLights(data, world, normal))
+      .add(data.lamps ?? pointLights(data, world, normal))
     return total.mul(contact.min(0.42).mul(normal.y.max(0)).oneMinus())
   })()

@@ -20,6 +20,7 @@ export type LookSettings = {
   toneMap: 'none' | 'ACES' | 'AgX'
   filters: readonly { id: string; name: string; settings: Json; on: boolean }[]
   passes: Readonly<Record<QualityLevel, PassSettings>>
+  vertexLight?: import('./later/vertex.ts').VertexLight
   gridLines?: number
   jitter?: boolean
   ditherFades?: boolean

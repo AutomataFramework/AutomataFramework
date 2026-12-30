@@ -1,3 +1,4 @@
+import { vertexLightRequested } from '../../material-draw/instances.ts'
 import { hasSprites } from '../../sprites/batch.ts'
 import { spriteView } from '../geometry/sprites.ts'
 import { applyStencil } from '@automataframework/core/render'
@@ -288,6 +289,17 @@ export function buildGraph(
               traces.push(raw(frame))
             }
           })
+          if (vertexLightRequested.get(frame.draws))
+            traces.push({
+              node: 'vertexColour',
+              reason: 'vertexColour: light omitted',
+              skipped: true,
+              passes: 0,
+              draws: 0,
+              triangles: 0,
+              cpuMilliseconds: 0,
+              gpuMilliseconds: undefined,
+            })
         } finally {
           renderer.setRenderTarget(previous)
         }

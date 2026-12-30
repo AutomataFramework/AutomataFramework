@@ -1,6 +1,7 @@
 import { bakeAtlases } from './gather.ts'
 import { createHash } from 'node:crypto'
-import { readBuiltScene } from '@automataframework/3d/scene'
+import { paintStream } from '../light/paint/stream.ts'
+import { readBuiltScene, type Scene3D } from '@automataframework/3d/scene'
 import { clamp, type Vector3D } from '@automataframework/core'
 import { contains2D } from '../plan/polygon-geometry.ts'
 import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
@@ -12,19 +13,22 @@ import { settings, traceProbe, type LightOptions } from '../light/trace.ts'
 const lightBakeMagic = 0x4c495445 // LITE
 
 type World = ReturnType<typeof buildWorld>
+type Geometry = { world: World; shell: Uint8Array; anatomy?: Uint8Array; assets?: readonly Float32Array[] }
 /** Collects world geometry and assets for baking light. */
-export type LightInput = { world: World; shell: Uint8Array; anatomy?: Uint8Array; assets?: readonly Float32Array[] }
+export type LightInput = Geometry & Pick<Scene3D, 'paintedLight'>
 /**
  * Computes a digest of lighting inputs and bake settings.
  * @param options - Lighting bake configuration.
  */
-export function lightHash({ world, shell, anatomy, assets = [] }: LightInput, options: LightOptions = {}) {
+export function lightHash(input: LightInput, options: LightOptions = {}) {
+  const { world, shell, anatomy, assets = [], paintedLight } = input
   const digest = createHash('sha256')
     .update(world.revision)
     .update(shell)
     .update(anatomy ?? new Uint8Array())
     .update(JSON.stringify(settings.parse(options)))
   for (const positions of assets) digest.update(positions)
+  if (paintedLight?.length) digest.update(JSON.stringify(paintedLight))
   return new Uint8Array(digest.digest())
 }
 
@@ -90,14 +94,15 @@ export function bakeLight(input: LightInput, options: LightOptions = {}) {
   const scene = readBuiltScene(input.shell, input.anatomy ? { anatomy: input.anatomy } : {})
   const cast = lightOcclusion(scene, input.assets, input.anatomy)
   const { sky, bentNormals } = bakeSky(scene, cast)
+  const paint = paintStream(scene, input.world, input.paintedLight, sky.length)
   const positions = grid(input.world, config.spacing)
   const keys = config.sunKeys.map((key) => new TextEncoder().encode(key.name))
   const header = 52 + keys.reduce((sum, key) => sum + 1 + key.length, 0)
-  const bytes = new Uint8Array(header + positions.length * (12 + 108 * keys.length) + sky.length * 3)
+  const bytes = new Uint8Array(header + positions.length * (12 + 108 * keys.length) + sky.length * (paint ? 6 : 3))
   bytes.set(lightHash(input, config))
   const view = new DataView(bytes.buffer)
   view.setUint32(32, lightBakeMagic)
-  view.setUint32(36, 2, true)
+  view.setUint32(36, paint ? 3 : 2, true)
   view.setUint32(40, sky.length, true)
   view.setUint32(44, positions.length, true)
   view.setUint32(48, keys.length, true)
@@ -135,6 +140,7 @@ export function bakeLight(input: LightInput, options: LightOptions = {}) {
     }
   bytes.set(sky, offset)
   bytes.set(new Uint8Array(bentNormals.buffer), offset + sky.length)
+  if (paint) bytes.set(paint, offset + sky.length * 3)
   return new Uint8Array(Buffer.concat([bytes, indirect, bakeAtlases(scene.meshes, cast, config)]))
 }
 

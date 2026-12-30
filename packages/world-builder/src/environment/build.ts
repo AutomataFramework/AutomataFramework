@@ -1,3 +1,4 @@
+import { sceneStrokes } from './paint.ts'
 import { bakeDigest } from '@automataframework/3d/bake'
 import { materialCopies, prepareMaterialFolder } from '../picture-materials/sample.ts'
 import { readPlan, type PlanSource, withSectorPlans } from '../plan-check/files.ts'
@@ -24,7 +25,7 @@ const baseNames = ['world.json', 'shell.glb', 'colliders.json', 'light.bin']
 const json = (value: unknown) => JSON.stringify(value) + '\n'
 const folder = (id: string) => 'public/built/' + id + '/'
 type LayerPlan = Pick<PlanSource, 'plan' | 'pictures'>
-type Source = PlanSource & ReturnType<typeof layers>
+type Source = PlanSource & ReturnType<typeof layers> & Pick<LightInput, 'paintedLight'>
 function pictureSources(cwd: string, { plan, pictures }: LayerPlan) {
   const sources = []
   for (const id of new Set(plan.decals.map((item) => item.picture))) {
@@ -145,7 +146,13 @@ function inspect(cwd: string, input: Source, profile: Profile) {
       if (bakeDigest(data) !== record.outputs[index].sha256) return problem(base + names[index], edited)
     const anatomy = outputs[names.indexOf('anatomy.glb')]
     const expected = lightHash(
-      { world: buildWorld(plan), shell: outputs[1]!, assets: geometry, ...(anatomy && { anatomy }) },
+      {
+        paintedLight: input.paintedLight,
+        world: buildWorld(plan),
+        shell: outputs[1]!,
+        assets: geometry,
+        ...(anatomy && { anatomy }),
+      },
       profile,
     )
     if (!outputs[3]!.subarray(0, 32).equals(expected)) return problem(base + 'light.bin', stale)
@@ -214,7 +221,7 @@ function write(cwd: string, input: Source, profile: Profile) {
   const { shell } = buildSurfaces(plan)
   const { names, assets, splats, bodies } = input
   const colliders = buildColliders(plan)
-  const geometry: LightInput = { world, shell, assets: input.geometry }
+  const geometry: LightInput = { world, shell, assets: input.geometry, paintedLight: input.paintedLight }
   if (plan.anatomy.length || plan.decals.length) {
     const result = checkedAnatomy3D(plan, input.entry.path, input.pictures, input.kits)
     if (!result.ok) return result
@@ -249,7 +256,7 @@ function write(cwd: string, input: Source, profile: Profile) {
 }
 function prepare(cwd: string, source: PlanSource): Result<Source> {
   try {
-    return { ok: true, value: { ...source, ...layers(cwd, source) } }
+    return { ok: true, value: { ...source, ...layers(cwd, source), paintedLight: sceneStrokes(cwd, source.plan.id) } }
   } catch (error) {
     return { ok: false, problems: [layerProblem(source.entry.path, error)] }
   }

@@ -17,6 +17,40 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 const hasRenderer = (surface: { rendererName3D(): string }) => surface.rendererName3D() !== 'none'
 
+function solarDay() {
+  const clock = { latitude: 42, day: 81, north: 0 }
+  const noon = studio.atmospherePresets.day!
+  const dusk = studio.atmospherePresets.dusk!
+  const dawn = {
+    ...noon,
+    sun: { ...noon.sun!, colour: '#ffd4ab', kelvin: 4300, lux: 26000, ambient: 0.42 },
+    gains: { ...noon.gains, bounce: 0.13 },
+    grade: { exposure: -0.6, temperature: -0.55, tint: -0.04, vibrance: 0.1, lift: 0 },
+  }
+  const sunset = {
+    ...dusk,
+    sun: { ...dusk.sun!, colour: '#ff8e3a', kelvin: 2450, lux: 60000, ambient: 0.46 },
+    gains: { ...dusk.gains, bounce: 0.1 },
+    grade: { exposure: -0.32, brilliance: 0.28, temperature: 0.38, tint: 0.06, vibrance: 0.24 },
+  }
+  const sun = { ...dawn.sun, direction: studio.sunDirection(6, clock) }
+  let previousHour = -1
+  function update(stage: studio.Stage3D, film: modern.Film) {
+    const hour = 6 + core.clamp((film.time ?? 0) / 5, 0, 12)
+    if (hour === previousHour) return
+    previousHour = hour
+    const morning = hour <= 12
+    const share = (hour - (morning ? 6 : 12)) / 6
+    const air = morning ? studio.blendAtmosphere(dawn, noon, share) : studio.blendAtmosphere(noon, sunset, share)
+    Object.assign(sun, air.sun, { direction: studio.sunDirection(hour, clock) })
+    stage.setWeather(morning ? 'night' : 'dusk', morning ? (1 - share) * 0.42 : share)
+    stage.setLook({ filters: [{ id: 'grade', name: 'grade', on: true, settings: air.grade }] })
+    // Weather blends stock presets. Apply the custom bounce and meter from the solar keyframes.
+    film.lighting = { ...air.gains, lux: air.meter }
+  }
+  return { sun, update }
+}
+
 async function start() {
   const lightField = modern.windowedIrradiance(studio.readLightField(await built('light.bin')))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
@@ -33,8 +67,7 @@ async function start() {
   materials.glow = { ...materials.glow, emissive: 1.35 }
   const controls = lookControls()
   const query = new URLSearchParams(location.search)
-  const solar = query.get('time') === 'day' ? { latitude: 42, day: 81, north: 0 } : undefined
-  const sun = solar ? { ...studio.atmospherePresets.day!.sun!, direction: studio.sunDirection(6, solar) } : undefined
+  const solar = query.get('time') === 'day' ? solarDay() : undefined
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
@@ -131,9 +164,12 @@ async function start() {
             game: { progress, x, yaw, pitch, splat, box, sun: outside },
           } = simulation.state
           film.time = core.secondsFromTicks(tick)
-          if (sun && solar) sun.direction = studio.sunDirection(6 + core.clamp(film.time / 5, 0, 12), solar)
           const jitter = outside || progress > 0 || currentSky() !== 'day'
           if (controls.active() === 'modern' && stage.look().jitter !== jitter) stage.setLook({ jitter })
+          if (solar && controls.active() === 'modern') {
+            solar.update(stage, film)
+            void controls.modern?.update({ film })
+          }
           const aspect = stage.canvas.width / stage.canvas.height
           const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
             centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
@@ -168,7 +204,7 @@ async function start() {
   const timing = (ms: number) => (path.ms = ms)
   const gallery = modern.modernLook({
     scene: { meshes },
-    ...(sun && { sun }),
+    ...(solar && { sun: solar.sun }),
     ready,
     lightField,
     materials,
@@ -191,6 +227,7 @@ async function start() {
         stage = surface
         controls.connect(stage)
         sizeLook()
+        solar?.update(stage, film)
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
         stage.quality = (level) => quality(path.quality ?? level)
         const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })

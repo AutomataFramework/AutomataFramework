@@ -1,7 +1,9 @@
+import { depthPicture, picture } from '../features/shaders/modern-fixture.ts'
+import { fogComposite } from '../../src/shaders/modern/meter/bloom.ts'
 import { rays } from './fog-reference.ts'
 import { memory } from '../lib/render-memory.ts'
 import { modernLook } from '../../src/modern.ts'
-import { evaluate, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
+import { drawScreen, evaluate, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { frame } from '../features/render-graph/frame.ts'
 import { roomBox } from '../fixtures/room.ts'
 import { projection } from '../../src/cameras/camera.ts'
@@ -14,8 +16,185 @@ import { vintageDefaults } from '../../src/vintage/settings/settings.ts'
 import { createRenderGraph3D } from '../../src/render-graph/execution/graph.ts'
 import { lantern } from '../../src/light/lamps.ts'
 
-import { analytic, sliceDepth, sliceAt } from '../../src/shaders/modern/fog/sample.ts'
+import { analytic, fogSample, sliceDepth, sliceAt } from '../../src/shaders/modern/fog/sample.ts'
 import { float, vec3 } from 'three/tsl'
+
+import { bindings, geometryFor, drawData } from '../features/shaders/modern-draw.ts'
+import { modernScene } from '../../src/shaders/modern/forward/scene.ts'
+import { modernNodes } from '../../src/render-graph/modern/nodes.ts'
+import { lights3D } from '../../src/modern/lights/lights.ts'
+import { cameraFrame3D } from '../../src/modern/post/frame.ts'
+import { referenceEV } from '../../src/modern/post/meter.ts'
+import { probeBinding3D } from '../../src/modern/baked-light/field.ts'
+import { filmOffset, lightOffset } from '../../src/shaders/modern/frame/layout.ts'
+
+export const staticFog = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const view = frame(64, 64)
+    owner.renderer.setSize(64, 64, false)
+    owner.targets.resize(64, 64)
+    const passes = { ...qualityPresets.low, volumetricFog: 'froxel', shadowCascades: 1, antiAliasing: 'off' } as const
+    const fog = { colour: [0.6, 0, 0] as const, density: 12, falloff: 0, scatter: 1, forward: 0, reach: 20 }
+    const lights = lights3D(passes, { sun: { direction: { x: 0, y: 1, z: 0 }, lux: 0, ambient: 1 } }).data
+    const inputs = { ...bindings(owner), draw: drawData(modernScene, 1) }
+    const camera = { ...view.camera, projection: { type: 'perspective' as const, fieldOfView: 70 } }
+    const matrix = projection(camera, [64, 64], { left: 0, top: 0, right: 64, bottom: 64 })
+    const film = cameraFrame3D(
+      { film: { fog, toneMap: 'none', manualEV100: referenceEV } },
+      passes,
+      64,
+      64,
+    )(matrix, camera.position3D).data
+    const geometry = geometryFor(modernScene)
+    const nodes = modernNodes(
+      owner,
+      passes,
+      {
+        film,
+        lights,
+        surfaces: [{ geometry, inputs, id: 513 }],
+        shadowViews: [new Float32Array(inputs.lightView)],
+        fog: () => fog,
+        probe: probeBinding3D(),
+      },
+      false,
+      32 / passes.shadowSize,
+    )
+    const graph = createRenderGraph3D(owner, nodes)
+    async function red() {
+      graph.run({ ...view, camera })
+      const bytes = await owner.read(owner.targets.get('colour'))
+      return bytes[4 * (32 * 64 + 32)]!
+    }
+    const day = await red()
+    lights[lightOffset.ambientStrength] = 0.26
+    const night = await red()
+    film[filmOffset.hasPreviousFrame] = 1
+    fog.scatter = 0
+    const unlit = await red()
+    graph.destroy()
+    geometry.dispose()
+    return { day, night, unlit }
+  })
+
+export const skyFog = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const view = frame(160, 90)
+    owner.renderer.setSize(160, 90, false)
+    const camera = { ...view.camera, projection: { type: 'perspective' as const, fieldOfView: 70 } }
+    view.draws.projection.set(projection(camera, [160, 90], { left: 0, top: 0, right: 160, bottom: 90 }))
+    const results = []
+    for (const extra of [false, true]) {
+      owner.targets.destroy()
+      owner.targets.resize(160, 90)
+      const look = adaptLook3D(lookPresets.modern, 'medium', false)
+      const fog = { colour: [0.6, 0, 0] as const, density: 0, height: 0, falloff: 0, scatter: 0 }
+      look.air = { ...look.air, fog }
+      const settings = {
+        splatLod: vintageDefaults.splatLod,
+        film: { fog, toneMap: 'none' as const, manualEV100: referenceEV },
+      }
+      const passes = {
+        ...qualityPresets.low,
+        shadowCascades: 0,
+        sky: 'scattering',
+        hdr: false,
+        volumetricFog: 'froxel',
+        ...(extra && ({ antiAliasing: 'temporal', contactShadows: 8, ambientOcclusion: 'half' } as const)),
+      } as const
+      const nodes = physicalNodes(owner, passes, settings, null, false, undefined, false, false, () => look)
+      const graph = createRenderGraph3D(owner, nodes)
+      for (const density of [0, 2]) {
+        fog.density = density
+        graph.run({ ...view, camera })
+        // oxlint-disable-next-line no-await-in-loop -- read the same sky before changing its fog
+        const bytes = await owner.read(owner.targets.get('screen'))
+        const offset = (10 * 160 + 80) * 4
+        results.push(Array.from(bytes.slice(offset, offset + 3)))
+      }
+      graph.destroy()
+    }
+    return results
+  })
+
+export const fieldFog = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const view = frame(64, 64)
+    owner.renderer.setSize(64, 64, false)
+    owner.targets.resize(64, 64)
+    view.draws.projection.set(projection(view.camera, [64, 64], { left: 0, top: 0, right: 64, bottom: 64 }))
+    const coefficients = new Float32Array(54)
+    coefficients[0] = 3
+    coefficients[29] = 3
+    const lightField = {
+      coefficients,
+      positions3D: [
+        { x: -0.5, y: 0, z: 1.8 },
+        { x: 0.5, y: 0, z: 1.8 },
+      ],
+      sunKeys: ['day'],
+      hash: new Uint8Array(),
+      sky: new Uint8Array(),
+      bentNormals: new Int8Array(),
+    }
+    const look = adaptLook3D(lookPresets.modern, 'medium', false)
+    const fog = { colour: [1, 1, 1] as const, density: 5, height: 0, falloff: 0, scatter: 1, reach: 20 }
+    look.air = { ...look.air, fog }
+    const settings = {
+      lightField,
+      splatLod: vintageDefaults.splatLod,
+      sun: { direction: { x: 0, y: 1, z: 0 }, lux: 0, ambient: 1 },
+      film: { fog, toneMap: 'none' as const, manualEV100: referenceEV },
+    }
+    const passes = { ...qualityPresets.low, hdr: true, shadowCascades: 0, volumetricFog: 'froxel' } as const
+    const nodes = physicalNodes(owner, passes, settings, null, false, undefined, true, false, () => look)
+    const graph = createRenderGraph3D(owner, nodes)
+    graph.run(view)
+    const bytes = await owner.read(owner.targets.get('screen'))
+    const pixel = (x: number) => Array.from(bytes.slice(4 * (32 * 64 + x), 4 * (32 * 64 + x) + 3))
+    graph.destroy()
+    return [pixel(16), pixel(48)]
+  })
+
+export const parallelSky = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const { camera } = frame(4, 4)
+    const matrix = projection(camera, [4, 4], { left: 0, top: 0, right: 4, bottom: 4 })
+    const fog = { colour: [0, 0, 1] as const, density: 0.01, falloff: 2 }
+    const film = cameraFrame3D(
+      { film: { fog, toneMap: 'none', manualEV100: referenceEV } },
+      { hdr: true, antiAliasing: 'off' },
+      4,
+      4,
+    )(matrix, camera.position3D).data
+    const solid = (name: string, red: number) =>
+      picture(owner, name, Array.from({ length: 16 }, () => [red, 0, 0, 255]).flat())
+    const inputs = {
+      film,
+      image: solid('scene', 0),
+      glow: solid('bloom', 150),
+      meter: solid('meter', 255),
+      depth: depthPicture(
+        owner,
+        Array.from({ length: 16 }, (_, index) => (index % 4 ? 1 : 0.5)),
+      ),
+    }
+    const source = fogComposite(true)
+    const { apply } = fogSample()
+    const pixels = await drawScreen(
+      owner,
+      {
+        ...source,
+        build(context) {
+          const scoped = { ...context, fog: apply }
+          return source.build(scoped)
+        },
+      },
+      { width: 4, height: 4 },
+      { inputs, choice: { features: ['ORTHOGRAPHIC'] } },
+    )
+    return Array.from(pixels)
+  })
 
 export const formula = (api: Api) =>
   withOwner(api, (owner) =>

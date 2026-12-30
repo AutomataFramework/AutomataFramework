@@ -1,4 +1,4 @@
-import { atmosphere, type FogView } from '../../fog/node.ts'
+import { atmosphere, prepareFog, type FogView } from '../../fog/node.ts'
 import { skyNodes, type SkyView } from '../../sky/sky-node.ts'
 import { modernCards, bloomChain } from '../cards/modern.ts'
 import { lightRows } from '../../shaders/modern/frame/layout.ts'
@@ -9,7 +9,13 @@ import type { RenderOwner } from '@automataframework/core/render'
 import { modernBlur, modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../shaders/modern/screen/resolve.ts'
 import { modernWater } from '../../shaders/modern/water/surface.ts'
-import { modernBloomDown, modernBloomUp, modernComposite, modernExposure } from '../../shaders/modern/meter/bloom.ts'
+import {
+  modernBloomDown,
+  modernBloomUp,
+  modernComposite,
+  fogComposite,
+  modernExposure,
+} from '../../shaders/modern/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
 import type { RenderNode } from '../types.ts'
 import { lightingNodes } from './lighting/lighting.ts'
@@ -50,8 +56,9 @@ type View = FogView & SkyView
 export function modernNodes(owner: RenderOwner, settings: PassSettings, view: View, library = false, shadowScale = 1) {
   const extra =
     settings.contactShadows > 0 || settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
+  const prepared = prepareFog(owner, settings, view)
   const nodes = lightingNodes(owner, { ...settings, extra }, view, shadowScale)
-  atmosphere(owner, settings, view, nodes, view.scattering && skyNodes(owner, view.scattering))
+  atmosphere(owner, settings, view, nodes, prepared, view.scattering && skyNodes(owner, view.scattering))
   const { targets } = owner
   const { bloom, hdr } = settings
   const format = hdr ? 'rgba16float' : 'rgba8unorm'
@@ -222,14 +229,24 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     }
     if (view.late) nodes.push(modernCards(nodes.at(-1)!.name, view.late, settings, film, measured, !!view.deband))
   }
-  const present = {
-    name: 'present',
-    source: antiAliasing === 'fast' ? modernPresent : modernCopy,
-    output,
-    inputs: { image },
-  }
+  const features = view.deband ? ['DEBAND'] : []
+  if (view.orthographic) features.push('ORTHOGRAPHIC')
   if (!hdr) {
-    presentFrame(screenNode(present))
+    const fast = antiAliasing === 'fast'
+    if (view.fogShader) {
+      const sky = {
+        name: fast ? 'sky-fog' : 'present',
+        source: view.fogShader(fogComposite(false)),
+        inputs: { image, film, depth: 'depth' },
+        choice: { features },
+        output: fast ? 'fogged' : output,
+      }
+      if (!fast) return presentFrame(screenNode(sky))
+      targets.add(sky.output, { format: 'rgba8unorm', filter: 'linear' })
+      nodes.push(screenNode(sky))
+      image = sky.output
+    }
+    presentFrame(screenNode({ name: 'present', source: fast ? modernPresent : modernCopy, output, inputs: { image } }))
     return
   }
   const blanks: ReturnType<RenderOwner['texture']>[] = []
@@ -247,10 +264,8 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   }
   const composite = screenNode({
     name: 'composite',
-    source: view.fogShader
-      ? view.fogShader({ ...modernComposite, inputs: [...modernComposite.inputs, { name: 'depth', type: 'depth' }] })
-      : modernComposite,
-    choice: { features: view.deband ? ['DEBAND'] : [] },
+    source: view.fogShader?.(fogComposite(true)) ?? modernComposite,
+    choice: { features },
     output,
     inputs: view.fogShader ? { ...inputs, depth: 'depth' } : inputs,
   })

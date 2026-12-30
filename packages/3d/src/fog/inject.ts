@@ -12,10 +12,12 @@ export function inject(
   grid: Grid,
   records: BufferAttribute,
   limit: number,
+  probes?: BufferAttribute,
   shadows?: TextureNode,
   clusters?: TextureNode,
 ) {
   const buffer = storage(records, 'vec4').toReadOnly()
+  const field = probes && storage(probes, 'vec4').toReadOnly()
   const lights = modernLightSlots((index) => buffer.element(index))
   const { medium, light, forward, ambient, orthographic } = grid
   const data = { lights, limit, orthographic, grid: clusters && recordAt(clusters) }
@@ -34,7 +36,20 @@ export function inject(
         .mul(4 * Math.PI),
     )
     const sun = shadows ? sunlight({ lights, shadows, orthographic }, point, lights.sunDirection) : float(1)
-    const illumination = ambient.add(lights.sunRadiance.mul(phase).mul(sun)).toVar()
+    const illumination = (field ? vec3(0) : ambient).toVar()
+    if (field && probes) {
+      const sum = float(0).toVar()
+      Loop(probes.count / 2, ({ i }) => {
+        const offset = i.mul(2)
+        const delta = field.element(offset).xyz.sub(point)
+        const weight = dot(delta, delta).max(1e-12).reciprocal()
+        sum.addAssign(weight)
+        illumination.addAssign(field.element(offset.add(1)).rgb.mul(weight))
+      })
+      illumination.divAssign(sum)
+    }
+    illumination.mulAssign(lights.ambientStrength)
+    illumination.addAssign(lights.sunRadiance.mul(phase).mul(sun))
     const skip = clusterMask(data, point)
     Loop(int(lights.pointCount), ({ i }) => {
       skip?.(i)
@@ -49,7 +64,7 @@ export function inject(
       })
     })
     const colour = light.rgb.mul(mix(vec3(1), illumination, light.w))
-    storageTexture3D(grid.injected).store(pixel, vec4(colour, density))
+    storageTexture3D(grid.injected).store(pixel, vec4(colour.min(65000), density))
   })()
     .compute(grid.count)
     .setName('fog inject')

@@ -1,3 +1,5 @@
+import { probeBinding3D } from '../../src/modern/baked-light/field.ts'
+import { probeRows } from '../../src/shaders/modern/figures/layout.ts'
 import { expect, test } from 'bun:test'
 import { fogGrid, gridSize } from '../../src/fog/grid.ts'
 import { qualityPresets } from '../../src/appearance/passes.ts'
@@ -44,4 +46,26 @@ test('a fixed grid releases every tracked half-float volume when its graph ends'
   }
   grid.destroy()
   expect(held.size).toBe(0)
+})
+
+test('the nearest eight probes keep ties in field order and update as the eye moves', () => {
+  const positions3D = Array.from({ length: 9 }, (_, index) => ({ x: index < 8 ? -1 : 1, y: 0, z: 0 }))
+  const coefficients = new Float32Array(9 * 2 * 12)
+  for (let index = 0; index < 9; index++) coefficients[index * 24 + 12] = index + 1
+  const sample = probeBinding3D({
+    positions3D,
+    coefficients,
+    sunKeys: ['night', 'day'],
+    hash: new Uint8Array(),
+    sky: new Uint8Array(),
+    bentNormals: new Int8Array(),
+  })
+  const rows = new Float32Array(128)
+  function red(x: number) {
+    sample({ x, y: 0, z: 0 }, rows)
+    return rows[probeRows.constant.x]
+  }
+  expect(red(0)).toBe(4.5)
+  expect(red(1)).toBeCloseTo(9)
+  expect(red(0)).toBe(4.5)
 })

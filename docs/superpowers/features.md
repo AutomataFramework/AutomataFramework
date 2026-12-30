@@ -572,6 +572,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Walk to three goals in [/starter-3d/](/starter-3d/) and keep the same camera and figure when switching styles. | `packages/tools/tests/journeys/starter-3d.spec.ts` | "RST-47 switch styles and reach all three goals in the 3D starter on ${backend}" |
 | Load each unmodified atmosphere in Modern. | `packages/3d/tests/modern/sky.spec.ts` | "keeps all eleven gradient presets pixel identical" |
 | Open /modern/?look=modern&fog=froxel at Medium or above. Change fog height and resize the view. | `packages/3d/tests/modern/fog.spec.ts` | "froxel fog reads height and stabilizes across resize" |
+| In /modern/?look=modern&fog=froxel&sky=scattering&hdr=false, check that fog covers the sky on WebGL2 and in LDR with extra render targets. | `packages/3d/tests/modern/fog.spec.ts` | "froxel fog covers LDR scattering sky before FXAA and with extra targets" |
 | Open /modern/?sky=scattering at Medium or above and move the sun. | `packages/3d/tests/modern/sky.spec.ts` | "rebuilds the scattering sky only when the sun or air changes" |
 | Match the Modern sky to the fog and grade in all five moods while preserving Day. | `packages/3d/tests/modern/lighting.test.ts` | "sky preserves Day calibration and follows the fog and grade in every mood" |
 | Reuse the same sky mipmaps when returning to a mood. | `packages/3d/tests/modern/lighting.test.ts` | "sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight" |

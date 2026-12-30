@@ -36,7 +36,8 @@ async function start() {
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
   let monitor: Awaited<ReturnType<typeof securityMonitor>> | undefined
-  const previewFog = new URLSearchParams(globalThis.location?.search).get('fog') === 'froxel'
+  const preview = new URLSearchParams(globalThis.location?.search)
+  const previewFog = preview.get('fog') === 'froxel'
   const tier = () => modern.modernTier(stage.quality3D(), stage.rendererName3D() === 'webgpu')
   const moods = ['day', 'dusk', 'night', 'rain', 'fog']
   const currentSky = () => stage.look3D().atmosphere.replace(/^vintage-/, '')
@@ -48,10 +49,14 @@ async function start() {
       if (limit) cell.pixelRatio = 1.5
       cell.views = 1
     }
-    if (controls.active() === 'modern' && new URLSearchParams(location.search).get('sky') === 'scattering')
+    if (controls.active() === 'modern' && preview.get('sky') === 'scattering')
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
     const fog = controls.active() === 'modern' && previewFog
-    if (fog) for (const level of ['medium', 'high', 'ultra'] as const) passes[level].volumetricFog = 'froxel'
+    if (fog)
+      for (const level of ['medium', 'high', 'ultra'] as const) {
+        passes[level].volumetricFog = 'froxel'
+        if (preview.get('hdr') === 'false') passes[level].hdr = false
+      }
     stage.setLook({ passes, ...(fog && { atmosphere: 'fog' }) })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }

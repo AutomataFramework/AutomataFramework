@@ -34,9 +34,22 @@ function programFog(volume?: import('three/webgpu').Texture) {
 }
 const bindings = attachment<RenderOwner['programs'], ReturnType<typeof programFog>>()
 export type FogView = View & {
+  samples?: { rows: Float32Array<ArrayBuffer>; update(eye: Vector3D): void } | undefined
   tier?: QualityLevel
   fog?: () => Partial<Atmosphere['fog']> | undefined
   probe?: (eye: Vector3D, rows: Float32Array) => void
+}
+
+export function prepareFog(owner: RenderOwner, settings: PassSettings, view: FogView) {
+  if (settings.volumetricFog !== 'froxel') {
+    delete view.fogShader
+    return
+  }
+  const grid = owner.gpu.api === 'webgpu' ? fogGrid(owner, view.tier ?? 'medium', !!view.orthographic) : undefined
+  const binding = bindings.get(owner.programs) ?? programFog(grid?.integrated)
+  bindings.set(owner.programs, binding)
+  view.fogShader = binding.shader
+  return { grid, binding }
 }
 
 export function atmosphere(
@@ -44,24 +57,20 @@ export function atmosphere(
   settings: PassSettings,
   view: FogView,
   nodes: RenderNode[],
+  prepared: ReturnType<typeof prepareFog>,
   sky?: RenderNode[],
 ) {
-  if (settings.volumetricFog !== 'froxel') {
+  if (!prepared) {
     if (sky) nodes.unshift(...sky)
     return
   }
-  const compute = owner.gpu.api === 'webgpu'
-  const grid = compute ? fogGrid(owner, view.tier ?? 'medium', !!view.orthographic) : undefined
-  const binding = bindings.get(owner.programs) ?? programFog(grid?.integrated)
-  bindings.set(owner.programs, binding)
-  view.fogShader = binding.shader
-  const air = () => view.fog?.()
+  const { grid, binding } = prepared
   if (!grid) {
     const forward = nodes.find((node) => node.name === 'forward')!
     const update = forward.update
     forward.update = (frame) => {
       update?.(frame)
-      binding.parameters.value.x = air()?.height ?? 0
+      binding.parameters.value.x = view.fog?.()?.height ?? 0
     }
     if (sky) nodes.unshift(...sky)
     return
@@ -70,12 +79,13 @@ export function atmosphere(
   const records = owner.buffer('fog lamps', 'storage', view.lights, 4)
   const steps: ComputeNode[] = []
   const probe = new Float32Array(128)
+  const { samples } = view
+  const probes = samples && owner.buffer('fog probes', 'storage', samples.rows, 4)
   const next = new Vector4()
   const direction = new Vector3()
   const last = new Vector3()
   const tables = sky?.[0]
   let rebuild = false
-  let initialized = false
   const shadows = settings.shadowCascades > 0
   const inputs = new Map<string, TextureNode>()
   const clusters = settings.clusteredLights
@@ -103,6 +113,7 @@ export function atmosphere(
           grid,
           records.attribute,
           settings.lights,
+          probes?.attribute,
           shadows ? read('shadows') : undefined,
           clusters ? read('grid') : undefined,
         ),
@@ -117,7 +128,7 @@ export function atmosphere(
       if (rebuild) tables?.update?.(frame)
       for (const [name, node] of inputs) node.value = owner.targets.get(name).texture
       records.write(view.lights)
-      const fog = air()
+      const fog = view.fog?.()
       const {
         height = 0,
         falloff = 0,
@@ -135,22 +146,32 @@ export function atmosphere(
       const row = view.orthographic ? 2 : 3
       direction.set(matrix[row]!, matrix[row + 4]!, matrix[row + 8]!).normalize()
       const stable =
-        initialized && direction.dot(last) > 0.94 && previous.eye.value.distanceTo(lens.eye.value) < reach * 0.1
-      history.value = stable && medium.value.equals(next.set(density, falloff, height, reach)) ? 0.9 : 0
-      initialized = true
+        view.film[filmOffset.hasPreviousFrame] !== 0 &&
+        direction.dot(last) > 0.94 &&
+        previous.eye.value.distanceTo(lens.eye.value) < reach * 0.1 &&
+        medium.value.equals(next.set(density, falloff, height, reach)) &&
+        light.value.equals(next.set(...colour, scatter)) &&
+        grid.forward.value === forward
+      history.value = stable ? 0.9 : 0
       last.copy(direction)
       medium.value.set(density, falloff, height, reach)
       light.value.set(...colour, scatter)
       grid.forward.value = forward
       grid.frame.value++
-      view.probe?.(lens.eye.value, probe)
-      ambient.value.fromArray(probe, probeRows.constant.x).multiplyScalar(0.282095)
+      if (samples && probes) {
+        samples.update(lens.eye.value)
+        probes.write(samples.rows)
+      } else {
+        view.probe?.(lens.eye.value, probe)
+        ambient.value.fromArray(probe, probeRows.constant.x).multiplyScalar(0.282095)
+      }
       binding.parameters.value.set(height, reach, grid.depth)
       binding.picture!.value = grid.integrated
     },
     destroy() {
       tables?.destroy?.()
       for (const step of steps) step.dispose()
+      probes?.destroy()
       records.destroy()
       grid.destroy()
     },

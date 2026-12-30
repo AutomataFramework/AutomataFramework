@@ -1,8 +1,9 @@
+import { parallelEye } from '../../shared/view-position.ts'
 import defaults from '../../screen/defaults.json' with { type: 'json' }
 import { bloomKey, brightest, type BloomKeys } from '../../screen/bloom-key.ts'
 import { Fn, Loop, dot, exp2, float, ivec2, textureLoad, log2, mix, screenUV, vec2, vec3, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
-import { sharpen, gradeFilter, type ShaderSource } from '@automataframework/core/render'
+import { sharpen, gradeFilter, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
 import { filmInput, filmRows, frame, fogReader, worldPosition, imageAt, pictures, sizeOf } from '../frame/frame.ts'
 
@@ -75,9 +76,21 @@ export const modernBloomUp: ShaderSource = {
     return { colour: vec4(mix(imageAt(input, 'detail').sample(screenUV).level(float(0)).rgb, glow, 0.84), 1) }
   },
 }
+function skyFog(context: ShaderContext, film: ReturnType<typeof frame>, detail: Triple, display = false) {
+  const fog = fogReader(context)
+  if (!fog) return detail
+  const { input, choice } = context
+  const depth = imageAt(input, 'depth').sample(screenUV).level(float(0)).r
+  const far = worldPosition(film, screenUV, float(1))
+  const eye = choice.features.includes('ORTHOGRAPHIC') ? parallelEye(film, far) : film.eye
+  const sky = fog(film, detail, eye, far)
+  const colour = display ? gradeFilter.tone(filmRows(input), sky, screenUV, choice.features.includes('DEBAND')) : sky
+  return depth.greaterThanEqual(1).select(colour, detail)
+}
+
 export const modernComposite: ShaderSource = {
   name: 'modern composite',
-  features: ['HISTOGRAM', 'DEBAND'],
+  features: ['HISTOGRAM', 'DEBAND', 'ORTHOGRAPHIC'],
   parameters: [],
   inputs: [filmInput, ...pictures('image', 'glow', 'meter')],
   build(context) {
@@ -87,13 +100,8 @@ export const modernComposite: ShaderSource = {
     const offset = choice.features.includes('HISTOGRAM') ? 64 : 0
     const light = textureLoad(imageAt(input, 'meter'), ivec2(offset, 0)).r
     const detail = sharpen(imageAt(input), film.sharpness, screenUV)
-    let radiance = detail.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film.bloomGain))
-    const fog = fogReader(context)
-    if (fog) {
-      const depth = imageAt(input, 'depth').sample(screenUV).level(float(0)).r
-      const far = worldPosition(film, screenUV, float(1))
-      radiance = depth.greaterThanEqual(1).select(fog(film, radiance, film.eye, far), radiance)
-    }
+    const scene = skyFog(context, film, detail)
+    const radiance = scene.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film.bloomGain))
     return {
       colour: vec4(
         gradeFilter.tone(
@@ -106,4 +114,19 @@ export const modernComposite: ShaderSource = {
       ),
     }
   },
+}
+
+export function fogComposite(hdr: boolean): ShaderSource {
+  const source = hdr
+    ? modernComposite
+    : {
+        ...modernComposite,
+        name: 'modern sky fog',
+        inputs: [filmInput, ...pictures('image')],
+        build(context: ShaderContext) {
+          const detail = imageAt(context.input).sample(screenUV).level(float(0)).rgb
+          return { colour: vec4(skyFog(context, frame(context.input), detail, true), 1) }
+        },
+      }
+  return { ...source, inputs: [...source.inputs, { name: 'depth', type: 'depth' }] }
 }

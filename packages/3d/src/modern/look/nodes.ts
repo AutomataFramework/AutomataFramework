@@ -29,7 +29,7 @@ import { scatteringSky, skyCubes3D } from '../sky/cube.ts'
 import { skyClear3D, sunlight3D } from '../sky/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../surface/scene.ts'
 import { neutral3D } from '../baked-light/atlas.ts'
-import { probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
+import { fogProbes, probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
 import type { Command3D } from '../pbr/vertices.ts'
 
 export const sources = [modernSprite, modernScene, modernMesh, modernSplat, modernPond] as const
@@ -51,7 +51,7 @@ export function physicalAssets(
     !passes.refraction,
     scene?.surfaces,
   )
-  return { cache: surfaceCache(owner, true), figure, meshes, probe }
+  return { cache: surfaceCache(owner, true), figure, meshes, probe, field: settings.bindProbes ? undefined : field }
 }
 
 function surfaceKindsChanged(previous: ReadonlyMap<number, number>, current: ReadonlyMap<number, number>) {
@@ -79,9 +79,11 @@ export function physicalNodes(
   current?: () => FrameLook3D | undefined,
 ) {
   const weather = surfaceWeather(owner)
+  const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
+  const linearSky = passes.hdr || passes.volumetricFog === 'froxel'
   if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
-  const { cache, figure, meshes, probe } = assets ?? physicalAssets(owner, passes, settings, scene)
+  const { cache, figure, meshes, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
   const { hdr, shadowCascades, skyCubeSize } = passes
   const lighting = lights3D(passes, settings)
   const cube = skyCubes3D({})
@@ -98,7 +100,7 @@ export function physicalNodes(
     hdr || passes.contactShadows > 0 || passes.ambientOcclusion !== 'off' || passes.antiAliasing === 'temporal'
   const scattering =
     passes.sky === 'scattering'
-      ? scatteringSky(sky, hdr, extra, () => ({
+      ? scatteringSky(sky, linearSky, extra, () => ({
           scattering: current?.()?.air.scattering,
           sun: sunlight3D(settings.sun),
         }))
@@ -137,7 +139,11 @@ export function physicalNodes(
   const clear: [number, number, number, number] = [0, 0, 0, 1]
   const view: Parameters<typeof modernNodes>[2] = {
     probe,
-    tier: current?.()?.level ?? 'medium',
+    samples:
+      field?.positions3D.length && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
+        ? fogProbes(field)
+        : undefined,
+    tier,
     fog: () => current?.()?.air.fog ?? settings.film?.fog,
     film,
     scattering,
@@ -184,7 +190,7 @@ export function physicalNodes(
       film[filmOffset.hasPreviousFrame] = 0
       previousSurfaces.clear()
     }
-    Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, hdr))
+    Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, linearSky))
     const cascades = lighting.update(eye, upload, orthographic ? frame.camera : undefined, width / height)
     shadowViews.forEach((matrix, index) => {
       const slot = index - shadowCascades

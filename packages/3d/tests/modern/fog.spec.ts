@@ -9,6 +9,29 @@ test.use({ launchOptions: renderLaunchOptions() })
 const fixture = new URL('./fog.ts', import.meta.url)
 const shaders: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-1.snap', 'utf8'))
 for (const api of ['webgpu', 'webgl2'] as const) {
+  test(api + ' froxel fog uses parallel sky rays and preserves bloom across silhouettes', async ({ page }) => {
+    const errors = await openRenderPage(page, fixture)
+    const pixels = await run<typeof Checks, 'parallelSky'>(page, 'parallelSky', api)
+    expect(errors).toEqual([])
+    for (let row = 0; row < 4; row++) {
+      const height = 0.75 - row * 0.5
+      const blue = 255 * (1 - Math.exp(-Math.exp(-2 * height)))
+      for (let column = 0; column < 4; column++) {
+        const offset = 4 * (4 * row + column)
+        expect(pixels[offset]).toBe(51)
+        expect(Math.abs(pixels[offset + 2]! - (column ? blue : 0))).toBeLessThan(1)
+      }
+    }
+  })
+  test(api + ' froxel fog covers LDR scattering sky before FXAA and with extra targets', async ({ page }) => {
+    const errors = await openRenderPage(page, fixture)
+    const pixels = await run<typeof Checks, 'skyFog'>(page, 'skyFog', api)
+    expect(errors).toEqual([])
+    for (const index of [0, 2]) {
+      expect(pixels[index]![2]!).toBeGreaterThan(20)
+      expect(pixels[index + 1]).toEqual([153, 0, 0])
+    }
+  })
   test(api + ' froxel fog off preserves all eleven original preset frames', async ({ page }) => {
     const errors = await openRenderPage(page, new URL('./sky.ts', import.meta.url))
     const frames = await run<typeof Sky, 'presets'>(page, 'presets', api)
@@ -49,4 +72,23 @@ test('webgpu froxel fog darkens below an off-axis sun blocker', async ({ page })
   const pixels = await run<typeof Checks, 'shadow'>(page, 'shadow', 'webgpu')
   expect(errors).toEqual([])
   expect(pixels[0]![0]!).toBeGreaterThan(pixels[1]![0]! + 3)
+})
+
+test('webgpu froxel fog on static surfaces follows ambient strength and resets on cuts and mood changes', async ({
+  page,
+}) => {
+  const errors = await openRenderPage(page, fixture)
+  const { day, night, unlit } = await run<typeof Checks, 'staticFog'>(page, 'staticFog', 'webgpu')
+  expect(errors).toEqual([])
+  expect(day).toBeGreaterThan(160)
+  expect(night / day).toBeCloseTo(0.26, 2)
+  expect(unlit).toBe(153)
+})
+
+test('webgpu froxel fog samples local probe colours across an orthographic sky', async ({ page }) => {
+  const errors = await openRenderPage(page, fixture)
+  const pixels = await run<typeof Checks, 'fieldFog'>(page, 'fieldFog', 'webgpu')
+  expect(errors).toEqual([])
+  expect(pixels[0]![0]!).toBeGreaterThan(pixels[0]![2]! + 100)
+  expect(pixels[1]![2]!).toBeGreaterThan(pixels[1]![0]! + 100)
 })

@@ -18,6 +18,9 @@ import {
 } from '@automataframework/core'
 import { type Blockers, type Walk, createWalk, requestRoute } from '@automataframework/extensions/paths'
 import type { Walker } from '@automataframework/extensions/sequences'
+import type { LinkEvent, NavigationProgress, NavigationRoutes3D, PathFlags } from '../navigation/links.ts'
+import { advancePath } from '../navigation/links.ts'
+import { findPath3D } from '../navigation/search.ts'
 import type { PathMap3D } from './paths.ts'
 
 /** Tracks a walker's spatial position, facing and route. */
@@ -25,6 +28,7 @@ export type Walker3D = {
   position3D: Vector3D
   facing3D: Vector3D
   turn?: SecondOrderAngleState
+  navigation?: NavigationProgress
   walk: Walk
   flat2D: Vector2D
   from2D: Vector2D | null
@@ -32,7 +36,7 @@ export type Walker3D = {
 
 export const walkerTurn = { frequency: 3, dampingRatio: 0.85, initialResponse: 0 }
 
-function turnAlongEdge(actor: Walker3D, x: number, z: number) {
+function turnAlongEdge(actor: MovingActor, x: number, z: number) {
   if (!x && !z) return
   const turn = actor.turn ?? secondOrderAngleState(angleOf(actor.facing3D.x, actor.facing3D.z))
   actor.turn = stepSecondOrderAngle(turn, angleOf(x, z), walkerTurn, secondsFromTicks(1))
@@ -78,14 +82,51 @@ function edgeOf(map: PathMap3D, walk: Walk) {
   }
 }
 
+type MovingActor = Pick<Walker3D, 'position3D' | 'facing3D' | 'turn' | 'navigation'>
+
+function meshWalker(actor: MovingActor, map: NavigationRoutes3D, speed: number) {
+  function moveTo(to3D: Vector3D, flags?: PathFlags) {
+    const { steps, status } = findPath3D(map, actor.position3D, to3D, flags)
+    actor.navigation = { steps, index: 0, tick: 0 }
+    return status
+  }
+  function tick(emit: (event: LinkEvent) => void) {
+    const start = actor.position3D
+    const moving = advancePath(actor, speed, emit)
+    turnAlongEdge(actor, actor.position3D.x - start.x, actor.position3D.z - start.z)
+    return moving
+  }
+  return { moveTo, tick }
+}
+
 /**
- * Supply the sequencer's walker for a speed in metres per second.
+ * Use the sequencer on a graph, or call moveTo and tick on a mesh. Tick reports link events and returns whether movement remains.
  * @param actor - Actor to move.
  * @param map - Spatial route map.
- * @param blockers - Current closures.
- * @param speed - Movement per step.
+ * @param blockers - Current graph closures. Mesh routes use PathFlags.
+ * @param speed - Metres per second. Link costs count as metres.
  */
-export function walkerFor(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker {
+export function walkerFor(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker
+export function walkerFor(
+  actor: MovingActor,
+  map: NavigationRoutes3D,
+  blockers: Blockers,
+  speed: number,
+): ReturnType<typeof meshWalker>
+export function walkerFor(
+  actor: Walker3D,
+  map: PathMap3D | NavigationRoutes3D,
+  blockers: Blockers,
+  speed: number,
+): Walker | ReturnType<typeof meshWalker>
+export function walkerFor(
+  actor: Walker3D | MovingActor,
+  map: PathMap3D | NavigationRoutes3D,
+  blockers: Blockers,
+  speed: number,
+): Walker | ReturnType<typeof meshWalker> {
+  if ('polygons' in map) return meshWalker(actor, map, speed)
+  if (!('walk' in actor)) throw Error('A graph route needs a walker created with createWalker.')
   if (actor.walk.goal < 0) {
     // A skip can finish several moves before the next tick.
     if (actor.from2D) settleWalker(actor, map)

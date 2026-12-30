@@ -7,10 +7,8 @@ export function navigationNotes(files: readonly Loaded[], say: (message: string)
   for (const { kind, path, value } of files) {
     if (!['sectors3D', 'scene3D', 'prefab3D'].includes(kind)) continue
     function visit(item: Item, name: string) {
-      for (const key of ['navigationLink3D', 'navigationObstacle3D']) {
-        if (item.components?.[key])
-          say('Note: ' + path + ' ' + name + ' has ' + key + '. Agents do not use it yet (M4A and M4B.7).')
-      }
+      if (item.components?.navigationObstacle3D)
+        say('Note: ' + path + ' ' + name + ' has navigationObstacle3D. Agents do not use it yet (M4A and M4B.7).')
     }
     const scene = value as Scene
     for (const group of [scene, ...Object.values(scene.prefabs ?? {})]) {

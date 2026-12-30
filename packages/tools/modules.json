@@ -5,6 +5,7 @@
   "check-models",
   "check-look",
   "check-words",
+  "check-content/render",
   "check-content",
   "check-content/packages",
   "check-game-state",

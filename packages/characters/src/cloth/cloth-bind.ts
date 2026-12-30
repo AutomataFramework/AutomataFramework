@@ -2,7 +2,7 @@ import { bindGuides, type GuideSupports } from '../cloth-guides/guides.ts'
 import type { surface } from '../garment-cut/garment-fit.ts'
 import type { Rig } from '@automataframework/3d/scene'
 import type { Panel3D } from '../recipe-outfit/outfit.ts'
-import type { SecondaryNode } from './secondary.ts'
+import type { ClothParticle } from '@automataframework/3d'
 import { envelopes3D } from './flexion.ts'
 
 type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' | 'weights'> & {
@@ -26,7 +26,7 @@ type Garment = Surface & {
  * @param hair - Hair surface data.
  */
 export function bindCloth(garment: Garment, hair: Surface) {
-  const particles: SecondaryNode[] = []
+  const particles: ClothParticle[] = []
   const envelopes = envelopes3D(garment.rig, garment.positions)
   for (const { node } of envelopes) particles.push(node)
   let fabric = 0

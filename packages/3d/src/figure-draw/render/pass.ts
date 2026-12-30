@@ -18,10 +18,8 @@ import { poseUniforms } from './poses.ts'
 import { plainMesh } from '../../shaders/plain/mesh.ts'
 import { plainSplat } from '../../shaders/plain/splat.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from './geometry.ts'
-import type { ClothBinding } from './shared.ts'
 
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
-type Draw = Batch & { cloth?: ClothBinding }
 
 type FigureLook = {
   mesh: ShaderSource
@@ -31,7 +29,7 @@ type FigureLook = {
 
 type Frame = {
   shadow?: boolean
-  draws: readonly Draw[]
+  draws: readonly Batch[]
   look?: FigureLook
   blend?: boolean
   late?: boolean
@@ -43,10 +41,10 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
   const cache = batchCache(owner)
   const shader = figureShaders(owner.programs, owner, cache.lifetime)
   const buffers = splatBuffers((values, refresh) => cache.record('splats', values, refresh))
-  function bind(batch: Draw, splat: boolean, colour: GpuTexture, { look, blend, late, sceneDepth }: Frame) {
+  function bind(batch: Batch, splat: boolean, colour: GpuTexture, { look, blend, late, sceneDepth }: Frame) {
     const { width, height } = colour.description
     const { geometry, uniforms, joints } = batch
-    const cloth = drawnCloth(batch, batch.cloth)
+    const cloth = drawnCloth(batch)
     const features: string[] = []
     const indexed = buffers.bind(batch, features)
     // Preparing sprite geometry also supplies the facing texture used by spriteInputs.
@@ -171,7 +169,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
 export function drawFigures3D(
   owner: RenderOwner,
   targets: { colour: GpuTexture; labels: GpuTexture; depth: GpuTexture },
-  frame: { draws: readonly Draw[]; background: readonly number[]; look?: FigureLook },
+  frame: { draws: readonly Batch[]; background: readonly number[]; look?: FigureLook },
 ) {
   const { renderer } = owner
   const { colour, labels, depth } = targets

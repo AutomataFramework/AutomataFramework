@@ -32,21 +32,16 @@ function storage(cache: typeof offsets, key: object, batch: Batch, size: number)
 export function bindSheet(source: ShaderSource, rows?: Float32Array, cloth?: Binding) {
   return withSheet(source, cloth && rows ? sheetRows.get(rows) : undefined)
 }
-export function drawnCloth(batch: Batch, provided?: Binding) {
+export function drawnCloth(batch: Batch) {
   const { geometry, joints } = batch
   if (posedRows.get(geometry)) return
   const state = joints && frameFor.get(joints)
-  if (!state) return provided
+  if (!state) return
   const cloth = figureCloth(geometry)
-  const attributes = provided?.attributes ?? cloth?.attributes
-  if (!attributes) return
-  const rows = storage(offsets, cloth?.particles ?? attributes, batch, state.frame.offsets.length)
+  if (!cloth) return
+  const rows = storage(offsets, cloth.particles, batch, state.frame.offsets.length)
   rows.set(state.frame.offsets)
-  if (provided)
-    for (let i = 0; i < provided.offsets.length; i++) {
-      if (cloth?.particles[i >>> 2]?.kind !== 'flexion') rows[i] = rows[i]! + provided.offsets[i]!
-    }
-  return { attributes, offsets: rows }
+  return { attributes: cloth.attributes, offsets: rows }
 }
 type Variant = { callbacks: unknown[]; source: ShaderSource }
 const cutouts = attachment<ShaderSource, ShaderSource>()

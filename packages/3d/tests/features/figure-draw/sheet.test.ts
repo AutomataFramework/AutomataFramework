@@ -1,3 +1,4 @@
+import { clothFrame } from '../../lib/cloth.ts'
 import { expect, test } from 'bun:test'
 import type { RenderOwner } from '@automataframework/core/render'
 import { StorageBufferAttribute } from 'three/webgpu'
@@ -26,8 +27,8 @@ for (const [physical, mesh, splat] of [
       const rows = new Float32Array(12)
       const data = new Float32Array(256)
       const batch = { joints: rows, uniforms: data, geometry: { vertices, program: { pass } } }
-      const cloth = { attributes: new Float32Array(24), offsets: new Float32Array(4) }
-      const bind = () => cache.bind({ shader, batch, rows, vertices, data, cloth }).source
+      clothFrame(batch.geometry, new Float32Array(24))(rows, new Float32Array(4))
+      const bind = () => cache.bind({ shader, batch, rows, vertices, data }).source
       expect(bind()).toBe(shader)
       const binding = { slot: 0, attribute: new StorageBufferAttribute(1, 4) }
       sheetRows.set(rows, binding)

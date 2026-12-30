@@ -622,7 +622,6 @@
     "yaw"
   ],
   "@automataframework/3d/vintage": [
-    "ClothBinding",
     "ContactPool",
     "PointLight",
     "Sun",
@@ -806,10 +805,7 @@
     "validateTemplate"
   ],
   "@automataframework/characters/draw": [
-    "Appearance",
-    "SecondaryNode",
-    "clothDraw",
-    "simulateCloth"
+    "Appearance"
   ],
   "@automataframework/cloth": [
     "ClothSheet",

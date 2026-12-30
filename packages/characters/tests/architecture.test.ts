@@ -5,7 +5,6 @@ import modules from '../modules.json' with { type: 'json' }
 import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
-const draw = new Set(['cloth/draw.ts', 'cloth/secondary.ts', 'cloth/particle.ts'])
 const plays = (file: string) => file.startsWith('gait/') || file.startsWith('motion/') || file.startsWith('face/')
 test('only author reaches recipe checks, sculpting and commands at runtime', () => {
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
@@ -20,7 +19,7 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
     const path = resolve(source, file)
     const text = readFileSync(path, 'utf8')
     const from = file.replaceAll('\\', '/')
-    const visual = draw.has(from) || from === 'draw.ts'
+    const visual = from === 'draw.ts'
     const author = from !== 'index.ts' && !plays(from) && !visual
     expect(text, file).not.toMatch(/\b(document|window|navigator|Buffer|process|import\.meta\.resolve)\b/)
     if (!author && from !== 'draw.ts')
@@ -36,7 +35,7 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
       else if (!author) {
         const to = relative(source, resolve(path, '..', name)).replaceAll('\\', '/')
         if (!runtime.has(name) && ['recipe/schema.ts', 'recipe/controls.ts', 'index.ts'].includes(to)) continue
-        expect(visual ? draw.has(to) : plays(to), file + ' imports ' + to).toBe(true)
+        expect(!visual && plays(to), file + ' imports ' + to).toBe(true)
       }
     }
   }

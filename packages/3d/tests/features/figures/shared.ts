@@ -1,3 +1,4 @@
+import { clothFrame } from '../../lib/cloth.ts'
 import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
 import { figureRows } from '../../../src/shaders/shared/layout.ts'
 import { splatPixel } from '../../../src/shaders/splat/constants.ts'
@@ -117,11 +118,13 @@ async function dressed({ draw, hardware, lighting }: Fixture) {
   const attributes = new Float32Array([
     0, 1, 2, 3, 1, 0, 0, 0, 1, 0, 2, 3, 0.75, 0.25, 0, 0, 3, 2, 1, 0, 0.4, 0.3, 0.2, 0.1,
   ])
+  const bind = clothFrame(geometry, attributes)
   const draws = Array.from({ length: 12 }, (_, index) => {
     const position = { x: ((index % 4) - 1.5) / 2, y: (Math.floor(index / 4) - 1) * 0.64, z: 0 }
     const offsets = new Float32Array([0, 0, 0, 0, 0, 0.09, 0, 0, 0.12, 0, 0, 0, index % 2 ? 0.15 : -0.15, 0, -0.3, 0])
     const joints = boneRows([0], [...compose(position)])
-    const batch = { geometry, uniforms: new Float32Array(40), joints, cloth: { attributes, offsets } }
+    bind(joints, offsets)
+    const batch = { geometry, uniforms: new Float32Array(40), joints, offsets }
     surface.draw(
       batch,
       { position3D: origin, owner: 513 + index },
@@ -132,13 +135,13 @@ async function dressed({ draw, hardware, lighting }: Fixture) {
     return batch
   })
   const background = [0, 0, 0, 1]
-  const expected = draws.map(({ uniforms, joints, cloth }) => {
+  const expected = draws.map(({ uniforms, joints, offsets }) => {
     const vertices = geometry.vertices.slice()
     for (let vertex = 0; vertex < 3; vertex++) {
       for (let axis = 0; axis < 3; axis++) {
         let value = points[vertex * 6 + axis]! + joints[axis * 4 + 3]!
         for (let slot = vertex * 8; slot < vertex * 8 + 4; slot++)
-          value += cloth.offsets[attributes[slot]! * 4 + axis]! * attributes[slot + 4]!
+          value += offsets[attributes[slot]! * 4 + axis]! * attributes[slot + 4]!
         vertices[vertex * 11 + axis] = value
       }
     }

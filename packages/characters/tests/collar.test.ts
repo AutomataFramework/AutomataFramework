@@ -7,7 +7,7 @@ import { scalp3D } from '../src/hair/scalp.ts'
 import { buildHair, buildOutfit } from '../src/author.ts'
 import { actions, authored, beside, strike } from './layers.ts'
 import { boneRows } from '@automataframework/3d'
-import { simulateCloth } from '../src/draw.ts'
+import { outfitMotion } from '../../cloth/tests/outfit.ts'
 import { skin, displace } from './poses.ts'
 import { distanceTo } from './surface.ts'
 import { walker } from './walk.ts'
@@ -151,7 +151,7 @@ for (const id of ['keeper', 'watchman']) {
       const data = Buffer.from(bytes)
       const particles = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))).extras.automataCloth
       const order = play.rig.joints.map((_, i) => i)
-      const motion = simulateCloth({ particles, order, rig: play.rig })
+      const motion = outfitMotion({ particles, order, rig: play.rig })
       for (let tick = 0; tick < 12; tick++) {
         play.intent.speed = tick < 8 ? 3.4 : 0
         play.intent.phase = tick / 16

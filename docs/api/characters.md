@@ -553,21 +553,3 @@ export declare function validateTemplate(template: BaseFigureTemplate, model: Ui
 ```typescript
 export type Appearance = z.output<typeof recipeSchema3D>;
 ```
-
-### `SecondaryNode`
-
-```typescript
-export type SecondaryNode = FigureCloth['particles'][number];
-```
-
-### `clothDraw`
-
-```typescript
-export declare function clothDraw(tick: () => number, wind?: (tick: number) => number): { cloth: ({ geometry, joints, uniforms }: DrawList['solid']['draws'][number]) => { attributes: Float32Array<ArrayBufferLike>; offsets: Float32Array<ArrayBuffer>; revision: number; } | undefined; reset(): void; };
-```
-
-### `simulateCloth`
-
-```typescript
-export declare function simulateCloth({ particles, order, rig }: Pick<FigureCloth, 'particles' | 'order' | 'rig'>): { step: (rows: BoneRows, tick: number, wind?: number) => Float32Array<ArrayBuffer>; offsets: Float32Array<ArrayBuffer>; reset(): void; };
-```

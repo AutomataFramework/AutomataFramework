@@ -1,8 +1,8 @@
 import { defaultSplatLod } from '../../figure-draw/render/shared.ts'
 import { atmospherePresets, type Atmosphere } from '../../scene.ts'
-import type { ClothBinding, SplatLod3D } from '../../figure-draw/render/shared.ts'
+import type { SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
-import type { ContactPool, FigureBatch, LightField, TextureSource } from '../../index.ts'
+import type { ContactPool, LightField, TextureSource } from '../../index.ts'
 
 /**
  * Fits a native pixel grid to a target resolution.
@@ -16,7 +16,6 @@ export function nativeGrid(width: number, height: number, lines = 360) {
   return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }
 
-export type { ClothBinding }
 /** One local light shared by both looks. */
 export type PointLight = import('../../light/lamps.ts').LookLamp
 export type { ContactPool }
@@ -56,7 +55,6 @@ export type VintageSettings = {
   splatLod: SplatLod3D
   lightField?: LightField | undefined
   textures?: Readonly<Record<string, TextureSource>>
-  cloth?: (batch: FigureBatch) => ClothBinding | undefined
 }
 /** Provides the initial vintage rendering settings. */
 export const vintageDefaults: VintageSettings = {

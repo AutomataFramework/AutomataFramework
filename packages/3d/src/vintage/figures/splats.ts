@@ -1,4 +1,3 @@
-import { secondaryRows } from '../../draw/figure.ts'
 import { splatRadius, translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
 import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
@@ -6,8 +5,7 @@ import { splatPixel } from '../../shaders/splat/constants.ts'
 import { figureRows, figureOffset } from '../../shaders/shared/layout.ts'
 import { atmosphereOffset } from '../../shaders/vintage/light/layout.ts'
 import { origin3D } from '../../figure-draw/render/shared.ts'
-import { type Batch, isFigureBatch } from '../../index.ts'
-import type { DrawList } from '../../index.ts'
+import type { Batch, DrawList } from '../../index.ts'
 import type { VintageSettings } from '../settings/settings.ts'
 import { vintageMesh as mesh3D } from '../../shaders/vintage/figures/figure.ts'
 import { vintageSplat as splat3D } from '../../shaders/vintage/figures/splat.ts'
@@ -40,7 +38,6 @@ export function figures3D(settings: VintageSettings) {
     const radius = splat ? splatRadius(batch) : 1
     const near = batch.uniforms[figureRows.surface.w]!
     data.set([bakedRegions ? -radius : radius, splatPixel(width), splatPixel(height), near], figureOffset.splatSettings)
-    const cloth = isFigureBatch(batch) && !secondaryRows.get(batch.joints) ? settings.cloth?.(batch) : undefined
     return {
       figure: !!batch.joints,
       rows: batch.joints ?? identity,
@@ -49,7 +46,6 @@ export function figures3D(settings: VintageSettings) {
       vertices: geometry.vertices,
       data,
       image: batch.picture ?? settings.modelTextures?.[data[figureOffset.owner]!] ?? geometry.texture,
-      cloth,
       blend: !!translucent.get(batch)?.order || (!settings.ditherFades && opacity < 1),
     }
   }

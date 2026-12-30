@@ -3,7 +3,14 @@ import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { fixtureStage } from '../lib/stage.ts'
 import { vintageLook, type VintageControls } from '../../src/vintage.ts'
 import { fixtureRenderer } from '../lib/renderer.ts'
-import { setMotion, createSimulationHost, newState, type Game, type Manifest } from '@automataframework/core'
+import {
+  setMotion,
+  createEngine,
+  createSimulationHost,
+  newState,
+  type Game,
+  type Manifest,
+} from '@automataframework/core'
 import {
   camera,
   light,
@@ -17,7 +24,9 @@ import {
 } from '@automataframework/3d'
 import { spawnFigure, stepFigures, pose } from '@automataframework/3d/scene'
 import { automataBase } from '../../../base-figures/src/index.ts'
-import { type ClothBinding } from '../../src/vintage.ts'
+import { draws } from '../../src/figure-draw/submit.ts'
+import { bindCloth } from '../../src/figure-draw/cloth/binding.ts'
+import { addFigureDeformer, beginDeformation } from '../../src/figure-draw/deform/deformers.ts'
 import { shop3D, slab3D } from './hall.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const bytes = async (path: string) => new Uint8Array(await (await fetch(path)).arrayBuffer())
@@ -61,22 +70,11 @@ async function setup(
     const red = 48 + Math.floor((i % 1024) / 8)
     print.bytes.set([red, i % 2 ? 230 : 30, 100, 255], i * 4)
   }
-  const bindings = new Map<object, ClothBinding>()
   let pipeline!: VintageControls
   let targets!: FrameTargets
   const look = vintageLook({
     ready(value) {
       pipeline = value
-    },
-    cloth(batch) {
-      if (variant !== 'normal' || batch.uniforms[35] !== 60001) return
-      const { geometry } = batch
-      if (!bindings.has(geometry)) {
-        const attributes = new Float32Array((geometry.vertices.length / (mode === 'mesh' ? 11 : 16)) * 8)
-        for (let i = 4; i < attributes.length; i += 8) attributes[i] = 1
-        bindings.set(geometry, { attributes, offsets: new Float32Array(4) })
-      }
-      return bindings.get(geometry)
     },
     lightField,
     textures: { print, ...textures },
@@ -172,6 +170,25 @@ async function setup(
       return response.blob()
     },
   })
+  const engine = createEngine()
+  let shift = 0
+  if (variant === 'normal') {
+    const id = automataBase[0].id
+    const { parts, order: joints, rig } = draws(own).get(id)!
+    for (const geometry of parts) {
+      const attributes = new Float32Array((geometry.vertices.length / (mode === 'mesh' ? 11 : 16)) * 8)
+      for (let i = 4; i < attributes.length; i += 8) attributes[i] = 1
+      bindCloth(geometry, { attributes, particles: [], order: joints, rig: rig! })
+    }
+    addFigureDeformer(engine, {
+      id: 'shift',
+      stage: 'beforeSkin',
+      order: 0,
+      update({ figure, offsets }) {
+        if (figure === id) offsets[0] = shift
+      },
+    })
+  }
   const backend = {
     name: stage.rendererName(),
     gpuBytes: stage.gpuBytes3D,
@@ -197,6 +214,7 @@ async function setup(
       })
       light(fixtureRenderer(own), { ambient: 0.5, sunDirection3D: at(-0.55, 0.72, 0.8) })
       if (!showFigures) return
+      beginDeformation(engine, fixtureRenderer(own), 0)
       const poses = [...world.query(pose)]
       for (const [index, { id }] of automataBase.entries()) {
         drawFigure(fixtureRenderer(own), id, poses[index]!.get(pose)!, { owner: 60001 + index })
@@ -223,7 +241,9 @@ async function setup(
     counts,
     order,
     errors,
-    bindings,
+    shiftFigure() {
+      shift = 0.35
+    },
     pools,
     game,
     state,
@@ -235,7 +255,7 @@ async function setup(
 }
 async function render(...args: Parameters<typeof setup>) {
   const [, variant] = args
-  const { stage, draw, pipeline, backend, counts, order, errors, bindings, pools, game, state, hide, solid } =
+  const { stage, draw, pipeline, backend, counts, order, errors, shiftFigure, pools, game, state, hide, solid } =
     await setup(...args)
   const native = draw(640, 360)
   const { colour, owner, depth, width, height } = await stage.readTargets3D()
@@ -258,7 +278,7 @@ async function render(...args: Parameters<typeof setup>) {
   }
   let shifted = 0
   if (variant === 'normal') {
-    for (const binding of bindings.values()) binding.offsets[0] = 0.35
+    shiftFigure()
     stage.draw(game, state)
     const moved = await stage.readTargets3D()
     shifted = moved.owner.filter((id, index) => id === 60001 && owner[index] !== id).length

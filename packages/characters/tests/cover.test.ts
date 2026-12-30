@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { actions, authored, beside, corners, height, points, strike } from './layers.ts'
 import { boneRows } from '@automataframework/3d'
-import { simulateCloth, type SecondaryNode } from '../src/draw.ts'
+import type { ClothParticle } from '@automataframework/3d'
+import { outfitMotion } from '../../cloth/tests/outfit.ts'
 import { skin, fold, displace, yaw } from './poses.ts'
 import { walker } from './walk.ts'
 
@@ -78,10 +79,10 @@ for (const id of ['keeper', 'watchman']) {
         })
         assert.ok(covers.length > 100)
         const data = Buffer.from(bytes)
-        const particles: SecondaryNode[] = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))).extras
+        const particles: ClothParticle[] = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))).extras
           .automataCloth
         const order = play.rig.joints.map((_, i) => i)
-        const motion = simulateCloth({ particles, order, rig: play.rig })
+        const motion = outfitMotion({ particles, order, rig: play.rig })
         const poses = new Map<string, number[]>()
         poses.set('rest', fold(play.rig, 'hips', 0))
         for (const [name, change] of Object.entries(actions)) {

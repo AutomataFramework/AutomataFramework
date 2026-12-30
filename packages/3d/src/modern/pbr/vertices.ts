@@ -1,5 +1,4 @@
 import type { ShaderSource } from '@automataframework/core/render'
-import type { ClothBinding } from '../../figure-draw/render/shared.ts'
 import type { BuiltMesh, BoneRows, TextureSource } from '../../index.ts'
 export type Command3D = {
   shader: ShaderSource
@@ -8,7 +7,6 @@ export type Command3D = {
   data: Vertices3D
   image?: TextureSource | undefined
   maps?: ReturnType<typeof import('../../render-graph/geometry/maps.ts').surfaceMaps>
-  cloth?: ClothBinding | undefined
   nearest?: boolean
   decal?: boolean
   rows?: BoneRows

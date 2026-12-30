@@ -20,14 +20,6 @@ export function origin3D(projection: Float32Array, { uniforms, joints }: Batch) 
   return joints ? { x: joints[3]!, y: joints[7]!, z: joints[11]! } : modelColumn(projection, uniforms, 12)
 }
 
-/** Binds each expanded vertex or splat to weighted cloth particles. */
-export type ClothBinding = {
-  /** Four particle indices and four weights per expanded vertex or splat. */
-  attributes: Float32Array
-  /** One row of RGBA displacements, refreshed each draw. */
-  offsets: Float32Array<ArrayBuffer>
-}
-
 /** Selects full and distant splat detail by the largest projected dimension of each region in pixels. */
 export type SplatLod3D = { nearPixels: number; farPixels: number }
 export const defaultSplatLod: SplatLod3D = { nearPixels: 120, farPixels: 28 }

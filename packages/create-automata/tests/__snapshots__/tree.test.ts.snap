@@ -3,7 +3,7 @@
 exports[`template generates the same paths and file bytes 1`] = `
 {
   ".agents/skills/author-2d-scene/SKILL.md": "2f130aec82a05efe1fc2d01b90ef2f419d7f89914ae05236756a85e822b94f7c",
-  ".agents/skills/author-a-character/SKILL.md": "e9473c0de83e064b5e58f1ee63efca981a60a6384e961a315827dffffc78f2b7",
+  ".agents/skills/author-a-character/SKILL.md": "87d0d17990f6b7d7faaf682dabbf4b8d3d29dfde7395f2fcbde1ebce6aeb4676",
   ".agents/skills/automata-core/SKILL.md": "68e92d745549adcf715b3001c4a784ce4db926a666f7e9ecd69ee57317b0324a",
   ".agents/skills/brief-an-asset/SKILL.md": "5980686d5144f97eacc0d9d92e15ea970148ee6a3ed6aa1c5b7a88a272f47b23",
   ".agents/skills/build-a-piece/SKILL.md": "d9b53c46ca6e7fe8b20c8961845195bc0037fcafe326b86275ab930969c390de",
@@ -22,7 +22,7 @@ exports[`template generates the same paths and file bytes 1`] = `
   ".agents/skills/use-the-tools/SKILL.md": "5c9a5e74961688151d5e7d476f11a0f43d7505ecc9a4c7c4bf27b20e20b2a925",
   ".agents/skills/where-things-go/SKILL.md": "1905eca1470749e038acdd1039ef3dac6d10aec1044a854cc09f6f6cc8d66bbb",
   ".claude/skills/author-2d-scene/SKILL.md": "2f130aec82a05efe1fc2d01b90ef2f419d7f89914ae05236756a85e822b94f7c",
-  ".claude/skills/author-a-character/SKILL.md": "e9473c0de83e064b5e58f1ee63efca981a60a6384e961a315827dffffc78f2b7",
+  ".claude/skills/author-a-character/SKILL.md": "87d0d17990f6b7d7faaf682dabbf4b8d3d29dfde7395f2fcbde1ebce6aeb4676",
   ".claude/skills/automata-core/SKILL.md": "68e92d745549adcf715b3001c4a784ce4db926a666f7e9ecd69ee57317b0324a",
   ".claude/skills/brief-an-asset/SKILL.md": "5980686d5144f97eacc0d9d92e15ea970148ee6a3ed6aa1c5b7a88a272f47b23",
   ".claude/skills/build-a-piece/SKILL.md": "d9b53c46ca6e7fe8b20c8961845195bc0037fcafe326b86275ab930969c390de",
@@ -72,7 +72,7 @@ exports[`template generates the same paths and file bytes 1`] = `
 exports[`template-3d generates the same paths and file bytes 1`] = `
 {
   ".agents/skills/author-2d-scene/SKILL.md": "2f130aec82a05efe1fc2d01b90ef2f419d7f89914ae05236756a85e822b94f7c",
-  ".agents/skills/author-a-character/SKILL.md": "e9473c0de83e064b5e58f1ee63efca981a60a6384e961a315827dffffc78f2b7",
+  ".agents/skills/author-a-character/SKILL.md": "87d0d17990f6b7d7faaf682dabbf4b8d3d29dfde7395f2fcbde1ebce6aeb4676",
   ".agents/skills/automata-core/SKILL.md": "68e92d745549adcf715b3001c4a784ce4db926a666f7e9ecd69ee57317b0324a",
   ".agents/skills/brief-an-asset/SKILL.md": "5980686d5144f97eacc0d9d92e15ea970148ee6a3ed6aa1c5b7a88a272f47b23",
   ".agents/skills/build-a-piece/SKILL.md": "d9b53c46ca6e7fe8b20c8961845195bc0037fcafe326b86275ab930969c390de",
@@ -91,7 +91,7 @@ exports[`template-3d generates the same paths and file bytes 1`] = `
   ".agents/skills/use-the-tools/SKILL.md": "5c9a5e74961688151d5e7d476f11a0f43d7505ecc9a4c7c4bf27b20e20b2a925",
   ".agents/skills/where-things-go/SKILL.md": "1905eca1470749e038acdd1039ef3dac6d10aec1044a854cc09f6f6cc8d66bbb",
   ".claude/skills/author-2d-scene/SKILL.md": "2f130aec82a05efe1fc2d01b90ef2f419d7f89914ae05236756a85e822b94f7c",
-  ".claude/skills/author-a-character/SKILL.md": "e9473c0de83e064b5e58f1ee63efca981a60a6384e961a315827dffffc78f2b7",
+  ".claude/skills/author-a-character/SKILL.md": "87d0d17990f6b7d7faaf682dabbf4b8d3d29dfde7395f2fcbde1ebce6aeb4676",
   ".claude/skills/automata-core/SKILL.md": "68e92d745549adcf715b3001c4a784ce4db926a666f7e9ecd69ee57317b0324a",
   ".claude/skills/brief-an-asset/SKILL.md": "5980686d5144f97eacc0d9d92e15ea970148ee6a3ed6aa1c5b7a88a272f47b23",
   ".claude/skills/build-a-piece/SKILL.md": "d9b53c46ca6e7fe8b20c8961845195bc0037fcafe326b86275ab930969c390de",

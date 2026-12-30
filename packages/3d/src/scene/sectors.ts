@@ -31,6 +31,7 @@ export const navigationObstacle = z.strictObject({
 const sector = z
   .strictObject({
     id: ownId,
+    reverb: field(id.optional(), { label: 'Reverb impulse' }),
     region: field(id, { label: 'Region' }),
     use: field(z.enum(['outside', 'interior', 'roofed']), { label: 'Use' }),
     components: z

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Audio bus effects and moving 3D sounds
+
+- Add up to four effects to a bus in signal order. Use `equaliser` for low, mid and high gains (-24 to 24 dB), `lowPass` for a cutoff (20 to 20000 Hz), or `reverb` with a loaded impulse and a wet share from 0 to 1. A sector may name its own `reverb` impulse.
+- [Duck music under speech](docs/examples/audio-effects.json) with `duck`. Set `by` to the trigger bus, `amount` from 0 to 1 and attack and release from 0 to 10 seconds.
+- Pass `{ head: true }` as the fifth argument of `listenFrom3D` for headphones. Supply `velocity3D` in metres per second relative to the listener or update a loop's position. Doppler keeps moving sounds between half and double speed.
+
+<!-- Public API: d50843b9a275c9e26cd493137038855ba9924114820735128583665c58cb5c49 -->
+
 ### Walk across baked navigation meshes
 
 - Load the existing mesh and scene links with `readNavigation`. Use `findPath` to request a route or pass the mesh routes to `walkerFor` to follow it. A walker can refuse a move such as a ladder.

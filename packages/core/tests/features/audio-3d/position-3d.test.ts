@@ -64,6 +64,7 @@ const hashes = async (draw: typeof listen) => {
 test('CAM-47 recorded ticks have the same hashes with either listener or neither', async () => {
   const silent = await hashes(() => {})
   expect(await hashes(listen)).toEqual(silent)
+  expect(await hashes((renderer) => listenFrom3D(renderer, position3D, forward, up3D, { head: true }))).toEqual(silent)
   expect(await hashes((renderer) => listenFrom2D(renderer, { x: 0, y: 0 }, 100))).toEqual(silent)
 })
 test('CAM-48 each context gives its listener once', async () => {
@@ -73,6 +74,8 @@ test('CAM-48 each context gives its listener once', async () => {
   expect(hasListener(own)).toBe(true)
   expect(takeListener3D(createSimulationHost())).toBeUndefined()
   expect(takeListener3D(own)).toEqual(listener)
+  listenFrom3D(await testRenderer(own), position3D, forward, up3D, { head: true })
+  expect(takeListener3D(own)).toEqual({ ...listener, head: true })
   expect(hasListener(own)).toBe(false)
   expect(takeListener3D(own)).toBeUndefined()
 })

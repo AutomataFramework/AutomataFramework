@@ -78,7 +78,7 @@ test('blend states refer to local spaces and their points refer to clip files', 
   ])
 })
 test('timed music and both sound sources round-trip through the editor', () => {
-  for (const name of ['music-tempo', 'sound-stems', 'sound-interactive']) {
+  for (const name of ['music-tempo', 'sound-stems', 'sound-interactive', 'audio-effects']) {
     const source = example(name)
     const file = JSON.parse(source)
     const kind = kindOf(file.kind)

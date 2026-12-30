@@ -14,11 +14,30 @@ import { frame } from '../packages/3d/tests/features/render-graph/frame.ts'
 
 // K23 freezes existing overruns, including the second bloom chain on authored mesh cards.
 // See docs/superpowers/audits/m4b-0-baseline.md for the split of NodeTrace.passes.
+const tiers = ['low', 'medium', 'high', 'ultra'] as const
 const caps = {
-  low: { passes: 5, smaller: 0, compute: 0 },
-  medium: { passes: 8, smaller: 14, compute: 1 },
-  high: { passes: 9, smaller: 20, compute: 3 },
-  ultra: { passes: 9, smaller: 28, compute: 3 },
+  plain: {
+    low: { passes: 3, smaller: 0, compute: 0 },
+    medium: { passes: 3, smaller: 0, compute: 0 },
+    high: { passes: 3, smaller: 0, compute: 0 },
+    ultra: { passes: 3, smaller: 0, compute: 0 },
+  },
+  retro: {
+    low: { passes: 4, smaller: 0, compute: 0 },
+    medium: { passes: 4, smaller: 0, compute: 0 },
+    high: { passes: 6, smaller: 0, compute: 0 },
+    ultra: { passes: 6, smaller: 0, compute: 0 },
+  },
+  physical: {
+    low: { passes: 5, smaller: 0, compute: 0 },
+    medium: { passes: 8, smaller: 14, compute: 1 },
+    high: { passes: 9, smaller: 20, compute: 3 },
+    ultra: { passes: 9, smaller: 28, compute: 3 },
+  },
+} satisfies Record<LookSettings['lighting'], Record<(typeof tiers)[number], ReturnType<typeof countPasses>>>
+
+function hasCaps(lighting: LookSettings['lighting']): lighting is keyof typeof caps {
+  return Object.hasOwn(caps, lighting)
 }
 
 const texture: RenderOwner['texture'] = (name, description) => makeTexture(name, description, () => {})
@@ -85,11 +104,13 @@ const automata = plainLook('automata')
 const definitions = [modernLook(), vintageLook(), plain, automata]
 const presets: Record<string, LookSettings> = { ...lookPresets, plain: plain.start, automata: automata.start }
 for (const [name, preset] of Object.entries(presets))
-  for (const tier of Object.keys(caps) as (keyof typeof caps)[])
+  for (const tier of tiers)
     test(name + ' stays within the ' + tier + ' pass caps', async () => {
       const look =
         definitions.find((entry) => entry.name === name) ??
         definitions.find((entry) => entry.lighting === preset.lighting)!
+      expect(look.lighting).toBe(preset.lighting)
+      if (!hasCaps(preset.lighting)) throw new Error(`Missing pass caps for ${preset.lighting}`)
       expect(preset.filters.filter((filter) => filter.on && filter.name !== 'grade')).toEqual([])
       const cardTargets: string[] = []
       const owner = countingOwner(cardTargets)
@@ -101,7 +122,7 @@ for (const [name, preset] of Object.entries(presets))
         const counts = countPasses(owner, nodes, cardTargets)
         expect(counts.passes).toBeGreaterThan(0)
         for (const key of ['passes', 'smaller', 'compute'] as const)
-          expect(counts[key], key).toBeLessThanOrEqual(caps[tier][key])
+          expect(counts[key], `${name} ${tier} ${key}`).toBeLessThanOrEqual(caps[preset.lighting][tier][key])
       } finally {
         for (const node of nodes) node.destroy?.()
         state.releaseScene?.()

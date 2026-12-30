@@ -35,6 +35,7 @@ export interface Selection {
  * An empty row checks only `scripts/` or `tests/`, where any change runs everything. A file with no row always runs.
  */
 export const rootReads: Record<string, readonly string[] | '*'> = {
+  'tests/architecture/kept-pass-names.test.ts': '*',
   'tests/consumers/packed.test.ts': [
     'core',
     '2d',

@@ -1,13 +1,5 @@
 import { expect, test } from 'bun:test'
-import {
-  filterAccess,
-  filterStep,
-  paletteSnapFilter,
-  crtFilter,
-  lcdFilter,
-  gradeFilter,
-  filterSteps,
-} from '../../../src/render.ts'
+import { filterAccess, filterStep, crtFilter, lcdFilter, gradeFilter, filterSteps } from '../../../src/render.ts'
 import {
   createSimulationHost,
   createEngine,
@@ -49,28 +41,6 @@ test('enabled filters run in list order inside each space', () => {
   expect(filterSteps(registry, entries).map((step) => step.id)).toEqual(['grade', 'lcd', 'crt'])
   expect(() => filterSteps([], entries)).toThrow('lcd')
   expect(() => filterSteps(registry, [{ id: 'x', name: 'crt', settings: { mask: 5 }, on: true }])).toThrow()
-})
-test('pixel cannot be registered and never runs or changes the order of other filters', () => {
-  expect(() => filterSteps([{ ...crtFilter, name: 'pixel' }], [])).toThrow('"pixel" is a reserved filter name.')
-  const registry = [gradeFilter, paletteSnapFilter, crtFilter]
-  for (const first of registry) {
-    for (const second of registry.filter((filter) => filter !== first)) {
-      const third = registry.find((filter) => filter !== first && filter !== second)!
-      const order = [first.name, second.name, third.name]
-      const entries = [first.name, 'pixel', second.name, third.name].map((name) => ({
-        id: name,
-        name,
-        on: true,
-        settings: name === 'paletteSnap' ? { palette: 'dawn' } : {},
-      }))
-      const scene = registry.map((filter) => ({ ...filter, space: 'scene' as const }))
-      expect(filterSteps(scene, entries).map((step) => step.id)).toEqual(order)
-      expect(filterSteps(registry, entries).map((step) => step.id)).toEqual([
-        ...order.filter((name) => name !== 'crt'),
-        'crt',
-      ])
-    }
-  }
 })
 test('a renderer accepts at most three distinct pane ids', () => {
   const pane: ViewPane = {

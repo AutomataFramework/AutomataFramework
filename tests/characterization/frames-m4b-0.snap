@@ -1,5 +1,37 @@
 {
   "frames": {
+    "webgpu/vintage-low-pixel/850x510": {
+      "status": "provisional",
+      "unit": "M4B.0d",
+      "renderer": "webgpu",
+      "width": 850,
+      "height": 510,
+      "presented": "909a9d73e7a31320d26d196fb20b88933f52f38850d3559be5e3c6df76f58062"
+    },
+    "webgpu/vintage-high-pixel/850x510": {
+      "status": "provisional",
+      "unit": "M4B.0d",
+      "renderer": "webgpu",
+      "width": 850,
+      "height": 510,
+      "presented": "e8810d55d7c527e99ba90001a093c85030baba7c8d9bf1972c78ddee8a32b768"
+    },
+    "webgl2/vintage-low-pixel/850x510": {
+      "status": "provisional",
+      "unit": "M4B.0d",
+      "renderer": "webgl2",
+      "width": 850,
+      "height": 510,
+      "presented": "909a9d73e7a31320d26d196fb20b88933f52f38850d3559be5e3c6df76f58062"
+    },
+    "webgl2/vintage-high-pixel/850x510": {
+      "status": "provisional",
+      "unit": "M4B.0d",
+      "renderer": "webgl2",
+      "width": 850,
+      "height": 510,
+      "presented": "e8810d55d7c527e99ba90001a093c85030baba7c8d9bf1972c78ddee8a32b768"
+    },
     "webgpu/vintage/vertex-light/painted": {
       "status": "provisional",
       "unit": "M4B.0c",

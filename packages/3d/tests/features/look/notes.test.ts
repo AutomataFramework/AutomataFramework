@@ -35,6 +35,7 @@ const refraction = { node: 'clear-and-water', input: 'shadows' }
 
 test('each preset and tier keeps its ordered trace, with lights read by retro', () => {
   const retroUnread = [
+    'sky',
     'shadowCascades',
     'shadowReach',
     'localShadows',
@@ -138,7 +139,7 @@ test('retro keeps supplied pass order, while plain and custom lighting accept th
   expect(retro.unread.slice(0, 4)).toEqual(['minimumScale', 'exposure', 'waves', 'caustics'])
   expect(retro.unread.slice(-3)).toEqual(['jitter', 'splatSky', 'toneMap'])
   for (const lighting of ['plain', 'custom'])
-    expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({ unread: [], omitted: {} })
+    expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({ unread: ['sky'], omitted: {} })
 })
 
 test('contact steps are discrete and independent of ambient occlusion', () => {

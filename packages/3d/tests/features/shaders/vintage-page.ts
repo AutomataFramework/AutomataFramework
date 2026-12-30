@@ -24,6 +24,7 @@ import { filteredCoverage, filteredRadius } from '../../../src/shaders/splat/foo
 import { barkGrain, figureAmbient } from '../../../src/shaders/vintage/figures/figure.ts'
 import { blocked, sheltered } from '../../../src/shaders/vintage/light/environment.ts'
 import {
+  skyLight,
   illuminate,
   contactWeight,
   lampLight,
@@ -33,7 +34,7 @@ import {
 } from '../../../src/shaders/vintage/light/light.ts'
 import { lightingInputs, litInputs, rows, type Triple } from '../../../src/shaders/vintage/light/inputs.ts'
 import { rainPosition, rainOpacity } from '../../../src/shaders/vintage/scene/rain.ts'
-import { skyLight, vintageScene, vintageDecal } from '../../../src/shaders/vintage/scene/scene.ts'
+import { vintageScene, vintageDecal } from '../../../src/shaders/vintage/scene/scene.ts'
 import { finishSurface } from '../../../src/shaders/vintage/scene/finish.ts'
 import { glassSurface } from '../../../src/shaders/surface/glass.ts'
 import { puddleMask, skyReflection } from '../../../src/shaders/surface/puddles.ts'

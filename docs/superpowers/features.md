@@ -277,12 +277,12 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Recover from late online input. | `packages/core/tests/features/rollback/session.test.ts` | "corrected ticks keep entity and camera motion but a loaded memento cuts both" |
 | Catch up without blending across missed frames. | `packages/3d/tests/motion.test.ts` | "two ticks without a drawing discard old camera, mesh and figure values but resample a live actor" |
 | Scale words and sprites. | `packages/2d/tests/motion.test.ts` | "detached sprite options expire after catch-up and scaled text keeps its anchor" |
+| Use `/looks/?pixel=low` for 240 lines with snapped vertices or `/looks/?pixel=high` for 480 lines. Both fill the screen with point filtering and finish with the Automata 56 palette. | `packages/3d/tests/vintage/pixel-grid.spec.ts` | "Vintage fills the screen with nearest pixels and supports whole and sharp scaling without settled flicker or resource growth" |
 | Reduce Vintage render lines with camera distance while keeping GPU memory flat and matching fixed-grid ambient occlusion through the last row and column. | `packages/3d/tests/vintage/line-scale.spec.ts` | "Vintage reduces lines with camera distance at constant GPU bytes" |
 | Mix colours with three RGB rows and an exposure in stops. | `packages/core/tests/features/render/colour-matrix.test.ts` | "colourMatrix validates three affine rows and exposure in stops" |
 | Keep the subject inside the safe area when the device turns. | `packages/3d/tests/features/cameras/photo-frame.test.ts` | "a rolled photo fills portrait and landscape with the target centred in the safe area" |
 | Check photo colours against the headless camera. | `packages/3d/tests/features/cameras/photo.spec.ts` | "colourMatrix matches 1,000 seeded colours per preset and exposure on " |
 | Capture the winning photo camera after scene filters and before display effects. | `packages/3d/tests/features/cameras/photo.spec.ts` | "capture all six photo settings after palette snap in Plain, Vintage and Modern on " |
-| Reserve the pixel filter without changing the order of other filters. | `packages/core/tests/features/render/filters.test.ts` | "pixel cannot be registered and never runs or changes the order of other filters" |
 | Move spotlights and shadows. | `packages/3d/tests/motion.test.ts` | "Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight" |
 | Update a lamp in the current frame. | `packages/3d/tests/module.test.ts` | "a Vintage lamp updated during game preparation is blended before drawing" |
 | Rank local lights before the quality or capacity cut. | `packages/3d/tests/features/look/lamp-contract.test.ts` | "C3 both looks rank before the cut and report the limiting resource" |
@@ -570,6 +570,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Accelerate and turn gradually in the 3D starter, coast to a stop on release and start a new game at rest. | `tests/starter-scene.test.ts` | "the 3D starter eases into a turn, coasts on release and resets both responses" |
 | Resume a turn in the 3D starter and replay the same movement tick for tick. | `tests/starter-scene.test.ts` | "the 3D starter replays each tick and resumes a turn from a save" |
 | Walk to three goals in [/starter-3d/](/starter-3d/) and keep the same camera and figure when switching styles. | `packages/tools/tests/journeys/starter-3d.spec.ts` | "RST-47 switch styles and reach all three goals in the 3D starter on ${backend}" |
+| Load each unmodified atmosphere in Modern. | `packages/3d/tests/modern/sky.spec.ts` | "keeps all eleven gradient presets pixel identical" |
+| Open /modern/?sky=scattering at Medium or above and move the sun. | `packages/3d/tests/modern/sky.spec.ts` | "rebuilds the scattering sky only when the sun or air changes" |
 | Match the Modern sky to the fog and grade in all five moods while preserving Day. | `packages/3d/tests/modern/lighting.test.ts` | "sky preserves Day calibration and follows the fog and grade in every mood" |
 | Reuse the same sky mipmaps when returning to a mood. | `packages/3d/tests/modern/lighting.test.ts` | "sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight" |
 | Switch Vintage and Modern by touch and keyboard across twelve examples, including `/looks/` and `/modern/`. | `packages/examples-3d/modern/tests/switch.spec.ts` | "RST-46 and RST-47 switch a running example by touch and keyboard in ${name} on ${backend}" |

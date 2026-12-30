@@ -1,3 +1,5 @@
+import { pixelInput, snap } from '../pixel/snap.ts'
+import { warp } from '../pixel/warp.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'
 import { restNormal } from '../../splat/splat.ts'
@@ -118,9 +120,9 @@ export function figureColour(
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
-  features: [...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
+  features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
   parameters: [],
-  inputs: [...figureInputs, { name: 'picture', type: 'texture' }],
+  inputs: [...figureInputs, pixelInput, { name: 'picture', type: 'texture' }],
   build(context) {
     const { position, data, world, vertexPoint, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
@@ -134,10 +136,10 @@ export const vintageMesh: ShaderSource = {
             : atmosphereSlots(data.draw).eye.sub(vertexPoint),
         )
       : undefined
-    const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
+    const uv = warp(position, context)
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     return {
-      position,
+      position: snap(position, context),
       ...(box && { outputs: box.outputs }),
       colour: Fn(() => {
         const texel = (context.input('picture') as TextureNode).sample(uv).toVar()

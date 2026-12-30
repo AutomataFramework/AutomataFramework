@@ -1,4 +1,4 @@
-import { memory } from './memory.ts'
+import { memory } from '../../lib/render-memory.ts'
 import { createSimulation, defineGame, drawFrame, engineFor, openRenderer } from '@automataframework/core'
 import { openRenderOwner, type GpuTexture, type RenderTexture } from '@automataframework/core/render'
 import {

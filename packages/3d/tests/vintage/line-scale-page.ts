@@ -61,9 +61,14 @@ export const sweep = (api: Api) =>
     selection.setLook3D({ gridLines: 48, passes: start.passes })
     draw(9)
     const fixed = await graph.readScreen()
-    selection.setLook3D({ filters: [{ name: 'pixel', id: 'pixel', settings: {}, on: true }, ...start.filters] })
+    selection.setLook3D({
+      filters: [
+        { name: 'pixel', id: 'pixel', settings: { fit: 'whole', snap: true, warp: 1 }, on: false },
+        ...start.filters,
+      ],
+    })
     draw(9)
-    const reserved = await graph.readScreen()
+    const disabled = await graph.readScreen()
     passes.medium.lineScale = 2
     passes.medium.lineDistance.farScale = 2
     selection.setLook3D({ gridLines: 360, passes })
@@ -137,7 +142,7 @@ export const sweep = (api: Api) =>
       maximum,
       shrunk,
       sameViewport: far.every((value, index) => value === fixed[index]),
-      sameFilter: fixed.every((value, index) => value === reserved[index]),
+      sameFilter: fixed.every((value, index) => value === disabled[index]),
       contrast: new Set(far.filter((_, index) => index % 4 === 0)).size,
     }
   })

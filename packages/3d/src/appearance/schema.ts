@@ -1,23 +1,24 @@
 import { vertexLight } from './later/vertex.ts'
-import { envelope, field, kind, recordId, uniqueIds } from '@automataframework/core'
-import { gradeSchema } from '@automataframework/core'
+import { envelope, field, kind, recordId, uniqueIds, gradeSchema } from '@automataframework/core'
 import { z } from 'zod'
 import { id, linear } from '../materials/colour.ts'
 import { lightProblems, lightSchema } from '../materials/light.ts'
 import { files } from '../look-presets/files.ts'
-import { skies } from '../atmospheres/files.ts'
+import { atmosphereFields, fogFields, skies } from '../atmospheres/files.ts'
+import { pixelSchema } from './pixel.ts'
 import { passes } from './passes.ts'
 import type { Atmosphere, LookSettings } from './types.ts'
-
 const number = z.number()
 const share = number.min(0).max(1)
 const gain = (label: string) => field(number.nonnegative(), { label, unitless: 'Light gain' })
 const colour = (label: string) => field(linear, { label, control: 'vector3D', unitless: 'Linear RGB' })
 const air = z.strictObject({
   ...envelope('atmosphere3D', 1, id),
+  ...atmosphereFields,
   time: field(number, { label: 'Time', unit: 'hour' }),
   sky: z.strictObject({ top: colour('Top'), horizon: colour('Horizon'), ground: colour('Ground') }),
   fog: z.strictObject({
+    ...fogFields,
     colour: colour('Fog colour'),
     density: field(number.nonnegative(), { label: 'Density', unitless: 'Extinction per metre' }),
     height: field(number, { label: 'Height', unit: 'metre' }),
@@ -71,8 +72,9 @@ const filterSchema = z
     on: field(z.boolean(), { label: 'Enabled' }),
   })
   .superRefine((entry, context) => {
-    if (entry.name !== 'grade') return
-    const checked = gradeSchema.safeParse(entry.settings)
+    const schema = entry.name === 'grade' ? gradeSchema : entry.name === 'pixel' ? pixelSchema : undefined
+    if (!schema) return
+    const checked = schema.safeParse(entry.settings)
     if (!checked.success)
       for (const issue of checked.error.issues) context.addIssue({ ...issue, path: ['settings', ...issue.path] })
   })

@@ -8,7 +8,21 @@
 - Add scene strokes through `sceneKind3D().ops` and pass the scene's `paintedLight` to `bakeLight`. The [courtyard](packages/3d/vintage.md#painted-light) shows the same stream format.
 - Choose `vertexColour: "tint"` for imported colour or `"light"` for Vintage illumination. Modern and Plain report omitted light in the frame trace.
 
-<!-- Public API: 3a3b31deb76303c79022ef1d8e0887effc1b2aa5124123d825fa51148d38a586 -->
+<!-- Public API: ae158b779935058bc9e671bd160456275f46f7703aaba22b0cc9188adc29a72d -->
+
+### Scattering skies in Modern
+
+- Set `passes.medium.sky`, `passes.high.sky` or `passes.ultra.sky` to `scattering` to light the sky cube from the atmosphere. Every preset still uses `gradient`, as do devices without float render targets.
+- Tune Rayleigh and Mie scattering, ozone and ground colour in `atmosphere3D.scattering`. The optional clock, cloud, snow, wetness and additional fog settings are stored for later rendering passes.
+
+<!-- Public API: deff913b268fcfb1225598745d63619834db55df8fd66a17a4d743e7496f053a -->
+
+### Vintage pixel grids
+
+- Apply `vintageLowPixel` or `vintageHighPixel` from `@automataframework/3d/vintage` to a Vintage look. Low draws 240 lines with snapped vertices. High draws 480 lines without vertex snapping. Both fill the screen with point filtering and use the stock `automata56` palette.
+- The `pixel` scene filter now runs where you list it. Set `fit` to `nearest` for fullscreen point filtering, `whole` for centred integer scaling with black margins or `sharp` for sharp bilinear scaling. At 240 lines, `whole` now fits a 3x scale at 1280 by 720. Remove imports of `reservedFilterNames` from core.
+
+<!-- Public API: a81a3872bedeca9bb3b77fcf3f7126b3315298a77c2fd593a41fc1cfb5bd8a0d -->
 
 ### Live cameras on 3D surfaces
 

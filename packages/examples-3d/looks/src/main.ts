@@ -6,7 +6,7 @@ import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageLook, type VintageSettings } from '@automataframework/3d/vintage'
+import { vintageHighPixel, vintageLook, vintageLowPixel, type VintageSettings } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { stagePlace3D, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 
@@ -77,6 +77,9 @@ async function start() {
       (vertexLight === 'lamps' || vertexLight === 'painted' || vertexLight === 'both')
     )
       stage.setLook3D({ vertexLight })
+    const pixel = query.get('pixel')
+    if (controls.active() === 'vintage' && (pixel === 'low' || pixel === 'high'))
+      stage.setLook3D(pixel === 'low' ? vintageLowPixel : vintageHighPixel)
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
     if (seams || distance) {

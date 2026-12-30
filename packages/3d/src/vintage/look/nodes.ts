@@ -1,4 +1,5 @@
 import { vertexLightRequested } from '../../material-draw/instances.ts'
+import { vertexGrid } from '../pixel/filter.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'
 import { lateCards, lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
@@ -45,7 +46,9 @@ export function vintageNodes(
   orthographic = false,
   gridLines = 0,
   current?: () => FrameLook3D | undefined,
+  filters: import('../../appearance/types.ts').LookSettings['filters'] = [],
 ): RenderNode[] {
+  const pixelGrid = vertexGrid(filters)
   const weather = surfaceWeather(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
@@ -142,6 +145,7 @@ export function vintageNodes(
     reads: [],
     writes: ['shadow'],
     update({ draws, camera, width, height, photo }) {
+      pixelGrid?.set([width, height])
       viewport[2] = width
       viewport[3] = height
       if (finish.length) {
@@ -183,10 +187,12 @@ export function vintageNodes(
             surfaceFeatures.push('PAINTED_LIGHT')
         }
         if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
+        if (pixelGrid && source.features.includes('PIXEL_GRID')) surfaceFeatures.push('PIXEL_GRID')
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
           ...inputs,
+          ...(pixelGrid && { pixelGrid }),
           draw,
           lights,
           environment: grid,

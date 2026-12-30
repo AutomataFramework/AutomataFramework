@@ -8,7 +8,7 @@ import { modernLook } from '../../../src/modern.ts'
 import { stockMaterial } from '../../../src/look/stock.ts'
 import { shop3D } from '../../vintage/hall.ts'
 import { manifest } from '../../lib/blockout/game.ts'
-import { memory } from './memory.ts'
+import { memory } from '../../lib/render-memory.ts'
 
 const modes = ['off', 'painted', 'lamps', 'both'] as const
 const materials = ['off', 'tint', 'light']

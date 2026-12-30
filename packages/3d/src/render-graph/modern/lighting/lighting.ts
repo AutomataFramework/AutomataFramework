@@ -46,6 +46,7 @@ type Surface = {
   source?: ShaderSource
 }
 export type View = {
+  scattering?: { mesh: import('three/webgpu').QuadMesh } | undefined
   film: Float32Array
   lights: Float32Array<ArrayBuffer>
   surfaces: readonly Surface[]
@@ -142,6 +143,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
   }
   function fill() {
     pool.begin()
+    if (layer === undefined && view.scattering && !view.orthographic) scene.add(view.scattering.mesh)
     refresh.length = 0
     prepared.length = view.surfaces.length
     for (let index = 0; index < prepared.length; index++) {

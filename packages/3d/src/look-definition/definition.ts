@@ -54,7 +54,12 @@ export type LookState = {
   ): readonly RenderNode[]
   configure?(frame: FrameLook3D): void
   environment?(light: import('../light/field.ts').LightField): void | Promise<void>
-  prepare?(scene: BuiltScene | null, read: (path: string) => Promise<Blob>): Promise<void>
+  filters?: readonly import('@automataframework/core').ScreenFilter[]
+  prepare?(
+    scene: BuiltScene | null,
+    read: (path: string) => Promise<Blob>,
+    manifest?: import('@automataframework/core').Manifest,
+  ): Promise<void>
   lampFrame?: ReturnType<typeof lampFrame>
   stageLights?(lights: readonly Light[], cardLamps: readonly LookLamp[]): void
   prepareLights?(place: PlaceLamp3D): void

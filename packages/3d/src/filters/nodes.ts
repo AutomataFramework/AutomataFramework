@@ -19,10 +19,16 @@ export function screenFilters(
   frameNumber: () => number,
   passes: import('../appearance/types.ts').PassSettings,
   photo?: ReturnType<typeof photoFilter>,
+  stock?: ScreenFilter,
 ) {
   const { targets } = owner
   const steps = filterSteps(filters, entries)
+  if (stock)
+    for (const step of steps)
+      if (step.filter.name === stock.name && (step.settings as { palette: string }).palette === 'automata56')
+        step.filter = stock
   if (photo) steps.splice(steps.findLastIndex(({ filter }) => filter.space === 'scene') + 1, 0, photo.step)
+  let enlarged = false
   let output = 'screen'
   let original: string | undefined
   let photoFrame = false
@@ -36,10 +42,11 @@ export function screenFilters(
     const access = { ...filterAccess(player), paletteTable: passes.paletteTable }
     const step = filterStep(item, owner.globalUniforms.node, access)
     let table: ReturnType<typeof paletteTable> | undefined
-    // With no authored scene filters Vintage can finish at display resolution.
+    // Later scene filters must preserve the enlarged picture.
+    if (item.filter.name === 'pixel') enlarged = true
     const size = appended
       ? targets.get(source).description
-      : item.filter.space === 'display'
+      : enlarged || item.filter.space === 'display'
         ? owner.renderer.domElement
         : targets
     const { width, height } = size

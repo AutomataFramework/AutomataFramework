@@ -4,9 +4,6 @@ import type { FrameView } from './stage.ts'
 import type { RenderType } from '../pipelines/render-type.ts'
 import type { ShaderModule } from '../pipelines/shader.ts'
 
-/** Names reserved for future screen filters. Entries with these names draw nothing. */
-export const reservedFilterNames = ['pixel'] as const
-
 /** Exposes motion, flashing and presentation preferences to filters. */
 export type FilterAccess = {
   readonly lessMotion: boolean

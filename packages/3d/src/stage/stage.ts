@@ -165,7 +165,7 @@ export async function openSurface3D(
         if (!state) return
         states.set(look, state)
         if (light) await state.environment?.(light)
-        await state.prepare?.(scene, options.read)
+        await state.prepare?.(scene, options.read, assets)
       }),
     )
     const definitions = await loadMaterials(

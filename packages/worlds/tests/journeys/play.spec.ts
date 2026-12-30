@@ -24,7 +24,13 @@ test('PHY-53 return to the checkpoint and walk through the door', async ({ page 
   expect(first.result.play.checkpoint).toBe('flag')
   expect(first.result.respawn.position2D).toEqual({ x: 0, y: 0 })
   expect((await page.evaluate(() => window.playFrame(110))).y).toBeLessThan(-1)
-  const returned = await page.evaluate(() => window.playFrame(140))
+  const returned = await page.evaluate(() => {
+    for (let tick = 111; tick <= 140; tick++) {
+      const frame = window.playFrame(tick)
+      if (frame.play.appearedAt >= 0) return frame
+    }
+    throw new Error('Player did not respawn by tick 140')
+  })
   expect(returned.x).toBeCloseTo(0, 1)
   expect(returned.y).toBeCloseTo(1.1, 1)
   const last = await capture(180)

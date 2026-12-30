@@ -9,13 +9,22 @@ import { filmFromLook } from '../../src/modern/post/grade.ts'
 import { adaptLook3D } from '../../src/look/adapter.ts'
 import { atmospherePresets, lookPresets } from '../../src/look/appearance-settings.ts'
 import { qualityPresets } from '../../src/appearance/passes.ts'
+import { vintageNodes } from '../../src/vintage/look/nodes.ts'
 import { vintageDefaults } from '../../src/vintage/settings/settings.ts'
 import { createRenderGraph3D } from '../../src/render-graph/execution/graph.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 
 const width = 160,
   height = 90
-function setup(owner: RenderOwner, atmosphere: string, sky: 'gradient' | 'scattering' | 'original', extra = false) {
+export function setup(
+  owner: RenderOwner,
+  atmosphere: string,
+  sky: 'gradient' | 'scattering' | 'original',
+  extra = false,
+  clouds: 'off' | 'layer' | 'volume' = 'off',
+  quality: 'high' | 'ultra' = 'high',
+  vintage = false,
+) {
   owner.renderer.setSize(width, height, false)
   owner.targets.destroy()
   owner.targets.resize(width, height)
@@ -37,8 +46,8 @@ function setup(owner: RenderOwner, atmosphere: string, sky: 'gradient' | 'scatte
         : { ...sun, direction: sun.direction3D },
   }
   const meshes = [roomBox('plaster', { x: 0, y: -0.65, z: 0 }, { x: 4, y: 0.2, z: 3 }, 1)]
-  const fitted = modernLook().fit(owner.gpu, { ...qualityPresets.medium, sky: 'scattering' })
-  const passes = { ...qualityPresets.low, shadowCascades: 0 }
+  const fitted = modernLook().fit(owner.gpu, { ...qualityPresets.medium, sky: 'scattering', clouds })
+  const passes = { ...qualityPresets.low, shadowCascades: 0, clouds: fitted.passes.clouds }
   if (sky === 'scattering') {
     passes.sky = fitted.passes.sky
     passes.hdr = !extra && fitted.passes.hdr
@@ -49,13 +58,25 @@ function setup(owner: RenderOwner, atmosphere: string, sky: 'gradient' | 'scatte
     }
     passes.skyCubeSize = fitted.passes.skyCubeSize
   }
-  const nodes = physicalNodes(owner, passes, settings, { meshes }, false, undefined, false, false, () => look)
+  const nodes = vintage
+    ? vintageNodes(
+        owner,
+        {
+          ...vintageDefaults,
+          get atmosphere() {
+            return look.air
+          },
+        },
+        { meshes },
+        passes,
+      )
+    : physicalNodes(owner, passes, settings, { meshes }, false, undefined, false, false, () => look)
   const graph = createRenderGraph3D(owner, nodes)
   async function draw() {
-    graph.run({ ...view, camera })
+    graph.run({ ...view, camera, quality })
     return owner.read(owner.targets.get('screen'))
   }
-  return { draw, graph, settings, look, passes }
+  return { draw, graph, settings, look, passes, camera }
 }
 
 export const presets = (api: Api) =>

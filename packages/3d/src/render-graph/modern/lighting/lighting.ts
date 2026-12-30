@@ -102,6 +102,7 @@ export function forwardChoice(settings: PassSettings, source: ShaderSource, shad
       settings.ambientOcclusion !== 'off'
     )
       features.push('HDR')
+    if (settings.clouds !== 'off' && source.features.includes('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
     if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
       features.push('OCCLUSION')

@@ -1,3 +1,4 @@
+import { cloudLayer } from '../../clouds/layer.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
@@ -95,19 +96,22 @@ export function physicalNodes(
   })
   const extra =
     hdr || passes.contactShadows > 0 || passes.ambientOcclusion !== 'off' || passes.antiAliasing === 'temporal'
-  const scattering =
-    passes.sky === 'scattering'
-      ? scatteringSky(sky, hdr, extra, () => ({
-          scattering: current?.()?.air.scattering,
-          sun: sunlight3D(settings.sun),
-        }))
-      : undefined
-  function upload(sun: typeof lighting.sun) {
-    if (scattering) return
-    for (const { pixels, face, level } of cube(skyCubeSize, sun).faces)
+  function upload(sun: typeof lighting.sun, sample?: Parameters<typeof cube>[2]) {
+    for (const { pixels, face, level } of cube(skyCubeSize, sun, sample).faces)
       sky.write(pixels, { layer: face, mipLevel: level })
   }
-  upload(lighting.sun)
+  const clouds = passes.clouds === 'off' ? undefined : cloudLayer(owner, passes.clouds)
+  const input = () => {
+    const look = current?.()
+    return { look, scattering: look?.air.scattering, sun: sunlight3D(settings.sun) }
+  }
+  const gradient =
+    passes.sky === 'gradient'
+      ? (sample?: Parameters<typeof cube>[2]) => upload(sunlight3D(settings.sun), sample)
+      : undefined
+  const scattering = clouds || !gradient ? scatteringSky(sky, hdr, extra, input, clouds, gradient) : undefined
+  const refreshSky = scattering ? undefined : upload
+  refreshSky?.(lighting.sun)
   const camera = cameraFrame3D(settings, passes, width, height)
   const history = poseHistory3D()
   let previous: Float32Array | undefined
@@ -185,7 +189,7 @@ export function physicalNodes(
       previousSurfaces.clear()
     }
     Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, hdr))
-    const cascades = lighting.update(eye, upload, orthographic ? frame.camera : undefined, width / height)
+    const cascades = lighting.update(eye, refreshSky, orthographic ? frame.camera : undefined, width / height)
     shadowViews.forEach((matrix, index) => {
       const slot = index - shadowCascades
       matrix.set(
@@ -236,6 +240,7 @@ export function physicalNodes(
               ...(orthographic ? ['ORTHOGRAPHIC'] : []),
               ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
               ...(surface.features ?? []),
+              ...(clouds && source.features.includes('CLOUD_SHADOW') ? ['CLOUD_SHADOW'] : []),
               ...(after && source.features.includes('LATE') ? ['LATE'] : []),
             ],
             parameters: { lights: passes.lights },

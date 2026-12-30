@@ -1,3 +1,4 @@
+import { cloudMap } from '../../clouds/shadow.ts'
 import { vertexGrid } from '../pixel/filter.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'
 import { lateCards, lateState } from '../../render-graph/late.ts'
@@ -48,6 +49,7 @@ export function vintageNodes(
   filters: import('../../appearance/types.ts').LookSettings['filters'] = [],
 ): RenderNode[] {
   const pixelGrid = vertexGrid(filters)
+  const clouds = passes && passes.clouds !== 'off' ? cloudMap(owner) : undefined
   const weather = surfaceWeather(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
@@ -164,6 +166,12 @@ export function vintageNodes(
         settings.lessMotion,
       )
       const lights = lighting3D(settings, camera.target3D, time)
+      const sun = vintageLightRows.sunDirectionStrength
+      clouds?.update(
+        settings.atmosphere,
+        { x: lights[sun.x]!, y: lights[sun.y]!, z: lights[sun.z]! },
+        settings.lessMotion || photo ? 0 : (look?.seconds ?? time),
+      )
       const air = environment()
       lights[environmentFlag] = Number(!!air)
       const grid = cache.records(air?.offsets, !air?.immutable)
@@ -178,6 +186,8 @@ export function vintageNodes(
           !surfaceFeatures.includes('ORTHOGRAPHIC')
         )
           surfaceFeatures.push('ORTHOGRAPHIC')
+        if (clouds && source.features.includes('CLOUD_SHADOW') && !surfaceFeatures.includes('CLOUD_SHADOW'))
+          surfaceFeatures.push('CLOUD_SHADOW')
         if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
         if (pixelGrid && source.features.includes('PIXEL_GRID')) surfaceFeatures.push('PIXEL_GRID')
         const draw = command.data.slice()
@@ -267,6 +277,7 @@ export function vintageNodes(
       }),
     destroy() {
       for (const pool of pools) pool.destroy()
+      clouds?.destroy()
       nativeColour.delete(owner)
       cache.destroy()
     },

@@ -31,7 +31,7 @@ export function figureVertex(
   point?: ReturnType<typeof import('../../shared/splat-rows.ts').indexedSplat>,
 ) {
   const { input, choice } = context
-  const data = lightingInputs(input),
+  const data = lightingInputs(context),
     { draw } = data
   const skin = skinMatrix(
     input('boneRows') as unknown as UniformArrayNode<'vec4'>,
@@ -119,7 +119,7 @@ export function figureColour(
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
-  features: ['PIXEL_GRID', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
+  features: ['PIXEL_GRID', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE', 'CARD', 'CLOUD_SHADOW'],
   parameters: [],
   inputs: [...figureInputs, pixelInput, { name: 'picture', type: 'texture' }],
   build(context) {

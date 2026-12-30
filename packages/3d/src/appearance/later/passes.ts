@@ -5,9 +5,10 @@ export type LaterPasses = {
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
   sky: 'gradient' | 'scattering'
+  clouds: 'off' | 'layer' | 'volume'
 }
 
-export const laterDefaults: LaterPasses = { views: 0, sky: 'gradient' }
+export const laterDefaults: LaterPasses = { views: 0, sky: 'gradient', clouds: 'off' }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
@@ -19,11 +20,19 @@ export function laterFields(tier: QualityLevel) {
     sky: field((tier === 'low' ? z.literal('gradient') : z.enum(['gradient', 'scattering'])).default('gradient'), {
       label: 'Sky',
     }),
+    clouds: field(
+      z
+        .enum(['off', 'layer', 'volume'])
+        .refine((value) => value === 'off' || (tier !== 'low' && (tier !== 'medium' || value === 'layer')))
+        .default('off'),
+      { label: 'Clouds' },
+    ),
   }
 }
 
 type Capability = (gpu: RenderType<'gpu'>) => boolean
 const supported: Record<keyof LaterPasses, Capability> = {
+  clouds: (gpu) => gpu.api === 'webgpu',
   sky: (gpu) =>
     gpu.api === 'webgpu' ||
     gpu.features.has('EXT_color_buffer_float') ||
@@ -36,8 +45,8 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   const lowered = []
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
-      to = laterDefaults[pass]
-    if (from === to || supported[pass](gpu)) continue
+      to = pass === 'clouds' ? 'layer' : laterDefaults[pass]
+    if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     Object.assign(passes, { [pass]: to })
     lowered.push({ pass, from, to, reason: gpu.name + ' cannot draw ' + pass + '.' })
   }

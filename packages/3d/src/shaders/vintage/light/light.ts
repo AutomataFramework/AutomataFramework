@@ -166,7 +166,7 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
       .mul(sun.w)
       .mul(cosine)
       .mul(weight)
-      .mul(visibility(data, world, cosine))
+      .mul(data.cloud(world, visibility(data, world, cosine)))
     const contact = float(0).toVar()
     Loop(contactLimit, ({ i }) => {
       const region = lights.contact(i),

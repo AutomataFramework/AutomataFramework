@@ -35,10 +35,13 @@ export default defineConfig({
       name,
       testMatch: [
         '**/3d/tests/vintage/pixel-grid.spec.ts',
+        '**/3d/tests/modern/clouds.spec.ts',
         '**/examples-3d/world/tests/sustained.spec.ts',
         '**/examples-3d/figure/tests/faces.spec.ts',
       ],
-      grep: new RegExp('sustained play|M4A\\.1o|' + (name === 'webkit-3d' ? 'webgpu' : 'webgl2') + ' Vintage fills'),
+      grep: new RegExp(
+        'sustained play|M4A\\.1o|' + (name === 'webkit-3d' ? 'webgpu' : 'webgl2') + ' (Vintage fills|clouds)',
+      ),
       use: { browserName: 'webkit' as const },
     })),
   ],

@@ -19,6 +19,7 @@ async function start() {
   const query = new URLSearchParams(location.search)
   const vertexLight = query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
+  const showcase = painted || vertexLight === 'lamps' || vertexLight === 'off'
   const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
   const initialSky = query.get('atmosphere') ?? (painted ? 'night' : 'day')
   let sky = core.clamp(skies.indexOf(initialSky as (typeof skies)[number]), 0, skies.length - 1)
@@ -37,8 +38,8 @@ async function start() {
   const lamps = boxes
     .filter(([m]) => m === 'glow')
     .toSorted((a, b) => b[3] - a[3])
-    .map(([, x, y, z]) => ({ position3D: at(x, y, z), radius: z > 4 ? 3.5 : 3.3, colour: [1, 0.61, 0.24] as const }))
-  for (const { position3D: p } of lamps) if (p.z > 4) contactPools.push(contactPool(at(p.x, 0, p.z), 0.48))
+    .map(([, x, y, z]) => ({ position3D: at(x, y, z), floor: z > 4 }))
+  for (const { position3D: p, floor } of lamps) if (floor) contactPools.push(contactPool(at(p.x, 0, p.z), 0.48))
   let tick = 0
   const palette = await studio.loadMaterialPictures(read, 'built/courtyard')
   const look = vintageLook({
@@ -47,7 +48,7 @@ async function start() {
     palette,
   })
   const builtScene = { meshes: [...shell.meshes, ...fixtures] }
-  if (painted)
+  if (showcase)
     paintCourtyard(
       builtScene.meshes,
       lamps.map((lamp) => lamp.position3D),
@@ -92,16 +93,20 @@ async function start() {
   function lighting(index: number): Partial<VintageSettings> {
     const atmosphere = skies[index]!
     const lamp = studio.atmospherePresets[atmosphere]!.gains.exterior
-    const showcase = painted || vertexLight === 'lamps'
     const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
     return {
       lightField,
       contactPools,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
-      pointLights: lamps.map(({ position3D, radius, colour }, seed) => {
-        const power = showcase ? 360 : lamp * 1000
-        const light = pointLight(position3D, 'none', power, radius, colour)
-        return showcase ? { ...light, flicker: { amount: 0.08, speed: 0.7, seed } } : light
+      pointLights: lamps.map(({ position3D, floor }, seed) => {
+        const radius = floor ? 3.5 : 3.3
+        if (!showcase) return pointLight(position3D, 'none', lamp * 1000, radius, [1, 0.61, 0.24])
+        return {
+          ...pointLight(position3D, 'none', 2200, radius, [1, 0.52, 0.14]),
+          axis3D: floor ? at(0, -1, 0) : at(0, 0, -1),
+          cone: { inner: 0.8, outer: 0.52 },
+          flicker: { amount: 0.08, speed: 0.7, seed },
+        }
       }),
     }
   }

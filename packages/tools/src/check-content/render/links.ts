@@ -9,52 +9,44 @@ type Plan = {
   navigationMesh?: boolean
   sectors: { id: string; components?: { navigationLink3D?: unknown } }[]
 }
-type Worlds = { readNavigation3D(file: unknown, links: unknown[]): { unattached: number[] } }
+type Worlds = { readNavigation(file: unknown, links: unknown[]): { unattached: number[] } }
 
 export async function linkProblems(cwd: string, files: readonly Loaded[]) {
-  const problems: Problem[] = []
   const plans = files.filter((file) => file.kind === 'sectors3D' && (file.value as Plan).navigationMesh)
-  if (!plans.length) return problems
+  if (!plans.length) return []
   const worlds = await besideOrNext<Worlds>(cwd, '@automataframework/worlds', 'index')
-  for (const { path, text, value } of plans) {
+  return plans.flatMap(({ path, text, value }): Problem[] => {
     const plan = value as Plan
-    const sectors = plan.sectors.filter((sector) => sector.components?.navigationLink3D)
+    const links = plan.sectors.flatMap(({ id, components }, index) => {
+      const link = components?.navigationLink3D
+      return link ? [{ id, index, link }] : []
+    })
     const mesh = join(cwd, 'public/built', plan.id, 'navigation-mesh.json')
-    if (!sectors.length || !existsSync(mesh)) continue
-    if (!worlds?.readNavigation3D) {
-      problems.push({
-        file: path,
-        line: 1,
-        message: 'Cannot check navigation links for ' + plan.id + '.',
-        fix: 'Use the matching @automataframework/worlds package to check baked links.',
-      })
-      continue
-    }
-    const parsed = parseJson(text)
+    if (!links.length || !existsSync(mesh)) return []
+    const problem = (message: string, fix: string, line = 1) => ({ file: path, line, message, fix })
+    if (!worlds?.readNavigation)
+      return [
+        problem(
+          'Cannot check navigation links for ' + plan.id + '.',
+          'Use the matching @automataframework/worlds package to check baked links.',
+        ),
+      ]
     try {
-      const routes = worlds.readNavigation3D(
+      const routes = worlds.readNavigation(
         JSON.parse(readFileSync(mesh, 'utf8')),
-        sectors.map((sector) => sector.components!.navigationLink3D),
+        links.map(({ link }) => link),
       )
-      for (const index of routes.unattached) {
-        const sector = sectors[index]!
-        problems.push({
-          file: path,
-          line: parsed.ok
-            ? parsed.lineOf(['sectors', plan.sectors.indexOf(sector), 'components', 'navigationLink3D'])
-            : 1,
-          message: sector.id + ' navigationLink3D has an end farther than 0.5 metres from the baked mesh.',
-          fix: 'Move both ends onto walkable polygons and rebuild the environment.',
-        })
-      }
-    } catch {
-      problems.push({
-        file: path,
-        line: 1,
-        message: 'Cannot read the navigation mesh for ' + plan.id + '.',
-        fix: 'Rebuild the environment.',
+      const parsed = parseJson(text)
+      return routes.unattached.map((index) => {
+        const sector = links[index]!
+        return problem(
+          sector.id + ' navigationLink3D has an end farther than 0.5 metres from the baked mesh.',
+          'Move both ends onto walkable polygons and rebuild the environment.',
+          parsed.ok ? parsed.lineOf(['sectors', sector.index, 'components', 'navigationLink3D']) : 1,
+        )
       })
+    } catch {
+      return [problem('Cannot read the navigation mesh for ' + plan.id + '.', 'Rebuild the environment.')]
     }
-  }
-  return problems
+  })
 }

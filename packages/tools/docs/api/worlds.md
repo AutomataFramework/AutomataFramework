@@ -40,10 +40,10 @@ export type LinkType = NavigationLink['type'];
 export type MapPlane = { origin3D: Vector3D; scale: number; };
 ```
 
-### `NavigationRoutes3D`
+### `NavigationRoutes`
 
 ```typescript
-export type NavigationRoutes3D = { readonly polygons: readonly (readonly Vector3D[])[]; readonly edges: readonly (readonly Edge[])[]; readonly unattached: readonly number[]; };
+export type NavigationRoutes = { readonly polygons: readonly (readonly Vector3D[])[]; readonly edges: readonly (readonly Edge[])[]; readonly unattached: readonly number[]; };
 ```
 
 ### `NextPlace`
@@ -64,10 +64,10 @@ export type PathFlags = { readonly allow?: readonly LinkType[]; readonly refuse?
 export type PathMap3D = PathMap & { sectors?: ReadonlySet<string>; positions3D: readonly Vector3D[]; };
 ```
 
-### `PathStep3D`
+### `PathStep`
 
 ```typescript
-export type PathStep3D = { readonly kind: 'walk'; readonly to3D: Vector3D; } | { readonly kind: LinkType; readonly from3D: Vector3D; readonly to3D: Vector3D; readonly cost: number; };
+export type PathStep = { readonly kind: 'walk'; readonly to3D: Vector3D; } | { readonly kind: LinkType; readonly from3D: Vector3D; readonly to3D: Vector3D; readonly cost: number; };
 ```
 
 ### `Walker3D`
@@ -130,10 +130,10 @@ environmentSchema: z.ZodType<Environment>
 export declare function fairGrow(object: SceneObject, { hurtGrow, helpGrow }?: { helpGrow?: number | undefined; hurtGrow?: number | undefined; }): number;
 ```
 
-### `findPath3D`
+### `findPath`
 
 ```typescript
-export declare function findPath3D(routes: NavigationRoutes3D, from3D: Vector3D, to3D: Vector3D, flags?: PathFlags): { readonly status: 'complete' | 'partial' | 'failed'; readonly steps: readonly PathStep3D[]; };
+export declare function findPath(routes: NavigationRoutes, from3D: Vector3D, to3D: Vector3D, flags?: PathFlags): { readonly status: 'complete' | 'partial' | 'failed'; readonly steps: readonly PathStep[]; };
 ```
 
 ### `fromMap2D`
@@ -184,10 +184,10 @@ export declare function pinMap3D(file: MapFile, memory: RuleMemory, plane: MapPl
 export declare function readBuiltWorld(source: unknown, colliders: unknown, objects?: SceneObject[]): { id: string; revision: string; start: string; reach: string[]; paths: { format: 2; id: string; uid?: import("@automataframework/core").ResourceUID | undefined; kind: "paths"; grid?: { cellSize: number; diagonals: boolean; rows: string[]; } | undefined; graph?: { places: { id: string; position2D: { x: number; y: number; }; }[]; edges: { id: string; from: string; to: string; cost: number; blocker?: string | undefined; oneWay?: true | undefined; }[]; } | undefined; places?: { id: string; cell: [number, number]; }[] | undefined; blockers?: { id: string; closed: boolean; cells?: [number, number][] | undefined; }[] | undefined; }; positions3D: { x: number; y: number; z: number; }[]; clearances: { width: number; height: number; }[]; owners: Record<string, number>; sectors: { [x: string]: unknown; id: string; walkable: boolean; loop2D: [number, number][]; triangles: { point2D: [number, number]; floor: number; ceiling: number; }[][]; region: string; }[]; walls: { [x: string]: unknown; id: string; owner: number; }[]; portals: { [x: string]: unknown; id: string; from: string; to: string; a2D: [number, number]; b2D: [number, number]; bottom: number; top: number; walkable: boolean; fade: boolean; door?: { closed: boolean; } | undefined; clearance: { width: number; height: number; }; position3D: { x: number; y: number; z: number; }; }[]; regions: { [x: string]: unknown; id: string; dependencies: string[]; sectors: string[]; }[]; routes: Record<string, string[]>; lightAreas: { [x: string]: unknown; id: string; sectors: string[]; lightArea3D: { lighting: string; }; }[]; stations: { [x: string]: unknown; id: string; }[]; bodies: { id: string; fadeable: boolean; body3D: { type: "kinematic" | "rigidbody" | "static"; movedBy?: "position" | "velocity" | undefined; lockRotation?: boolean | undefined; gravityScale?: number | undefined; shapes: ({ id?: string | undefined; layer?: string | undefined; mask?: string[] | undefined; sensor?: boolean | undefined; friction?: number | undefined; bounce?: number | undefined; ground?: string | undefined; position3D?: { x: number; y: number; z: number; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; density?: number | undefined; shape: "box"; size3D: { x: number; y: number; z: number; }; } | { id?: string | undefined; layer?: string | undefined; mask?: string[] | undefined; sensor?: boolean | undefined; friction?: number | undefined; bounce?: number | undefined; ground?: string | undefined; position3D?: { x: number; y: number; z: number; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; density?: number | undefined; shape: "sphere"; radius: number; } | { id?: string | undefined; layer?: string | undefined; mask?: string[] | undefined; sensor?: boolean | undefined; friction?: number | undefined; bounce?: number | undefined; ground?: string | undefined; position3D?: { x: number; y: number; z: number; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; density?: number | undefined; shape: "capsule"; radius: number; height: number; } | { id?: string | undefined; layer?: string | undefined; mask?: string[] | undefined; sensor?: boolean | undefined; friction?: number | undefined; bounce?: number | undefined; ground?: string | undefined; position3D?: { x: number; y: number; z: number; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; density?: number | undefined; shape: "cylinder"; radius: number; height: number; } | { id?: string | undefined; layer?: string | undefined; mask?: string[] | undefined; sensor?: boolean | undefined; friction?: number | undefined; bounce?: number | undefined; ground?: string | undefined; position3D?: { x: number; y: number; z: number; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; density?: number | undefined; shape: "mesh"; model: string; } | { id?: string | undefined; layer?: string | undefined; mask?: string[] | undefined; sensor?: boolean | undefined; friction?: number | undefined; bounce?: number | undefined; ground?: string | undefined; position3D?: { x: number; y: number; z: number; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; density?: number | undefined; shape: "hull"; points3D: { x: number; y: number; z: number; }[]; })[]; velocity3D?: { x: number; y: number; z: number; } | undefined; }; }[]; map: import("../agents/paths.ts").PathMap3D; blockers: import("@automataframework/extensions/paths").Blockers; scene: import("@automataframework/3d/scene").ResolvedScene; sceneFile: { format: number; id: string; uid?: import("@automataframework/core").ResourceUID | undefined; kind: "scene3D"; sortingLayers?: string[] | undefined; prefabs?: Record<string, { objects: { model?: string | undefined; surface?: "mesh" | "splat" | undefined; id: string; parent?: string | undefined; position3D?: { x: number; y: number; z: number; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; scale3D?: { x: number; y: number; z: number; } | undefined; region?: { shape: "box"; size3D: { x: number; y: number; z: number; }; } | { shape: "sphere"; radius: number; } | undefined; visible?: boolean | undefined; tags?: string[] | undefined; prefab?: string | undefined; overrides?: Record<string, { model?: string | undefined; surface?: "mesh" | "splat" | undefined; position3D?: { x?: number | undefined; y?: number | undefined; z?: number | undefined; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; scale3D?: { x?: number | undefined; y?: number | undefined; z?: number | undefined; } | undefined; visible?: boolean | undefined; tags?: string[] | undefined; components?: Record<string, unknown> | undefined; }> | undefined; components?: Record<string, unknown> | undefined; }[]; }> | undefined; objects: { model?: string | undefined; surface?: "mesh" | "splat" | undefined; id: string; parent?: string | undefined; position3D?: { x: number; y: number; z: number; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; scale3D?: { x: number; y: number; z: number; } | undefined; region?: { shape: "box"; size3D: { x: number; y: number; z: number; }; } | { shape: "sphere"; radius: number; } | undefined; visible?: boolean | undefined; tags?: string[] | undefined; prefab?: string | undefined; overrides?: Record<string, { model?: string | undefined; surface?: "mesh" | "splat" | undefined; position3D?: { x?: number | undefined; y?: number | undefined; z?: number | undefined; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; scale3D?: { x?: number | undefined; y?: number | undefined; z?: number | undefined; } | undefined; visible?: boolean | undefined; tags?: string[] | undefined; components?: Record<string, unknown> | undefined; }> | undefined; components?: Record<string, unknown> | undefined; }[]; }; areas: ({ model?: string | undefined; surface?: "mesh" | "splat" | undefined; id: string; parent?: string | undefined; position3D?: { x: number; y: number; z: number; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; scale3D?: { x: number; y: number; z: number; } | undefined; region?: { shape: "box"; size3D: { x: number; y: number; z: number; }; } | { shape: "sphere"; radius: number; } | undefined; visible?: boolean | undefined; tags?: string[] | undefined; prefab?: string | undefined; overrides?: Record<string, { model?: string | undefined; surface?: "mesh" | "splat" | undefined; position3D?: { x?: number | undefined; y?: number | undefined; z?: number | undefined; } | undefined; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; scale3D?: { x?: number | undefined; y?: number | undefined; z?: number | undefined; } | undefined; visible?: boolean | undefined; tags?: string[] | undefined; components?: Record<string, unknown> | undefined; }> | undefined; components?: Record<string, unknown> | undefined; } & { fields: Record<string, "inherited" | "overridden">; world: import("@automataframework/3d/scene").Matrix4; visible: boolean; tags: string[]; position3D: NonNullable<SceneObject['position3D']>; rotation3D: NonNullable<SceneObject['rotation3D']>; scale3D: NonNullable<SceneObject['scale3D']>; })[]; };
 ```
 
-### `readNavigation3D`
+### `readNavigation`
 
 ```typescript
-export declare function readNavigation3D(file: unknown, links: readonly NavigationLink[]): NavigationRoutes3D;
+export declare function readNavigation(file: unknown, links: readonly NavigationLink[]): NavigationRoutes;
 ```
 
 ### `registerWalkAction3D`
@@ -229,7 +229,7 @@ export declare function updateMap3D(simulation: Simulation, file: MapFile, memor
 ### `walkerFor`
 
 ```typescript
-export declare function walkerFor(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker; export declare function walkerFor(actor: MovingActor, map: NavigationRoutes3D, blockers: Blockers, speed: number): ReturnType<typeof meshWalker>; export declare function walkerFor(actor: Walker3D, map: PathMap3D | NavigationRoutes3D, blockers: Blockers, speed: number): Walker | ReturnType<typeof meshWalker>;
+export declare function walkerFor(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker; export declare function walkerFor(actor: MovingActor, map: NavigationRoutes, blockers: Blockers, speed: number): ReturnType<typeof meshWalker>; export declare function walkerFor(actor: Walker3D, map: PathMap3D | NavigationRoutes, blockers: Blockers, speed: number): Walker | ReturnType<typeof meshWalker>;
 ```
 
 ### `worldComponents`

@@ -1,5 +1,7 @@
 import type { Vector3D } from '@automataframework/core'
-import type { Edge, PathStep3D, Portal } from './links.ts'
+import type { Edge, PathStep, Portal } from './links.ts'
+
+const same = (one: Vector3D, two: Vector3D) => one.x === two.x && one.z === two.z
 
 function turn(origin: Vector3D, first: Vector3D, second: Vector3D) {
   return (first.x - origin.x) * (second.z - origin.z) - (first.z - origin.z) * (second.x - origin.x)
@@ -16,10 +18,11 @@ function corners(start: Vector3D, portals: Portal[], end: Vector3D) {
   for (let index = 0; index < portals.length; index++) {
     const next = portals[index]!
     if (turn(apex, right, next.right) >= 0) {
-      if (right !== apex && turn(apex, left, next.right) >= 0) {
+      if (!same(right, apex) && turn(apex, left, next.right) >= 0) {
         result.push(left)
         apex = left
         right = apex
+        rightIndex = leftIndex
         index = leftIndex
         continue
       }
@@ -27,10 +30,11 @@ function corners(start: Vector3D, portals: Portal[], end: Vector3D) {
       rightIndex = index
     }
     if (turn(apex, left, next.left) <= 0) {
-      if (left !== apex && turn(apex, right, next.left) <= 0) {
+      if (!same(left, apex) && turn(apex, right, next.left) <= 0) {
         result.push(right)
         apex = right
         left = apex
+        leftIndex = rightIndex
         index = rightIndex
         continue
       }
@@ -43,7 +47,7 @@ function corners(start: Vector3D, portals: Portal[], end: Vector3D) {
 }
 
 export function pull(from3D: Vector3D, edges: Edge[], to3D: Vector3D) {
-  const steps: PathStep3D[] = []
+  const steps: PathStep[] = []
   let portals: Portal[] = []
   let start = from3D
   function walk(end: Vector3D) {

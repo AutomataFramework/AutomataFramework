@@ -7,7 +7,7 @@ import {
   step,
   type Game,
 } from '@automataframework/core'
-import { readNavigation3D, walkerFor, type LinkType, type PathFlags } from '@automataframework/worlds'
+import { readNavigation, walkerFor, type LinkType, type PathFlags } from '@automataframework/worlds'
 
 type Position = [number, number, number]
 const platforms: Position[] = [
@@ -24,7 +24,7 @@ export const mesh = { format: 1, mesh: { tiles: { 0: { vertices, polys } } } }
 function link(type: LinkType, from: number, to: number, cost: number) {
   return { type, from3D: platforms[from]!, to3D: platforms[to]!, cost }
 }
-export const routes = readNavigation3D(mesh, [
+export const routes = readNavigation(mesh, [
   link('jump', 0, 1, 2),
   link('climb', 1, 2, 3),
   link('ladder', 2, 3, 4),

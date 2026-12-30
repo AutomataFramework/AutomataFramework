@@ -9,7 +9,7 @@ import tower from '../docs/examples/navigation3D.json' with { type: 'json' }
 import yard from '../docs/examples/sectors3D.json' with { type: 'json' }
 import { bakeNavigationMesh3D } from '../packages/world-builder/src/navigation/mesh.ts'
 import { navigationFile } from '../packages/worlds/src/navigation/polygons.ts'
-import { readNavigation3D, findPath3D } from '@automataframework/worlds'
+import { readNavigation, findPath } from '@automataframework/worlds'
 import { distance3D, type Vector3D } from '@automataframework/core'
 
 function bake(plan: unknown): NavigationMeshFile {
@@ -43,7 +43,7 @@ function length(path: Vector3D[]) {
 
 function compare(file: NavigationMeshFile, from: Position, to: Position) {
   const reference = navigationPath(file, from, to)
-  const actual = findPath3D(readNavigation3D(file, []), point(from), point(to))
+  const actual = findPath(readNavigation(file, []), point(from), point(to))
   expect(actual.status).toBe(reference.status)
   const expected = length(reference.points3D.map(point))
   const distance = length([point(from), ...actual.steps.map((step) => step.to3D)])
@@ -65,12 +65,13 @@ test('runtime corridors agree with baked routes within five percent', () => {
 
 test('the tower ladder interrupts the walk to the roof and rejoins it at the top', () => {
   const plan = sectorsSchema.parse(tower)
-  const routes = readNavigation3D(fixtures.tower, [plan.sectors[0]!.components!.navigationLink3D!])
+  const routes = readNavigation(fixtures.tower, [plan.sectors[0]!.components!.navigationLink3D!])
   const start = point([2, 0, 1])
   const roof = point([7, 5, 6])
-  const path = findPath3D(routes, start, roof)
+  const path = findPath(routes, start, roof)
   expect(path.status).toBe('complete')
-  expect(path.steps.map((step) => step.kind)).toEqual(['walk', 'ladder', 'walk'])
-  expect(path.steps[1]).toMatchObject({ cost: 5, from3D: path.steps[0]!.to3D })
-  expect(findPath3D(routes, start, roof, { refuse: ['ladder'] }).status).toBe('partial')
+  expect(path.steps.map((step) => step.kind)).toEqual(['walk', 'walk', 'ladder', 'walk'])
+  expect(path.steps[0]!.to3D).toEqual({ ...start, y: 0.05 })
+  expect(path.steps[2]).toMatchObject({ cost: 5, from3D: path.steps[1]!.to3D })
+  expect(findPath(routes, start, roof, { refuse: ['ladder'] }).status).toBe('partial')
 })

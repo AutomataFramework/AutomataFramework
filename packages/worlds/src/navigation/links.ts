@@ -9,14 +9,14 @@ export type LinkType = NavigationLink['type']
 /** Restrict the moves a route can take. Refusal overrides permission. */
 export type PathFlags = { readonly allow?: readonly LinkType[]; readonly refuse?: readonly LinkType[] }
 /** A walk to a corner or a directed crossing of a scene link. */
-export type PathStep3D =
+export type PathStep =
   | { readonly kind: 'walk'; readonly to3D: Vector3D }
   | { readonly kind: LinkType; readonly from3D: Vector3D; readonly to3D: Vector3D; readonly cost: number }
 
 export type Portal = { left: Vector3D; right: Vector3D }
-export type Edge = { index: number } & (Portal | { link: Exclude<PathStep3D, { kind: 'walk' }> })
+export type Edge = { index: number } & (Portal | { link: Exclude<PathStep, { kind: 'walk' }> })
 /** Polygons, directed edges and indices of scene links outside the mesh's reach. */
-export type NavigationRoutes3D = {
+export type NavigationRoutes = {
   readonly polygons: readonly (readonly Vector3D[])[]
   readonly edges: readonly (readonly Edge[])[]
   readonly unattached: readonly number[]
@@ -46,7 +46,7 @@ function neighbours(polygons: Vector3D[][]) {
  * @param file - Parsed JSON from navigation-mesh.json.
  * @param links - Navigation links from scene sectors, in scene order.
  */
-export function readNavigation3D(file: unknown, links: readonly NavigationLink[]): NavigationRoutes3D {
+export function readNavigation(file: unknown, links: readonly NavigationLink[]): NavigationRoutes {
   const polygons = polygonsOf(file)
   const edges = neighbours(polygons)
   const unattached: number[] = []
@@ -66,7 +66,7 @@ export function readNavigation3D(file: unknown, links: readonly NavigationLink[]
   return { polygons, edges, unattached }
 }
 
-export type NavigationProgress = { steps: readonly PathStep3D[]; index: number; tick: number }
+export type NavigationProgress = { steps: readonly PathStep[]; index: number; tick: number }
 export type LinkEvent = { name: 'link.started' | 'link.ended'; type: LinkType }
 
 export function advancePath(

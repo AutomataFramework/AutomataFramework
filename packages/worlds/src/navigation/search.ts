@@ -1,6 +1,6 @@
 import { add3D, distance3D, scale3D, type Vector3D } from '@automataframework/core'
 import { pull } from './funnel.ts'
-import type { Edge, NavigationRoutes3D, PathFlags, PathStep3D } from './links.ts'
+import type { Edge, NavigationRoutes, PathFlags, PathStep } from './links.ts'
 import { closest, snap } from './polygons.ts'
 
 type Visit = {
@@ -45,14 +45,14 @@ function corridor(last: Visit) {
  * @param to3D - Desired world position.
  * @param flags - Permitted or refused moves.
  */
-export function findPath3D(
-  routes: NavigationRoutes3D,
+export function findPath(
+  routes: NavigationRoutes,
   from3D: Vector3D,
   to3D: Vector3D,
   flags: PathFlags = {},
 ): {
   readonly status: 'complete' | 'partial' | 'failed'
-  readonly steps: readonly PathStep3D[]
+  readonly steps: readonly PathStep[]
 } {
   const start = snap(routes.polygons, from3D)
   const goal = snap(routes.polygons, to3D)
@@ -63,6 +63,13 @@ export function findPath3D(
     cost: 0,
     estimate: distance3D(start.position, goal.position),
   }
+  const stepsTo = (last: Visit, destination: Vector3D) => {
+    const steps = pull(start.position, corridor(last), destination)
+    const initial = steps[0]
+    const startsOnMesh = initial?.kind === 'walk' && distance3D(initial.to3D, start.position) === 0
+    if (!startsOnMesh && distance3D(from3D, start.position) > 0) steps.unshift({ kind: 'walk', to3D: start.position })
+    return steps
+  }
   const open = [first]
   const costs = routes.polygons.map(() => Infinity)
   costs[first.index] = 0
@@ -72,8 +79,7 @@ export function findPath3D(
     open.sort((one, two) => two.estimate - one.estimate || two.index - one.index)
     const current = open.pop()!
     if (current.cost !== costs[current.index]) continue
-    if (current.index === goal.index)
-      return { status: 'complete', steps: pull(from3D, corridor(current), goal.position) }
+    if (current.index === goal.index) return { status: 'complete', steps: stepsTo(current, goal.position) }
     const reached = closest(goal.position, routes.polygons[current.index]!)
     if (reached.distance < end.distance || (reached.distance === end.distance && current.index < nearest.index)) {
       nearest = current
@@ -86,5 +92,5 @@ export function findPath3D(
       open.push(next)
     }
   }
-  return { status: 'partial', steps: pull(from3D, corridor(nearest), end.position) }
+  return { status: 'partial', steps: stepsTo(nearest, end.position) }
 }

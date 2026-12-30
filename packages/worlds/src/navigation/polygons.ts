@@ -24,16 +24,31 @@ export const navigationFile = z.object({
   mesh: z.object({ tiles: z.record(z.string(), tile) }),
 })
 
+function tileOrder(one: string, two: string) {
+  const integer = /^-?\d+$/
+  const first = integer.test(one)
+  const second = integer.test(two)
+  if (first !== second) return first ? -1 : 1
+  if (first) {
+    const difference = BigInt(one) - BigInt(two)
+    if (difference) return difference < 0 ? -1 : 1
+  }
+  return one < two ? -1 : one > two ? 1 : 0
+}
+
 export function polygonsOf(file: unknown) {
   const { tiles } = navigationFile.parse(file).mesh
-  return Object.values(tiles).flatMap(({ vertices, polys }) => {
-    const points = Array.from({ length: vertices.length / 3 }, (_, index) => ({
-      x: vertices[index * 3]!,
-      y: vertices[index * 3 + 1]!,
-      z: vertices[index * 3 + 2]!,
-    }))
-    return polys.map((polygon) => polygon.vertices.map((index) => points[index]!))
-  })
+  return Object.keys(tiles)
+    .toSorted(tileOrder)
+    .flatMap((key) => {
+      const { vertices, polys } = tiles[key]!
+      const points = Array.from({ length: vertices.length / 3 }, (_, index) => ({
+        x: vertices[index * 3]!,
+        y: vertices[index * 3 + 1]!,
+        z: vertices[index * 3 + 2]!,
+      }))
+      return polys.map((polygon) => polygon.vertices.map((index) => points[index]!))
+    })
 }
 
 function closestOnEdge(point: Vector3D, start: Vector3D, end: Vector3D) {

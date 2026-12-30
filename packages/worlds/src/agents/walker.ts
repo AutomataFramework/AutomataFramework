@@ -18,9 +18,9 @@ import {
 } from '@automataframework/core'
 import { type Blockers, type Walk, createWalk, requestRoute } from '@automataframework/extensions/paths'
 import type { Walker } from '@automataframework/extensions/sequences'
-import type { LinkEvent, NavigationProgress, NavigationRoutes3D, PathFlags } from '../navigation/links.ts'
+import type { LinkEvent, NavigationProgress, NavigationRoutes, PathFlags } from '../navigation/links.ts'
 import { advancePath } from '../navigation/links.ts'
-import { findPath3D } from '../navigation/search.ts'
+import { findPath } from '../navigation/search.ts'
 import type { PathMap3D } from './paths.ts'
 
 /** Tracks a walker's spatial position, facing and route. */
@@ -84,9 +84,9 @@ function edgeOf(map: PathMap3D, walk: Walk) {
 
 type MovingActor = Pick<Walker3D, 'position3D' | 'facing3D' | 'turn' | 'navigation'>
 
-function meshWalker(actor: MovingActor, map: NavigationRoutes3D, speed: number) {
+function meshWalker(actor: MovingActor, map: NavigationRoutes, speed: number) {
   function moveTo(to3D: Vector3D, flags?: PathFlags) {
-    const { steps, status } = findPath3D(map, actor.position3D, to3D, flags)
+    const { steps, status } = findPath(map, actor.position3D, to3D, flags)
     actor.navigation = { steps, index: 0, tick: 0 }
     return status
   }
@@ -109,19 +109,19 @@ function meshWalker(actor: MovingActor, map: NavigationRoutes3D, speed: number) 
 export function walkerFor(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker
 export function walkerFor(
   actor: MovingActor,
-  map: NavigationRoutes3D,
+  map: NavigationRoutes,
   blockers: Blockers,
   speed: number,
 ): ReturnType<typeof meshWalker>
 export function walkerFor(
   actor: Walker3D,
-  map: PathMap3D | NavigationRoutes3D,
+  map: PathMap3D | NavigationRoutes,
   blockers: Blockers,
   speed: number,
 ): Walker | ReturnType<typeof meshWalker>
 export function walkerFor(
   actor: Walker3D | MovingActor,
-  map: PathMap3D | NavigationRoutes3D,
+  map: PathMap3D | NavigationRoutes,
   blockers: Blockers,
   speed: number,
 ): Walker | ReturnType<typeof meshWalker> {

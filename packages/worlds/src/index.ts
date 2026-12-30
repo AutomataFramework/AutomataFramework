@@ -28,10 +28,10 @@ export { loadEnvironment, crossPortal, environmentLoader } from './play/load.ts'
 export { landingFeelEntries } from './play/landing.ts'
 
 export {
-  readNavigation3D,
+  readNavigation,
   type LinkType,
-  type NavigationRoutes3D,
+  type NavigationRoutes,
   type PathFlags,
-  type PathStep3D,
+  type PathStep,
 } from './navigation/links.ts'
-export { findPath3D } from './navigation/search.ts'
+export { findPath } from './navigation/search.ts'

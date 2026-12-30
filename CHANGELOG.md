@@ -4,10 +4,10 @@
 
 ### Walk across baked navigation meshes
 
-- Load the existing mesh and scene links with `readNavigation3D`. Use `findPath3D` to request a route or pass the mesh routes to `walkerFor` to follow it. A walker can refuse a move such as a ladder.
+- Load the existing mesh and scene links with `readNavigation`. Use `findPath` to request a route or pass the mesh routes to `walkerFor` to follow it. A walker can refuse a move such as a ladder.
 - `automata check` names the sector when a link misses the baked mesh by more than half a metre.
 
-<!-- Public API: 013dec2e7a899f64bc469991b493aadbd857ece6d0bca2b868566d680be2d357 -->
+<!-- Public API: 0c96d72708db2a90167ed998e24aef9df37cbfe2e920c97faab1ccb131591db8 -->
 
 ### First-person views and 3D camera transitions
 

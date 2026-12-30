@@ -29,7 +29,7 @@ import { blendPose, pose as cameraPose, railFollow } from '../../../src/camera-r
 import { resolveTarget } from '../../../src/camera-rig/targets/index.ts'
 import legacy from '../follow-look/legacy.json' with { type: 'json' }
 import { cameraState3D } from '../../../src/camera-rig/rig.ts'
-import { plan as planCamera } from '../../../src/module/overlay.ts'
+import { plan as planCamera } from '../../../src/views/pane.ts'
 import { module3D, plainLook } from '../../../src/index.ts'
 import {
   addCameraTargetSource,

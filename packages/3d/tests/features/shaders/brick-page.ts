@@ -6,14 +6,13 @@ import { evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader
 import type { BuiltMesh, Material, TextureSource } from '../../../src/index.ts'
 import { loadStockTextures } from '../../../src/look/textures.ts'
 import { surfaceCache } from '../../../src/render-graph/geometry/surfaces.ts'
-import { renderView3D } from '../../../src/render-graph/execution/graph.ts'
 import { sceneCommands3D } from '../../../src/modern/surface/scene.ts'
 import { neutral3D } from '../../../src/modern/baked-light/atlas.ts'
 import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
 import { passes3D, prepareMaterial3D } from '../../../src/vintage/figures/order.ts'
 import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
 import type { Command3D } from '../../../src/vintage/scene/scene.ts'
-import { frame } from '../render-graph/frame.ts'
+import { drawFixture, frame } from '../render-graph/frame.ts'
 import { bindings, lamps } from './modern-draw.ts'
 import { identity } from './modern-screen.ts'
 
@@ -80,10 +79,7 @@ function wallDraw(owner: RenderOwner, physical: boolean) {
       shadow: resources.shadows,
     }
     setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, values[name]!])))
-    renderView3D(owner, target, {
-      frame: view,
-      pass: { name: 'scene', scene: new Scene().add(mesh), clear: [0, 0, 0, 0] },
-    })
+    drawFixture(owner, target, view, new Scene().add(mesh))
     return target.read()
   }
   return {

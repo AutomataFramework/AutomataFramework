@@ -1,7 +1,7 @@
 import type { QualityLevel } from '@automataframework/core'
 import type { LookDefinition, LookState } from '../../look-definition/definition.ts'
 import { puddleClock } from '../../look/weather/clock.ts'
-import { adaptLook3D, type Appearance } from '../../look/adapter.ts'
+import { adaptLook3D, type Appearance, type FrameLook3D } from '../../look/adapter.ts'
 import {
   lookSettings,
   lookPresets,
@@ -25,7 +25,7 @@ export function selectLook3D(
   let weather: { id: string; strength: number } | undefined
   let level: QualityLevel = 'medium',
     lessMotion = false
-  let deband = false
+  let adapted: FrameLook3D | undefined
   const clock = puddleClock()
   const warned = new Set<string>()
   function fit(passes: LookSettings['passes'][QualityLevel]) {
@@ -51,9 +51,9 @@ export function selectLook3D(
       console.warn(lowered()[0]!.reason)
     }
     const state = states.get(selected)
-    deband = false
+    adapted = undefined
     if (!state?.configure) return
-    const frame = adaptLook3D(
+    adapted = adaptLook3D(
       { ...settings, lighting: selected.lighting, passes: { ...settings.passes, [level]: fitted.passes } },
       level,
       lessMotion,
@@ -61,8 +61,7 @@ export function selectLook3D(
       weather,
       clock,
     )
-    deband = !!frame.grade.deband
-    state.configure(frame)
+    state.configure(adapted)
   }
   function setLook3D(change: string | LookChanges) {
     let next = selected
@@ -108,9 +107,32 @@ export function selectLook3D(
         (quality) => fit(selected.start.passes[quality]).lowered.length === 0,
       ),
     current: () => selected.name,
-    deband: () => deband,
+    frameLook: () => adapted,
     lessMotion: () => lessMotion,
     selected: () => selected,
+    forView(name: string | undefined, quality: QualityLevel, filters: LookSettings['filters']) {
+      const look = name === undefined ? selected : looks.find((entry) => entry.name === name)
+      if (!look) throw Error('Unknown second view look "' + name + '".')
+      const source = look === selected ? settings : look.start
+      const passes = source.passes[quality]
+      const budget = gpu ? look.fit(gpu, passes).passes : passes
+      const frame = adaptLook3D(
+        { ...source, lighting: look.lighting, passes: { ...source.passes, [quality]: budget } },
+        quality,
+        lessMotion,
+        files,
+        look === selected ? weather : undefined,
+        clock,
+      )
+      return {
+        frameLook: () => frame,
+        selected: () => look,
+        state: () => states.get(look),
+        passes: () => budget,
+        look3D: () => ({ ...source, filters }),
+        quality: () => quality,
+      }
+    },
     state: () => states.get(selected),
     look3D: () => settings,
     setLook3D,

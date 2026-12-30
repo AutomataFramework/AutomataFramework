@@ -1,3 +1,5 @@
+import { scenePass } from '../../../src/render-graph/passes/scene.ts'
+import type { RenderOwner, RenderTexture } from '@automataframework/core/render'
 import type { FrameView3D } from '../../../src/render-graph/types.ts'
 
 export function frame(width: number, height: number): FrameView3D {
@@ -23,5 +25,21 @@ export function frame(width: number, height: number): FrameView3D {
       faded: [],
       solid: { draws: [], background: [0, 0, 0, 0], program: { pass: 'mesh' } },
     },
+  }
+}
+
+export function drawFixture(
+  owner: RenderOwner,
+  into: RenderTexture,
+  view: FrameView3D,
+  scene: import('three/webgpu').Scene,
+) {
+  const previous = owner.renderer.getRenderTarget()
+  const pass = scenePass(owner, { name: into.name, into, draws: 'solid', scene, clear: [0, 0, 0, 0] })
+  try {
+    pass.run(view)
+  } finally {
+    owner.renderer.setRenderTarget(previous)
+    pass.destroy()
   }
 }

@@ -1,4 +1,4 @@
-import type { SpriteCommand } from '../sprites/sprite.ts'
+import { spriteCommand, type SpritePicture, type SpriteCommand } from '../sprites/sprite.ts'
 import type { Sprite } from '../scene/sprite-entity.ts'
 import { decompose3D } from '../rig/rig.ts'
 import {
@@ -153,11 +153,11 @@ export const drawModel = (renderer: Renderer, asset: string, placement: Placemen
   queue(renderer, { asset }, placementAt(renderer, 'model:' + asset, placement))
 /** Place a picture in the 3D scene for this frame.
  * @param renderer - Current frame renderer.
- * @param id - Picture id.
+ * @param id - Picture id or live render texture.
  * @param sprite - Placement and display settings.
  * @example `drawSprite3D(renderer, 'flag', { position3D, owner: 42 })` */
-export function drawSprite3D(renderer: Renderer, id: string, sprite: Sprite) {
-  queue(renderer, { picture: id, sprite: { ...sprite } }, sprite)
+export function drawSprite3D(renderer: Renderer, id: SpritePicture, sprite: Sprite) {
+  queue(renderer, spriteCommand(id, sprite), sprite)
 }
 /**
  * Queues the drawable objects in a resolved scene.

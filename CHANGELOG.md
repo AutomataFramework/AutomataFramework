@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Live cameras on 3D surfaces
+
+- Set `passes.high.views` to 1 or 2 to draw extra cameras at High. All tiers default to zero. Low and Medium allow one view each, and Ultra allows four. Editor panes use no game slots.
+- Create a texture with `createRenderTexture`, request a `SecondView` with `renderView` during frame preparation or a node update, and display it with `drawSprite3D`. Cameras see each other's previous pictures. Call `releaseView` when the monitor closes.
+
+<!-- Public API: e466cad0b0282dd41a1294ca74c9e1a4495eb8e20fa9c9061193af134d4fcb92 -->
+
 ### Steer walkers around each other
 
 - Use `steer` to choose velocities for a group of walkers and avoid round obstacles. On level mesh paths, collect each walker's `wish` and pass its result from `steer` to `tick`. Existing walks keep their usual movement when you omit the velocity.

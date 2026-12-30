@@ -1,10 +1,12 @@
 import { field, type QualityLevel } from '@automataframework/core'
+import { laterDefaults, laterFields } from './later/passes.ts'
 import { z } from 'zod'
 import type { PassSettings } from './types.ts'
 
 function preset(index: number): PassSettings {
   const pick = <const Value>(...values: [Value, Value, Value, Value]) => values[index]!
   return {
+    ...laterDefaults,
     paletteTable: 0,
     translucentSplats: pick(0, 16384, 65536, 131072),
     shadowCascades: index + 1,
@@ -51,12 +53,14 @@ const lineDistance = z
     if (far <= near) context.addIssue({ code: 'custom', path: ['far'], message: 'Far must be greater than near.' })
   })
 
-function level(base: PassSettings) {
+function level(tier: QualityLevel) {
+  const base = qualityPresets[tier]
   const signed = z.number().min(-1).max(1)
   const count = z.int().nonnegative()
   const share = z.number().positive().max(1)
   return z
     .strictObject({
+      ...laterFields(tier),
       paletteTable: field(z.literal([0, 64]).default(base.paletteTable), { label: 'Palette table', unit: 'count' }),
       translucentSplats: field(count.default(base.translucentSplats), { label: 'Sorted splats', unit: 'count' }),
       shadowCascades: field(count.max(4).default(base.shadowCascades), { label: 'Sun cascades', unit: 'count' }),
@@ -122,9 +126,9 @@ function level(base: PassSettings) {
 }
 export const passes = z
   .strictObject({
-    low: level(qualityPresets.low),
-    medium: level(qualityPresets.medium),
-    high: level(qualityPresets.high),
-    ultra: level(qualityPresets.ultra),
+    low: level('low'),
+    medium: level('medium'),
+    high: level('high'),
+    ultra: level('ultra'),
   })
   .default(qualityPresets)

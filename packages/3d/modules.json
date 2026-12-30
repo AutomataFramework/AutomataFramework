@@ -9,6 +9,8 @@
   "appearance/later",
   "appearance",
   "prefabs",
+  "scene/sectors",
+  "scene/components",
   "scene",
   "rig",
   "pose",

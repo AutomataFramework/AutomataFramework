@@ -1,9 +1,8 @@
-import { navigationObstacle } from './sectors.ts'
-import { spriteComponent, sortingLayers } from './sprite.ts'
+import { builtInComponents } from './components/registry.ts'
+import { sortingLayers } from './components/sprite.ts'
 import {
   type ContentKind,
   sceneFields,
-  gameplay3D,
   changeFields,
   contentValue,
   envelope,
@@ -11,8 +10,6 @@ import {
   withIds,
 } from '@automataframework/core'
 import { z as zod } from 'zod'
-import { materialComponent } from '../materials/material.ts'
-import { lightSchema } from '../materials/light.ts'
 import { checkLights } from './lights.ts'
 import { checkLinks, prefabReferences } from '../prefabs/links.ts'
 import { id } from '../prefabs/shapes.ts'
@@ -92,14 +89,7 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
  * @param options - Additional scene definitions.
  */
 export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
-  const components = {
-    navigationObstacle3D: navigationObstacle,
-    ...gameplay3D,
-    sprite3D: spriteComponent,
-    material3D: materialComponent,
-    ...options.components,
-    light3D: lightSchema,
-  }
+  const components = builtInComponents(options.components)
   return kind<Scene3D>({
     name: 'scene3D',
     format: 2,
@@ -117,14 +107,7 @@ export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
  * @param options - Additional prefab definitions.
  */
 export function prefabKind(options: Options = {}): ContentKind<Prefab> {
-  const components = {
-    navigationObstacle3D: navigationObstacle,
-    ...gameplay3D,
-    sprite3D: spriteComponent,
-    material3D: materialComponent,
-    ...options.components,
-    light3D: lightSchema,
-  }
+  const components = builtInComponents(options.components)
   return kind<Prefab>({
     name: 'prefab3D',
     format: 1,

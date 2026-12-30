@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { replayBytes } from './replay.ts'
 import { expect, test } from 'bun:test'
+import type { RenderOwner } from '@automataframework/core/render'
 import { createEngine, createSimulationHost, setMotion } from '@automataframework/core'
 import {
   setFigureCloth,
@@ -12,12 +13,14 @@ import {
   addFigureDeformer,
   drawFigure,
   registerFigure,
+  releaseFigure,
   updateFigure,
   type FigureDeformer,
   type SecondaryMotion,
 } from '../../../src/index.ts'
 import { compose, readGlb } from '../../../src/scene.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
+import { batchCache } from '../../../src/figure-draw/render/cache.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
 import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
 import { beginDeformation, frameFor } from '../../../src/figure-draw/deform/deformers.ts'
@@ -308,6 +311,43 @@ test('a stale remover cannot remove a later registration of the same deformer', 
   draw(2)
   expect(calls).toBe(1)
   live.close()
+})
+
+test('live cloth records expire on replacement, unused frames and figure release exactly once', () => {
+  const { host, draw, live } = setup()
+  const released: string[] = []
+  const cache = batchCache({
+    gpu: { limits: { maxTextureSize: 128 } },
+    texture(name: string) {
+      return { write() {}, destroy: () => released.push(name) }
+    },
+  } as unknown as RenderOwner)
+  const binding: FigureClothLattice = {
+    attributes: lattice(3).attributes,
+    particles: [{ kind: 'flexion', joint: 1, gain: 0.5, direction: [1, 0, 0] }],
+  }
+  function render(tick: number) {
+    const cloth = drawnCloth(draw(tick, undefined, true)[0]!)!
+    const attributes = cache.record('cloth', cloth.attributes)
+    cache.record('offsets', cloth.offsets)
+    cache.finish()
+    return attributes
+  }
+  setFigureCloth(host, 'test', [binding, undefined])
+  const first = render(1)
+  expect(render(2)).toBe(first)
+  expect(released).toEqual([])
+  cache.finish()
+  expect(released.splice(0).toSorted()).toEqual(['cloth', 'offsets'])
+  expect(render(3)).not.toBe(first)
+  setFigureCloth(host, 'test', [binding, undefined])
+  expect(released.splice(0).toSorted()).toEqual(['cloth', 'offsets'])
+  render(4)
+  releaseFigure(host, 'test')
+  expect(released.splice(0).toSorted()).toEqual(['cloth', 'offsets'])
+  cache.destroy()
+  live.close()
+  expect(released).toEqual([])
 })
 
 function lattice(count: number): FigureClothLattice {

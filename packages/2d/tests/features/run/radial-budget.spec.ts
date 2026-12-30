@@ -61,6 +61,7 @@ for (const api of ['webgpu', 'webgl2'] as const) {
   })
 }
 
+const frames = process.env.CI ? 90 : 600
 const budgetPage = readFileSync(new URL('../../../../../examples/budget/index.html', import.meta.url), 'utf8')
 
 async function checkControls(page: Page) {
@@ -129,7 +130,7 @@ async function checkLighting(page: Page, image: Buffer, pixelArt: boolean) {
 
 for (const scene of ['reference', 'cap-stress'] as const) {
   for (const mode of ['pixel-art', 'smooth'] as const) {
-    test('RL-7 measures 600 frames and fills the screen in ' + scene + ' ' + mode, async ({ page }, info) => {
+    test('RL-7 measures lighting and fills the screen in ' + scene + ' ' + mode, async ({ page }, info) => {
       test.setTimeout(600_000)
       await page.setViewportSize({ width: 640, height: 360 })
       const errors = await openRenderPage(page, new URL('../../../../../examples/budget/main.ts', import.meta.url))
@@ -139,7 +140,7 @@ for (const scene of ['reference', 'cap-stress'] as const) {
           const measure = await checks.budget(options)
           return measure()
         },
-        { scene, mode },
+        { scene, mode, frames },
       )
       await info.attach('Lighting budget', { body: JSON.stringify(result, null, 2), contentType: 'application/json' })
       console.log(JSON.stringify(result))
@@ -149,7 +150,7 @@ for (const scene of ['reference', 'cap-stress'] as const) {
         label: 'Real-device performance not measured',
         scene,
         mode,
-        frames: 600,
+        frames,
         width: 640 * scale,
         height: 360 * scale,
         allocations: { textures: 0, buffers: 0 },

@@ -131,12 +131,13 @@ async function gpuTime(owner: RenderOwner, draw: () => void, sample: ReturnType<
 export function instrument(owner: RenderOwner, advance = nextFrame) {
   const { usage, made, size, passes } = track(owner)
   const { start, prepare, sample } = observe(owner, passes)
-  async function measure(draw: () => void) {
+  async function measure(draw: () => void, frames = 600) {
+    if (!Number.isSafeInteger(frames) || frames <= 60) throw new RangeError('Measure at least 61 whole frames.')
     const times: number[] = [],
       preparation: number[] = []
     let baseline = usage()
     let previous = await advance()
-    for (let frame = 1; frame <= 600; frame++) {
+    for (let frame = 1; frame <= frames; frame++) {
       draw()
       preparation.push(prepare())
       if (frame === 60) {
@@ -155,7 +156,7 @@ export function instrument(owner: RenderOwner, advance = nextFrame) {
       ...size(),
       frames: times.length,
       median: median(times),
-      p95: times.toSorted(ascending)[569]!,
+      p95: times.toSorted(ascending)[Math.floor(times.length * 0.95) - 1]!,
       prepare: median(preparation),
       gpu,
       allocations,

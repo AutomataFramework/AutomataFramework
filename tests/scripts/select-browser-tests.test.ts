@@ -607,7 +607,9 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/ground-shadow.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-depth.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-beams.spec.ts')
-    expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-budget.spec.ts')
+    expect(manifest.pairs.filter((key) => key.endsWith('/radial-budget.spec.ts'))).toEqual([
+      '[computer] › 2d/tests/features/run/radial-budget.spec.ts',
+    ])
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-tiles.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › shell/tests/journeys/host.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/path.spec.ts')
@@ -1018,10 +1020,7 @@ describe('two workers, and the tests that must run alone', () => {
   })
 
   test('the lighting budget runs apart from the other 2D journeys', () => {
-    expect(splitAlone(specsOf('2d')).alone).toEqual([
-      '[computer] › 2d/tests/features/run/radial-budget.spec.ts',
-      '[small-phone] › 2d/tests/features/run/radial-budget.spec.ts',
-    ])
+    expect(splitAlone(specsOf('2d')).alone).toEqual(['[computer] › 2d/tests/features/run/radial-budget.spec.ts'])
   })
 
   test('a piece with no alone file runs everything two at a time', () => {

@@ -7,7 +7,7 @@ import { court, images, palette, room } from './room.ts'
 
 type Mode = 'pixel-art' | 'smooth'
 type Scene = 'reference' | 'cap-stress'
-type Options = { mode: Mode; scene: Scene; device?: string; api?: 'webgpu' | 'webgl2' }
+type Options = { mode: Mode; scene: Scene; frames?: number; device?: string; api?: 'webgpu' | 'webgl2' }
 
 async function open({ mode, scene, api }: Options) {
   const canvas = document.createElement('canvas')
@@ -111,7 +111,7 @@ export async function budget(options: Options) {
       const lighting = report()
       if (lighting.quality !== 'medium')
         throw Error(lighting.lowered.find((item) => item.setting === 'quality')?.reason)
-      const measurements = await timer.measure(draw)
+      const measurements = await timer.measure(draw, options.frames)
       if (resized) throw Error('The view changed during measurement. Run again in one orientation.')
       if (measurements.width !== 640 * scale || measurements.height !== 360 * scale)
         throw Error('Unexpected lighting resolution.')

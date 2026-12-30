@@ -52,7 +52,7 @@ test('the median averages the middle pair and the fitted slope removes fixed wor
   expect(slope([11, 14, 20, 32])).toBeCloseTo(3)
 })
 
-test('the page counts replacement after frame 60 and times only the four lighting passes', async () => {
+function budgetTimer(interval: (frame: number) => number = () => 16) {
   let current: object,
     frame = 0,
     queries = 0
@@ -77,13 +77,13 @@ test('the page counts replacement after frame 60 and times only the four lightin
     bytes: () => ({ textures: 80, buffers: 60 }),
   } as unknown as RenderOwner
   let time = 0
-  const timer = instrument(owner, async () => (time += frame > 569 ? 22 : 16))
+  const timer = instrument(owner, async () => (time += interval(frame)))
   const picture = { width: 640, height: 360, colour: 'rgba8unorm' } as const
   const targets = [
     owner.target([], { name: 'radial map' } as GpuTexture),
     ...['ground shadow', 'stage', 'receivers', 'lit stage'].map((name) => owner.renderTexture(name, picture).target),
   ]
-  const result = await timer.measure(() => {
+  function draw() {
     frame++
     timer.start()
     if (frame === 60 || frame === 61) {
@@ -91,7 +91,13 @@ test('the page counts replacement after frame 60 and times only the four lightin
       owner.renderTexture('replacement', picture)
     }
     for (current of targets) renderer.render()
-  })
+  }
+  return { timer, draw, queries: () => queries }
+}
+
+test('the page counts replacement after frame 60 and times only the four lighting passes', async () => {
+  const { timer, draw, queries } = budgetTimer((frame) => (frame > 569 ? 22 : 16))
+  const result = await timer.measure(draw)
   expect(result).toMatchObject({
     frames: 600,
     median: 16,
@@ -99,6 +105,28 @@ test('the page counts replacement after frame 60 and times only the four lightin
     allocations: { textures: 1, buffers: 1 },
     gpu: { method: 'timer query', milliseconds: 1 },
   })
-  expect(queries).toBe(20)
+  expect(queries()).toBe(20)
   expect(result.last).toEqual(result.baseline)
+})
+
+test('the CI budget detects replacement on frame 61 and still times all four passes', async () => {
+  const { timer, draw, queries } = budgetTimer((frame) => frame)
+  const result = await timer.measure(draw, 90)
+  expect(result).toMatchObject({
+    frames: 90,
+    p95: 85,
+    allocations: { textures: 1, buffers: 1 },
+    gpu: { method: 'timer query', milliseconds: 1 },
+  })
+  expect(queries()).toBe(20)
+})
+
+test.each([0, 59, 60, 60.5])('a budget rejects %s frames', async (frames) => {
+  const { timer, draw } = budgetTimer()
+  await expect(timer.measure(draw, frames)).rejects.toThrow(RangeError)
+})
+
+test('a budget accepts one frame after the allocation baseline', async () => {
+  const { timer, draw } = budgetTimer()
+  expect((await timer.measure(draw, 61)).frames).toBe(61)
 })

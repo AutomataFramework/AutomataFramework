@@ -4,7 +4,7 @@
 
 ### Painted light in Vintage
 
-- Set `vertexLight` to `lamps` to evaluate local lights at vertices, `painted` to multiply lighting by vertex RGB or `both` to combine them. Existing looks start with this setting off.
+- Set `vertexLight` to `painted` to replace daylight with vertex RGB and add local lights per pixel. Use `both` to add those lights at vertices or `lamps` to keep daylight with vertex lamps. Existing looks start with this setting off.
 - Add scene strokes through `sceneKind3D().ops` and pass the scene's `paintedLight` to `bakeLight`. The [courtyard](packages/3d/vintage.md#painted-light) shows the same stream format.
 - Choose `vertexColour: "tint"` for imported colour or `"light"` for Vintage illumination. Modern and Plain report omitted light in the frame trace.
 

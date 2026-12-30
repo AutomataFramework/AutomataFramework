@@ -1,6 +1,6 @@
 import type { TextureNode } from 'three/webgpu'
-import { int, vertexIndex, vertexStage } from 'three/tsl'
-import { illuminate, pointLights, unitDirection } from '../light/light.ts'
+import { Fn, int, vertexIndex, vertexStage } from 'three/tsl'
+import { contactShade, illuminate, pointLights, unitDirection } from '../light/light.ts'
 import { recordAt, type Lighting, type Scalar, type Triple } from '../light/inputs.ts'
 
 export const vertexFeatures = Object.freeze(['VERTEX_LAMPS', 'PAINTED_LIGHT'])
@@ -23,10 +23,12 @@ export function vertexLighting(rows: Lighting, features: readonly string[], poin
   return settings
 }
 
-function applyVertexLight(lit: Triple, settings: Settings) {
-  return settings.paint ? lit.mul(settings.paint) : lit
-}
-
 export function surfaceLight(data: Settings, world: Triple, normal: Triple, ambient: Triple, weight: Scalar) {
-  return applyVertexLight(illuminate(data, world, normal, ambient, weight), data)
+  const { paint } = data
+  if (!paint) return illuminate(data, world, normal, ambient, weight)
+  return Fn(() => {
+    const axis = unitDirection(normal).toVar()
+    const lamps = data.lamps ?? pointLights(data, world, axis)
+    return paint.add(lamps).mul(contactShade(data.lights, world, axis))
+  })()
 }

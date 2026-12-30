@@ -10,7 +10,7 @@ type Owners = {
 
 function paint(strokes: Strokes, positions: Float32Array, offset: number, bytes: Uint8Array, start: number) {
   const { x, y, z } = vertex3D(positions, offset)
-  const light = [1, 1, 1]
+  const light = [0.25, 0.25, 0.25]
   for (const {
     position3D: [a, b, c],
     radius,

@@ -1,3 +1,4 @@
+import { paintCourtyard } from './paint.ts'
 import { vintageInspection } from '../../shared/src/inspection.ts'
 import { pointLight, vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
@@ -17,8 +18,10 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function start() {
   const query = new URLSearchParams(location.search)
   const vertexLight = query.get('vertexLight')
+  const painted = vertexLight === 'painted' || vertexLight === 'both'
   const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
-  let sky = core.clamp(skies.indexOf(query.get('atmosphere') as (typeof skies)[number]), 0, skies.length - 1)
+  const initialSky = query.get('atmosphere') ?? (painted ? 'night' : 'day')
+  let sky = core.clamp(skies.indexOf(initialSky as (typeof skies)[number]), 0, skies.length - 1)
   let edges = query.get('edges') === '1'
   let splat = query.get('surface') === 'splat'
   const figures = ['watchman-figure', 'keeper-figure']
@@ -28,16 +31,6 @@ async function start() {
   const built = async (name: string) => new Uint8Array(await (await read('built/courtyard/' + name)).arrayBuffer())
   const lightField = studio.readLightField(await built('light.bin'))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
-  if (vertexLight === 'painted' || vertexLight === 'both') {
-    for (const mesh of shell.meshes) {
-      const bytes = new Uint8Array(mesh.positions.length)
-      for (let index = 0; index < bytes.length; index += 3) {
-        const west = mesh.positions[index]! < 4
-        bytes.set(west ? [192, 112, 64] : [64, 128, 192], index)
-      }
-      mesh.paintedLight = bytes
-    }
-  }
   type Fixture = [Parameters<typeof vintageBox>[0], number, number, number, number, number, number]
   const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
   const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox(m, at(x, y, z), at(w, h, d), 1000 + i))
@@ -54,6 +47,11 @@ async function start() {
     palette,
   })
   const builtScene = { meshes: [...shell.meshes, ...fixtures] }
+  if (painted)
+    paintCourtyard(
+      builtScene.meshes,
+      lamps.map((lamp) => lamp.position3D),
+    )
   const settings = scene.cameras3D().look
   const speed = { x: 0, y: 0 }
   let [yaw, pitch] = [0, 0]
@@ -94,14 +92,17 @@ async function start() {
   function lighting(index: number): Partial<VintageSettings> {
     const atmosphere = skies[index]!
     const lamp = studio.atmospherePresets[atmosphere]!.gains.exterior
+    const showcase = painted || vertexLight === 'lamps'
     const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
     return {
       lightField,
       contactPools,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
-      pointLights: lamps.map(({ position3D, radius, colour }) =>
-        pointLight(position3D, 'none', lamp * 1000, radius, colour),
-      ),
+      pointLights: lamps.map(({ position3D, radius, colour }, seed) => {
+        const power = showcase ? 360 : lamp * 1000
+        const light = pointLight(position3D, 'none', power, radius, colour)
+        return showcase ? { ...light, flicker: { amount: 0.08, speed: 0.7, seed } } : light
+      }),
     }
   }
   function status() {

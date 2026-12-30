@@ -51,6 +51,24 @@ test('cached and instanced draws share clamped vertex light until the model is r
   expect(active.size).toBe(0)
 })
 
+test('imported light preserves grey, neutral and overbright bytes without tinting the texture', () => {
+  const vertices = new Float32Array(33)
+  const colours = [32, 32, 32, 128, 128, 128, 192, 137, 83]
+  rememberColours(
+    vertices,
+    colours.map((value) => value / 255),
+    [2, 0, 1],
+    3,
+    [1, 1, 1],
+  )
+  const source = { vertices }
+  const off = withoutTint(source, false)
+  const light = withoutTint(source, true)
+  expect(paintedVertices.get(off.vertices)).toBeUndefined()
+  expect(light.vertices.slice(8, 11)).toEqual(new Float32Array([1, 1, 1]))
+  expect(paintedVertices.get(light.vertices)).toEqual(new Uint8Array([192, 137, 83, 32, 32, 32, 128, 128, 128]))
+})
+
 test('live geometry refreshes and grows painted records without retaining earlier allocations', () => {
   const lifetime: Lifetime = new Set()
   const slot = own(lifetime, {})

@@ -6,7 +6,7 @@ import { passNotes3D } from '../../../src/look/notes.ts'
 const stroke = paintedLightStroke.parse({
   id: 'sun',
   position3D: [0, 0, 1],
-  colour: [2, 1, 0.5],
+  colour: [1.25, 0.82, 0.4],
   radius: 2,
   strength: 1,
   mode: 'add',
@@ -41,7 +41,7 @@ function apply(files: ContentFiles, op: AtomicOp) {
 
 test('scene paint ops redo in order and undo all the way to an absent field', () => {
   const { ops } = sceneKind3D()
-  const next = { ...stroke, id: 'moon', mode: 'multiply' as const }
+  const next = paintedLightStroke.parse({ ...stroke, id: 'crease', colour: [0.5, 0.5, 0.5], mode: 'multiply' })
   const start = new Map([[file, { ...stage, objects: [] }]])
   const changes = [
     ops.addPaintedLight(file, undefined, stroke),
@@ -52,10 +52,10 @@ test('scene paint ops redo in order and undo all the way to an absent field', ()
   expect<unknown>(end.get(file)).toEqual({ ...stage, paintedLight: [next] })
   const restored = apply(end, invertOp(changes[2]!))
   expect<unknown>(restored.get(file)).toEqual({ ...stage, paintedLight: [stroke, next] })
+  expect(scene3D({ ...stage, objects: [], paintedLight: [stroke, next] }).paintedLight).toEqual([stroke, next])
   const undo = changes.toReversed().map(invertOp).reduce(apply, end)
   expect(undo).toEqual(start)
   expect(changes.reduce(apply, undo)).toEqual(end)
-  expect(scene3D({ ...stage, objects: [], paintedLight: [stroke] }).paintedLight).toEqual([stroke])
 })
 
 test('only Vintage reads vertex light and all looks start with it off', () => {

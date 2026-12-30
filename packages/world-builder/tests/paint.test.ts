@@ -30,11 +30,29 @@ test('linear falloff, ordered mixing, sector boundaries and saturation are compu
   const dim = { ...paint, id: 'dim', mode: 'multiply' as const }
   const replace = { ...paint, id: 'replace', mode: 'replace' as const, strength: 0.5 }
   const bytes = paintStream(pair, world, [paint, dim, replace], 6)!
-  expect(Array.from(bytes.slice(0, 3))).toEqual([192, 0, 80])
-  expect(Array.from(bytes.slice(3, 6))).toEqual([176, 48, 106])
-  expect(Array.from(bytes.slice(6))).toEqual(Array(12).fill(128))
-  expect(paintStream(pair, world, [paint], 6)![0]).toBe(255)
+  expect(Array.from(bytes.slice(0, 3))).toEqual([144, 0, 56])
+  expect(Array.from(bytes.slice(3, 6))).toEqual([104, 12, 52])
+  expect(Array.from(bytes.slice(6))).toEqual(Array(12).fill(32))
+  expect(paintStream(pair, world, [paint, paint], 6)![0]).toBe(255)
+  expect(paintStream(pair, world, [{ ...replace, strength: 1 }], 6)!.slice(0, 3)).toEqual(new Uint8Array([128, 0, 64]))
   expect(paintStream(pair, world, [replace, dim, paint], 6)).not.toEqual(bytes)
+})
+
+test('a lantern lifts grey above neutral and a crease darkens it below byte 32', () => {
+  const positions = new Float32Array([0, 0, 0, 2, 0, 0, 4, 0, 0])
+  const lantern = paintedLightStroke.parse({ ...stroke, position3D: [0, 0, 0], colour: [1.25, 0.82, 0.4] })
+  const crease = paintedLightStroke.parse({
+    ...stroke,
+    id: 'crease',
+    position3D: [4, 0, 0],
+    colour: [0.5, 0.5, 0.5],
+    mode: 'multiply',
+  })
+  const strip = { meshes: [{ ...mesh, positions }] }
+  expect(paintStream(strip, world, [], 3)).toBeUndefined()
+  expect(paintStream(strip, world, [lantern, crease], 3)).toEqual(
+    new Uint8Array([192, 137, 83, 32, 32, 32, 16, 16, 16]),
+  )
 })
 
 test('Node and Bun bake the same painted stream and preserve every other light section', () => {
@@ -58,7 +76,7 @@ test('Node and Bun bake the same painted stream and preserve every other light s
   expect(() => readLightField(bytes, lightHash(input, profile))).toThrow(/stale/)
   const light = readLightField(bytes, lightHash(painted, profile))
   expect(bytes.length - plain.length).toBe(original.sky.length * 3)
-  expect(light.paintedLight!.slice(0, 3)).toEqual(new Uint8Array([255, 128, 192]))
+  expect(light.paintedLight!.slice(0, 3)).toEqual(new Uint8Array([160, 32, 96]))
   expect({ ...light, hash: original.hash, paintedLight: undefined }).toEqual({ ...original, paintedLight: undefined })
   const built = readBuiltScene(shell, { anatomy: shell, light })
   expect(built.meshes.flatMap((part) => Array.from(part.paintedLight!))).toEqual([...light.paintedLight!])

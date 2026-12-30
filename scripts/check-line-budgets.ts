@@ -54,7 +54,7 @@ function owner(name: string, file: string, order: string[] | undefined) {
 
 type Range = { start: number; end: number }
 
-function scriptRanges(file: string, text: string): Range[] {
+export function scriptRanges(file: string, text: string): Range[] {
   if (!file.endsWith('.svelte')) return [{ start: 0, end: text.length }]
   // Use the shell's compiler so markup, styles and quoted script tags stay outside the lexer.
   const { parse } = createRequire(new URL('../packages/shell/package.json', import.meta.url))('svelte/compiler')

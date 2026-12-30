@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
-import { atmospherePresets, blendAtmosphere3D, sunDirection3D, type Atmosphere } from '../../src/index.ts'
+import { atmospherePresets, blendAtmosphere, sunDirection, type Atmosphere } from '../../src/index.ts'
 import { adaptLook3D } from '../../src/look/adapter.ts'
 import { lookPresets } from '../../src/look/appearance-settings.ts'
 import { clockDigest, expectedDigest } from './clock-samples.ts'
@@ -14,25 +14,25 @@ test('10,000 solar directions have the same binary64 digest in Node and Bun', as
 })
 
 test('solar noon, seasons, rotation and midnight agree in a right-handed frame', () => {
-  const noon = sunDirection3D(12, clock)
-  expect(noon.y).toBeGreaterThan(sunDirection3D(6, clock).y)
-  expect(noon.y).toBeGreaterThan(sunDirection3D(18, clock).y)
-  expect(noon.y).toBeGreaterThan(sunDirection3D(12, { ...clock, day: 355 }).y)
+  const noon = sunDirection(12, clock)
+  expect(noon.y).toBeGreaterThan(sunDirection(6, clock).y)
+  expect(noon.y).toBeGreaterThan(sunDirection(18, clock).y)
+  expect(noon.y).toBeGreaterThan(sunDirection(12, { ...clock, day: 355 }).y)
   expect(noon.z).toBeLessThan(0)
-  const morning = sunDirection3D(8, clock)
+  const morning = sunDirection(8, clock)
   expect(morning.x).toBeLessThan(0)
-  const rotated = sunDirection3D(8, { ...clock, north: 90 })
+  const rotated = sunDirection(8, { ...clock, north: 90 })
   expect(rotated.x).toBeCloseTo(morning.z, 14)
   expect(rotated.y).toBe(morning.y)
   expect(rotated.z).toBeCloseTo(-morning.x, 14)
-  expect(sunDirection3D(24, clock)).toEqual(sunDirection3D(0, clock))
-  expect(sunDirection3D(-1, clock)).toEqual(sunDirection3D(23, clock))
+  expect(sunDirection(24, clock)).toEqual(sunDirection(0, clock))
+  expect(sunDirection(-1, clock)).toEqual(sunDirection(23, clock))
   for (const day of [1, 172, 365]) {
     const date = { ...clock, day }
-    expect(sunDirection3D(4, date)).toEqual(sunDirection3D(4, { ...date, day: day + 365 }))
+    expect(sunDirection(4, date)).toEqual(sunDirection(4, { ...date, day: day + 365 }))
     for (const latitude of [-90, 0, 45, 90])
       for (let hour = 0; hour < 24; hour++) {
-        const { x, y, z } = sunDirection3D(hour, { ...date, latitude })
+        const { x, y, z } = sunDirection(hour, { ...date, latitude })
         expect(x * x + y * y + z * z).toBeCloseTo(1, 13)
       }
   }
@@ -64,11 +64,11 @@ const to: Atmosphere = {
 
 test('keyed air blends every optical and weather field without changing either file or its bake', () => {
   const original = structuredClone([from, to])
-  expect(blendAtmosphere3D(from, to, 0)).toBe(from)
-  expect(blendAtmosphere3D(from, to, 1)).toBe(to)
-  expect(blendAtmosphere3D({ ...from, time: 23 }, { ...to, time: 1 }, 0.5).time).toBe(0)
-  expect(blendAtmosphere3D({ ...from, time: 0 }, { ...to, time: 24 }, 0.5).time).toBe(12)
-  const middle = blendAtmosphere3D(from, to, 0.5)
+  expect(blendAtmosphere(from, to, 0)).toBe(from)
+  expect(blendAtmosphere(from, to, 1)).toBe(to)
+  expect(blendAtmosphere({ ...from, time: 23 }, { ...to, time: 1 }, 0.5).time).toBe(0)
+  expect(blendAtmosphere({ ...from, time: 0 }, { ...to, time: 24 }, 0.5).time).toBe(12)
+  const middle = blendAtmosphere(from, to, 0.5)
   expect(middle).toMatchObject({
     time: 12,
     lightKey: 'morning',
@@ -92,19 +92,19 @@ test('keyed air blends every optical and weather field without changing either f
       id: to.id,
       strength,
     })
-    expect(look.air.sun?.direction3D).toEqual(sunDirection3D(look.air.time, look.air.clock!))
+    expect(look.air.sun?.direction3D).toEqual(sunDirection(look.air.time, look.air.clock!))
     expect(look.key).toEqual({ from: 'morning', to: 'evening', mix: strength })
   }
   expect([from, to]).toEqual(original)
 })
 
 test('omitted fields blend from Earth, clear skies and rain-driven wetness', () => {
-  const middle = blendAtmosphere3D({ ...day, rain: 0.4 }, to, 0.5)
+  const middle = blendAtmosphere({ ...day, rain: 0.4 }, to, 0.5)
   expect(middle.scattering?.mie).toBeCloseTo((0.003996 + 0.02) / 2, 12)
   expect(middle.clouds).toEqual({ ...to.clouds!, cover: 0.5 })
   expect(middle.wetness).toBeCloseTo(0.7)
   expect(middle.snow).toBe(0.3)
   expect(middle.clock).toEqual(to.clock)
-  const plain = blendAtmosphere3D(day, atmospherePresets.dusk!, 0.5)
+  const plain = blendAtmosphere(day, atmospherePresets.dusk!, 0.5)
   for (const key of ['clock', 'scattering', 'clouds', 'snow', 'wetness']) expect(plain).not.toHaveProperty(key)
 })

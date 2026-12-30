@@ -1,7 +1,6 @@
 import { clamp } from '@automataframework/core'
 import type { GradeControl, GradeSettings } from '@automataframework/core'
 import type { Atmosphere, LookSettings } from './types.ts'
-import { sunDirection3D } from '../sky/clock/sun.ts'
 import { blendFog, blendWeather, interpolation } from '../sky/clock/blend.ts'
 
 /**
@@ -14,15 +13,10 @@ export function gradeOf(look: LookSettings, air: Atmosphere): GradeSettings {
   if (entry && !entry.on) return { sharpness: 0 }
   return { ...air.grade, ...(entry?.settings as GradeSettings) }
 }
+
 /** Advances the presentation-only puddle coverage after a frame. */
 export function grow(previous: number, rain: number, seconds: number) {
   return clamp(previous + Math.max(0, seconds) * (rain > 0 ? 1 / 90 : -1 / 240))
-}
-
-export function liveAtmosphere(from: Atmosphere, to: Atmosphere, strength: number): Atmosphere {
-  const air = blendAtmosphere(from, to, strength)
-  if (!air.clock || !air.sun) return air
-  return { ...air, sun: { ...air.sun, direction3D: sunDirection3D(air.time, air.clock) } }
 }
 
 const neutral: GradeSettings = { gamma: 1, gain: 1, sharpness: 0.24 }

@@ -10,7 +10,7 @@ const degree = Math.PI / 180
  * @param clock - Latitude in degrees north, day of year (1 to 365) and north rotation in degrees.
  * @returns A unit vector pointing toward the sun, below the horizon at night.
  */
-export function sunDirection3D(time: number, clock: NonNullable<AtmosphereFields['clock']>): Vector3D {
+export function sunDirection(time: number, clock: NonNullable<AtmosphereFields['clock']>): Vector3D {
   const latitude = clamp(clock.latitude, -90, 90) * degree
   const rotation = (clock.north % 360) * degree
   const hour = ((((time % 24) + 24) % 24) - 12) * 15 * degree

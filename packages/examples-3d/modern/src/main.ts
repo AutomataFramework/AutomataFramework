@@ -34,7 +34,7 @@ async function start() {
   const controls = lookControls()
   const query = new URLSearchParams(location.search)
   const solar = query.get('time') === 'day' ? { latitude: 42, day: 81, north: 0 } : undefined
-  const sun = solar ? { ...studio.atmospherePresets.day!.sun!, direction: studio.sunDirection3D(6, solar) } : undefined
+  const sun = solar ? { ...studio.atmospherePresets.day!.sun!, direction: studio.sunDirection(6, solar) } : undefined
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
@@ -131,7 +131,7 @@ async function start() {
             game: { progress, x, yaw, pitch, splat, box, sun: outside },
           } = simulation.state
           film.time = core.secondsFromTicks(tick)
-          if (sun && solar) sun.direction = studio.sunDirection3D(6 + core.clamp(film.time / 5, 0, 12), solar)
+          if (sun && solar) sun.direction = studio.sunDirection(6 + core.clamp(film.time / 5, 0, 12), solar)
           const jitter = outside || progress > 0 || currentSky() !== 'day'
           if (controls.active() === 'modern' && stage.look().jitter !== jitter) stage.setLook({ jitter })
           const aspect = stage.canvas.width / stage.canvas.height

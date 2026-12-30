@@ -1,3 +1,5 @@
+import { pixelInput, snap } from '../pixel/snap.ts'
+import { warp } from '../pixel/warp.ts'
 import { mapRows } from '../../shared/layout.ts'
 import { faceViewer } from '../../surface/glass.ts'
 import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
@@ -27,21 +29,15 @@ import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
 import { parallelEye } from '../../shared/view-position.ts'
-import { illuminate, peak, vintageGrade } from '../light/light.ts'
+import { skyLight, illuminate, peak, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface } from './finish.ts'
 import { mappedSurface, wornColour } from '../../surface/tint.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 
-export const skyLight = Fn(([sky, tint]: [Triple, Triple]) => {
-  const z = sky.y.abs().oneMinus().sub(sky.z.abs())
-  const sign = vec2(sky.y.greaterThanEqual(0).select(1, -1), sky.z.greaterThanEqual(0).select(1, -1))
-  const bent = vec3(sky.yz.sub(sign.mul(z.negate().max(0))), z)
-  const hemi = mix(vec3(0.76, 0.56, 0.44), vec3(0.78, 0.87, 1), normalize(bent).y.mul(0.5).add(0.5))
-  return vec4(tint.mul(vec3(0.27, 0.23, 0.21).add(hemi.mul(sky.x.mul(0.46).add(0.2)))), sky.x.mul(0.75).add(0.25))
-})
-const inputs = [...litInputs, { name: 'picture', type: 'texture' }] as const
-function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean) {
+const inputs = [...litInputs, pixelInput, { name: 'picture', type: 'texture' }] as const
+function sceneProgram(context: ShaderContext, decal: boolean) {
+  const { input, choice, globals } = context
   const data = lightingInputs(input),
     { draw } = data
   const place = attribute<'vec3'>('position', 'vec3')
@@ -51,7 +47,7 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
   const air = atmosphereSlots(draw)
   const world = varying(place),
     axis = varying(attribute<'vec3'>('normal', 'vec3'))
-  const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
+  const uv = warp(position, context)
   const light = varying(skyLight(attribute<'vec3'>('tint', 'vec3'), sceneDraw.daylight))
   const picture = input('picture') as TextureNode
   const eye = choice.features.includes('ORTHOGRAPHIC')
@@ -62,7 +58,7 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
   const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
   if (decal)
     return {
-      position,
+      position: snap(position, context),
       colour: Fn(() => {
         const ink = picture.sample(vec2(uv.x, uv.y.oneMinus())).toVar()
         Discard(ink.a.lessThan(0.08).or(back))
@@ -75,7 +71,7 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
   const tangent = varying(read(index).xyz),
     info = varying(read(index.add(1))).setInterpolation('flat')
   return {
-    position,
+    position: snap(position, context),
     colour: Fn(() => {
       const maps = mappedSurface(input, draw, uv, axis, tangent)
       const metal = sceneDraw.metallic
@@ -151,7 +147,7 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
 }
 export const vintageScene: ShaderSource = {
   name: 'vintage scene',
-  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY'],
+  features: ['PIXEL_GRID', 'ORTHOGRAPHIC', 'DEPTH_ONLY'],
   parameters: [],
   inputs: [
     ...inputs,
@@ -163,7 +159,7 @@ export const vintageScene: ShaderSource = {
 }
 export const vintageDecal: ShaderSource = {
   name: 'vintage decal',
-  features: ['ORTHOGRAPHIC'],
+  features: ['PIXEL_GRID', 'ORTHOGRAPHIC'],
   parameters: [],
   inputs,
   build: (context) => sceneProgram(context, true),

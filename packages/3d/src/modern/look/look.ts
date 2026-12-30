@@ -56,35 +56,38 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
     rebuild()
   }
   let look: FrameLook3D | undefined
-  function materials() {
+  function materialsFor(frame: FrameLook3D | undefined) {
     const source = options.materials ?? {}
-    settings.materials = { ...source }
-    if (look?.look.textures === 'palette') {
-      for (const [name, texture] of Object.entries(options.palette ?? {}))
-        settings.materials[name] = { ...source[name], texture }
+    const result = { ...source }
+    if (frame?.look.textures === 'palette') {
+      for (const [name, texture] of Object.entries(options.palette ?? {})) result[name] = { ...source[name], texture }
     }
+    return result
+  }
+  function materials() {
+    settings.materials = materialsFor(look)
     rebuild()
+  }
+  function frameSettings({ look: appearance, air, passes }: FrameLook3D) {
+    const { textureFilter, splatSky = 0, gridLines = 0 } = appearance
+    const { sun } = air
+    return {
+      sun: options.sun ?? (sun && { ...sun, direction: sun.direction3D }),
+      textureFilter,
+      splatSky,
+      gridLines,
+      passes: appearance.passes,
+      resolutionScale: passes.resolutionScale,
+    }
   }
   function configure(frame: FrameLook3D) {
     const previous = look
     look = frame
-    const { look: value, air, passes } = frame
-    const { textureFilter, splatSky = 0, gridLines = 0 } = value
-    const { sun } = air
-    if (options.sun) settings.sun = options.sun
-    else if (sun) settings.sun = { ...sun, direction: sun.direction3D }
-    else delete settings.sun
+    Object.assign(settings, frameSettings(frame))
     defaultSun = settings.sun
     settings.film = { ...options.film, ...filmFromLook(frame) }
-    Object.assign(settings, {
-      textureFilter,
-      splatSky,
-      gridLines,
-      passes: value.passes,
-      resolutionScale: passes.resolutionScale,
-    })
-    if (previous?.look.textures !== value.textures) materials()
-    if (previous?.passes.shadowCascades !== passes.shadowCascades) rebuild()
+    if (previous?.look.textures !== frame.look.textures) materials()
+    if (previous?.passes.shadowCascades !== frame.passes.shadowCascades) rebuild()
   }
   function update(changes: ModernLookOptions) {
     const toggleWater = 'water' in changes && !!changes.water !== !!options.water
@@ -107,8 +110,14 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
   }
   return {
     nodes,
-    secondaryNodes(owner, appearance, passes, orthographic) {
-      return physicalNodes(owner, passes, settings, scene, false, undefined, orthographic, appearance.edges, () => look)
+    secondaryNodes(owner, current, orthographic, selected) {
+      const frame = current()
+      const { passes, look: appearance } = frame
+      const view: ModernSettings = Object.create(settings, {
+        film: { get: () => ({ ...options.film, ...filmFromLook(current()) }) },
+      })
+      if (!selected) Object.assign(view, frameSettings(frame), { materials: materialsFor(frame) })
+      return physicalNodes(owner, passes, view, scene, false, undefined, orthographic, appearance.edges, current)
     },
     sources,
     releaseScene() {

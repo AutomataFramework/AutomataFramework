@@ -15,6 +15,8 @@ const built = async (name: string) => new Uint8Array(await (await readAsset('bui
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
+const hasRenderer = (surface: { rendererName3D(): string }) => surface.rendererName3D() !== 'none'
+
 async function start() {
   const lightField = modern.windowedIrradiance(studio.readLightField(await built('light.bin')))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
@@ -33,11 +35,12 @@ async function start() {
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
-  let monitor: Awaited<ReturnType<typeof securityMonitor>>
+  let monitor: Awaited<ReturnType<typeof securityMonitor>> | undefined
   const tier = () => modern.modernTier(stage.quality3D(), stage.rendererName3D() === 'webgpu')
   const moods = ['day', 'dusk', 'night', 'rain', 'fog']
   const currentSky = () => stage.look3D().atmosphere.replace(/^vintage-/, '')
   function sizeLook() {
+    if (!hasRenderer(stage)) return
     const limit = controls.active() !== 'plain' && stage.rendererName3D() === 'webgl2'
     const passes = structuredClone(stage.look().passes)
     for (const cell of Object.values(passes)) {
@@ -147,7 +150,7 @@ async function start() {
                   ),
                 },
           )
-          monitor.place(renderer, simulation.state.game.station === 'Monitor', film.time, aspect)
+          monitor?.place(renderer, simulation.state.game.station === 'Monitor', film.time, aspect)
           const id = 'watchman-figure' + (splat ? '-splat' : '')
           studio.drawFigure(renderer, id, simulation.query(scene.pose)[0]!, { owner: 60001 })
         },
@@ -168,7 +171,7 @@ async function start() {
         beforeDraw3D: () => monitor?.draw(),
       }),
       galleryTools(tools, async (surface) => {
-        monitor = await securityMonitor(surface.canvas)
+        if (hasRenderer(surface)) monitor = await securityMonitor(surface.canvas)
         stage = surface
         controls.connect(stage)
         sizeLook()

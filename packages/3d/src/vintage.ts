@@ -42,6 +42,11 @@ export function vintageLook(
         },
         nodes: (owner, look, passes, orthographic) =>
           vintageNodes(owner, state.settings, sceneFiles, passes, orthographic, look.gridLines, state.current),
+        secondaryNodes(owner, current, orthographic, active) {
+          const frame = current()
+          const view = active ? state.settings : state.forView(frame)
+          return vintageNodes(owner, view, sceneFiles, frame.passes, orthographic, frame.look.gridLines, current)
+        },
         environment: (lightField) => state.update({ lightField }),
       }
     },

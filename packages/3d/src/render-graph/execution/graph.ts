@@ -90,7 +90,7 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
   const steps: Step[] = []
   const scenes = new Set<ShaderNode>()
   for (const name of node.reads) picture(build, name)
-  const result = building(node.name, () =>
+  const result = building(owner, node.name, () =>
     node.build({
       owner,
       read: (name) => picture(build, name),

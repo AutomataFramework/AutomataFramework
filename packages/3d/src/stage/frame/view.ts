@@ -11,7 +11,7 @@ import { nativeColour, nativeScreen, readPhysical } from '../../render-graph/geo
 import { afterSolid } from '../../render-graph/passes/scene.ts'
 import { fadedObjects } from '../../render-graph/passes/fade.ts'
 import { paletteSnapFilter, unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
-import { NodeMaterial, QuadMesh } from 'three/webgpu'
+import { AlwaysDepth, NodeMaterial, QuadMesh } from 'three/webgpu'
 import { mrt, texture } from 'three/tsl'
 import { buildGraph } from '../../render-graph/execution/graph.ts'
 import type { RenderNode, FrameView3D } from '../../render-graph/types.ts'
@@ -131,7 +131,15 @@ export function graphView(
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
-    const scene = JSON.stringify([look.name, settings.edges, passes, selection.deband(), state?.revision?.()])
+    const activeLook = selection.current() === look.name
+    const scene = JSON.stringify([
+      look.name,
+      activeLook,
+      settings.edges,
+      passes,
+      selection.frameLook()?.grade.deband,
+      state?.revision?.(),
+    ])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
     const size = [width, height, across, down]
     const next = JSON.stringify([
@@ -160,9 +168,9 @@ export function graphView(
     )
     const appearance = { ...settings, lighting: look.lighting }
     const nodes =
-      secondary && state
-        ? (state.secondaryNodes ?? state.nodes)(owner, appearance, passes, orthographic)
-        : look.nodes(owner, appearance, passes, orthographic)
+      secondary && state?.secondaryNodes && selection.frameLook()
+        ? state.secondaryNodes(owner, () => selection.frameLook()!, orthographic, activeLook)
+        : (secondary && state ? state.nodes : look.nodes)(owner, appearance, passes, orthographic)
     const active = palettes
       ? filters.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : filters
@@ -178,7 +186,10 @@ export function graphView(
       ? mrt({ output: picture, owner: texture(targets.get('owner').texture) })
       : picture
     material.depthTest = material.depthWrite = !!destination?.target.depthTexture
-    if (material.depthWrite) material.depthNode = texture(targets.get('depth').texture).r
+    if (material.depthWrite) {
+      material.depthFunc = AlwaysDepth
+      material.depthNode = texture(targets.get('depth').texture).r
+    }
     quad = new QuadMesh(material)
     frameTargets = {
       width,

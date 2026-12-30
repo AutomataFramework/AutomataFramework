@@ -1,11 +1,15 @@
-export let buildingNode: string | undefined
+import type { RenderOwner } from '@automataframework/core/render'
+import { attachment } from '../geometry/attachment.ts'
 
-export function building<Result>(name: string, build: () => Result) {
-  const previous = buildingNode
-  buildingNode = name
+export const buildingNode = attachment<RenderOwner, string>()
+
+export function building<Result>(owner: RenderOwner, name: string, build: () => Result) {
+  const previous = buildingNode.get(owner)
+  buildingNode.set(owner, name)
   try {
     return build()
   } finally {
-    buildingNode = previous
+    if (previous === undefined) buildingNode.delete(owner)
+    else buildingNode.set(owner, previous)
   }
 }

@@ -64,6 +64,11 @@ export function adapter3D(initial: Options) {
   return {
     settings,
     current: () => current,
+    forView(value: FrameLook3D): VintageSettings {
+      const view = adapter3D(options)
+      view.configure(value)
+      return view.settings
+    },
     splatLod: () => settings.splatLod,
     lampFrame: frame,
     prepareLights(place: PlaceLamp3D) {

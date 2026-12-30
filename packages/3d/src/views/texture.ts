@@ -1,4 +1,5 @@
 import type { RenderOwner, RenderTexture, RenderTextureDescription } from '@automataframework/core/render'
+import { attachment } from '../geometry/attachment.ts'
 import { buildingNode } from '../render-graph/building.ts'
 import type { SecondView } from './types.ts'
 
@@ -6,8 +7,8 @@ type Session = {
   request(into: RenderTexture, view: SecondView): void
   release(into: RenderTexture): void
 }
-export const sessions = new WeakMap<RenderOwner, Session>()
-const owners = new WeakMap<RenderTexture, RenderOwner>()
+export const sessions = attachment<RenderOwner, Session>()
+const owners = attachment<RenderTexture, RenderOwner>()
 
 /** Allocate a persistent camera picture. Pass it to drawSprite3D to display it.
  * @param owner - Render owner from a node's build context.
@@ -24,7 +25,8 @@ export function createRenderTexture(
   const destroy = texture.destroy
   owners.set(texture, owner)
   texture.destroy = () => {
-    if (!owners.delete(texture)) return
+    if (!owners.get(texture)) return
+    owners.delete(texture)
     sessions.get(owner)?.release(texture)
     destroy()
   }
@@ -38,7 +40,8 @@ export function createRenderTexture(
  * @example `renderView(owner, gate, { camera })`
  */
 export function renderView(owner: RenderOwner, into: RenderTexture, view: SecondView): void {
-  if (buildingNode !== undefined) throw Error('Cannot call renderView inside build of "' + buildingNode + '".')
+  const node = buildingNode.get(owner)
+  if (node !== undefined) throw Error('Cannot call renderView inside build of "' + node + '".')
   const session = sessions.get(owner)
   if (!session || owners.get(into) !== owner) throw Error('Use a live texture of this 3D stage.')
   session.request(into, view)

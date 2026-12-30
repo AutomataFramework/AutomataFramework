@@ -66,6 +66,9 @@ export function installViews(stage: Surface, renderer: Renderer) {
   const rows: NodeTrace[] = []
   sessions.set(owner, {
     request(into, view) {
+      for (const entry of view.filters ?? [])
+        if (entry.on && !filters.some((filter) => filter.name === entry.name && filter.space === 'scene'))
+          throw Error('Second views need a scene filter: ' + entry.name)
       if (requested++ >= pipelines.passes().views) {
         rows.push({
           node: into.name,
@@ -79,9 +82,6 @@ export function installViews(stage: Surface, renderer: Renderer) {
         })
         return
       }
-      for (const entry of view.filters ?? [])
-        if (entry.on && !filters.some((filter) => filter.name === entry.name && filter.space === 'scene'))
-          throw Error('Second views need a scene filter: ' + entry.name)
       requests.set(into, { ...view, camera: structuredClone(view.camera) })
     },
     release(into) {

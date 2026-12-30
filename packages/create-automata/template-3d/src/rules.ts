@@ -39,11 +39,12 @@ export function movePlayer(simulation: Simulation) {
   const turn = player.facing ?? secondOrderAngleState(angleOf(facing3D.x, facing3D.z))
   const heading = x || y ? angleOf(direction.x, direction.z) : turn.previousTarget
   const facing = stepSecondOrderAngle(turn, heading, starterTurn, seconds)
+  const atRest = facing.velocity === 0 && facing.value === turn.value
   store.setKey('player', {
     ...player,
     velocity2D,
     facing,
-    facing3D: { x: sine(facing.value), y: 0, z: cosine(facing.value) },
+    facing3D: atRest ? facing3D : { x: sine(facing.value), y: 0, z: cosine(facing.value) },
     position3D: {
       ...position3D,
       x: clamp(position3D.x + velocity2D.value2D.x, -across, across),

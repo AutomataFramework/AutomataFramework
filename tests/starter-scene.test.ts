@@ -177,6 +177,15 @@ async function openDeep(host: SimulationHost) {
 
 const released: Inputs = [{ down: [], sticks: {} }]
 
+test('the 3D starter keeps its exact initial facing on the first idle tick', async () => {
+  using host = createSimulationHost()
+  const { game, state } = await openDeep(host)
+  const player = () => simulationOf(host)!.shared(deepYard).get().player
+  const initial = structuredClone(player())
+  step(game, state, released)
+  expect(player()).toEqual(initial)
+})
+
 test('the 3D starter eases into a turn, coasts on release and resets both responses', async () => {
   using host = createSimulationHost()
   const { game, state } = await openDeep(host)
@@ -237,7 +246,7 @@ test('the 3D starter continues an older save facing the same direction at rest',
   step(game, restored.state, released)
   const resumed = simulationOf(host)!.shared(deepYard).get().player
   expect(resumed.position3D).toEqual(player.position3D)
-  expect(resumed.facing3D.x).toBeCloseTo(1)
+  expect(resumed.facing3D).toEqual(player.facing3D)
 })
 
 test('the 3D starter blends by distance travelled and returns to rest at a wall', async () => {

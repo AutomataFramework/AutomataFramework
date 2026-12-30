@@ -142,7 +142,7 @@ exports[`template-3d generates the same paths and file bytes 1`] = `
   "src/main.ts": "d6219884ea44307d161618b38ecb065cdfa2ebe229dca3cf713554bef71cf893",
   "src/responses.ts": "6918c79aaa8415d30266ff8ac2f49ac4b328c451019facd35db873f491ac35fb",
   "src/room.ts": "5aa35cbb4589c28496c16dce3c3a7a7c0998b20ed6afd7c986f78ea0655ca3ed",
-  "src/rules.ts": "d58792fc8b3d37c22398b077365b70d8700e7891cc11a8837f3a6ba4452b61c4",
+  "src/rules.ts": "a33a93a5d6ea770198890a9dbb50d544e7662688f381fc6ee8fd28098bce576c",
   "src/things.ts": "e8a560a4691db7e4ed89537f3e3bc3ce789218188c7f1e3733162d1549dda9b1",
   "tsconfig.json": "58e832935485269cbe67c57b024de4d58c804b7a3bad988fd98512083ee2c592",
   "vite.config.ts": "65680b3dd3d7b383b7609b1a79c549f8c5eb534398fbbe89092a4bbf3976e6c7",

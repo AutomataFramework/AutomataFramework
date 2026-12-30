@@ -364,15 +364,18 @@ test('G60 · development skips required full screen with one note', async ({ pag
 
 test('a development renderer rewinds the running game and downloads the previous branch', async ({ page }) => {
   const dev = await devGame((dir) => {
-    const file = join(dir, 'src/game.ts')
-    const source = readFileSync(file, 'utf8')
-      .replace('  defineGame,', '  defineGame, developModule, timeTravel,')
-      .replace(': [module2D()],', ': [module2D(), developModule()],')
-      .replace(
-        'onPrepare: [',
-        'onPrepare: [(_,renderer)=>{Object.assign(window,{travel:renderer.shared(timeTravel)})},',
-      )
-    writeFileSync(file, source)
+    const entry = join(dir, 'src/main.ts')
+    const setup = `
+      import { developModule, timeTravel } from '@automataframework/core'
+      window.__automataModules = () => [developModule(), {
+        name: 'timeline-probe',
+        build() {},
+        async openRenderer(renderer) {
+          window.travel = renderer.shared(timeTravel)
+        },
+      }]
+    `
+    writeFileSync(entry, setup + readFileSync(entry, 'utf8'))
   })
   try {
     await openMarked(page, dev)

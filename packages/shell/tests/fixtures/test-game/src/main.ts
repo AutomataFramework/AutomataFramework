@@ -62,7 +62,8 @@ if (repeat || new URLSearchParams(location.search).has('film')) {
         death(simulation, 25)
         cue(simulation, 'starCaught')
       }
-      if (repeat && state.tick === 29) {
+      // The replay pauses on the hit. Tick 30 samples zero on both shake axes, so show the hit on tick 31.
+      if (repeat && state.tick === 30) {
         shake(simulation, 1)
         hitFlash(simulation, 0.8)
       }

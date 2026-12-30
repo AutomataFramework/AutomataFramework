@@ -194,7 +194,6 @@ export function createFilm<GameState>(parts: {
         parts.visible,
       )
       const gameOnly = parts.settings.all().saveGameOnly
-      const frame = frameCopy(stage, gameOnly, true)
       shown?.keep(port.first)
       saving.set({ done: 0, all: port.last - port.first })
       try {
@@ -202,6 +201,8 @@ export function createFilm<GameState>(parts: {
         port.drain(false)
         shown?.reset()
         flushSync()
+        // Measure after the live shake has released its canvas scale.
+        const frame = frameCopy(stage, gameOnly, true)
         const made = await film(port, layout, frame)
         if (stopped) return
         if (made && (await deliver(made, fileName(parts.name, now(), 'mp4')))) say(gameOnly, 'video')

@@ -564,6 +564,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
 | Replay the same walk at three quality levels and change looks every 30 ticks. | `packages/tools/tests/journeys/look.spec.ts` | "RST-46 the Lantern Yard recording keeps every hash across tiers and switches" |
 | Keep the camera, figures and wall, check Less motion and release graphics memory on each switch. | `packages/tools/tests/journeys/look.spec.ts` | "RST-113 RST-47 RST-60 RST-85 switch on the next frame and release both looks on ${backend}" |
+| Keep the 3D starter player facing the same direction while idle. | `tests/starter-scene.test.ts` | "the 3D starter keeps its exact initial facing on the first idle tick" |
 | Accelerate and turn gradually in the 3D starter, coast to a stop on release and start a new game at rest. | `tests/starter-scene.test.ts` | "the 3D starter eases into a turn, coasts on release and resets both responses" |
 | Resume a turn in the 3D starter and replay the same movement tick for tick. | `tests/starter-scene.test.ts` | "the 3D starter replays each tick and resumes a turn from a save" |
 | Walk to three goals in [/starter-3d/](/starter-3d/) and keep the same camera and figure when switching styles. | `packages/tools/tests/journeys/starter-3d.spec.ts` | "RST-47 switch styles and reach all three goals in the 3D starter on ${backend}" |
@@ -859,6 +860,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Save a picture without moving the replay | `packages/shell/tests/journeys/film-layer.spec.ts` | "G31, G38, G45: the saved Spanish frame matches the replay above the bar" |
 | Grow a pixel-art game's saved file | `packages/shell/tests/features/film/shown.test.ts` | "G41: pixel art grows in whole steps, capped at 1920, and only video crops odd sizes" |
 | Show each tick’s HUD, signs, captions and effects in a saved video | `packages/shell/tests/journeys/film-layer.spec.ts` | "G34–G36, G39, G41, G43, G46: each filmed tick has its own HUD and effects, even across a hidden tab" |
+| Save identical frames even when the replay is paused during camera shake | `packages/shell/tests/journeys/film-layer.spec.ts` | "G37, G39: a live hit leaves no trace on the next film, and Stop restores the earlier sign and death" |
 | Stay silent while a file is made | `packages/shell/tests/features/film/shown.test.ts` | "G36, G37, G39: tick waits, silent cues and the original sign, fade and death survive two exports" |
 | Read the uncovered part of the screen | `packages/2d/tests/features/stage/stage.spec.ts` | "G7: without a shell the view is whole, and a kept box rounds inward and clips again on fit" |
 | Touch actions stay in fixed slots, cycle in pairs or singly on short screens and keep the uncovered view stable in and out of reach | `packages/shell/tests/journeys/action-hints.spec.ts` | "G9–G14: fixed touch slots and clear view" |

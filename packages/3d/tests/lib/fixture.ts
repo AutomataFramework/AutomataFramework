@@ -2,11 +2,11 @@ import { fixtureRenderer } from './renderer.ts'
 import { createSimulationHost, newState, drawFrame } from '@automataframework/core'
 import { projection } from '../../src/scene.ts'
 import { blockout, manifest } from './blockout/game.ts'
-import { drawing3D, referenceBackend3D } from './reference-backend.ts'
+import { drawing3D, rasterBackend3D } from './reference-backend.ts'
 import type { Targets } from '../../src/index.ts'
-export function reference(reverse = false) {
+export function reference(reverse = false, hardware = false) {
   using own = createSimulationHost()
-  const backend = referenceBackend3D()
+  const backend = rasterBackend3D(hardware)
   const [width, height] = manifest.size
   backend.resize(width, height)
   const game = blockout(reverse)

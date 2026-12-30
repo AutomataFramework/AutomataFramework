@@ -5,7 +5,7 @@ import type { RenderOwner } from '@automataframework/core/render'
 export const nativeScreen = attachment<RenderOwner, boolean>()
 
 // Some looks finish at display resolution. Inspection samples their native grid before display reconstruction.
-export const nativeColour = attachment<RenderOwner, () => Promise<Uint8Array>>()
+export const nativeColour = attachment<RenderOwner, (phase: 'postSolid' | 'final') => Promise<Uint8Array>>()
 
 /** Modern readback includes the final anti-aliasing step. Keep each sample aligned with its depth and label. */
 export async function readPhysical(owner: RenderOwner, quad: import('three/webgpu').QuadMesh) {

@@ -109,7 +109,10 @@ if (mode === '--times' && output) {
       )
       compare('shaders', original.filter(radialLight), shaders.filter(radialLight))
       check('shaders-m4a-0', earlier)
-      check('shaders-m4b-0', programs.filter((line) => pixel(line) || paintedProgram(line)))
+      check(
+        'shaders-m4b-0',
+        programs.filter((line) => pixel(line) || paintedProgram(line)),
+      )
     }
   })
 }

@@ -18,6 +18,7 @@ type Geometry = { world: World; shell: Uint8Array; anatomy?: Uint8Array; assets?
 export type LightInput = Geometry & Pick<Scene3D, 'paintedLight'>
 /**
  * Computes a digest of lighting inputs and bake settings.
+ * @param input - Geometry, assets, and optional painted light strokes to digest.
  * @param options - Lighting bake configuration.
  */
 export function lightHash(input: LightInput, options: LightOptions = {}) {

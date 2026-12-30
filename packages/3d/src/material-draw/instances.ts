@@ -11,13 +11,13 @@ import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { batchStencil, stencilMesh, stencilOrder, geometryFor, clipTransform } from '../figure-draw/render/geometry.ts'
 import type { Batch } from '../geometry/batches.ts'
 import type { DrawList } from '../draw/list.ts'
+import { vertexLightRequested } from '../draw/vertex-light.ts'
 import { figureOffset } from '../shaders/shared/layout.ts'
 import { attachment } from '../geometry/attachment.ts'
 import { materialLibrary, type Custom } from './library.ts'
 import type { StencilState } from '../materials/material.ts'
 
 type Group = { custom: Custom; stencil?: StencilState | undefined; draws: Batch[] }
-export const vertexLightRequested = attachment<DrawList, boolean>()
 const prepared = attachment<DrawList, Mesh[]>()
 
 const matrixColumns = 4
@@ -67,7 +67,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList) {
   const originals = new Map<Batch, Batch['geometry']>()
   function materialFor(batch: Batch) {
     const entry = batch.material ? entries?.get(batch.material) : undefined
-    const mode = entry?.material.vertexColour
+    const mode = entry ? (entry.material.vertexColour ?? 'off') : undefined
     if (mode && mode !== 'tint') {
       if (mode === 'light') vertexLightRequested.set(list, true)
       const geometry = withoutTint(batch.geometry, mode === 'light')

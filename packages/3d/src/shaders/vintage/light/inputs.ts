@@ -23,6 +23,7 @@ export const drawInputs: readonly ShaderInput[] = [
 export const litInputs: readonly ShaderInput[] = [...drawInputs, { name: 'shadow', type: 'depth' }] as const
 export function lightingInputs(input: ShaderContext['input']) {
   return {
+    input,
     draw: rows(input, 'draw'),
     lights: vintageLightSlots(rows(input, 'lights')),
     record: recordAt(input('environment') as TextureNode),

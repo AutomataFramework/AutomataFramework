@@ -1,4 +1,7 @@
+import type { LookSettings } from '../../appearance/types.ts'
 import type { LaterPasses } from '../../appearance/later/passes.ts'
+
+export const vertexLightMode = (look?: LookSettings) => look?.vertexLight ?? 'off'
 
 export const allLights = { plain: 'read', retro: 'read', physical: 'read' } as const
 export const laterNotes = {

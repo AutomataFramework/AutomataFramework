@@ -35,6 +35,8 @@ const ops = Object.freeze({
   },
 })
 
+export type PaintedSceneOps = typeof ops
+
 export function paintedScene<Value>(definition: ContentKind<Value>) {
   return Object.freeze({ ...kind(definition), ops })
 }

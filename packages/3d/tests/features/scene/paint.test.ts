@@ -60,9 +60,10 @@ test('scene paint ops redo in order and undo all the way to an absent field', ()
 
 test('only Vintage reads vertex light and all looks start with it off', () => {
   for (const look of Object.values(lookPresets)) {
-    expect(look.vertexLight).toBe('off')
+    expect(Object.hasOwn(look, 'vertexLight')).toBe(false)
     for (const passes of Object.values(look.passes)) {
       expect(passNotes3D(look, passes).unread).not.toContain('vertexLight')
+      expect(passNotes3D(look, passes)).toEqual(passNotes3D({ ...look, vertexLight: 'off' }, passes))
       const notes = passNotes3D({ ...look, vertexLight: 'both' }, passes)
       expect(notes.unread.includes('vertexLight')).toBe(look.lighting !== 'retro')
     }

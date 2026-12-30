@@ -8,7 +8,7 @@
 - Add scene strokes through `sceneKind3D().ops` and pass the scene's `paintedLight` to `bakeLight`. The [courtyard](packages/3d/vintage.md#painted-light) shows the same stream format.
 - Choose `vertexColour: "tint"` for imported colour or `"light"` for Vintage illumination. Modern and Plain report omitted light in the frame trace.
 
-<!-- Public API: ae158b779935058bc9e671bd160456275f46f7703aaba22b0cc9188adc29a72d -->
+<!-- Public API: 422b91cd8965fd1372f7a338d29cb0a078c50f8c20d1e20ee584e01444b9f282 -->
 
 ### Scattering skies in Modern
 

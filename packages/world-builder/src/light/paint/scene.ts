@@ -3,9 +3,11 @@ import { join } from 'node:path'
 import { paintedLightStroke } from '@automataframework/3d/scene'
 import { uniqueIds } from '@automataframework/core'
 import { z } from 'zod'
-import { listing } from '../plan/listing.ts'
-import { local } from '../asset-settings/local.ts'
+import { local } from '../../asset-settings/local.ts'
 
+const listing = z.object({
+  content: z.array(z.object({ id: z.string(), kind: z.string(), path: z.string().optional() })),
+})
 const scenePaint = z.object({ paintedLight: paintedLightStroke.array().max(4096).superRefine(uniqueIds).optional() })
 
 export function sceneStrokes(cwd: string, plan: string) {
@@ -16,7 +18,7 @@ export function sceneStrokes(cwd: string, plan: string) {
   const scenes = content.filter(({ kind }) => kind === 'scene3D')
   const single = scenes.length === 1 && content.filter(({ kind }) => kind === 'sectors3D').length === 1
   const entry = single ? scenes[0] : scenes.find(({ id }) => id === plan)
-  if (!entry || !/^(?:[\w.-]+\/)*[\w.-]+\.json$/.test(entry.path) || entry.path.split('/').includes('..')) return
+  if (!entry?.path || !/^(?:[\w.-]+\/)*[\w.-]+\.json$/.test(entry.path) || entry.path.split('/').includes('..')) return
   const file = local(root, entry.path)
   // A geometry-only build can run before the other game files have been copied.
   if (!existsSync(file)) return

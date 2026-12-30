@@ -1,4 +1,4 @@
-import { paintedLight, paintedScene } from './paint/strokes.ts'
+import { paintedLight, paintedScene, type PaintedSceneOps } from './paint/strokes.ts'
 import { builtInComponents } from './components/registry.ts'
 import { sortingLayers } from './components/sprite.ts'
 import {
@@ -90,7 +90,7 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
  * Creates a scene validator with custom components.
  * @param options - Additional scene definitions.
  */
-export function sceneKind3D(options: Options = {}) {
+export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> & { readonly ops: PaintedSceneOps } {
   const components = builtInComponents(options.components)
   return paintedScene<Scene3D>({
     name: 'scene3D',

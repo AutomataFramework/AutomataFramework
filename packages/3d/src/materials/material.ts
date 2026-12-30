@@ -41,7 +41,7 @@ const schema = z.strictObject({
   normalStrength: field(amount, normal),
   opacity: field(share, { label: 'Opacity', unit: 'share' }),
   repeat: field(z.tuple([repeat, repeat]), { label: 'Repeat', unitless: 'Tiles per metre', control: 'vector2D' }),
-  vertexColour: field(z.enum(['off', 'tint', 'light']).default('off'), { label: 'Vertex colour' }),
+  vertexColour: field(z.enum(['off', 'tint', 'light']).optional(), { label: 'Vertex colour' }),
   tintMask: field(z.boolean().optional(), { label: 'Tint mask' }),
   maps: z.strictObject({
     colour: image('Colour'),
@@ -57,7 +57,7 @@ const schema = z.strictObject({
 
 /** Specifies how a surface is shaded. */
 export type Material = Omit<
-  z.input<typeof schema>,
+  z.infer<typeof schema>,
   'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params'
 > & {
   readonly id: string

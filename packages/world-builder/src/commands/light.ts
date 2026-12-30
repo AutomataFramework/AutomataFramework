@@ -1,4 +1,4 @@
-import { sceneStrokes } from '../environment/paint.ts'
+import { sceneStrokes } from '../light/paint/scene.ts'
 import { validatePlacements } from '../asset-place/place.ts'
 import { failure } from './failure.ts'
 import { existsSync, lstatSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs'

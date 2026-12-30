@@ -1,4 +1,5 @@
-import { vertexLightRequested } from '../../material-draw/instances.ts'
+import { vertexLightMode } from '../../look/later/notes.ts'
+import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { vertexGrid } from '../pixel/filter.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'
 import { lateCards, lateState } from '../../render-graph/late.ts'
@@ -180,11 +181,10 @@ export function vintageNodes(
           !surfaceFeatures.includes('ORTHOGRAPHIC')
         )
           surfaceFeatures.push('ORTHOGRAPHIC')
-        const mode = look?.look.vertexLight
+        const mode = vertexLightMode(look?.look)
         if (source.features.includes('VERTEX_LAMPS') && !surfaceFeatures.includes('UNLIT')) {
           if (mode === 'lamps' || mode === 'both') surfaceFeatures.push('VERTEX_LAMPS')
-          if ((mode === 'painted' || mode === 'both') && geometry.hasAttribute('paintedLight'))
-            surfaceFeatures.push('PAINTED_LIGHT')
+          if ((mode === 'painted' || mode === 'both') && inputs.painted) surfaceFeatures.push('PAINTED_LIGHT')
         }
         if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
         if (pixelGrid && source.features.includes('PIXEL_GRID')) surfaceFeatures.push('PIXEL_GRID')

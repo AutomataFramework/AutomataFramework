@@ -1,12 +1,11 @@
-import { attribute, vertexStage } from 'three/tsl'
+import type { TextureNode } from 'three/webgpu'
+import { int, vertexIndex, vertexStage } from 'three/tsl'
 import { illuminate, pointLights, unitDirection } from '../light/light.ts'
-import type { Lighting, Scalar, Triple } from '../light/inputs.ts'
+import { recordAt, type Lighting, type Scalar, type Triple } from '../light/inputs.ts'
 
 export const vertexFeatures = Object.freeze(['VERTEX_LAMPS', 'PAINTED_LIGHT'])
 
-function paintedLight(stream: Triple) {
-  return vertexStage(stream.div(128))
-}
+export const paintedInput = { name: 'painted', type: 'texture', feature: 'PAINTED_LIGHT' } as const
 
 export function vertexLamps(rows: Lighting, point: Triple, axis: Triple) {
   return vertexStage(pointLights(rows, point, unitDirection(axis)))
@@ -17,7 +16,10 @@ export function vertexLighting(rows: Lighting, features: readonly string[], poin
   if (!features.some((feature) => vertexFeatures.includes(feature))) return rows
   const settings: Settings = { ...rows }
   if (features.includes('VERTEX_LAMPS')) settings.lamps = vertexLamps(rows, point, axis)
-  if (features.includes('PAINTED_LIGHT')) settings.paint = paintedLight(attribute<'vec3'>('paintedLight', 'vec3'))
+  if (features.includes(paintedInput.feature)) {
+    const read = recordAt(rows.input(paintedInput.name) as TextureNode)
+    settings.paint = vertexStage(read(int(vertexIndex)).rgb.div(128))
+  }
   return settings
 }
 

@@ -1,4 +1,4 @@
-import { sceneStrokes } from './paint.ts'
+import { sceneStrokes } from '../light/paint/scene.ts'
 import { bakeDigest } from '@automataframework/3d/bake'
 import { materialCopies, prepareMaterialFolder } from '../picture-materials/sample.ts'
 import { readPlan, type PlanSource, withSectorPlans } from '../plan-check/files.ts'
@@ -107,7 +107,7 @@ function problem(file: string, reason: string): Problem {
 }
 
 function inspect(cwd: string, input: Source, profile: Profile) {
-  const { entry, plan, names, geometry } = input
+  const { entry, plan, names, geometry: assets, paintedLight } = input
   const base = folder(entry.id)
   const path = base + 'manifest.json'
   const stale = 'was baked from an older public/' + entry.path
@@ -145,16 +145,9 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     for (const [index, data] of outputs.entries())
       if (bakeDigest(data) !== record.outputs[index].sha256) return problem(base + names[index], edited)
     const anatomy = outputs[names.indexOf('anatomy.glb')]
-    const expected = lightHash(
-      {
-        paintedLight: input.paintedLight,
-        world: buildWorld(plan),
-        shell: outputs[1]!,
-        assets: geometry,
-        ...(anatomy && { anatomy }),
-      },
-      profile,
-    )
+    const world = buildWorld(plan)
+    const shell = outputs[1]!
+    const expected = lightHash({ world, shell, assets, paintedLight, ...(anatomy && { anatomy }) }, profile)
     if (!outputs[3]!.subarray(0, 32).equals(expected)) return problem(base + 'light.bin', stale)
   } catch (error) {
     return problem(file, (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'is missing' : edited)

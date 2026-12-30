@@ -1,4 +1,4 @@
-import { vertexLightRequested } from '../../material-draw/instances.ts'
+import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { hasSprites } from '../../sprites/batch.ts'
 import { spriteView } from '../geometry/sprites.ts'
 import { applyStencil } from '@automataframework/core/render'

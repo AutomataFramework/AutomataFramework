@@ -15,7 +15,7 @@ import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
-import { surfaceLight, vertexFeatures, vertexLighting } from '../painted/light.ts'
+import { paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../painted/light.ts'
 import { unitDirection, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, type Lighting, type Rows, type Scalar, type Triple } from '../light/inputs.ts'
 
@@ -122,7 +122,7 @@ export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
   features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
   parameters: [],
-  inputs: [...figureInputs, pixelInput, { name: 'picture', type: 'texture' }],
+  inputs: [...figureInputs, pixelInput, paintedInput, { name: 'picture', type: 'texture' }],
   build(context) {
     const { position, data, world, vertexPoint, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }

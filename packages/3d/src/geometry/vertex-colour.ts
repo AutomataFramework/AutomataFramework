@@ -1,3 +1,5 @@
+import { clamp } from '@automataframework/core'
+import { derived } from './lifetime.ts'
 import { attachment } from './attachment.ts'
 import type { Geometry } from './batches.ts'
 
@@ -23,7 +25,7 @@ export function withoutTint(source: Geometry, paint: boolean) {
   const cache = paint ? illuminated : untinted
   let geometry = cache.get(source)
   if (!geometry) {
-    const vertices = source.vertices.slice()
+    const vertices = derived(source.vertices, source.vertices.slice())
     for (let start = 8; start < vertices.length; start += 11)
       for (let channel = 0; channel < 3; channel++) vertices[start + channel] = raw.factor[channel]!
     geometry = Object.create(source, { vertices: { value: vertices, enumerable: true } }) as Geometry
@@ -33,7 +35,7 @@ export function withoutTint(source: Geometry, paint: boolean) {
     const bytes = new Uint8Array(raw.indices.length * 3)
     for (const [corner, index] of raw.indices.entries())
       for (let channel = 0; channel < 3; channel++)
-        bytes[corner * 3 + channel] = Math.round(raw.colours[index * raw.width + channel]! * 255)
+        bytes[corner * 3 + channel] = Math.round(clamp(raw.colours[index * raw.width + channel]! * 255, 0, 255))
     paintedVertices.set(geometry.vertices, bytes)
   }
   return geometry

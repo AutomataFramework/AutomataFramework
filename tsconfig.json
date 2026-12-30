@@ -47,6 +47,7 @@
     "packages/create-automata/template",
     "packages/create-automata/template-3d/vite.config.ts",
     "packages/shell/tests/fixtures/test-game",
+    "temp/*/vite.config.ts",
     "**/dist"
   ]
 }

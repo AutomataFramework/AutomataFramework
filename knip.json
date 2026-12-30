@@ -17,8 +17,9 @@
       "ignoreDependencies": ["@automataframework/shell", "vite"]
     },
     "temp/loopwick": {
-      "entry": ["tests/**/*.test.ts"],
-      "project": ["src/**/*.ts", "art/**/*.ts", "tests/**/*.ts"]
+      "entry": ["src/main.ts", "tests/**/*.test.ts"],
+      "project": ["src/**/*.ts", "art/**/*.ts", "tests/**/*.ts"],
+      "vite": false
     },
     "packages/*": {
       "entry": ["src/index.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],

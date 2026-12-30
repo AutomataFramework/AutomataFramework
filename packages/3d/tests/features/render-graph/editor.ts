@@ -151,6 +151,16 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
   const orthographic = await ids(['0', 'plan', 'side'])
   const planPixels = centre(1)
   const sideView = centre(2)
+  const pixels = () =>
+    Array.from(layer.getContext('2d')!.getImageData(0, 0, Math.round(32 * devicePixelRatio), layer.height).data)
+  const overhead = { ...top, up3D: { x: 0, y: 0, z: -1 }, near: 4 }
+  editorPanes(renderer, [{ ...pane(0), id: 'reference', view: { type: 'free', camera: overhead } }])
+  draw()
+  const reference = pixels()
+  editorPanes(renderer, [{ ...pane(0), id: 'overhead', view: { type: 'plan', camera: top, cutAt: 1 } }])
+  draw()
+  const samePlan = pixels().every((value, index) => value === reference[index])
+  const views = Object.values(stage.look().passes).map((tier) => tier.views)
   editorPanes(renderer, [
     pane(0),
     { ...pane(1), id: 'below', view: { type: 'plan', camera: top, cutAt: -1 } },
@@ -181,6 +191,8 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
     first,
     history,
     planView: planPixels,
+    samePlan,
+    views,
     sideView,
     below,
     front,

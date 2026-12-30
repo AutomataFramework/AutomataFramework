@@ -11,8 +11,8 @@ import { nativeColour, nativeScreen, readPhysical } from '../../render-graph/geo
 import { afterSolid } from '../../render-graph/passes/scene.ts'
 import { fadedObjects } from '../../render-graph/passes/fade.ts'
 import { paletteSnapFilter, unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
-import { NodeMaterial, QuadMesh } from 'three/webgpu'
-import { texture } from 'three/tsl'
+import { AlwaysDepth, NodeMaterial, QuadMesh } from 'three/webgpu'
+import { mrt, texture } from 'three/tsl'
 import { buildGraph } from '../../render-graph/execution/graph.ts'
 import type { RenderNode, FrameView3D } from '../../render-graph/types.ts'
 import type { FrameTargets, DrawList, Shot } from '../../draw/list.ts'
@@ -58,6 +58,7 @@ export function graphView(
   player?: import('@automataframework/core').Renderer,
   secondary = false,
   photos = false,
+  destination?: import('@automataframework/core/render').RenderTexture,
 ) {
   const { targets, renderer } = owner
   const head: RenderNode[] = []
@@ -131,7 +132,15 @@ export function graphView(
         : (state?.scale?.() ?? 1)
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
-    const scene = JSON.stringify([look.name, settings.edges, passes, selection.deband(), state?.revision?.()])
+    const activeLook = selection.current() === look.name
+    const scene = JSON.stringify([
+      look.name,
+      activeLook,
+      settings.edges,
+      passes,
+      selection.frameLook()?.grade.deband,
+      state?.revision?.(),
+    ])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
     const size = [width, height, across, down]
     const next = JSON.stringify([
@@ -148,22 +157,23 @@ export function graphView(
     close(sceneKey === scene)
     sceneKey = scene
     if (!secondary) releaseScene = state?.releaseScene
-    renderer.setSize(across, down, false)
+    if (!destination) renderer.setSize(across, down, false)
     targets.resize(width, height)
     const registry = pixel && state?.filters ? [...state.filters, ...filters] : filters
     nativeScreen.set(
       owner,
-      enabled.some(
-        (entry) =>
-          entry.name === 'colourMatrix' || registry.some((item) => item.name === entry.name && item.space === 'scene'),
-      ),
+      !!destination ||
+        enabled.some(
+          (entry) =>
+            entry.name === 'colourMatrix' ||
+            registry.some((item) => item.name === entry.name && item.space === 'scene'),
+        ),
     )
-    const nodes = (secondary && state ? state : look).nodes(
-      owner,
-      { ...settings, lighting: look.lighting },
-      passes,
-      orthographic,
-    )
+    const appearance = { ...settings, lighting: look.lighting }
+    const nodes =
+      secondary && state?.secondaryNodes && selection.frameLook()
+        ? state.secondaryNodes(owner, () => selection.frameLook()!, orthographic, activeLook)
+        : (secondary && state ? state.nodes : look.nodes)(owner, appearance, passes, orthographic)
     const active = palettes
       ? registry.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : registry
@@ -176,9 +186,14 @@ export function graphView(
     graph = buildGraph(owner, [...passesInOrder, ...last], [...early, ...extra], now, materialStencil, effects.warm)
     material = new NodeMaterial()
     picture = texture(targets.get(output()).texture)
-    material.fragmentNode = picture
-    material.depthTest = false
-    material.depthWrite = false
+    material.fragmentNode = destination?.target.textures[1]
+      ? mrt({ output: picture, owner: texture(targets.get('owner').texture) })
+      : picture
+    material.depthTest = material.depthWrite = !!destination?.target.depthTexture
+    if (material.depthWrite) {
+      material.depthFunc = AlwaysDepth
+      material.depthNode = texture(targets.get('depth').texture).r
+    }
     quad = new QuadMesh(material)
     frameTargets = {
       width,
@@ -213,6 +228,16 @@ export function graphView(
     shutdown: () => graph?.shutdown(),
     read,
     readScreen,
+    publish() {
+      if (!destination) return
+      const priorTarget = renderer.getRenderTarget()
+      try {
+        renderer.setRenderTarget(destination.target)
+        quad.render(renderer)
+      } finally {
+        renderer.setRenderTarget(priorTarget)
+      }
+    },
     lowered: () => splats?.lowered ?? [],
     trace: () => {
       const traces = graph?.trace() ?? []
@@ -260,7 +285,7 @@ export function graphView(
       const materials = prepareMaterials(owner, draws)
       materialStencil = !!materials?.stencil
       try {
-        const { width, height } = renderer.domElement
+        const { width, height } = destination ?? renderer.domElement
         resize(width, height)
         const milliseconds = now()
         if (first) previous = { lines: 0, milliseconds }
@@ -303,9 +328,11 @@ export function graphView(
         pick ??= pickingView(owner, frame)
         compose?.(output())
         hooks.beforePresent(frameTargets)
-        renderer.setRenderTarget(null)
         picture.value = targets.get(output()).texture
-        quad.render(renderer)
+        if (!destination) {
+          renderer.setRenderTarget(null)
+          quad.render(renderer)
+        }
         if (!secondary) selection.state()?.end?.()
         return pick
       } finally {

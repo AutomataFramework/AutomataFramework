@@ -1,44 +1,20 @@
-import { editorLayer, type Renderer, type Place } from '@automataframework/core'
-import { targetSet } from '@automataframework/core/render'
+import { project, renderPane3D } from '../views/pane.ts'
+import { editorLayer, type Renderer } from '@automataframework/core'
 import type { Surface } from '../stage/stage.ts'
-import { graphView } from '../stage/frame/view.ts'
-import { frameHooks3D } from '../stage/frame/listener.ts'
 import { projection } from '../cameras/camera.ts'
 import type { CameraView } from '../figure-draw/frame.ts'
-import { transform, type Matrix4 } from '../geometry/matrix.ts'
 import type { ResolvedScene } from '../scene/resolve.ts'
-import type { FrameView3D } from '../render-graph/types.ts'
 
-export function plan(camera: CameraView, cutAt?: number): CameraView {
-  if (camera.projection.type !== 'orthographic') throw Error('A plan needs an orthographic camera.')
-  const { position3D } = camera
-  const near = cutAt === undefined ? camera.near : Math.max(camera.near, position3D.y - cutAt)
-  if (!(near < camera.far)) throw new RangeError('Cut the plan before the far plane.')
-  return {
-    ...camera,
-    target3D: { ...position3D, y: position3D.y - 1 },
-    up3D: { x: 0, y: 0, z: -1 },
-    near,
-  }
-}
-function project(matrix: Matrix4, width: number, height: number) {
-  return (point: Place) => {
-    if (!('z' in point)) return point
-    const { x, y, z, w } = transform(matrix, point)
-    return { x: ((1 + x / w) * width) / 2, y: ((1 - y / w) * height) / 2, depth: z / w }
-  }
-}
 export function install(
   renderer: Renderer,
   stage: Surface & { scene?: ResolvedScene },
   camera: () => CameraView | null | undefined,
 ) {
   const {
-    views: { owner, list, pipelines, tail, filters, now },
+    views: { owner, tail },
     canvas,
   } = stage
   const device = owner.renderer
-  let frame: FrameView3D
   let game: Parameters<typeof projection>[0]
   const find = (thing: string) =>
     Number(thing) || (stage.scene?.objects.findIndex((item) => item.id === thing) ?? -1) + 1
@@ -48,40 +24,13 @@ export function install(
     if (!active) return
     return { shot: active, matrix: projection(active, size, view), projection: active.projection }
   }
-  const layer = editorLayer(renderer, canvas, () => {
-    let tick = 0
-    const targets = targetSet(owner.texture, () => tick)
-    const view = graphView({ ...owner, targets }, [], now, filters, renderer, true)
-    return {
-      draw(pane, width, height) {
-        tick++
-        const shot =
-          pane.view.type === 'plan'
-            ? plan(pane.view.camera, pane.view.cutAt)
-            : pane.view.type === 'free'
-              ? pane.view.camera
-              : game
-        const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
-        const draws = list(matrix, () => {})
-        device.setSize(width, height, false)
-        view.sync(pipelines, frame.quality)
-        const pick = view.draw(draws, shot, frameHooks3D())
-        return {
-          pick,
-          project: project(matrix, pane.area.width, pane.area.height),
-          read: async () => ({ ...(await view.read()), find }),
-        }
-      },
-      destroy: () => view.controls.close(),
-    }
-  })
+  const layer = editorLayer(renderer, canvas, () => renderPane3D(stage, renderer, () => game, find))
   tail.push({
     name: 'editor-overlay',
     reads: [],
     writes: [],
     build: () => ({}),
-    update(current) {
-      frame = current
+    update(frame) {
       const { width, height } = canvas
       try {
         layer.draw({

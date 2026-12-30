@@ -20,8 +20,8 @@ const webgl2: GpuInfo = {
 }
 
 test('each tier has a trace rule for each light and a fit decision for every pass setting', () => {
-  // Section 4.3 has no new lines yet. Add each future line with its capability cases here.
   const baseline = [
+    'views',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',
@@ -77,3 +77,15 @@ for (const look of [plainLook(), vintageLook(), modernLook()])
         })
       }
     })
+
+for (const [tier, ceiling] of Object.entries({ low: 1, medium: 1, high: 2, ultra: 4 })) {
+  test(tier + ' leaves second views off and admits the full budget on both backends', () => {
+    const schema = passes.unwrap().shape[tier as keyof typeof qualityPresets]
+    expect(schema.parse({}).views).toBe(0)
+    for (const views of [-1, 0.5, ceiling + 1]) expect(schema.safeParse({ views }).success).toBe(false)
+    const { views } = schema.parse({ views: ceiling })
+    const requested = { ...qualityPresets[tier as keyof typeof qualityPresets], views }
+    for (const look of [plainLook(), vintageLook(), modernLook()])
+      for (const gpu of [webgpu, webgl2]) expect(look.fit(gpu, requested).passes.views).toBe(ceiling)
+  })
+}

@@ -3,7 +3,8 @@ import { spriteView } from '../geometry/sprites.ts'
 import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
-import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
+import type { RenderOwner, ShaderNode } from '@automataframework/core/render'
+import { building } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
 import { hasLate, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
@@ -89,31 +90,33 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
   const steps: Step[] = []
   const scenes = new Set<ShaderNode>()
   for (const name of node.reads) picture(build, name)
-  const result = node.build({
-    owner,
-    read: (name) => picture(build, name),
-    previous: (name) => picture(build, name, true),
-    scene(pass: ScenePass & { layer?: CardLayer }) {
-      if (node.when === hasLate && pass.colour) {
-        // Cards blend in place. Keep the existing picture for filters and allocate the pass on its first draw.
-        const output = picture(build, pass.colour)
-        scenes.add(output)
-        let cards: ReturnType<typeof scenePass> | undefined
-        steps.push((frame) => (cards ??= scenePass(owner, pass, node.stencil)).run(frame))
-        build.release.push(() => (cards ? cards.destroy() : pass.layer?.destroy()))
-        return { [pass.colour]: output }
-      }
-      const scene = scenePass(owner, pass, node.stencil)
-      build.release.push(scene.destroy)
-      steps.push(scene.run)
-      for (const value of Object.values(scene.pictures)) scenes.add(value)
-      return scene.pictures
-    },
-    compute(step) {
-      if (owner.gpu.api !== 'webgpu') throw Error(`"${node.name}" needs compute on WebGPU.`)
-      steps.push(() => void owner.renderer.compute(step as ComputeNode))
-    },
-  })
+  const result = building(owner, node.name, () =>
+    node.build({
+      owner,
+      read: (name) => picture(build, name),
+      previous: (name) => picture(build, name, true),
+      scene(pass: ScenePass & { layer?: CardLayer }) {
+        if (node.when === hasLate && pass.colour) {
+          // Cards blend in place. Keep the existing picture for filters and allocate the pass on its first draw.
+          const output = picture(build, pass.colour)
+          scenes.add(output)
+          let cards: ReturnType<typeof scenePass> | undefined
+          steps.push((frame) => (cards ??= scenePass(owner, pass, node.stencil)).run(frame))
+          build.release.push(() => (cards ? cards.destroy() : pass.layer?.destroy()))
+          return { [pass.colour]: output }
+        }
+        const scene = scenePass(owner, pass, node.stencil)
+        build.release.push(scene.destroy)
+        steps.push(scene.run)
+        for (const value of Object.values(scene.pictures)) scenes.add(value)
+        return scene.pictures
+      },
+      compute(step) {
+        if (owner.gpu.api !== 'webgpu') throw Error(`"${node.name}" needs compute on WebGPU.`)
+        steps.push(() => void owner.renderer.compute(step as ComputeNode))
+      },
+    }),
+  )
   for (const name of node.writes) {
     const value = result[name]
     if (!value) throw Error(`"${node.name}" did not build "${name}".`)
@@ -295,27 +298,5 @@ export function buildGraph(
   } catch (error) {
     destroy()
     throw error
-  }
-}
-
-/** Off-screen views borrow their destination. The caller decides when it is read or released. */
-export function renderView3D(
-  owner: RenderOwner,
-  into: RenderTexture,
-  view: { frame: FrameView3D; pass: Omit<ScenePass, 'into'> },
-) {
-  const { frame, pass } = view
-  const graph = createRenderGraph3D(owner, [
-    {
-      name: pass.name,
-      reads: [],
-      writes: [pass.colour ?? 'colour', ...(pass.outputs ?? [])],
-      build: (context) => context.scene({ ...pass, into }),
-    },
-  ])
-  try {
-    graph.run(frame)
-  } finally {
-    graph.destroy()
   }
 }

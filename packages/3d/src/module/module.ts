@@ -304,6 +304,8 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         },
         stage,
       )
+      const { installViews } = await import('../views/view.ts')
+      installViews(stage, renderer)
       if (cards?.stage) {
         const { fit, limitPixelRatio } = cards.stage
         Object.assign(cards.stage, {

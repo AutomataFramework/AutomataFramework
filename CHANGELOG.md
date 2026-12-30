@@ -7,7 +7,14 @@
 - Apply `vintageLowPixel` or `vintageHighPixel` from `@automataframework/3d/vintage` to a Vintage look. Low draws 240 lines with snapped vertices. High draws 480 lines without vertex snapping. Both fill the screen with point filtering and use the stock `automata56` palette.
 - The `pixel` scene filter now runs where you list it. Set `fit` to `nearest` for fullscreen point filtering, `whole` for centred integer scaling with black margins or `sharp` for sharp bilinear scaling. At 240 lines, `whole` now fits a 3x scale at 1280 by 720. Remove imports of `reservedFilterNames` from core.
 
-<!-- Public API: 84db7853c69a4504f2e5caaf249a5a656652f7585d59446e9659e5e7f703ec6d -->
+<!-- Public API: a81a3872bedeca9bb3b77fcf3f7126b3315298a77c2fd593a41fc1cfb5bd8a0d -->
+
+### Live cameras on 3D surfaces
+
+- Set `passes.high.views` to 1 or 2 to draw extra cameras at High. All tiers default to zero. Low and Medium allow one view each, and Ultra allows four. Editor panes use no game slots.
+- Create a texture with `createRenderTexture`, request a `SecondView` with `renderView` during frame preparation or a node update, and display it with `drawSprite3D`. Cameras see each other's previous pictures. Call `releaseView` when the monitor closes.
+
+<!-- Public API: e466cad0b0282dd41a1294ca74c9e1a4495eb8e20fa9c9061193af134d4fcb92 -->
 
 ### Steer walkers around each other
 

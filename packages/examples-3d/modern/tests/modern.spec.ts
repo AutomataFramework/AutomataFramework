@@ -633,3 +633,68 @@ for (const [backend, level] of [
       }
     },
   )
+
+for (const backend of ['webgpu', 'webgl2'])
+  test('Live Bay monitor on ' + backend, async ({ page }, info) => {
+    page.setDefaultTimeout(60000)
+    const folder = info.outputPath('modern')
+    await buildModern(folder)
+    await routeGallery(page, folder, backend)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error' || /validation error|invalid shader/i.test(message.text()))
+        errors.push(message.text())
+    })
+    await page.setViewportSize({ width: 640, height: 360 })
+    await page.goto('http://localhost/modern/')
+    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D']?.stage)
+    await page.getByRole('button', { name: /to try/ }).tap()
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Start').tap()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'play')
+    await button('Walk').tap()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
+    await button('Walk').tap()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 0)
+    await expect(page.getByRole('group', { name: 'View: Pool', exact: true })).toBeVisible()
+    await button('Walk').tap()
+    await expect(page.getByRole('group', { name: 'View: Box', exact: true })).toBeVisible()
+    await button('Walk').tap()
+    await expect(page.getByRole('group', { name: 'View: Monitor', exact: true })).toBeVisible()
+    const result = await page.evaluate(async () => {
+      const { stage } = (globalThis as Browser)['__automata3D']
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      const first = await stage.readScreen3D()
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      const second = await stage.readScreen3D()
+      const { width, height } = stage.canvas
+      let changed = 0
+      for (let y = Math.floor(height * 0.38); y < height * 0.62; y++)
+        for (let x = Math.floor(width * 0.4); x < width * 0.6; x++) {
+          const index = 4 * (y * width + x)
+          if (Math.abs(first[index]! - second[index]!) > 8) changed++
+        }
+      return {
+        changed,
+        nodes: stage
+          .trace3D()
+          .filter((row) => !row.skipped)
+          .map((row) => row.node),
+      }
+    })
+    await page.screenshot({ path: info.outputPath('monitor.png') })
+    expect(errors).toEqual([])
+    expect(result.nodes).toContain('Bay camera/forward')
+    expect(result.changed).toBeGreaterThan(30)
+    await button('Walk').tap()
+    await expect(page.getByRole('group', { name: 'View: Bay', exact: true })).toBeVisible()
+    expect(
+      await page.evaluate(() =>
+        (globalThis as Browser)['__automata3D'].stage.trace3D().some((row) => row.node.startsWith('Bay camera/')),
+      ),
+    ).toBe(false)
+  })

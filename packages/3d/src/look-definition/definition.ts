@@ -46,6 +46,12 @@ export type LookState = {
   splatLod?(): import('../figure-draw/render/shared.ts').SplatLod3D
   sources?: readonly ShaderSource[]
   nodes: LookDefinition['nodes']
+  secondaryNodes?(
+    owner: RenderOwner,
+    current: () => FrameLook3D,
+    orthographic: boolean,
+    active: boolean,
+  ): readonly RenderNode[]
   configure?(frame: FrameLook3D): void
   environment?(light: import('../light/field.ts').LightField): void | Promise<void>
   filters?: readonly import('@automataframework/core').ScreenFilter[]

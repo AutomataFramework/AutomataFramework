@@ -2,8 +2,7 @@ import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
 import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
 import { Fn, screenCoordinate, float, vec2, vec3, vec4 } from 'three/tsl'
 import { drawGraphScreen } from '../render-graph/reference.ts'
-import { renderView3D } from '../../../src/render-graph/execution/graph.ts'
-import { frame } from '../render-graph/frame.ts'
+import { drawFixture, frame } from '../render-graph/frame.ts'
 import { Mesh, Scene } from 'three/webgpu'
 import {
   programGeometry,
@@ -190,10 +189,7 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
     ...(source === vintageScene && { details, bumps: picture, roughnessMap: picture }),
   })
   const target = owner.renderTexture('surface', { width: 1, height: 1, colour: 'rgba8unorm', depth: true })
-  renderView3D(owner, target, {
-    frame: frame(1, 1),
-    pass: { name: 'scene', scene: new Scene().add(mesh), clear: [0, 0, 0, 0] },
-  })
+  drawFixture(owner, target, frame(1, 1), new Scene().add(mesh))
   const bytes = await target.read()
   target.destroy()
   geometry.dispose()

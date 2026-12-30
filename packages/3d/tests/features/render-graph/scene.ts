@@ -9,10 +9,10 @@ import {
   type ShaderSource,
 } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { createRenderGraph3D, renderView3D } from '../../../src/render-graph/execution/graph.ts'
+import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { nativeGrid } from '../../../src/vintage/settings/settings.ts'
 import type { RenderNode } from '../../../src/render-graph/types.ts'
-import { frame } from './frame.ts'
+import { drawFixture, frame } from './frame.ts'
 
 function sweep(owner: RenderOwner) {
   const { targets } = owner
@@ -187,7 +187,7 @@ export const scene = (api: Api) =>
     const ids = [...unpackOwner(await owner.read(targets.get('owner')))]
     const depth = [...unpackDepth(await owner.read(targets.get('depth')))]
     const pane = owner.renderTexture('pane', { width: 3, height: 1, colour: 'rgba8unorm', depth: true })
-    renderView3D(owner, pane, { frame: view, pass: { name: 'pane', draws: 'solid', scene: base, clear: [0, 0, 0, 0] } })
+    drawFixture(owner, pane, view, base)
     const pixels = [...(await pane.read())]
     const trace = graph.trace()
     graph.destroy()

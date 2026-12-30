@@ -26,7 +26,7 @@ export type LookSettings = {
   splatSky?: number
 }
 /** Controls shadow quality and the cost of rendering passes. */
-export type PassSettings = {
+export type PassSettings = import('./later/passes.ts').LaterPasses & {
   /** Use 64 cells per channel for palette lookup, or zero for an exact search. */
   paletteTable: 0 | 64
   /** Maximum number of see-through splats to sort per frame. Zero uses ordered coverage. */

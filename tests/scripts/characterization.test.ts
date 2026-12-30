@@ -161,6 +161,29 @@ test('M4A.0f1 keeps the Modern gallery and all eight quality captures', () => {
   )
 })
 
+function expectProvisional(picture: { status: string }, name: string) {
+  expect(picture.status, name).toBe('provisional')
+}
+
+test('every M4B picture names its provisional status and recording unit', () => {
+  const files = readdirSync('tests/characterization').filter((file) => /^frames-m4b-\d+\.snap$/.test(file))
+  expect(files).toContain('frames-m4b-0.snap')
+  for (const file of files) {
+    const record = snapshot(file.slice(0, -5))
+    expect(record.frames, file).toBeObject()
+    for (const group of ['frames', 'goldens', 'history', 'previous', 'mixes']) {
+      for (const [name, picture] of Object.entries<{ status: string; unit: string; replaces?: string }>(
+        record[group] ?? {},
+      )) {
+        const label = file + '/' + group + '/' + name
+        expectProvisional(picture, label)
+        expect(picture.unit, label).toMatch(/^M4B\.\d+[a-z]\d*$/)
+        if ('replaces' in picture) expect(picture.replaces, label).toMatch(/^[a-f0-9]{64}$/)
+      }
+    }
+  }
+})
+
 test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
   const { frames, goldens, history, previous: originals } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames
@@ -241,7 +264,7 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
     ['webgl2/vintage', 'webgpu/modern', 'webgpu/vintage'].flatMap((look) => [look + '/high', look + '/ultra']),
   )
   for (const [name, picture] of pictures) {
-    expect(picture.status, name).toBe('provisional')
+    expectProvisional(picture, name)
     expect(picture.unit, name).toMatch(/^M4A\.0[a-z]\d*$/)
     const frame = 'frame' in picture ? picture.frame : picture
     const hash = typeof frame === 'string' ? frame : frame.presented

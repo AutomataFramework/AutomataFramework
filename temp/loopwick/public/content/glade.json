@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "glade",
+  "uid": "uid://e6bo20riqkob7",
+  "kind": "scene2D",
+  "objects": [
+    {
+      "id": "lantern",
+      "position2D": {
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "id": "ember",
+      "position2D": {
+        "x": 100,
+        "y": 262
+      }
+    },
+    {
+      "id": "shade",
+      "position2D": {
+        "x": 176,
+        "y": 284
+      }
+    },
+    {
+      "id": "shade-2",
+      "position2D": {
+        "x": 196,
+        "y": 296
+      }
+    },
+    {
+      "id": "shade-3",
+      "position2D": {
+        "x": 186,
+        "y": 306
+      }
+    }
+  ]
+}

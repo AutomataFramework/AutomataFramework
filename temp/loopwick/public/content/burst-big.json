@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "burst-big",
+  "uid": "uid://33pecvnk1pup3",
+  "kind": "emitter",
+  "seed": 5,
+  "count": 44,
+  "life": 0.85,
+  "size": 0.3,
+  "speed": {
+    "least": 30,
+    "most": 100
+  },
+  "spread": 180,
+  "direction": [0, -1, 0],
+  "gravity": 0,
+  "colours": [
+    "#ffffff",
+    "#fff1c2",
+    "#ffb347",
+    "#ff6f91"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

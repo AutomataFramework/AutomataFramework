@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "sparkle",
+  "uid": "uid://a77neo7thnc40",
+  "kind": "emitter",
+  "seed": 7,
+  "count": 10,
+  "life": 0.45,
+  "size": 0.17,
+  "speed": {
+    "least": 15,
+    "most": 60
+  },
+  "spread": 180,
+  "direction": [0, -1, 0],
+  "gravity": 0,
+  "colours": [
+    "#fff1c2",
+    "#ffd884"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

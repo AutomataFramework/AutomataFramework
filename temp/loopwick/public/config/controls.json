@@ -1,0 +1,64 @@
+{
+  "format": 2,
+  "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "move",
+      "label": "steer",
+      "kind": "stick",
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:left",
+        "dpad"
+      ],
+      "mouse": [
+        "scroll"
+      ]
+    },
+    {
+      "id": "dash",
+      "label": "dash",
+      "kind": "button",
+      "keys": [
+        "Space"
+      ],
+      "pad": [
+        "button:0"
+      ],
+      "mouse": [
+        "click:left"
+      ]
+    },
+    {
+      "id": "swing",
+      "label": "swing",
+      "kind": "stick",
+      "keys": [
+        "KeyA",
+        "KeyD",
+        "KeyW",
+        "KeyS"
+      ],
+      "pad": [
+        "stick:right"
+      ],
+      "mouse": [
+        "move"
+      ],
+      "touch": false
+    }
+  ],
+  "players": [],
+  "touchLook": {
+    "drag": "swing",
+    "doubleTap": "dash"
+  },
+  "touchStick": "floating"
+}

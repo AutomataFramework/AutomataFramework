@@ -20,8 +20,8 @@ export default defineConfig({
   projects: [
     {
       name: 'small-phone',
-      // A game being made runs on Vite's dev server, on a computer: that journey (live-content) is the computer's alone.
-      testIgnore: '**/live-content.spec.ts',
+      // Live content needs the dev server. The lighting budget sets all six viewport sizes itself.
+      testIgnore: ['**/live-content.spec.ts', '**/radial-budget.spec.ts'],
       use: { ...devices['Pixel 5'], viewport: { width: 360, height: 640 }, browserName: 'chromium', launchOptions },
     },
     // The shell's own tests run on three profiles: a small phone, a tablet (WebKit, Safari's engine) and a computer.

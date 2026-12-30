@@ -7,6 +7,7 @@ import {
   type RenderOwner,
   type GpuTexture,
 } from '@automataframework/core/render'
+import { pixelFilter } from '../../../src/vintage.ts'
 import { screenFilters } from '../../../src/filters/nodes.ts'
 import { photoFilter } from '../../../src/filters/photo.ts'
 import { openPhotoCamera, photoShot, setPhotoCamera } from '../../../src/cameras/photo/photo.ts'
@@ -79,12 +80,12 @@ test('the photo stays after palette dither and before display even beside a look
   const entries = [
     { id: 'glass', name: 'crt', on: true, settings: {} },
     { id: 'photo', name: 'colourMatrix', on: true, settings: { rows: tables.warm.map((row) => row.slice()) } },
-    { id: 'future', name: 'pixel', on: true, settings: {} },
+    { id: 'grid', name: 'pixel', on: true, settings: { fit: 'sharp' } },
     { id: 'inks', name: 'paletteSnap', on: true, settings: { palette: 'inks', dither: 0.4 } },
   ]
   const effects = screenFilters(
     view(),
-    [crtFilter, paletteSnapFilter],
+    [crtFilter, pixelFilter(), paletteSnapFilter],
     entries,
     undefined,
     () => 0,
@@ -93,7 +94,8 @@ test('the photo stays after palette dither and before display even beside a look
   )
   expect(effects.nodes.map(({ name, reads }) => [name, ...reads])).toEqual([
     ['filter:photo', 'screen'],
-    ['filter:inks', 'filter:photo'],
+    ['filter:grid', 'filter:photo'],
+    ['filter:inks', 'filter:grid'],
     ['photo', 'filter:inks'],
     ['filter:glass', 'photo'],
   ])

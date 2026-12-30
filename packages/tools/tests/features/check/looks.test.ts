@@ -86,10 +86,22 @@ test('automata check notes a scene filter before grade and leaves display filter
       )
       return cli(root, ['check'])
     }
-    const reserved = await check('pixel')
-    expect(reserved.code, reserved.said).toBe(0)
-    expect(reserved.said).toContain('The filter "pixel" is reserved and draws nothing yet.')
-    expect(reserved.said).not.toContain('apply grade before every other scene filter')
+    const palette = { id: 'ink', name: 'paletteSnap', on: true, settings: { palette: 'automata56' } }
+    const pixel = { id: 'grid', name: 'pixel', on: true, settings: { fit: 'sharp' } }
+    const note = 'Put paletteSnap after pixel'
+    async function checkOrder(...steps: unknown[]) {
+      writeFileSync(
+        join(root, 'public/content/vintage.json'),
+        JSON.stringify({ ...look, filters: [...look.filters, ...steps] }),
+      )
+      const result = await cli(root, ['check'])
+      expect(result.code, result.said).toBe(0)
+      return result.said
+    }
+    expect(await checkOrder(palette, pixel)).toContain(note)
+    expect(await checkOrder(pixel, palette)).not.toContain(note)
+    expect(await checkOrder(palette, { ...pixel, settings: { fit: 'whole' } })).not.toContain(note)
+    expect(await checkOrder({ ...palette, on: false }, pixel)).not.toContain(note)
     const scene = await check('custom')
     expect(scene.said).toContain('apply grade before every other scene filter')
     expect(scene.code, scene.said).toBe(0)

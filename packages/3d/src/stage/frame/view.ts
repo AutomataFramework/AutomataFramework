@@ -120,8 +120,10 @@ export function graphView(
     const state = selection.state()
     const settings = selection.look3D()
     const passes = selection.passes()
-    grid.gridLines = look.lighting === 'plain' ? 0 : (settings.gridLines ?? 0)
-    if (passes.lineScale === 1 && !passes.lineDistance && across < down) grid.gridLines *= down / across
+    const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
+    const pixel = enabled.some((entry) => entry.name === 'pixel')
+    grid.gridLines = look.lighting === 'plain' ? 0 : (settings.gridLines ?? look.start.gridLines ?? 0)
+    if (!pixel && passes.lineScale === 1 && !passes.lineDistance && across < down) grid.gridLines *= down / across
     const scale = grid.gridLines
       ? mostLines(grid, passes, down) / down
       : typeof passes.resolutionScale === 'number'
@@ -129,7 +131,6 @@ export function graphView(
         : (state?.scale?.() ?? 1)
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
-    const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
     const scene = JSON.stringify([look.name, settings.edges, passes, selection.deband(), state?.revision?.()])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
     const size = [width, height, across, down]
@@ -149,11 +150,12 @@ export function graphView(
     if (!secondary) releaseScene = state?.releaseScene
     renderer.setSize(across, down, false)
     targets.resize(width, height)
+    const registry = pixel && state?.filters ? [...state.filters, ...filters] : filters
     nativeScreen.set(
       owner,
       enabled.some(
         (entry) =>
-          entry.name === 'colourMatrix' || filters.some((item) => item.name === entry.name && item.space === 'scene'),
+          entry.name === 'colourMatrix' || registry.some((item) => item.name === entry.name && item.space === 'scene'),
       ),
     )
     const nodes = (secondary && state ? state : look).nodes(
@@ -163,8 +165,8 @@ export function graphView(
       orthographic,
     )
     const active = palettes
-      ? filters.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
-      : filters
+      ? registry.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
+      : registry
     const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo)
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]

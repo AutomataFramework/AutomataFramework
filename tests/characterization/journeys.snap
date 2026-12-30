@@ -293,6 +293,8 @@
   "3d/tests/modern/energy.spec.ts / RST-51 white furnace keeps energy across the roughness sweep on WebGL2 and WebGPU",
   "3d/tests/vintage/line-scale.spec.ts / webgl2 Vintage reduces lines with camera distance at constant GPU bytes",
   "3d/tests/vintage/line-scale.spec.ts / webgpu Vintage reduces lines with camera distance at constant GPU bytes",
+  "3d/tests/vintage/pixel-grid.spec.ts / webgl2 Vintage fits whole and sharp pixel grids without settled flicker or resource growth",
+  "3d/tests/vintage/pixel-grid.spec.ts / webgpu Vintage fits whole and sharp pixel grids without settled flicker or resource growth",
   "3d/tests/vintage/vintage-atmospheres.spec.ts / RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on both backends",
   "3d/tests/vintage/vintage-atmospheres.spec.ts / RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching on webgl2",
   "3d/tests/vintage/vintage-atmospheres.spec.ts / RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching on webgpu",

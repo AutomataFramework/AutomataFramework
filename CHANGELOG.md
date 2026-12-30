@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Vintage pixel grids
+
+- Apply `vintageLowPixel` or `vintageHighPixel` from `@automataframework/3d/vintage` to a Vintage look. Low draws 240 lines with snapped vertices and whole pixels. High draws 480 lines and blends the final fraction of a scale step. Both use the stock `automata56` palette.
+- The `pixel` scene filter now runs where you list it. Use `pixelSettings` to validate its fit, vertex snap and texture warp. Remove imports of `reservedFilterNames` from core.
+
+<!-- Public API: de00ae9e749b2c17c30875cf4b4d5af890b21e00fded8cf328afe4ee2d359589 -->
+
 ### Steer walkers around each other
 
 - Use `steer` to choose velocities for a group of walkers and avoid round obstacles. On level mesh paths, collect each walker's `wish` and pass its result from `steer` to `tick`. Existing walks keep their usual movement when you omit the velocity.

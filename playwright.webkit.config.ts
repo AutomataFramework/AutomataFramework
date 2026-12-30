@@ -33,8 +33,12 @@ export default defineConfig({
     },
     ...['webkit-3d', 'webkit-webgl2'].map((name) => ({
       name,
-      testMatch: ['**/examples-3d/world/tests/sustained.spec.ts', '**/examples-3d/figure/tests/faces.spec.ts'],
-      grep: /sustained play|M4A\.1o/,
+      testMatch: [
+        '**/3d/tests/vintage/pixel-grid.spec.ts',
+        '**/examples-3d/world/tests/sustained.spec.ts',
+        '**/examples-3d/figure/tests/faces.spec.ts',
+      ],
+      grep: new RegExp('sustained play|M4A\\.1o|' + (name === 'webkit-3d' ? 'webgpu' : 'webgl2') + ' Vintage fits'),
       use: { browserName: 'webkit' as const },
     })),
   ],

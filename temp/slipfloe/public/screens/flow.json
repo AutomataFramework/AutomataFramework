@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "id": "flow",
+  "uid": "uid://5e5s2gpmbn2iq",
+  "kind": "flow",
+  "players": {
+    "least": 2,
+    "most": 2
+  },
+  "start": "menu",
+  "screens": {
+    "accessibility": {
+      "screen": "access",
+      "on": {
+        "colours": "colours"
+      }
+    },
+    "colours": {
+      "screen": "colours",
+      "on": {}
+    },
+    "controls": {
+      "screen": "controls-screen",
+      "on": {
+        "move-controls": "move-controls"
+      }
+    },
+    "join": {
+      "screen": "join",
+      "on": {
+        "back": "menu",
+        "start": "play"
+      }
+    },
+    "menu": {
+      "screen": "menu",
+      "on": {
+        "new-game": "join",
+        "settings": "settings"
+      }
+    },
+    "move-controls": {
+      "screen": "move-controls",
+      "on": {}
+    },
+    "pause": {
+      "screen": "pause",
+      "on": {
+        "back": "play",
+        "main-menu": "menu",
+        "resume": "play",
+        "settings": "settings"
+      }
+    },
+    "play": {
+      "play": true,
+      "hud": "hud",
+      "on": {
+        "pause": "pause"
+      }
+    },
+    "settings": {
+      "screen": "settings",
+      "on": {
+        "accessibility": "accessibility",
+        "controls": "controls",
+        "sound": "sound"
+      }
+    },
+    "sound": {
+      "screen": "sound",
+      "on": {}
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "gameName": "Slipfloe",
+  "howTo": "Shove the other penguin into the sea before the ice runs out.",
+  "holdSlide": "Hold Slide to wind up. Let go to shoot across the ice.",
+  "move": "Waddle",
+  "slide": "Slide",
+  "rounds": "Rounds",
+  "takesRound": "takes the round",
+  "champion": "wins the match!",
+  "bothWet": "Both in! Nobody takes it."
+}

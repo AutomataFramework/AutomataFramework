@@ -1,0 +1,107 @@
+{
+  "format": 1,
+  "id": "feel",
+  "uid": "uid://8779rj6o2j0jm",
+  "kind": "feel",
+  "entries": [
+    {
+      "id": "slide",
+      "event": "slide",
+      "sound": {
+        "id": "slide",
+        "gain": 0.6,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      }
+    },
+    {
+      "id": "shove",
+      "event": "shove",
+      "sound": {
+        "id": "shove",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "chips",
+      "camera": {
+        "trauma": 0.42
+      },
+      "hitstopTicks": 4,
+      "haptics": {
+        "strength": 0.7,
+        "milliseconds": 60,
+        "phone": true
+      }
+    },
+    {
+      "id": "crack",
+      "event": "crack",
+      "sound": {
+        "id": "crack",
+        "gain": 0.5,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      }
+    },
+    {
+      "id": "sink",
+      "event": "sink",
+      "sound": {
+        "id": "sink",
+        "gain": 0.35,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      }
+    },
+    {
+      "id": "gulp",
+      "event": "gulp",
+      "sound": {
+        "id": "gulp",
+        "gain": 0.7,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      }
+    },
+    {
+      "id": "splash",
+      "event": "splash",
+      "sound": {
+        "id": "splash",
+        "gain": 0.9,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "drops",
+      "camera": {
+        "trauma": 0.3
+      },
+      "haptics": {
+        "strength": 0.5,
+        "milliseconds": 60,
+        "phone": true
+      }
+    },
+    {
+      "id": "go",
+      "event": "go",
+      "sound": {
+        "id": "go",
+        "gain": 0.6,
+        "pitch": 1,
+        "pitchSpread": 0
+      }
+    },
+    {
+      "id": "crown",
+      "event": "crown",
+      "sound": {
+        "id": "crown",
+        "gain": 0.8,
+        "pitch": 1,
+        "pitchSpread": 0
+      }
+    }
+  ]
+}

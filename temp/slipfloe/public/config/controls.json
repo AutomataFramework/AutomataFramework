@@ -1,0 +1,60 @@
+{
+  "format": 2,
+  "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "move",
+      "label": "move",
+      "kind": "stick",
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:left",
+        "dpad"
+      ],
+      "mouse": [
+        "scroll"
+      ]
+    },
+    {
+      "id": "slide",
+      "label": "slide",
+      "kind": "button",
+      "keys": [
+        "Space"
+      ],
+      "pad": [
+        "button:0"
+      ],
+      "mouse": [
+        "click:left"
+      ]
+    }
+  ],
+  "players": [
+    {
+      "id": "player-1"
+    },
+    {
+      "id": "player-2",
+      "keys": {
+        "move": [
+          "KeyA",
+          "KeyD",
+          "KeyW",
+          "KeyS"
+        ],
+        "slide": [
+          "KeyF"
+        ]
+      }
+    }
+  ],
+  "touchStick": "floating"
+}

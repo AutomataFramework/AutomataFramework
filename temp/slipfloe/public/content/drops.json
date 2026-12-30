@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "drops",
+  "uid": "uid://2f99759dns4so",
+  "kind": "emitter",
+  "seed": 3,
+  "count": 22,
+  "life": 0.6,
+  "size": 0.3,
+  "speed": {
+    "least": 40,
+    "most": 100
+  },
+  "spread": 60,
+  "direction": [0, -1, 0],
+  "gravity": 100,
+  "colours": [
+    "#dffcf4",
+    "#7fe3dc",
+    "#3fb6c6"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

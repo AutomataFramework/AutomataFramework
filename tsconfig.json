@@ -40,13 +40,14 @@
       "@automataframework/rooms/*": ["./packages/rooms/src/*.ts"]
     }
   },
-  "include": ["scripts", "tests", "packages", "examples"],
+  "include": ["scripts", "tests", "packages", "examples", "temp"],
   "exclude": [
     "tests/consumers/*/game.ts",
     "tests/fixtures/external-extension",
     "packages/create-automata/template",
     "packages/create-automata/template-3d/vite.config.ts",
     "packages/shell/tests/fixtures/test-game",
+    "temp/*/vite.config.ts",
     "**/dist"
   ]
 }

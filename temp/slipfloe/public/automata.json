@@ -1,0 +1,198 @@
+{
+  "format": 2,
+  "id": "slipfloe",
+  "uid": "uid://4putredk5mohh",
+  "name": "Slipfloe",
+  "size": [240, 240],
+  "grows": "both",
+  "languages": [
+    "en"
+  ],
+  "start": "menu",
+  "content": [
+    {
+      "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "feel",
+      "uid": "uid://8779rj6o2j0jm",
+      "kind": "feel",
+      "path": "config/feel.json"
+    },
+    {
+      "id": "online",
+      "uid": "uid://06rj4lurqcjmo",
+      "kind": "online",
+      "path": "config/online.json"
+    },
+    {
+      "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "theme",
+      "uid": "uid://9b6lq9rnue368",
+      "kind": "theme",
+      "path": "config/theme.json"
+    },
+    {
+      "id": "chips",
+      "uid": "uid://etjatu5vqnnbd",
+      "kind": "emitter",
+      "path": "content/chips.json"
+    },
+    {
+      "id": "drops",
+      "uid": "uid://2f99759dns4so",
+      "kind": "emitter",
+      "path": "content/drops.json"
+    },
+    {
+      "id": "access",
+      "uid": "uid://0b2cr2rvvk9us",
+      "kind": "screen",
+      "path": "screens/access.json"
+    },
+    {
+      "id": "colours",
+      "uid": "uid://1sebm2e1qc1h7",
+      "kind": "screen",
+      "path": "screens/colours.json"
+    },
+    {
+      "id": "controls-screen",
+      "uid": "uid://clb93qca1pfen",
+      "kind": "screen",
+      "path": "screens/controls-screen.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://e343slpuo480t",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "move-controls",
+      "uid": "uid://58npmqgetvsng",
+      "kind": "screen",
+      "path": "screens/move-controls.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "sound",
+      "uid": "uid://4ocoo8chj9k7h",
+      "kind": "screen",
+      "path": "screens/sound.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "mote",
+      "uid": "uid://fg90c8jat4r6o",
+      "kind": "image",
+      "sha256": "230fd5759a8dd7806970c00f8bf01aac8df2b9b5d65675653268ca40f375f870",
+      "bytes": 90,
+      "path": "images/mote.png"
+    },
+    {
+      "id": "music-floe",
+      "uid": "uid://bj6h4p8ph6auh",
+      "kind": "sound",
+      "sha256": "1d28ab6a38a7fdbae1f3bf19db03256bfa423734d6130119327073a1488ad501",
+      "bytes": 504044,
+      "path": "sounds/music-floe.wav"
+    },
+    {
+      "id": "slide",
+      "uid": "uid://6ecl32dfbolj2",
+      "kind": "sound",
+      "sha256": "98aae79ebfe4b77ffbc2288bea41a3da6cece9991ee5d8e9f6fb9f0e7e478aab",
+      "bytes": 19890,
+      "path": "sounds/slide.wav"
+    },
+    {
+      "id": "shove",
+      "uid": "uid://a7omt696oqdhq",
+      "kind": "sound",
+      "sha256": "405ab56ff7bc454ccfd5d3dcc653e16229ee9c893edc015d8ab4cdf724618601",
+      "bytes": 22094,
+      "path": "sounds/shove.wav"
+    },
+    {
+      "id": "crack",
+      "uid": "uid://fbar0qdh95645",
+      "kind": "sound",
+      "sha256": "cf00c802a53b86c53a8cfdc75460991e716ca2d8d6cbee1c1cd601a00ac0a103",
+      "bytes": 13274,
+      "path": "sounds/crack.wav"
+    },
+    {
+      "id": "sink",
+      "uid": "uid://b4jqlp0tmuqbm",
+      "kind": "sound",
+      "sha256": "cffdc30fc5f9285acd01f804e59bb83e3bf0f6d901c54379c4ddb296a7c3b584",
+      "bytes": 22094,
+      "path": "sounds/sink.wav"
+    },
+    {
+      "id": "gulp",
+      "uid": "uid://0atmkctuql7j1",
+      "kind": "sound",
+      "sha256": "341970f229cea04592625ec08161c11bb701829d391012a0f5a2dd08f45f0c77",
+      "bytes": 17684,
+      "path": "sounds/gulp.wav"
+    },
+    {
+      "id": "splash",
+      "uid": "uid://2d1346qnv2i6q",
+      "kind": "sound",
+      "sha256": "081ebf8367548c6a795d1ab0b89cf3645a63ac9eddda84c27184c8fdf3cc7a46",
+      "bytes": 35324,
+      "path": "sounds/splash.wav"
+    },
+    {
+      "id": "go",
+      "uid": "uid://6eog6kj7tk6v7",
+      "kind": "sound",
+      "sha256": "ca1c2d8c9b68b72686e8c17e1f4b2295445eb234058c4ed37128466e776a143e",
+      "bytes": 35324,
+      "path": "sounds/go.wav"
+    },
+    {
+      "id": "crown",
+      "uid": "uid://9unf1qcosf0ps",
+      "kind": "sound",
+      "sha256": "f5332fd6af869b5cd0609b6759c4fd6f116d3cf1f271879bf5fe092ad3c478d9",
+      "bytes": 105884,
+      "path": "sounds/crown.wav"
+    }
+  ]
+}

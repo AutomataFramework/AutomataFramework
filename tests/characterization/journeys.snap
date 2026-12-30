@@ -1712,6 +1712,7 @@
   "tools/tests/journeys/starter-3d.spec.ts / RST-47 switch styles and reach all three goals in the 3D starter on webgl2",
   "tools/tests/journeys/starter-3d.spec.ts / RST-47 switch styles and reach all three goals in the 3D starter on webgpu",
   "world-builder/tests/clip-import/engines.spec.ts / a page imports the same walk bytes as Node and Bun",
+  "worlds/tests/journeys/navigation.spec.ts / M4B.7e hash matches every tick through four links and a ladder detour",
   "worlds/tests/journeys/play.spec.ts / PHY-53 return to the checkpoint and walk through the door",
   "worlds/tests/journeys/world.spec.ts / PHY-56 a townsperson walks around the closed gate and through the open gate",
   "worlds/tests/journeys/world.spec.ts / PHY-78 the nearer tree or wall owns each interior pixel on both backends",

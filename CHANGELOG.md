@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Walk across baked navigation meshes
+
+- Load the existing mesh and scene links with `readNavigation`. Use `findPath` to request a route or pass the mesh routes to `walkerFor` to follow it. A walker can refuse a move such as a ladder.
+- `automata check` names the sector when a link misses the baked mesh by more than half a metre.
+
+<!-- Public API: 0c96d72708db2a90167ed998e24aef9df37cbfe2e920c97faab1ccb131591db8 -->
+
 ### First-person views and 3D camera transitions
 
 - Give a camera target the same `subjectName` as a scene object with `characterController3D`. The rig follows the capsule's feet, dips on landing and keeps the figure's eye height.

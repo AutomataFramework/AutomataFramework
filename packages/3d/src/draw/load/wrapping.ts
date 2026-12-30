@@ -1,4 +1,4 @@
-import { clampToEdge } from '../glb/constants.ts'
+import { clampToEdge } from '../../glb/constants.ts'
 
 export { clampToEdge }
 

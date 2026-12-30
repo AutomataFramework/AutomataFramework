@@ -39,9 +39,10 @@ import { figureList, frameDraws3D, type FrameDraws } from '../figure-draw/frame.
 import { drawing3D } from '../draw/draw.ts'
 import type { BuiltScene } from '../draw/list.ts'
 import { frameHooks3D, listenFromShot, type FrameHooks } from './frame/listener.ts'
-import { selectLook3D } from './pipelines/select.ts'
+import { selectLook3D } from './pipeline-select/select.ts'
 import { definitionOf, plainLook, type LookDefinition, type LookState } from '../look-definition/definition.ts'
-import { noLateDraw } from '../render-graph/late.ts'
+import { stageInspection } from './inspect/inspect.ts'
+import { stageLook } from './look/look.ts'
 import type { RenderNode, NodeTrace } from '../render-graph/types.ts'
 import { look as lookKind, type LookSettings, type LookPreset, type LookChanges } from '../look/appearance-settings.ts'
 type ManifestLook = LookChanges & { preset: LookPreset }
@@ -191,9 +192,10 @@ export async function openSurface3D(
     throw error
   }
   const pipelines = selectLook3D(available, states, requested || selected || 'automata', appearance, owner.gpu, looks)
-  let ultra = false
-  const activeLevel = (): QualityLevel =>
-    ultra ? 'ultra' : drawing.quality === 1 ? 'low' : drawing.quality === 2 ? 'medium' : 'high'
+  const inspection = stageInspection(owner, graph, backend, pipelines)
+  const { activeLevel, controls } = stageLook(stage, available, pipelines, drawing, inspection.lowered, sync, () =>
+    fit(...box),
+  )
   let prior = ''
   function sync() {
     const desired = activeLevel()
@@ -246,90 +248,21 @@ export async function openSurface3D(
     if (!options.canvas) Object.assign(canvas.style, { left: at.left + 'px', top: at.top + 'px' })
     Object.assign(canvas.style, { width: at.width + 'px', height: at.height + 'px' })
   }
-  function refreshLevel(change: () => void) {
-    const before = pipelines.pixelRatio(activeLevel())
-    change()
-    sync()
-    if (before !== pipelines.pixelRatio(activeLevel())) fit(...box)
-  }
   fit(width, height)
   let view = shown!.view
   let matrix: CameraMatrices | undefined
   let focalLength = 0
   const middle = { x: width / 2, y: height / 2, visible: false }
-  const rendererName = () => owner.gpu.api
   let start = 0
   let released = false
   const cards = stageView(renderer, pipelines)
-  const reductions: (() => readonly import('../look/adapter.ts').LoweredPass[])[] = []
-  const lowered = () => [
-    ...reductions.flatMap((read) => read()),
-    ...pipelines.lowered().filter(({ pass }) => !graph.lowered().some((entry) => entry.pass === pass)),
-    ...graph.lowered(),
-    ...(pipelines.state()?.lampFrame?.lowered ?? []),
-    ...graph
-      .trace()
-      .flatMap(({ node, reason }) =>
-        reason && reason !== noLateDraw && !graph.head.some((pass) => pass.name === node)
-          ? [{ pass: node, from: true, to: false, reason }]
-          : [],
-      ),
-  ]
   Object.assign(stage, {
-    lowered,
+    ...inspection,
+    ...controls,
     canvas,
     views: { owner, list, pipelines, tail: graph.tail, filters, now },
     fit,
-    rendererName,
-    pipelines: owner.programs.seen,
-    rendererName3D: rendererName,
-    gpuBytes3D: () => graph.controls.bytes() + backend.bytes(),
-    looks: {
-      names: () => [...new Set(available.map((entry) => entry.name))],
-      current: pipelines.current,
-      choose: (name) => {
-        if (name !== pipelines.current()) stage.look(name)
-      },
-      qualities: pipelines.qualities,
-      lowered: () => lowered().map((entry) => Object.assign({ setting: entry.pass }, entry)),
-      setQuality: (level) => {
-        stage.quality(level === 'low' ? 1 : level === 'medium' ? 2 : 3)
-        if (level === 'ultra')
-          refreshLevel(() => {
-            ultra = true
-          })
-      },
-    },
-    look(name) {
-      if (name !== undefined) stage.setLook(name)
-      return pipelines.look3D()
-    },
-    setWeather(id, strength = 1, grown) {
-      pipelines.clock.reset(grown)
-      pipelines.setWeather(id, strength)
-    },
-    setLook(change) {
-      stage.setLook3D(change)
-    },
-    readTargets: graph.read,
-    trace3D: graph.trace,
-    readScreen3D: graph.readScreen,
-    look3D: pipelines.look3D,
-    setLook3D(change) {
-      const wasGrid = pipelines.current() === 'automata'
-      const before = pipelines.look3D()
-      pipelines.setLook3D(change)
-      sync()
-      const after = pipelines.look3D()
-      if (
-        wasGrid !== (pipelines.current() === 'automata') ||
-        before.gridLines !== after.gridLines ||
-        before.passes[activeLevel()].pixelRatio !== after.passes[activeLevel()].pixelRatio
-      )
-        fit(...box)
-    },
     shakesItself: () => true,
-    readTargets3D: graph.read,
     project3D: (point) => (matrix ? project(matrix, view, point) : { ...middle }),
     background: () => drawing.background,
     stats: counter.stats,
@@ -339,18 +272,6 @@ export async function openSurface3D(
       clearBox = next && { ...next }
     },
     resolution: () => shown.scale * ratio,
-    quality(level) {
-      refreshLevel(() => {
-        ultra = false
-        drawing.quality = level
-      })
-    },
-    quality3D: () => drawing.quality,
-    addFigureNode(node, read) {
-      graph.head.push(node)
-      reductions.push(read)
-      return { owner, quality: pipelines.quality, wind: pipelines.wind }
-    },
     limitPixelRatio(next) {
       cap = next
       fit(...box)

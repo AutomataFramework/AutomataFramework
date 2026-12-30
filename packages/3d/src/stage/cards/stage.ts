@@ -14,7 +14,7 @@ import {
 import { defaultShot3D } from '../../cameras/camera.ts'
 import { commands3D, queue } from '../../draw/commands.ts'
 import { lightSchema } from '../../materials/light.ts'
-import type { selectLook3D } from '../pipelines/select.ts'
+import type { selectLook3D } from '../pipeline-select/select.ts'
 
 function camera({ area: { left, top, width, height }, front, back }: CardFrame2D) {
   const x = left + width / 2,

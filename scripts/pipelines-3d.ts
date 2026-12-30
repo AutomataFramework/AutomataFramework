@@ -42,7 +42,7 @@ async function record(directory: string, write: boolean) {
       }
     if (write)
       writeFileSync(
-        'packages/3d/src/stage/pipelines/looks.json',
+        'packages/3d/src/stage/pipelines/looks.generated.json',
         writeContent(coreKinds.pipelines, {
           format: 1,
           id: 'stage-3d',

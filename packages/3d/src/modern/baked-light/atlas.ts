@@ -1,6 +1,6 @@
 import { decodeRgba } from '../../look/textures.ts'
 import type { LightField, BuiltMesh } from '../../index.ts'
-import { clampToEdge } from '../../draw/wrapping.ts'
+import { clampToEdge } from '../../draw/load/wrapping.ts'
 export const neutral3D = { width: 1, height: 1, bytes: new Uint8Array([255, 255, 255, 32]) }
 /**
  * Creates a clamped RGBM texture after checking its dimensions.

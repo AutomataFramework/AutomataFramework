@@ -1,4 +1,4 @@
-import { mip3D } from '../../3d/src/draw/mips.ts'
+import { mip3D } from '../../3d/src/draw/load/mips.ts'
 import { readGlb } from '@automataframework/3d/scene'
 import { findLayerLeaks, readRgba } from '@automataframework/3d/bake'
 import { execFileSync } from 'node:child_process'

@@ -7,7 +7,7 @@ import type { BufferGeometry } from 'three/webgpu'
 import { keeper3D } from '../../geometry/lifetime.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
 import { geometryFor } from './geometry.ts'
-import { textureWrap } from '../../draw/wrapping.ts'
+import { textureWrap } from '../../draw/load/wrapping.ts'
 
 const white: TextureSource = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
 

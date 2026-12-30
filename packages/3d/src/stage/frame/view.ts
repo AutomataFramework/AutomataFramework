@@ -19,7 +19,7 @@ import type { FrameTargets, DrawList, Shot } from '../../draw/list.ts'
 import type { FrameHooks } from './listener.ts'
 import { mostLines, renderLines } from '../../appearance/lines.ts'
 import { distance3D, type Projection, type QualityLevel } from '@automataframework/core'
-import type { selectLook3D } from '../pipelines/select.ts'
+import type { selectLook3D } from '../pipeline-select/select.ts'
 export function frameView(
   { width, height, lines }: Pick<FrameView3D, 'width' | 'height' | 'lines'>,
   draws: DrawList,

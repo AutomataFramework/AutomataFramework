@@ -6,7 +6,7 @@ import type { RenderOwner } from '@automataframework/core/render'
 import { warmLooks } from '../../../src/stage/pipelines/warm.ts'
 import { sources as modern } from '../../../src/modern/look/nodes.ts'
 import { sources as vintage } from '../../../src/vintage/look/nodes.ts'
-import recorded from '../../../src/stage/pipelines/looks.json' with { type: 'json' }
+import recorded from '../../../src/stage/pipelines/looks.generated.json' with { type: 'json' }
 import { material, drawBox, drawScene } from '../../../src/index.ts'
 import { compose, resolveScene, scene3D } from '../../../src/scene.ts'
 import { effectComponents } from '../../../src/effects/lighting.ts'

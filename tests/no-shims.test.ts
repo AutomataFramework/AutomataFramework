@@ -31,7 +31,7 @@ function usesShim(value: unknown): boolean {
 }
 test('no content file can use a shim', () => {
   expect(usesShim({ objects: [{ components: { light3D: { retro: { strength: 1 } } } }] })).toBe(true)
-  expect(usesShim(JSON.parse(readFileSync('packages/3d/src/stage/pipelines/looks.json', 'utf8')))).toBe(false)
+  expect(usesShim(JSON.parse(readFileSync('packages/3d/src/stage/pipelines/looks.generated.json', 'utf8')))).toBe(false)
   expect(usesShim({ physical: { tile: 'stone' } })).toBe(true)
   const problems = tracked.filter((file) => usesShim(JSON.parse(readFileSync(file, 'utf8'))))
   expect(problems).toEqual([])

@@ -1,0 +1,39 @@
+{
+  "format": 2,
+  "id": "hud",
+  "uid": "uid://38edi9pkn1sh0",
+  "kind": "hud",
+  "items": [
+    {
+      "id": "hearts",
+      "icon": "heart",
+      "shows": "game.life.health.now",
+      "label": "hearts",
+      "where": "top-left",
+      "type": "count",
+      "of": "game.life.health.most"
+    },
+    {
+      "id": "flags",
+      "icon": "flag",
+      "shows": "game.flags",
+      "label": "flags",
+      "where": "top-left",
+      "type": "text"
+    },
+    {
+      "id": "pearls",
+      "icon": "circle",
+      "shows": "game.pearls.length",
+      "label": "pearls",
+      "where": "top-right",
+      "type": "text"
+    },
+    {
+      "type": "goal",
+      "goals": "course",
+      "id": "goal",
+      "where": "top"
+    }
+  ]
+}

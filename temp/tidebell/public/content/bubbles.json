@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "bubbles",
+  "uid": "uid://ecvcg9a39amrp",
+  "kind": "emitter",
+  "seed": 5,
+  "count": 8,
+  "life": 0.7,
+  "size": 0.26,
+  "speed": {
+    "least": 14,
+    "most": 40
+  },
+  "spread": 180,
+  "direction": [0, -1, 0],
+  "gravity": -60,
+  "colours": [
+    "#dffcf4",
+    "#a7f0ea"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

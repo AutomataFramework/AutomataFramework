@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "glints",
+  "uid": "uid://ar0kg69jrvacv",
+  "kind": "emitter",
+  "seed": 7,
+  "count": 14,
+  "life": 0.6,
+  "size": 0.26,
+  "speed": {
+    "least": 25,
+    "most": 80
+  },
+  "spread": 180,
+  "direction": [0, -1, 0],
+  "gravity": 0,
+  "colours": [
+    "#fff6d8",
+    "#ffd166",
+    "#ff9f5a"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

@@ -1,0 +1,49 @@
+{
+  "format": 2,
+  "id": "controls-screen",
+  "uid": "uid://clb93qca1pfen",
+  "kind": "screen",
+  "title": "controls",
+  "above": "settings",
+  "back": true,
+  "items": [
+    {
+      "type": "section",
+      "id": "layouts",
+      "label": "readyMadeLayouts",
+      "items": [
+        {
+          "type": "list",
+          "id": "list-1",
+          "from": "layouts"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "keys",
+      "label": "yourKeys",
+      "padLabel": "yourButtons",
+      "items": [
+        {
+          "type": "list",
+          "id": "list-1",
+          "from": "controls"
+        }
+      ],
+      "when": "has-buttons"
+    },
+    {
+      "type": "list",
+      "id": "list-3",
+      "from": "tap"
+    },
+    {
+      "type": "button",
+      "id": "move-controls",
+      "label": "moveButtons",
+      "does": "move-controls",
+      "opens": true
+    }
+  ]
+}

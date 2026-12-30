@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "dust",
+  "uid": "uid://033sopo648qfe",
+  "kind": "emitter",
+  "seed": 9,
+  "count": 7,
+  "life": 0.35,
+  "size": 0.26,
+  "speed": {
+    "least": 14,
+    "most": 40
+  },
+  "spread": 80,
+  "direction": [0, -1, 0],
+  "gravity": 0,
+  "colours": [
+    "#f2dcb8",
+    "#c9a98a"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

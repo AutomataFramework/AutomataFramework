@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "reef",
+  "uid": "uid://9av9mdomiuv54",
+  "kind": "places",
+  "doors": [
+    {
+      "id": "in",
+      "position2D": {
+        "x": 40,
+        "y": 117
+      },
+      "to": "cave",
+      "arrive": "out"
+    },
+    {
+      "id": "out",
+      "position2D": {
+        "x": 1160,
+        "y": 69
+      },
+      "to": "storm",
+      "arrive": "in"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "lamp-0",
+      "position2D": {
+        "x": 536,
+        "y": 53
+      }
+    }
+  ],
+  "signs": []
+}

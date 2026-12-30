@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "id": "course",
+  "uid": "uid://4mne22lbtnlql",
+  "kind": "goals",
+  "goals": [
+    {
+      "id": "harbour",
+      "words": "goalHarbour"
+    },
+    {
+      "id": "crabs",
+      "words": "goalCrabs",
+      "needs": [
+        "harbour"
+      ]
+    },
+    {
+      "id": "cave",
+      "words": "goalCave",
+      "needs": [
+        "crabs"
+      ]
+    },
+    {
+      "id": "reef",
+      "words": "goalReef",
+      "needs": [
+        "cave"
+      ]
+    },
+    {
+      "id": "storm",
+      "words": "goalStorm",
+      "needs": [
+        "reef"
+      ]
+    },
+    {
+      "id": "undertow",
+      "words": "goalUndertow",
+      "needs": [
+        "storm"
+      ],
+      "final": true
+    }
+  ]
+}

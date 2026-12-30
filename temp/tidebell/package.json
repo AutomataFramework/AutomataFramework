@@ -1,0 +1,26 @@
+{
+  "name": "tidebell",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "levels": "node art/maps.ts",
+    "solve": "bun tests/solver.ts",
+    "assets": "node make-assets.ts",
+    "dev": "node make-assets.ts && vite",
+    "build": "node make-assets.ts && vite build",
+    "check": "node make-assets.ts && automata check",
+    "typecheck": "tsc --noEmit",
+    "test": "bun ../../scripts/test.ts ./temp/tidebell/tests"
+  },
+  "dependencies": {
+    "@automataframework/2d": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "@automataframework/extensions": "workspace:*",
+    "@automataframework/physics": "workspace:*",
+    "@automataframework/shell": "workspace:*"
+  },
+  "devDependencies": {
+    "@automataframework/tools": "workspace:*",
+    "vite": "8.4.0"
+  }
+}

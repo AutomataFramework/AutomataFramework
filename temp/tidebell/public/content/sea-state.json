@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "sea-state",
+  "uid": "uid://fdquta3u6ue7c",
+  "kind": "difficulty",
+  "default": "keen",
+  "levels": [
+    {
+      "id": "calm",
+      "name": "calm",
+      "says": "calmSays"
+    },
+    {
+      "id": "keen",
+      "name": "keen",
+      "says": "keenSays"
+    },
+    {
+      "id": "storm",
+      "name": "storm",
+      "says": "stormSays"
+    }
+  ]
+}

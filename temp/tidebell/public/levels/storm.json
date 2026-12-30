@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "storm",
+  "uid": "uid://f3ish2hhthn9f",
+  "kind": "places",
+  "doors": [
+    {
+      "id": "in",
+      "position2D": {
+        "x": 40,
+        "y": 101
+      },
+      "to": "reef",
+      "arrive": "out"
+    },
+    {
+      "id": "out",
+      "position2D": {
+        "x": 1336,
+        "y": 53
+      },
+      "to": "undertow",
+      "arrive": "in"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "lamp-0",
+      "position2D": {
+        "x": 792,
+        "y": 53
+      }
+    }
+  ],
+  "signs": []
+}

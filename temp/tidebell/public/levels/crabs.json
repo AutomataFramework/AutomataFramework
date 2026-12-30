@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "crabs",
+  "uid": "uid://au9fklm2tkd2p",
+  "kind": "places",
+  "doors": [
+    {
+      "id": "in",
+      "position2D": {
+        "x": 56,
+        "y": 181
+      },
+      "to": "harbour",
+      "arrive": "out"
+    },
+    {
+      "id": "out",
+      "position2D": {
+        "x": 1096,
+        "y": 117
+      },
+      "to": "cave",
+      "arrive": "in"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "lamp-0",
+      "position2D": {
+        "x": 664,
+        "y": 85
+      }
+    }
+  ],
+  "signs": []
+}

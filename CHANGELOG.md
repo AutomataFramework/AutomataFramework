@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### First-person views and 3D camera transitions
+
+- Use `addCameraTargetSource` to supply subject motion. The rig follows bind-pose eye height, keeps turns through Photo Mode and eases into wider zones. Without an eye socket or joint, the loader measures `Figure.bindEyeHeight` from eye regions or head landmarks.
+- First-person views lean forward to see the feet, limit landing dip above high collars and hide nearby head geometry while preserving shadows. The first view uses the subject's heading unless you set a starting yaw. In `/camera/?rig=firstPerson`, turn and hold Walk to move in the direction you face.
+- Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
+
+<!-- Public API: 002bdaf5885c8a3f0e86cbb532a02a0ec44a510bb0d91baee094a900f8559c6e -->
+
 ### Figure cloth and directional wind
 
 - Replace `clothDraw` and `simulateCloth` with the `@automataframework/cloth` extension. Remove the `cloth` option from `vintageLook` and `modernLook`. Both looks read the same figure offsets. Use `ClothParticle` from `@automataframework/3d` in place of `SecondaryNode`.

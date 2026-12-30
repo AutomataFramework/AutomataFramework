@@ -97,6 +97,8 @@ export type SimulationHost = {
   hitFlash: boolean
   motion: 0 | 1 | 2
   shakeStrength: number
+  playerFieldOfView?: number
+  headBob: boolean
   facing?: Facing
   listener2D?: Listener2D
   listener3D?: Listener3D
@@ -154,6 +156,7 @@ class Host {
   hitFlash = true
   motion: SimulationHost['motion'] = 0
   shakeStrength = 1
+  headBob = true
   facing: Facing | undefined = undefined
   listener2D: Listener2D | undefined = undefined
   listener3D: Listener3D | undefined = undefined

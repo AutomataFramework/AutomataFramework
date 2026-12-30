@@ -36,3 +36,38 @@ export function setShakeStrength(share: number, own: SimulationHost): void {
 export function shakeStrength(own: SimulationHost | Renderer): number {
   return 'shared' in own ? rendererHost(own).shakeStrength : own.shakeStrength
 }
+
+/**
+ * Sets the player's vertical field of view for shots that support it.
+ * @param degrees - Degrees from 55 to 80, or undefined to use the game's lens.
+ * @param own - Host receiving the preference.
+ */
+export function setPlayerFieldOfView(degrees: number | undefined, own: SimulationHost): void {
+  if (degrees === undefined) delete own.playerFieldOfView
+  else own.playerFieldOfView = clamp(degrees, 55, 80)
+}
+
+/**
+ * Reads the player's preferred vertical field of view in degrees.
+ * @param own - Renderer or host holding the setting.
+ */
+export function playerFieldOfView(own: SimulationHost | Renderer): number | undefined {
+  return ('shared' in own ? rendererHost(own) : own).playerFieldOfView
+}
+
+/**
+ * Enables or disables the movement of the eye with each step.
+ * @param on - Whether to show head bob.
+ * @param own - Host receiving the preference.
+ */
+export function setHeadBob(on: boolean, own: SimulationHost): void {
+  own.headBob = on
+}
+
+/**
+ * Reads whether to show head bob. Defaults to true.
+ * @param own - Renderer or host holding the setting.
+ */
+export function headBob(own: SimulationHost | Renderer): boolean {
+  return ('shared' in own ? rendererHost(own) : own).headBob
+}

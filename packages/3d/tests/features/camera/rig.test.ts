@@ -1,7 +1,13 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { automataBase } from '../../../../base-figures/src/index.ts'
 import type { sceneSubjects3D } from '../../../src/module/subjects.ts'
 import { createSequenceRunner, sequenceKind, type SequenceFile } from '../../../../extensions/src/entries/sequences.ts'
 import { expect, test } from 'bun:test'
 import {
+  hostOf,
+  stepSecondOrder,
+  secondOrderState,
   createEngine,
   entitiesOf,
   createRuleManager,
@@ -19,10 +25,21 @@ import {
   secondsFromTicks,
   distance3D,
 } from '@automataframework/core'
+import { blendPose, pose as cameraPose, railFollow } from '../../../src/camera-rig/poses.ts'
+import { resolveTarget } from '../../../src/camera-rig/targets/index.ts'
+import legacy from '../follow-look/legacy.json' with { type: 'json' }
 import { cameraState3D } from '../../../src/camera-rig/rig.ts'
 import { plan as planCamera } from '../../../src/module/overlay.ts'
 import { module3D, plainLook } from '../../../src/index.ts'
 import {
+  addCameraTargetSource,
+  followTarget,
+  giveFigures,
+  loadFigures,
+  spawnFigure,
+  placeFigure,
+  compose,
+  pose as figurePose,
   cutsceneCheck,
   cameraPresets,
   cameras3D,
@@ -89,6 +106,7 @@ async function run(settings: object = {}, ...modules: Module[]) {
             light3D: { id: 'lamp', type: 'point', position3D: point(0), colour: '#ffddbb', range: 3, lumens: 40 },
           },
         },
+        { id: 'wide', components: { camera3D: { widen: 6 } } },
         { id: 'side', components: { camera3D: { mode: 'shoulder', settings: { tiers: { middle: 1.6 } } } } },
         { id: 'door', position3D: end.position3D, components: { camera3D: { default: true, mode: 'fixed' } } },
         {
@@ -286,7 +304,11 @@ test('each preset fills ordinary fields, and a label alone changes nothing', asy
       expect(rig.pose.position3D.y).toBeGreaterThan(rig.pose.target3D.y)
     }
     if (preset.yaw !== undefined) expect(rig.pose.yaw).toBe(preset.yaw)
-    if (preset.mode === 'firstPerson') expect(rig.pose.position3D).toEqual(point(0, 1.55))
+    if (preset.mode === 'firstPerson') {
+      expect(rig.pose.position3D.x).toBe(0)
+      expect(rig.pose.position3D.y).toBe(1.58)
+      expect(rig.pose.position3D.z).toBeCloseTo(-0.08, 14)
+    }
   }
   using simulation = await run({ preset: 'topDown' })
   expect(cameraRig3D(simulation, 'rig').mode).toBe('fixed')
@@ -362,6 +384,7 @@ test('a named rail keeps its own aim and resumes the spring at the saved tick', 
     expect(rig.pose.target3D).toEqual({ ...rig.pose.position3D, z: 3 })
     return rig.pose.position3D.x
   }
+  expect(next()).toBe(0)
   const first = next()
   expect(first).toBeGreaterThan(0)
   const saved = structuredClone(serialize(simulation))
@@ -419,7 +442,8 @@ for (const at of [1, 'follow'] as const)
       const { pose } = cameraRig3D(blended, 'rig')
       const direct = cameraRig3D(cut, 'rig').pose
       checkPitch(pose)
-      expect(direct.position3D.x).toBeGreaterThan(0)
+      if (at === 'follow' && share === 0.5) expect(direct.position3D.x).toBe(0)
+      else expect(direct.position3D.x).toBeGreaterThan(0)
       expect(pose.position3D.x).toBeCloseTo(direct.position3D.x * share, 10)
     }
   })
@@ -624,3 +648,201 @@ test('nested camera references name the missing object, camera and rail on their
     'Did you mean "route"?',
   ])
 })
+
+test('target sources run in order and fall back to the moving figure and its bind-pose eyes', async () => {
+  using simulation = await run()
+  const rotation3D = { x: 0, y: 0, z: 0, w: 1 }
+  const joint = {
+    name: 'head',
+    parent: -1,
+    rotation3D,
+    scale3D: point(1, 1, 1),
+    position3D: point(0, 1.75),
+    bind: compose(point(0, 1.75)),
+    inverseBind: compose(point(0, -1.75)),
+  }
+  giveFigures(
+    new Map([
+      [
+        'guard',
+        {
+          id: 'guard',
+          model: 'body',
+          surface: 'mesh',
+          clips: new Map(),
+          rig: { joints: [joint] },
+          sockets: [{ id: 'eyes', joint: 'head', position3D: point(0, 0.1), rotation3D }],
+        },
+      ],
+    ]),
+    hostOf(simulation.entities),
+  )
+  const actor = spawnFigure(simulation.entities, 'guard', { position3D: point(1) })
+  actor.get(figurePose)!.matrices = Array.from(compose(point(0, 10)))
+  const calls: number[] = []
+  const before = hashState(simulation)
+  const remove = addCameraTargetSource(simulation, (_, subject) => {
+    expect(subject).toBe(actor)
+    calls.push(1)
+    return undefined
+  })
+  const second = addCameraTargetSource(simulation, () => {
+    calls.push(2)
+    return followTarget(point(3), point(1))
+  })
+  const third = addCameraTargetSource(simulation, () => {
+    calls.push(3)
+    return { ...followTarget(point(4), point(1)), eyeHeight: 2 }
+  })
+  expect(hashState(simulation)).toBe(before)
+  useCamera3D(simulation, { target: actor, mode: 'firstPerson' })
+  const shot = cameraRig3D(simulation, 'rig')
+  expect(calls).toEqual([1, 2])
+  expect(shot.pose.position3D.y).toBeCloseTo(1.85)
+  expect(shot.pose.yaw).toBeCloseTo(90)
+  expect(shot.pose.position3D.x).toBeCloseTo(3.08)
+  expect(shot.pose.position3D.z).toBeCloseTo(0)
+  remove()
+  second()
+  expect(resolveTarget(simulation, actor).target.eyeHeight).toBe(2)
+  expect(calls).toEqual([1, 2, 3])
+  third()
+  placeFigure(actor, { position3D: point(1 + secondsFromTicks(1)) })
+  const fallback = resolveTarget(simulation, actor, point(1)).target
+  expect(fallback.velocity3D.x).toBeCloseTo(1)
+  expect(fallback).toMatchObject({ facing3D: point(0, 0, 1), grounded: true, landed: 0, eyeHeight: 1.85 })
+  giveFigures(new Map(), hostOf(simulation.entities))
+  expect(resolveTarget(simulation, actor).target.eyeHeight).toBeUndefined()
+})
+
+test('the default drive keeps its turn through photo mode', async () => {
+  using simulation = await run({ format: 4, mode: 'orbit', turns: true, orbit: { pointerSmoothing: false } })
+  cameraRig3D(simulation, 'rig')
+  const { drives } = simulation.shared(cameraState3D).state
+  const initial = drives['']!.camera!
+  step(simulation, [{ down: [], sticks: { 'look-mouse': [0.4, -0.2] } }])
+  cameraRig3D(simulation, 'rig')
+  const turned = structuredClone(drives['']!.camera!)
+  expect(turned.yaw).not.toBe(initial.yaw)
+  expect(turned.pitch).not.toBe(initial.pitch)
+  const photo = useCamera3D(simulation, { mode: 'photo' })
+  step(simulation, [])
+  expect(cameraRig3D(simulation, 'rig').mode).toBe('photo')
+  expect(drives['']?.camera).toEqual(turned)
+  releaseCamera3D(simulation, photo, { blendTicks: 0 })
+  step(simulation, [])
+  expect(cameraRig3D(simulation, 'rig').mode).toBe('orbit')
+  const { yaw, pitch, yawTarget, pitchTarget } = turned
+  expect(drives['']!.camera).toMatchObject({ yaw, pitch, yawTarget, pitchTarget })
+})
+
+test('base figures use their own bind-pose eye heights', async () => {
+  using simulation = await run()
+  const figures = await loadFigures(
+    {
+      content: automataBase.map(({ content }) => content),
+      assets: automataBase.map(({ asset }) => asset),
+    },
+    (file) => readFile(join(import.meta.dirname, '../../../../base-figures', file)),
+  )
+  if (!figures.ok) throw Error(figures.problems[0]!.message)
+  giveFigures(figures.value, hostOf(simulation.entities))
+  const [boy, girl] = automataBase.map(({ id }) => {
+    const actor = spawnFigure(simulation.entities, id)
+    return resolveTarget(simulation, actor).target.eyeHeight
+  })
+  expect(boy).toBeCloseTo(1.617, 2)
+  expect(girl).toBeCloseTo(1.501, 2)
+  expect(boy!).toBeGreaterThan(girl!)
+})
+
+test('the rig upgrades a saved shoulder drive and hands a live turn back across all modes', async () => {
+  using simulation = await run({ mode: 'shoulder' })
+  cameraRig3D(simulation, 'rig')
+  const saved = structuredClone(serialize(simulation))
+  const old = (saved.shared!.cameraRig3D as { drives: Record<string, Record<string, unknown>> }).drives['']!
+  delete old.camera
+  old.shoulder = legacy.shoulder
+  expect(restoreState(saved, simulation).ok).toBe(true)
+  step(simulation, [])
+  cameraRig3D(simulation, 'rig')
+  const state = simulation.shared(cameraState3D).state
+  const active = () => state.drives[state.active!]!
+  expect(active()).not.toHaveProperty('shoulder')
+  expect(active().camera!.yaw).toBeCloseTo(legacy.shoulder.yaw)
+  const first = useCamera3D(simulation, { mode: 'firstPerson', blendTicks: 0 })
+  step(simulation, [{ down: [], sticks: { 'look-mouse': [0.4, -0.2] } }])
+  cameraRig3D(simulation, 'rig')
+  const facing = active().camera!
+  const orbit = useCamera3D(simulation, { mode: 'orbit', blendTicks: 0 })
+  for (const [mode, release] of [
+    ['orbit', ''],
+    ['firstPerson', orbit],
+    ['shoulder', first],
+  ] as const) {
+    if (release) releaseCamera3D(simulation, release, { blendTicks: 0 })
+    step(simulation, [])
+    cameraRig3D(simulation, 'rig')
+    const camera = active().camera!
+    expect(camera.mode).toBe(mode)
+    expect(camera.yaw).toBeCloseTo(facing.yaw)
+    expect(camera.pitch).toBeCloseTo(facing.pitch)
+    expect(camera.yawTarget).toBeCloseTo(facing.yawTarget)
+    expect(camera.pitchTarget).toBeCloseTo(facing.pitchTarget)
+    expect(camera.arm.value).toBe(0)
+  }
+})
+
+test('a half turn retains a unit direction, interpolated position and lens, and either end mask', () => {
+  const from = cameraPose(point(0), point(0, 0, -1), { type: 'perspective', fieldOfView: 50 })
+  const to = cameraPose(point(2), point(2, 0, 1), { type: 'perspective', fieldOfView: 70 })
+  const mask = { subject: 1, regions: [1], hair: true, headwear: true, pivot3D: point(1), within: 0.35 }
+  for (const [a, b] of [
+    [{ ...from, mask }, to],
+    [from, { ...to, mask }],
+  ] as const) {
+    const middle = blendPose(a, b, 0.5, false)
+    expect(middle.position3D).toEqual(point(1))
+    expect(middle.projection).toEqual({ type: 'perspective', fieldOfView: 60 })
+    expect(distance3D(middle.position3D, middle.target3D)).toBeCloseTo(1)
+    expect(Math.abs(middle.yaw)).toBeCloseTo(90)
+    expect(middle.mask).toBe(mask)
+    expect(Math.abs(blendPose(a, b, 0.25, true).yaw)).toBeCloseTo(a === to ? 135 : 45)
+  }
+})
+
+test('rail follow tracks the path parameter with a critically damped two hertz response', async () => {
+  using simulation = await run()
+  useCamera3D(simulation, { target: 'door', rail: { id: 'route', at: 'follow' } })
+  expect(railFollow).toEqual({ frequency: 2, dampingRatio: 1, initialResponse: 0.5 })
+  let expected = secondOrderState()
+  for (let tick = 0; tick < 12; tick++) {
+    step(simulation, [])
+    expected = stepSecondOrder(expected, 1, railFollow, secondsFromTicks(1))
+    expect(cameraRig3D(simulation, 'rig').pose.position3D.x).toBeCloseTo(expected.value * 4)
+  }
+})
+
+for (const mode of ['orbit', 'shoulder', 'firstPerson'])
+  test(mode + ' eases the lens on entering a widening zone', async () => {
+    using simulation = await run({ mode, target: 'door', projection: { type: 'perspective', fieldOfView: 64 } })
+    const lens = () => {
+      const { projection } = cameraRig3D(simulation, 'rig', {
+        areasAt: () => ['wide'],
+        ground: () => null,
+        sight: () => null,
+        sweep: () => null,
+      }).pose
+      return projection.type === 'perspective' ? projection.fieldOfView : 0
+    }
+    const base = lens()
+    step(simulation, [])
+    const second = lens()
+    expect(second).toBeGreaterThan(base)
+    expect(second).toBeLessThan(base + 6)
+    for (let tick = 0; tick < 90; tick++) {
+      step(simulation, [])
+      lens()
+    }
+    expect(lens()).toBeCloseTo(base + 6)
+  })

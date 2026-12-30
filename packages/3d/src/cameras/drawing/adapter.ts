@@ -158,7 +158,7 @@ function cameraFor(first: CameraFrame, width: number, source?: CameraState) {
         ? Math.abs(out.fov - projection.fieldOfView)
         : Math.abs(out.orthographicSize * 2 - projection.height)
     const settled = distance3D(eye, position3D) < 1e-6 && distance3D(focus, target3D) < 1e-6 && close < 1e-6
-    return { saved, shot: settled ? saved : pose(eye, focus, lens), fades }
+    return { saved, shot: settled ? saved : { ...saved, ...pose(eye, focus, lens) }, fades }
   }
   return { camera, draw, width }
 }

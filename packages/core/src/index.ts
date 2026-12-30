@@ -409,7 +409,16 @@ export type {
 } from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
 export * from './camera-shake/shake.ts'
-export { setMotion, motionLevel, setShakeStrength, shakeStrength } from './feedback-requests/motion.ts'
+export {
+  setMotion,
+  motionLevel,
+  setShakeStrength,
+  shakeStrength,
+  setPlayerFieldOfView,
+  playerFieldOfView,
+  setHeadBob,
+  headBob,
+} from './feedback-requests/motion.ts'
 export * from './numbers/quaternion-3d.ts'
 export {
   decayVelocity,

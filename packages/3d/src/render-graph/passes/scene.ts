@@ -51,7 +51,7 @@ function draw(
       : sorted.length
         ? solid.draws.filter((batch) => !translucent.get(batch)?.order)
         : solid.draws
-    batches.draw(colour, { ...solid, draws }, camera, prepare)
+    batches.draw(colour, { ...solid, draws, shadow }, camera, prepare)
   }
   if (pass.draws === 'clear' && owner.renderer.autoClear) owner.renderer.clear()
   owner.renderer.autoClear = false

@@ -53,6 +53,16 @@ export type FollowLookCamera = {
   widen: SecondOrderState
   dip: SecondOrderState
   stride: number
+  eye?: {
+    offset3D: Vector3D
+    headRadius?: number
+    minimumY?: number
+    subject: number
+    pace: number
+    strafe: number
+    landing: number
+    stridePhase: number
+  }
   tier: keyof CameraSettings['shoulder']['tiers']
   floorY: number
   compassYaw: number
@@ -88,7 +98,7 @@ export function createFollowLookCamera(
     recenter: null,
     pivot3D: secondOrderState3D({
       x: mode === 'shoulder' ? shoulder.shoulder : 0,
-      y: mode === 'firstPerson' ? (firstPerson.headHeight ?? shoulder.headHeight) : shoulder.headHeight,
+      y: mode === 'firstPerson' ? (firstPerson.headHeight ?? 1.58) - firstPerson.neckUp : shoulder.headHeight,
       z: 0,
     }),
     follow3D: null,

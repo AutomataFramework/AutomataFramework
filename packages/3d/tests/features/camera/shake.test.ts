@@ -50,12 +50,14 @@ test('full trauma and kick at 200 percent stay inside the swept room for 600 fra
   expect(bounded).toBeGreaterThan(0)
 })
 
-test('rotate holds the eye and focal distance and bounds yaw and pitch independently', () => {
+test('rotate holds the eye and focal distance and bounds combined trauma and diagonal kick at 200 percent', () => {
   const drawn = shakenShot({ ...shot, shakeMode: 'rotate' }, sample, 0.07)
   expect(drawn.position3D).toBe(shot.position3D)
   expect(distance3D(drawn.position3D, drawn.target3D)).toBeCloseTo(4, 10)
   const { back, up } = cameraAxes(drawn)
-  expect(Math.atan2(-back.x, back.z)).toBeCloseTo(0.021, 9)
-  expect(Math.asin(-back.y)).toBeCloseTo(-0.021, 9)
+  const yaw = Math.atan2(-back.x, back.z)
+  const pitch = Math.asin(-back.y)
+  expect(Math.hypot(yaw, pitch)).toBeCloseTo(0.0209, 9)
+  expect((Math.acos(back.z) * 180) / Math.PI).toBeLessThanOrEqual(1.2)
   expect(up.x).toBeGreaterThan(0.04)
 })

@@ -6,6 +6,7 @@ export type CameraMode = 'orbit' | 'shoulder' | 'firstPerson' | 'rail' | 'fixed'
 export type CameraPose = {
   position3D: Vector3D
   target3D: Vector3D
+  up3D?: Vector3D
   projection: Projection
   yaw: number
   pitch: number
@@ -46,7 +47,7 @@ export const cameraPresets: Readonly<Record<CameraPreset, CameraStart>> = {
   isometric: { mode: 'orbit', projection: { type: 'orthographic', height: 10 }, pitch: -35.264, yaw: 45, turns: false },
   topDown: { mode: 'orbit', projection: { type: 'orthographic', height: 10 }, pitch: -89, yaw: 0, turns: false },
   overShoulder: { mode: 'shoulder', projection: { type: 'perspective', fieldOfView: 52 } },
-  firstPerson: { mode: 'firstPerson', projection: { type: 'perspective', fieldOfView: 52 } },
+  firstPerson: { mode: 'firstPerson', projection: { type: 'perspective', fieldOfView: 68 } },
   fixedAngle: { mode: 'fixed', projection: { type: 'perspective', fieldOfView: 50 } },
 }
 

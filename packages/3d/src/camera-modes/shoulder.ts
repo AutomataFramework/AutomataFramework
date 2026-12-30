@@ -4,7 +4,6 @@ import { createFollowLookCamera, defaults, type FollowLookCamera, type FollowLoo
 import { stepFollowLookCamera } from '../follow-look/follow.ts'
 import { followLookShot } from '../follow-look/shot.ts'
 import { forward } from '../cameras/angles.ts'
-import { stepLook } from '../follow-look/look.ts'
 
 /** Turn a two-axis movement input into a horizontal world vector relative to the camera.
  * @param push - Horizontal and vertical input.
@@ -21,15 +20,6 @@ export function moveDirection(push: Vector2D, yaw: number, into?: Vector3D): Vec
   return direction
 }
 
-export function turnShoulder(
-  camera: FollowLookCamera,
-  input: FollowLookInput,
-  tick: number,
-  settings: CameraSettings,
-  query: WorldQuery3D | null,
-) {
-  Object.assign(camera, stepLook({ ...camera, mode: 'firstPerson' }, input, query, tick, settings))
-}
 type Sample = { value: number; velocity: number }
 /** Tracking and aim state for the shoulder view. */
 export type ShoulderCamera = FollowLookCamera & {

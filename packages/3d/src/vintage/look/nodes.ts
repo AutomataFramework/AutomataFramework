@@ -31,6 +31,7 @@ import type { RenderNode } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
 import type { Command3D } from '../scene/scene.ts'
 import { rain3D } from '../scene/rain.ts'
+import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 
 export const sources = [vintageSprite, vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
@@ -196,8 +197,9 @@ export function vintageNodes(
           )
           const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
           const shadowOnly = command.batch?.geometry.shadowOnly
-          if (!shadowOnly) {
-            const mesh = (after ? cards : command.blend ? transparent : opaque).add(geometry, program.material)
+          const visible = viewGeometry(command.batch, geometry)
+          if (!shadowOnly && visible) {
+            const mesh = (after ? cards : command.blend ? transparent : opaque).add(visible, program.material)
             stencilMesh(mesh, stencil)
             if (!after) setOwner(mesh, id)
             setInputs(mesh, valuesForDraw)

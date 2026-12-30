@@ -28,6 +28,20 @@ import { glb } from '../../lib/glb.ts'
 const model = checked(readGlb('body.glb', glb(bendy())))
 const figure = checked(readFigure(bendyFigure, { body: model }, { body: 'body.glb' }))
 const figures = new Map([['bendy', figure]])
+test('eye regions locate the eyes on a box head without a nose landmark', () => {
+  const { source, binary } = bendy()
+  const attributes = source.meshes[0]!.primitives[0]!.attributes
+  const count = source.accessors[attributes.POSITION!]!.count
+  const positions = model.meshes[0]!.positions
+  const regions = Buffer.from(Array.from({ length: count }, (_, index) => (positions[index * 3 + 1] === 1.5 ? 8 : 0)))
+  const bufferView = source.bufferViews.push({ buffer: 0, byteOffset: binary.length, byteLength: count }) - 1
+  attributes['_REGION'] = source.accessors.push({ bufferView, type: 'SCALAR', count, componentType: 5121 }) - 1
+  source.buffers[0]!.byteLength += count
+  const body = checked(readGlb('body.glb', glb({ source, binary: Buffer.concat([binary, regions]) })))
+  expect(figure.bindEyeHeight).toBeUndefined()
+  expect(checked(readFigure(bendyFigure, { body }, {})).bindEyeHeight).toBe(1.5)
+})
+
 test('FIG-18 and FIG-19 hand crosses the switch and a mid-wave save continues identically', () => {
   const own = createSimulationHost()
   giveFigures(figures, own)

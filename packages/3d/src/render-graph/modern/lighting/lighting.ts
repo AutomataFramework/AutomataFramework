@@ -39,6 +39,7 @@ type Surface = {
   castsShadow?: boolean
   stencil?: import('../../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
+  shadowGeometry?: BufferGeometry
   id: number
   inputs: Record<string, InputValue>
   features?: string[]
@@ -129,6 +130,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         !next ||
         prior.shadowOnly !== next.shadowOnly ||
         prior.geometry !== next.geometry ||
+        prior.shadowGeometry !== next.shadowGeometry ||
         prior.source !== next.source ||
         prior.stencil !== next.stencil ||
         prior.features?.length !== next.features?.length ||
@@ -157,7 +159,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         choice,
         surface.shadowOnly === 'front' ? { cull: 'back' } : layer === undefined && stencil ? { stencil } : {},
       )
-      const mesh = pool.add(geometry, program.material)
+      const mesh = pool.add(layer === undefined ? geometry : (surface.shadowGeometry ?? geometry), program.material)
       if (layer === undefined) stencilMesh(mesh, stencil)
       setOwner(mesh, id)
       const shared: Record<string, InputValue> = {

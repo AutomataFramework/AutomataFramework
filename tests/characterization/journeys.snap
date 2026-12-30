@@ -1714,6 +1714,7 @@
   "world-builder/tests/clip-import/engines.spec.ts / a page imports the same walk bytes as Node and Bun",
   "worlds/tests/journeys/navigation.spec.ts / M4B.7e hash matches every tick through four links and a ladder detour",
   "worlds/tests/journeys/play.spec.ts / PHY-53 return to the checkpoint and walk through the door",
+  "worlds/tests/journeys/steering.spec.ts / M4B.7f 32 walkers replay 1200 crossing ticks with the same hashes",
   "worlds/tests/journeys/world.spec.ts / PHY-56 a townsperson walks around the closed gate and through the open gate",
   "worlds/tests/journeys/world.spec.ts / PHY-78 the nearer tree or wall owns each interior pixel on both backends",
   "worlds/tests/journeys/world.spec.ts / PHY-79 walk the quay to the gate and open the harbour map"

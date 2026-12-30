@@ -70,6 +70,18 @@ export type PathMap3D = PathMap & { sectors?: ReadonlySet<string>; positions3D: 
 export type PathStep = { readonly kind: 'walk'; readonly to3D: Vector3D; } | { readonly kind: LinkType; readonly from3D: Vector3D; readonly to3D: Vector3D; readonly cost: number; };
 ```
 
+### `Round`
+
+```typescript
+export type Round = { readonly position3D: Vector3D; readonly radius: number; };
+```
+
+### `Steered`
+
+```typescript
+export type Steered = { readonly id: string; readonly position3D: Vector3D; readonly velocity3D: Vector3D; readonly radius: number; readonly wish3D: Vector3D; readonly most: number; };
+```
+
 ### `Walker3D`
 
 ```typescript
@@ -212,6 +224,12 @@ export declare function senseFacts(memory: RuleMemory, id: string, canSee: boole
 
 ```typescript
 export declare function settleWalker(actor: Walker3D, map: PathMap3D): void;
+```
+
+### `steer`
+
+```typescript
+export declare function steer(walkers: readonly Steered[], obstacles: readonly Round[], seconds: number): readonly Vector3D[];
 ```
 
 ### `toMap2D`

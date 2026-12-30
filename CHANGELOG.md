@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Steer walkers around each other
+
+- Use `steer` to choose velocities for a group of walkers and avoid round obstacles. On level mesh paths, collect each walker's `wish` and pass its result from `steer` to `tick`. Existing walks keep their usual movement when you omit the velocity.
+
+<!-- Public API: a011d8a84a3225eacebe8993fbde6969819dd3af732ebad9aafd0b06da19b5fe -->
+
 ### Walk across baked navigation meshes
 
 - Load the existing mesh and scene links with `readNavigation`. Use `findPath` to request a route or pass the mesh routes to `walkerFor` to follow it. A walker can refuse a move such as a ladder.

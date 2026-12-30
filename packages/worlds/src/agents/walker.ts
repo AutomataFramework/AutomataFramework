@@ -21,6 +21,8 @@ import type { Walker } from '@automataframework/extensions/sequences'
 import type { LinkEvent, NavigationProgress, NavigationRoutes, PathFlags } from '../navigation/links.ts'
 import { advancePath } from '../navigation/links.ts'
 import { findPath } from '../navigation/search.ts'
+import type { Steered } from './steer/planes.ts'
+import { approach, steeredPosition } from './steer/steer.ts'
 import type { PathMap3D } from './paths.ts'
 
 /** Tracks a walker's spatial position, facing and route. */
@@ -90,17 +92,35 @@ function meshWalker(actor: MovingActor, map: NavigationRoutes, speed: number) {
     actor.navigation = { steps, index: 0, tick: 0 }
     return status
   }
-  function tick(emit: (event: LinkEvent) => void) {
+  function destination() {
+    const route = actor.navigation
+    const step = route?.steps[route.index]
+    return step?.kind === 'walk' && step.to3D.y === actor.position3D.y ? step.to3D : undefined
+  }
+  function wish(id: string, radius: number, velocity3D: Vector3D): Steered {
+    const { position3D } = actor
+    const target = destination()
+    const wish3D = approach(position3D, target ?? position3D, speed)
+    return { id, radius, position3D, velocity3D, wish3D, most: target ? speed : 0 }
+  }
+  function tick(emit: (event: LinkEvent) => void, velocity?: Vector3D) {
     const start = actor.position3D
+    const next = velocity && speed > 0 && steeredPosition(start, destination(), velocity)
+    if (next) {
+      actor.position3D = next
+      turnAlongEdge(actor, next.x - start.x, next.z - start.z)
+      return true
+    }
     const moving = advancePath(actor, speed, emit)
     turnAlongEdge(actor, actor.position3D.x - start.x, actor.position3D.z - start.z)
     return moving
   }
-  return { moveTo, tick }
+  return { moveTo, wish, tick }
 }
 
 /**
  * Use the sequencer on a graph, or call moveTo and tick on a mesh. Tick reports link events and returns whether movement remains.
+ * On level walks, collect each wish before steering and pass the resulting velocity to tick.
  * @param actor - Actor to move.
  * @param map - Spatial route map.
  * @param blockers - Current graph closures. Mesh routes use PathFlags.

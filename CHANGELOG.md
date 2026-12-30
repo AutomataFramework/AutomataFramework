@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Steer walkers around each other
+
+- Use `steer` to choose velocities for a group of walkers and avoid round obstacles. On level mesh paths, collect each walker's `wish` and pass its result from `steer` to `tick`. Existing walks keep their usual movement when you omit the velocity.
+
+<!-- Public API: d5600c6ba5ebaf86ed5d08046f3ec9d292ddba0df504838ea4bcebe0a1b9feb8 -->
+
 ### Audio bus effects and moving 3D sounds
 
 - Add up to four effects to a bus in signal order. Use `equaliser` for low, mid and high gains (-24 to 24 dB), `lowPass` for a cutoff (20 to 20000 Hz), or `reverb` with a loaded impulse and a wet share from 0 to 1. A sector may name its own `reverb` impulse.

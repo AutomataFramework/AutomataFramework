@@ -1,18 +1,4 @@
-import {
-  Fn,
-  Loop,
-  dot,
-  float,
-  ivec2,
-  mix,
-  screenCoordinate,
-  screenUV,
-  textureLoad,
-  textureSize,
-  vec2,
-  vec3,
-  vec4,
-} from 'three/tsl'
+import { Fn, Loop, dot, float, ivec2, mix, screenCoordinate, screenUV, textureLoad, vec2, vec3, vec4 } from 'three/tsl'
 import type { ShaderSource, ShaderContext } from '@automataframework/core/render'
 import { unpackOwnerNode } from '@automataframework/core/render'
 import defaults from './defaults.json' with { type: 'json' }
@@ -119,17 +105,23 @@ function finish(context: ShaderContext, features: readonly string[]) {
       let colour = original.rgb
       if (features.includes('OCCLUSION')) {
         const occlusion = imageAt(input, 'occlusion')
-        const uv = grid
-          ? screenCoordinate.xy
-              .div(grid.depth)
-              .mul(grid.occlusion)
-              .clamp(vec2(0.5), grid.occlusion.sub(0.5))
-              .div(vec2(textureSize(occlusion, 0)))
-          : screenUV
+        const depth = imageAt(input, 'depth')
+        const size = grid?.depth ?? sizeOf(depth)
+        const extent = grid?.occlusion ?? sizeOf(occlusion)
+        const point = screenCoordinate.xy.div(size).mul(extent).clamp(vec2(0.5), extent.sub(0.5))
+        const centre = point.floor().add(0.5)
+        const here = textureLoad(depth, pixel).r
+        // Keep half-resolution occlusion from bleeding across foreground silhouettes.
+        const step = point.sub(centre).sign()
+        const neighbour = (axis: Pair) => {
+          const at = screenCoordinate.xy.add(axis.mul(step)).clamp(vec2(0.5), size.sub(0.5))
+          return textureLoad(depth, ivec2(at)).r
+        }
+        const adjacent = vec2(neighbour(vec2(1, 0)), neighbour(vec2(0, 1)))
+        const edge = adjacent.sub(here).greaterThan(here.oneMinus().mul(0.05))
+        const uv = vec2(edge.x.select(centre.x, point.x), edge.y.select(centre.y, point.y)).div(sizeOf(occlusion))
         const red = occlusion.sample(uv).level(float(0)).r
-        const factor = textureLoad(imageAt(input, 'depth'), pixel)
-          .r.lessThan(1)
-          .select(mix(1, red, 0.6), 1)
+        const factor = here.lessThan(1).select(mix(1, red, 0.6), 1)
         colour = colour.mul(factor)
       }
       if (features.includes('EDGES')) colour = outline(input, colour, features.includes('SEAMS'), grid?.depth)

@@ -37,9 +37,11 @@ export const finishSurface = (
       glint.addAssign(pointLights(data, world, normal, ray))
       result.assign(glassSurface(lit, sky, glint, pane, cosine, sceneDraw.opacity))
     }).ElseIf(mask.greaterThan(0), () => {
-      const fresnel = cosine.clamp(0, 1).oneMinus().pow(5).mul(0.98).add(0.02)
+      const grazing = cosine.clamp(0, 1).oneMinus()
+      const fresnel = grazing.pow(5).mul(0.98).add(0.02)
       const glints = pointLights(data, world, normal, ray)
-      result.rgb.assign(mix(lit, sky.add(glints), fresnel.mul(mask)))
+      const sheen = sky.mul(grazing).mul(0.72).mul(mask)
+      result.rgb.assign(mix(lit.add(sheen), sky.add(glints), fresnel.mul(mask)))
     })
     return result
   })()

@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "id": "theme",
+  "uid": "uid://9b6lq9rnue368",
+  "kind": "theme",
+  "colours": {
+    "good": "#7fe3b0",
+    "warn": "#ffd166",
+    "bad": "#ff6b6b",
+    "page": "#0b1226",
+    "words": "#f2efff",
+    "muted": "#a5aecb",
+    "button": "#25304f",
+    "buttonWords": "#f2efff",
+    "primary": "#ffd27a",
+    "primaryWords": "#1a1a2c",
+    "line": "#445079",
+    "focus": "#ffffff",
+    "player": [
+      "#ffb347",
+      "#7dffc4",
+      "#8fb4ff",
+      "#ff8fb0"
+    ]
+  },
+  "palettes": {
+    "red": {
+      "player": [
+        "#ffb347",
+        "#7dffc4",
+        "#8fb4ff",
+        "#ff8fb0"
+      ]
+    },
+    "green": {
+      "player": [
+        "#ffb347",
+        "#7dffc4",
+        "#8fb4ff",
+        "#ff8fb0"
+      ]
+    },
+    "blue": {
+      "player": [
+        "#ffb347",
+        "#7dffc4",
+        "#8fb4ff",
+        "#ff8fb0"
+      ]
+    }
+  },
+  "corners": {
+    "card": {
+      "size": 6,
+      "steep": 2
+    },
+    "button": {
+      "size": 5,
+      "steep": 2
+    },
+    "small": {
+      "size": 5,
+      "steep": 2
+    }
+  }
+}

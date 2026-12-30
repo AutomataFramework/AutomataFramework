@@ -1,0 +1,311 @@
+{
+  "format": 2,
+  "id": "hushyard",
+  "uid": "uid://85c61eun4bs08",
+  "name": "Hushyard",
+  "size": [640, 360],
+  "look3D": "vintage",
+  "languages": [
+    "en"
+  ],
+  "start": "menu",
+  "content": [
+    {
+      "id": "yard",
+      "uid": "uid://4n46gdcojsipf",
+      "kind": "sectors3D",
+      "path": "content/yard.json"
+    },
+    {
+      "id": "automata-boy",
+      "uid": "uid://dbs2dl0nfgb0q",
+      "kind": "figure3D",
+      "path": "base-figures/clips/automata-boy/stride.json"
+    },
+    {
+      "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://e343slpuo480t",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "win",
+      "uid": "uid://b4fr5ni42c1is",
+      "kind": "screen",
+      "path": "screens/win.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "controls-screen",
+      "uid": "uid://clb93qca1pfen",
+      "kind": "screen",
+      "path": "screens/controls-screen.json"
+    },
+    {
+      "id": "move-controls",
+      "uid": "uid://58npmqgetvsng",
+      "kind": "screen",
+      "path": "screens/move-controls.json"
+    },
+    {
+      "id": "sound",
+      "uid": "uid://4ocoo8chj9k7h",
+      "kind": "screen",
+      "path": "screens/sound.json"
+    },
+    {
+      "id": "walk",
+      "uid": "uid://0defldn3duflc",
+      "kind": "clip3D",
+      "path": "base-figures/clips/content/walk.json"
+    },
+    {
+      "id": "run",
+      "uid": "uid://bltooa0u3hile",
+      "kind": "clip3D",
+      "path": "base-figures/clips/content/run.json"
+    },
+    {
+      "id": "stride",
+      "uid": "uid://bit2cf1c1u1jq",
+      "kind": "animation3D",
+      "path": "base-figures/clips/content/stride.json"
+    },
+    {
+      "id": "lose",
+      "uid": "uid://f8q72kumvlf8b",
+      "kind": "screen",
+      "path": "screens/lose.json"
+    },
+    {
+      "id": "access",
+      "uid": "uid://0b2cr2rvvk9us",
+      "kind": "screen",
+      "path": "screens/access.json"
+    },
+    {
+      "id": "colours",
+      "uid": "uid://1sebm2e1qc1h7",
+      "kind": "screen",
+      "path": "screens/colours.json"
+    },
+    {
+      "id": "theme",
+      "uid": "uid://9b6lq9rnue368",
+      "kind": "theme",
+      "path": "config/theme.json"
+    },
+    {
+      "id": "moonlit",
+      "uid": "uid://9j879giqgf04b",
+      "kind": "atmosphere3D",
+      "path": "content/moonlit.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "automata-boy-body",
+      "uid": "uid://46aore2anosau",
+      "kind": "model3D",
+      "sha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
+      "bytes": 4995292,
+      "role": "figure",
+      "path": "base-figures/models/automata-boy.glb"
+    },
+    {
+      "id": "walk-motion",
+      "uid": "uid://1u307d35q7fbk",
+      "kind": "model3D",
+      "sha256": "2322a716a630701d28cbbc3a86ecf4c87555cc559dfbb9f5182af96bd29024f9",
+      "bytes": 50708,
+      "path": "base-figures/clips/automata-boy/walk.glb"
+    },
+    {
+      "id": "run-motion",
+      "uid": "uid://1qpbn2vbuckr4",
+      "kind": "model3D",
+      "sha256": "ad528deea26d2dcd3270bf5ad19b5019a29b1c955c568299d5215b2c7fadd2c7",
+      "bytes": 39416,
+      "path": "base-figures/clips/automata-boy/run.glb"
+    },
+    {
+      "id": "alarm",
+      "uid": "uid://72q4earp7p9ae",
+      "kind": "sound",
+      "sha256": "82de7f629a4e082c406a35dcdc059e822444d5e6452fc8eb4fc8a53522599d78",
+      "bytes": 48554,
+      "path": "sounds/alarm.wav"
+    },
+    {
+      "id": "caught",
+      "uid": "uid://201v3bjlaed39",
+      "kind": "sound",
+      "sha256": "20304e76fe6b925ee69e7b2d83acf51adaa4a190fbe2235a3815ba7a08ef244e",
+      "bytes": 57374,
+      "path": "sounds/caught.wav"
+    },
+    {
+      "id": "clack",
+      "uid": "uid://bdhnsg02joh5j",
+      "kind": "sound",
+      "sha256": "04fb919a5c884c28a00f3ea55a5c2d43bc7e49b27fda94146a7c7e42ab754a02",
+      "bytes": 8864,
+      "path": "sounds/clack.wav"
+    },
+    {
+      "id": "fountain",
+      "uid": "uid://0u8sdqdh8e72h",
+      "kind": "sound",
+      "sha256": "9398df1b15b595b67732eca0594a57fd0abe92ded26db8e722673dffd5aff14d",
+      "bytes": 176444,
+      "path": "sounds/fountain.wav"
+    },
+    {
+      "id": "gate",
+      "uid": "uid://6m4l3cur8taq6",
+      "kind": "sound",
+      "sha256": "34516bde5ce3e4a63216e54b2388e353c68fbc621cc4b04bd75047fcef07bbbf",
+      "bytes": 88244,
+      "path": "sounds/gate.wav"
+    },
+    {
+      "id": "listener-1",
+      "uid": "uid://15hs6dn08ublr",
+      "kind": "sound",
+      "sha256": "668e67ec9242494b767426cce5fb55ebb84464e1488c030e931fc46cb03b9231",
+      "bytes": 109412,
+      "path": "sounds/listener-1.wav"
+    },
+    {
+      "id": "listener-2",
+      "uid": "uid://15hs7dn08uc3e",
+      "kind": "sound",
+      "sha256": "2157cfcd48220b2b5583bc1aa0e05797771b0c413a5dd675226fb8fd7aabc2cd",
+      "bytes": 130580,
+      "path": "sounds/listener-2.wav"
+    },
+    {
+      "id": "night",
+      "uid": "uid://2i01q7fr5rhrd",
+      "kind": "sound",
+      "sha256": "0acdf5e9b9047ff2ad87b01b5f466f0dd09c692c413dea117302025bcbf45cec",
+      "bytes": 705644,
+      "path": "sounds/night.wav"
+    },
+    {
+      "id": "notice",
+      "uid": "uid://ernd1r5u8sbpd",
+      "kind": "sound",
+      "sha256": "d5ad18409c836816acb7c3625915dd89b9e83984b95ceeddfce523865fbd9283",
+      "bytes": 30914,
+      "path": "sounds/notice.wav"
+    },
+    {
+      "id": "song-1",
+      "uid": "uid://99ucqjilbepsq",
+      "kind": "sound",
+      "sha256": "be8b345eeeadfd89cf1bad9c20665273123794b4c17120321b51d212dcb742fa",
+      "bytes": 229364,
+      "path": "sounds/song-1.wav"
+    },
+    {
+      "id": "song-2",
+      "uid": "uid://99ucpjilbepf7",
+      "kind": "sound",
+      "sha256": "6f1e428b0bc9fa71aba0201abb34d4685eeab872920dd1fb603c4fb7a8d21f70",
+      "bytes": 264644,
+      "path": "sounds/song-2.wav"
+    },
+    {
+      "id": "song-3",
+      "uid": "uid://99ucojilbep1k",
+      "kind": "sound",
+      "sha256": "97f7e16f7d65a406e61df3d71ae95d5e0fa0ccb1b06dcb7d5358d9429dbdccf8",
+      "bytes": 299924,
+      "path": "sounds/song-3.wav"
+    },
+    {
+      "id": "song-4",
+      "uid": "uid://99ucnjilbeok1",
+      "kind": "sound",
+      "sha256": "892458b4d41d9ba8530045edfd527e97746a9400b3e7752aa07a2d720e9cbc71",
+      "bytes": 247004,
+      "path": "sounds/song-4.wav"
+    },
+    {
+      "id": "song-5",
+      "uid": "uid://99ucmjilbeo6e",
+      "kind": "sound",
+      "sha256": "cbb48410c4b659dbf7e6bb2ac84e2fc452735438f5bd844b0d5a88727c9d4712",
+      "bytes": 282284,
+      "path": "sounds/song-5.wav"
+    },
+    {
+      "id": "step-stone",
+      "uid": "uid://2nhtn2eq369df",
+      "kind": "sound",
+      "sha256": "f6d9ad25f7ef8a07ed255fd9be7bd010a1c4b13b90c4af5647cf607bebfd376c",
+      "bytes": 7100,
+      "path": "sounds/step-stone.wav"
+    },
+    {
+      "id": "step-wood",
+      "uid": "uid://dp9ihr83efbib",
+      "kind": "sound",
+      "sha256": "53989ab29b8dbe8718852e42bc84d2fa194c03f3ec26f92cbab25750f8107874",
+      "bytes": 10628,
+      "path": "sounds/step-wood.wav"
+    },
+    {
+      "id": "take",
+      "uid": "uid://bi3brsisp2u92",
+      "kind": "sound",
+      "sha256": "ed250ed651e040dbd0c2a1fa261b74ffbb1a3b1a459eb8690d2d95305fa2fc71",
+      "bytes": 70604,
+      "path": "sounds/take.wav"
+    },
+    {
+      "id": "wake",
+      "uid": "uid://1b953taips1j9",
+      "kind": "sound",
+      "sha256": "d8a697db8039e6b904eb60be1603d4e761748b56e29e47dae106997bcc3c22ed",
+      "bytes": 79424,
+      "path": "sounds/wake.wav"
+    }
+  ]
+}

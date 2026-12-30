@@ -1,0 +1,33 @@
+{
+  "format": 2,
+  "id": "lose",
+  "uid": "uid://f8q72kumvlf8b",
+  "kind": "screen",
+  "title": "caught",
+  "above": "gameName",
+  "items": [
+    {
+      "type": "text",
+      "id": "result",
+      "words": "result",
+      "shows": {
+        "alarms": "game.alarms",
+        "seconds": "game.seconds",
+        "songs": "game.carried"
+      }
+    },
+    {
+      "type": "button",
+      "id": "retry",
+      "label": "tryAgain",
+      "does": "new-game",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
+  ]
+}

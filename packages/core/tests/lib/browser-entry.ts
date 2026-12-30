@@ -1,4 +1,4 @@
-export { createAudio, playVoice, readInputs } from '../../src/browser.ts'
+export { createSoundMixer, createAudio, playVoice, readInputs } from '../../src/browser.ts'
 export {
   hashState,
   step,

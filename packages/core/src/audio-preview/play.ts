@@ -4,11 +4,10 @@ import type { TrackOptions } from '../requests/queue.ts'
 import type { SoundPreviewRequest, SoundPreviewResult } from '../preview-ports/types.ts'
 import { createTrackPlayer } from '../audio-tracks/player.ts'
 import { fadeSeconds } from '../audio-tracks/director.ts'
-import { createPlayback, type createSoundMixer } from '../audio-sources/mixer.ts'
+import { createPlayback, type Mixer } from '../audio-sources/mixer.ts'
 import { playlistOrder } from '../audio-sources/plan.ts'
 import { change } from '../audio-sources/timing.ts'
 
-type Mixer = ReturnType<typeof createSoundMixer>
 type Score = TrackOptions & { states: { id: string; fadeSeconds?: number; layers: { sound: string }[] }[] }
 type Transition = Extract<SoundPreviewRequest, { kind: 'transition' }>
 

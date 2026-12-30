@@ -4,18 +4,16 @@ import { placeSound3D, type Listener3D } from '../requests/sound-position-3d.ts'
 import type { Place } from '../view/stage.ts'
 import type { SoundFile } from '../audio-content/sound.ts'
 import { type AudioBusLayout, checkBusRoutes, originalBuses } from '../audio-content/layout.ts'
-import type { createSoundMixer } from '../audio-sources/mixer.ts'
+import { direction3D, movePanner, type Panner } from '../audio-sources/panning.ts'
+import type { Mixer } from '../audio-sources/mixer.ts'
 import { levelsAt, routes, stops, type Route, type Location, type Playing } from '../audio-sources/observation.ts'
 import { previewPage, type HeardSound } from '../preview-ports/types.ts'
 import { audition } from './play.ts'
 
 function spatial(location?: Location, ear?: Place) {
   if (location) {
-    const {
-      options: { position2D, position3D, reach },
-      listener2D,
-      listener3D,
-    } = location
+    const { options, listener2D, listener3D } = location
+    const { position2D, position3D, reach } = options
     if (position2D && (listener2D || ear))
       return placeSound2D(position2D, ear ? { width: listener2D?.width ?? 900, position2D: ear } : listener2D!, reach)
     if (position3D && (listener3D || ear))
@@ -38,21 +36,19 @@ export function listening(
   context: BaseAudioContext,
   definitions: ReadonlyMap<string, SoundFile>,
   buffer: (id: string) => AudioBuffer | undefined,
-  mixer: ReturnType<typeof createSoundMixer>,
+  mixer: Mixer,
   started: () => void,
   layout?: AudioBusLayout,
 ) {
   const rows: AudioBusLayout['buses'] = layout && !checkBusRoutes(layout).length ? layout.buses : originalBuses
-  const live = new Map<
-    AudioBufferSourceNode,
-    { read(): HeardSound | undefined; move(): void; update(location: Location, level: number): void }
-  >()
+  type Live = { read(): HeardSound | undefined; move(): void; update(location: Location, level: number): void }
+  const live = new Map<AudioBufferSourceNode, Live>()
   const ears = new Map<object, Place>()
   let serial = 0
   let page: ReturnType<typeof previewPage> | undefined
   let current: Location | undefined
   function start(route: Route, location: Location | undefined, playing: Playing) {
-    const { node, sound, gain, panner } = playing
+    const { node, sound, gain } = playing
     const id = String(++serial)
     const file = definitions.get(sound)?.gain ?? 1
     let distance = spatial(location).gain
@@ -60,10 +56,17 @@ export function listening(
     let end = playing.end
     function move() {
       if (!location?.options.position2D && !location?.options.position3D) return
-      const next = spatial(location, [...ears.values()].at(-1))
+      const { panner } = playing
+      const ear = [...ears.values()].at(-1)
+      const next = spatial(location, ear)
       distance = next.gain
       gain?.gain.setValueAtTime(level * distance, context.currentTime)
-      panner?.pan.setValueAtTime(next.pan, context.currentTime)
+      if (panner && 'pan' in panner) panner.pan.setValueAtTime(next.pan, context.currentTime)
+      else if (panner && location.listener3D && location.options.position3D) {
+        const listener = location.listener3D
+        const position3D = ear ? { x: ear.x, y: ear.y, z: 'z' in ear ? ear.z : 0 } : listener.position3D
+        movePanner(panner, direction3D(location.options.position3D, { ...listener, position3D }), context.currentTime)
+      }
     }
     function read(): HeardSound | undefined {
       if (context.currentTime < playing.at || context.currentTime >= end) return
@@ -139,6 +142,12 @@ export function listening(
     },
   }
   return {
+    dispose() {
+      if (page?.audio === audio) delete page.audio
+      for (const node of live.keys()) node.stop()
+      live.clear()
+      ears.clear()
+    },
     attach(own: SimulationHost) {
       page = previewPage(own)
       page.audio = audio
@@ -156,10 +165,14 @@ export function listening(
       sound: string,
       bus: string,
       level: number,
-      voice: { node: AudioBufferSourceNode; gain: GainNode; panner: StereoPannerNode | undefined },
+      voice: { node: AudioBufferSourceNode; gain: GainNode; panner: Panner | undefined },
     ) {
       start(routes.get(mixer.output(bus))!, current, {
-        ...voice,
+        node: voice.node,
+        gain: voice.gain,
+        get panner() {
+          return voice.panner
+        },
         sound,
         level,
         at: context.currentTime,

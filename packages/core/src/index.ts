@@ -28,7 +28,7 @@ import { controlsKind } from './input/control-bindings-schema.ts'
 import { worldStateKind } from './rule-content/world.ts'
 import { rulesKind, rulesSchema } from './rule-content/schema.ts'
 import { audioBusLayout } from './audio-content/layout.ts'
-export { audioBusLayout, newAudioBusLayout, type AudioBusLayout } from './audio-content/layout.ts'
+export { audioBusLayout, newAudioBusLayout, type AudioBusLayout, type AudioBusEffect } from './audio-content/layout.ts'
 export {
   musicTempo,
   musicTransitions,

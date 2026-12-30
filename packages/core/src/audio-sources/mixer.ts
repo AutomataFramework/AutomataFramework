@@ -1,27 +1,12 @@
 import { inspecting } from '../preview-ports/enabled.ts'
 import { levelsAt } from './observation.ts'
 import { clamp, inverseLerp } from '../numbers/numbers.ts'
-import type { AudioBusLayout } from '../audio-content/layout.ts'
 import type { SoundFile } from '../audio-content/sound.ts'
-import { createBuses } from './buses.ts'
+import type { createBuses } from './buses.ts'
 import { soundPlanner } from './plan.ts'
 import { scheduleSound } from './schedule.ts'
 
-/**
- * Each live game and each replay export owns its bus nodes and pool history.
- * @param context - Audio graph owner.
- * @param definitions - Sound definitions by ID.
- * @param buffer - Looks up decoded audio by ID.
- * @param layout - Bus routing configuration.
- */
-export function createSoundMixer(
-  context: BaseAudioContext,
-  definitions: ReadonlyMap<string, SoundFile>,
-  buffer: (id: string) => AudioBuffer | undefined,
-  layout?: AudioBusLayout,
-) {
-  return { ...createBuses(context, layout), ...createPlayback(context, definitions, buffer) }
-}
+export type Mixer = ReturnType<typeof createBuses> & ReturnType<typeof createPlayback>
 
 // A preview shares the live outputs but owns its own pool history and quality controls.
 export function createPlayback(

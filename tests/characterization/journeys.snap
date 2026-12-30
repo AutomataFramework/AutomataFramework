@@ -330,6 +330,7 @@
   "core/tests/features/audio/audio.spec.ts / playSound uses a voice without fetching a recording and respects its mix",
   "core/tests/features/audio/audio.spec.ts / setGain('music', 0.3) reads back 0.3 from the gain node, and the other buses are not moved",
   "core/tests/features/audio/audio.spec.ts / waves and seeded noise give equal nonzero samples on repeated offline renders",
+  "core/tests/features/audio/effects.spec.ts / M4B.7h renders bus effects and moving head audio and releases the graph",
   "core/tests/features/audio/previews.spec.ts / A-30c offline auditions follow the audio clock and leave the live mix and simulation alone",
   "core/tests/features/audio/sources.spec.ts / background tracks follow the ambience slider unless a sound names its own bus",
   "core/tests/features/audio/sources.spec.ts / four weighted footsteps replay with identical pitch and gain across batched ticks and leave the hash alone",

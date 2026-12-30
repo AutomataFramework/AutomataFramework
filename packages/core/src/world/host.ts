@@ -62,7 +62,7 @@ export type Facing = { readonly position2D: Vector2D; readonly degrees: number }
 /** Defines a listener's position and orientation in the plane. */
 export type Listener2D = { position2D: Vector2D; width: number; facing?: number }
 /** Defines a listener's position and axes in space. */
-export type Listener3D = { position3D: Vector3D; forward3D: Vector3D; up3D: Vector3D }
+export type Listener3D = { position3D: Vector3D; forward3D: Vector3D; up3D: Vector3D; head?: boolean }
 /** Records the outcome of testing a rule condition. */
 export type ConditionTrace = {
   readonly id: string

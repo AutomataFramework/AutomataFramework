@@ -13,12 +13,20 @@ export type { Listener3D } from '../world/host.ts'
  * @param position3D - Listener location.
  * @param forward - Forward direction.
  * @param up3D - Up direction.
+ * @param options - Use head-related panning for headphones.
  */
-export function listenFrom3D(renderer: Renderer, position3D: Vector3D, forward: Vector3D, up3D: Vector3D): void {
+export function listenFrom3D(
+  renderer: Renderer,
+  position3D: Vector3D,
+  forward: Vector3D,
+  up3D: Vector3D,
+  options?: { head?: boolean },
+): void {
   rendererHost(renderer).listener3D = {
     position3D: { ...position3D },
     forward3D: { ...forward },
     up3D: { ...up3D },
+    ...(options?.head && { head: true }),
   }
 }
 

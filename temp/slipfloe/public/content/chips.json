@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "chips",
+  "uid": "uid://etjatu5vqnnbd",
+  "kind": "emitter",
+  "seed": 9,
+  "count": 12,
+  "life": 0.4,
+  "size": 0.3,
+  "speed": {
+    "least": 40,
+    "most": 100
+  },
+  "spread": 180,
+  "direction": [0, -1, 0],
+  "gravity": 0,
+  "colours": [
+    "#ffffff",
+    "#d5edf2",
+    "#8cc4d6"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

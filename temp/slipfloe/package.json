@@ -1,0 +1,26 @@
+{
+  "name": "slipfloe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "server": "node server.ts",
+    "dev": "node make-assets.ts && vite --port 5277 --strictPort",
+    "build": "node make-assets.ts && vite build",
+    "check": "node make-assets.ts && automata check",
+    "typecheck": "tsc --noEmit",
+    "test": "bun ../../scripts/test.ts ./temp/slipfloe/tests",
+    "playtest": "node playtest.ts"
+  },
+  "dependencies": {
+    "@automataframework/2d": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "@automataframework/physics": "workspace:*",
+    "@automataframework/rooms": "workspace:*",
+    "@automataframework/shell": "workspace:*",
+    "@colyseus/sdk": "0.18.10"
+  },
+  "devDependencies": {
+    "@automataframework/tools": "workspace:*",
+    "vite": "8.4.0"
+  }
+}

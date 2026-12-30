@@ -25,6 +25,7 @@ export function previewLink(log: string): string | null {
 
 // Table order breaks ties between examples. Package defaults apply only when no example matches.
 const routes = Object.entries({
+  'temp/slipfloe/': '/slipfloe/',
   'examples/budget/': '/budget/',
   'examples/yard/': '/yard/',
   'examples/dungeon/': '/dungeon/',
@@ -185,6 +186,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     ...(route === '/' ? [] : ['', headline(base)]),
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
+    `[Play Slipfloe](${base}/slipfloe/)`,
     '',
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
@@ -453,6 +455,28 @@ export async function buildSample(to: string, bake?: typeof import('../packages/
   })
 }
 
+/** The preview has no room server, so this copy of the game plays between the tabs of one browser. */
+export async function buildSlipfloe(to: string) {
+  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  const { makeAssets } = await import('../temp/slipfloe/make-assets.ts')
+  const root = join(import.meta.dirname, '../temp/slipfloe')
+  const copy = join(root, 'node_modules/.preview')
+  await oneAtATime(join(root, 'node_modules/.automata-build-lock'), async () => {
+    makeAssets()
+    rmSync(copy, { recursive: true, force: true })
+    for (const name of ['src', 'public', 'messages', 'vite.config.ts', 'package.json'])
+      cpSync(join(root, name), join(copy, name), { recursive: true })
+    const page = readFileSync(join(root, 'index.html'), 'utf8')
+    writeFileSync(join(copy, 'index.html'), page.replace('/src/main.ts', '/src/demo.ts'))
+    const file = join(copy, 'public/config/online.json')
+    const { server: _, ...online } = JSON.parse(readFileSync(file, 'utf8'))
+    writeFileSync(file, JSON.stringify({ ...online, sameBrowser: true }))
+    // The preview has no built packages, and the shared aliases leave this entry out.
+    const physics = join(import.meta.dirname, '../packages/physics/src/2d.ts')
+    await buildGame(copy, resolve(to), undefined, [{ find: '@automataframework/physics/2d', replacement: physics }])
+  })
+}
+
 export async function loadBeaconBay() {
   const { sourceHook } = await import('./source-3d.ts')
   const hook = await sourceHook()
@@ -510,6 +534,7 @@ async function build(to: string): Promise<void> {
     cpSync(join(example, 'index.html'), join(to, route, 'index.html'))
   }
   await buildStarter(join(to, 'starter'))
+  await buildSlipfloe(join(to, 'slipfloe'))
   await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
   await buildCapsule(join(to, 'capsule'))

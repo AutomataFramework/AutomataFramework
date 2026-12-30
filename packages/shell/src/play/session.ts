@@ -396,6 +396,8 @@ export function createSession<GameState>(
           if (frozen) return 'frozen'
         },
         draw(progress): void {
+          // An online match can begin between two ticks. Drawing the state before it would end the new run.
+          if (online?.play.state) current = set(online.play.state)
           takeChanges()
           if (ready === undefined) drawGame(reloadDue.size ? 1 : progress) // a ready pick is not shown until its press (9-p)
           input.pointer.show(hooks.playing)

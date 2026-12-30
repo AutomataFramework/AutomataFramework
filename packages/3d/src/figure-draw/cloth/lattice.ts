@@ -1,5 +1,6 @@
 import { add3D, length3D, scale3D } from '@automataframework/core'
 import { registry3D, type Owner, length } from '../parts/register.ts'
+import { dispose, own } from '../../geometry/lifetime.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import {
   bindCloth,
@@ -56,9 +57,9 @@ export const releaseCopies = attachment<object, () => void>()
 export function setFigureCloth(owner: Owner, id: string, lattices?: readonly (FigureClothLattice | undefined)[]): void {
   const live = registry3D(owner).figures.get(id)
   if (!live) throw RangeError('Unregistered figure ' + id)
-  const { draw, parts, count } = live
+  const { draw, parts, count, clothLifetime } = live
   if (lattices) length(id, 'cloth lattices', parts.length, lattices.length)
-  const particles: ClothParticle[] = []
+  const particles = own(clothLifetime, new Array<ClothParticle>())
   const colliders: JointCollider[] = []
   const bindings = parts.map((part, index) => {
     const lattice = lattices?.[index]
@@ -101,8 +102,9 @@ export function setFigureCloth(owner: Owner, id: string, lattices?: readonly (Fi
     const indices = part.kind === 'mesh' && part.indices
     const expanded = indices ? new Float32Array(indices.length * 8) : rows
     if (indices) indices.forEach((vertex, i) => expanded.set(rows.subarray(vertex * 8, vertex * 8 + 8), i * 8))
-    return { particles, colliders, attributes: expanded, rig: draw.rig, order: draw.order }
+    return { particles, colliders, attributes: own(clothLifetime, expanded), rig: draw.rig, order: draw.order }
   })
+  dispose(clothLifetime)
   draw.parts.forEach((geometry, index) => bindCloth(geometry, bindings[index]))
   if (colliders.length) liveColliders.set(draw, colliders)
   else liveColliders.delete(draw)

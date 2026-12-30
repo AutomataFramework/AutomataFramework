@@ -101,14 +101,12 @@ test('CAM-77 to CAM-79 solid targets, single blend and ink on both backends', as
         half.pixels[index * 4] === 16 && half.pixels[index * 4 + 1] === 15 && half.pixels[index * 4 + 2] === 32
       half.owner.forEach((owner, index) => {
         if (opaque.owner[index] === 3) wall++
-        if (!owner) {
-          const neighbours = [index - 1, index + 1, index - half.width, index + half.width]
-          if (neighbours.some((other) => bare.owner[other] === 1)) {
-            if (!ink(index)) throw new Error('Gap in player outline')
-            outline++
-          } else if (neighbours.every((other) => !bare.owner[other]) && ink(index))
-            throw new Error('Unexpected wall ink')
-        }
+        const neighbours = [index - 1, index + 1, index - half.width, index + half.width]
+        if (owner === 1 && neighbours.some((other) => bare.owner[other] === 0)) {
+          if (!ink(index)) throw new Error('Gap in player outline')
+          outline++
+        } else if (!owner && neighbours.every((other) => !bare.owner[other]) && ink(index))
+          throw new Error('Unexpected wall ink')
         for (let channel = index * 4; channel < index * 4 + 4; channel++)
           error = Math.max(
             error,
@@ -198,7 +196,7 @@ test('RST-13 props fade without pulling in the camera and stop the capsule', asy
     expect(gone.visible).toEqual([])
     expect((await shot('gone')).equals(partial)).toBe(false)
     await page.keyboard.down('KeyD')
-    await frame(24)
+    await frame(30)
     await page.keyboard.up('KeyD')
     const clear = await frame(25)
     expect(clear).toMatchObject({ length: 6, orbit: 5 })

@@ -36,6 +36,7 @@ async function start() {
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
   let monitor: Awaited<ReturnType<typeof securityMonitor>> | undefined
+  const previewFog = new URLSearchParams(globalThis.location?.search).get('fog') === 'froxel'
   const tier = () => modern.modernTier(stage.quality3D(), stage.rendererName3D() === 'webgpu')
   const moods = ['day', 'dusk', 'night', 'rain', 'fog']
   const currentSky = () => stage.look3D().atmosphere.replace(/^vintage-/, '')
@@ -49,7 +50,9 @@ async function start() {
     }
     if (controls.active() === 'modern' && new URLSearchParams(location.search).get('sky') === 'scattering')
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
-    stage.setLook({ passes })
+    const fog = controls.active() === 'modern' && previewFog
+    if (fog) for (const level of ['medium', 'high', 'ultra'] as const) passes[level].volumetricFog = 'froxel'
+    stage.setLook({ passes, ...(fog && { atmosphere: 'fog' }) })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
   const initial = () => ({ ...view, station: 'Bay', walking: false, speed: { x: 0, y: 0 } })
@@ -178,7 +181,9 @@ async function start() {
         controls.connect(stage)
         sizeLook()
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
-        stage.quality = (level) => quality(path.quality ?? level)
+        stage.quality = (level) =>
+          quality(path.quality ?? (previewFog && controls.active() === 'modern' && level === 1 ? 2 : level))
+        if (previewFog) stage.quality(stage.quality3D())
         const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })
         stage.hudValues = () => ({ mood: currentSky(), ...style() })
         Object.assign(tools, { look: controls.modern, points, read, renderer, film, path, stage, tier })

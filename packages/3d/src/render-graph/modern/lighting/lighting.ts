@@ -46,6 +46,7 @@ type Surface = {
   source?: ShaderSource
 }
 export type View = {
+  fogShader?: (source: ShaderSource) => ShaderSource
   scattering?: { mesh: import('three/webgpu').QuadMesh } | undefined
   film: Float32Array
   lights: Float32Array<ArrayBuffer>
@@ -157,7 +158,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         if (layer === undefined || feature === 'INSTANCES' || feature === 'LINEAR') choice.features.push(feature)
       if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
       const program = owner.programs.program(
-        source,
+        layer === undefined && view.fogShader ? view.fogShader(source) : source,
         choice,
         surface.shadowOnly === 'front' ? { cull: 'back' } : layer === undefined && stencil ? { stencil } : {},
       )
@@ -184,6 +185,10 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         (reduced || caster) && inputs.draw instanceof Float32Array ? new Float32Array(inputs.draw.length) : undefined
       const occlusion = choice.features.includes('OCCLUSION')
       refresh.push(() => {
+        if (view.fogShader) {
+          if (bindings.shadows) bindings.shadows = targets.get('shadows')
+          if (shared.grid) bindings.grid = targets.get('grid')
+        }
         const current = view.surfaces[index]!
         if (current !== prepared[index]) {
           prepared[index] = current

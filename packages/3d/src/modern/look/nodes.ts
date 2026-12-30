@@ -42,7 +42,8 @@ export function physicalAssets(
   scene: BuiltScene | null,
 ) {
   const field = settings.lightField && irradianceVolume(settings.lightField, passes.lightFieldCoefficients)
-  const figure = figures3D(settings, settings.bindProbes ?? probeBinding3D(field))
+  const probe = settings.bindProbes ?? probeBinding3D(field)
+  const figure = figures3D(settings, probe)
   const meshes: Command3D[] = sceneCommands3D(
     scene?.meshes ?? [],
     settings,
@@ -50,7 +51,7 @@ export function physicalAssets(
     !passes.refraction,
     scene?.surfaces,
   )
-  return { cache: surfaceCache(owner, true), figure, meshes }
+  return { cache: surfaceCache(owner, true), figure, meshes, probe }
 }
 
 function surfaceKindsChanged(previous: ReadonlyMap<number, number>, current: ReadonlyMap<number, number>) {
@@ -80,7 +81,7 @@ export function physicalNodes(
   const weather = surfaceWeather(owner)
   if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
-  const { cache, figure, meshes } = assets ?? physicalAssets(owner, passes, settings, scene)
+  const { cache, figure, meshes, probe } = assets ?? physicalAssets(owner, passes, settings, scene)
   const { hdr, shadowCascades, skyCubeSize } = passes
   const lighting = lights3D(passes, settings)
   const cube = skyCubes3D({})
@@ -134,32 +135,31 @@ export function physicalNodes(
   const late = new Scene()
   const cards = meshPool(late)
   const clear: [number, number, number, number] = [0, 0, 0, 1]
-  const nodes = modernNodes(
-    owner,
-    passes,
-    {
-      film,
-      scattering,
-      lights: lighting.data,
-      shadowViews,
-      surfaces,
-      transparent,
-      late,
-      clear,
-      dynamic: true,
-      edges,
-      orthographic,
-      deband: !!settings.film?.grade?.deband,
-      casters(index, layer) {
-        const command = opaque[index]
-        if (!command) return true
-        if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
-        const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
-        return !light || intersects3D(command, light)
-      },
+  const view: Parameters<typeof modernNodes>[2] = {
+    probe,
+    tier: current?.()?.level ?? 'medium',
+    fog: () => current?.()?.air.fog ?? settings.film?.fog,
+    film,
+    scattering,
+    lights: lighting.data,
+    shadowViews,
+    surfaces,
+    transparent,
+    late,
+    clear,
+    dynamic: true,
+    edges,
+    orthographic,
+    deband: !!settings.film?.grade?.deband,
+    casters(index, layer) {
+      const command = opaque[index]
+      if (!command) return true
+      if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
+      const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
+      return !light || intersects3D(command, light)
     },
-    library,
-  )
+  }
+  const nodes = modernNodes(owner, passes, view, library)
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
@@ -230,7 +230,7 @@ export function physicalNodes(
       if (!visible) return
       for (const cull of paneSides(!after && source === modernScene)) {
         const program = owner.programs.program(
-          source,
+          view.fogShader?.(source) ?? source,
           {
             features: [
               ...(orthographic ? ['ORTHOGRAPHIC'] : []),

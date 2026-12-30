@@ -122,6 +122,7 @@ const drawingParts = new Set([
   'render-graph/execution',
   'render-graph/modern/lighting',
   'sky',
+  'fog',
   'render-graph/modern',
   'filters',
   'stage/cards',

@@ -4,7 +4,7 @@ import { Fn, Loop, dot, exp2, float, ivec2, textureLoad, log2, mix, screenUV, ve
 import type { TextureNode } from 'three/webgpu'
 import { sharpen, gradeFilter, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
-import { filmInput, filmRows, frame, imageAt, pictures, sizeOf } from '../frame/frame.ts'
+import { filmInput, filmRows, frame, fogReader, worldPosition, imageAt, pictures, sizeOf } from '../frame/frame.ts'
 
 export const logLight = (rgb: Triple) => log2(dot(rgb, vec3(0.2126, 0.7152, 0.0722)).max(0.0001))
 export const exposure = (mean: Scalar) =>
@@ -80,13 +80,20 @@ export const modernComposite: ShaderSource = {
   features: ['HISTOGRAM', 'DEBAND'],
   parameters: [],
   inputs: [filmInput, ...pictures('image', 'glow', 'meter')],
-  build({ input, choice }) {
+  build(context) {
+    const { input, choice } = context
     const film = frame(input)
     // The resolved exposure is word 64, viewed as a float in the meter texture.
     const offset = choice.features.includes('HISTOGRAM') ? 64 : 0
     const light = textureLoad(imageAt(input, 'meter'), ivec2(offset, 0)).r
     const detail = sharpen(imageAt(input), film.sharpness, screenUV)
-    const radiance = detail.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film.bloomGain))
+    let radiance = detail.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film.bloomGain))
+    const fog = fogReader(context)
+    if (fog) {
+      const depth = imageAt(input, 'depth').sample(screenUV).level(float(0)).r
+      const far = worldPosition(film, screenUV, float(1))
+      radiance = depth.greaterThanEqual(1).select(fog(film, radiance, film.eye, far), radiance)
+    }
     return {
       colour: vec4(
         gradeFilter.tone(

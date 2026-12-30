@@ -3,5 +3,16 @@ import type { LaterPasses } from '../../appearance/later/passes.ts'
 export const allLights = { plain: 'read', retro: 'read', physical: 'read' } as const
 export const laterNotes = {
   views: allLights,
+  volumetricFog: {
+    plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),
+    physical: 'read',
+    retro: (passes: LaterPasses) =>
+      passes.volumetricFog === 'froxel'
+        ? ({ omitted: { node: 'volumetricFog', reason: 'Vintage keeps its own fog.' }, unread: false } as const)
+        : ('read' as const),
+  },
   sky: { plain: 'unread', retro: 'unread', physical: 'read' },
-} as const satisfies Record<keyof LaterPasses, Record<'plain' | 'retro' | 'physical', 'read' | 'unread'>>
+} as const satisfies Record<
+  keyof LaterPasses,
+  Record<'plain' | 'retro' | 'physical', 'read' | 'unread' | ((passes: LaterPasses) => unknown)>
+>

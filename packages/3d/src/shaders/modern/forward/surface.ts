@@ -6,7 +6,7 @@ import { vec4 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import { gradeFilter, type ShaderContext, type ShaderInput } from '@automataframework/core/render'
 import type { Scalar, Triple } from '../../shared/records.ts'
-import { filmInput, filmRows, heightFog, pictures, velocity } from '../frame/frame.ts'
+import { filmInput, filmRows, heightFog, fogReader, pictures, velocity } from '../frame/frame.ts'
 import { shadowInputs } from '../shadow/filter.ts'
 import type { Lighting } from '../lighting/light.ts'
 
@@ -34,7 +34,7 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
   const { draw, film } = data
   const { colour, alpha, normal, rough, point, prior } = fragment
   const eye = data.orthographic ? parallelEye(film, point) : drawEye(draw)
-  const fogged = heightFog(film, colour, eye, point, data.direct)
+  const fogged = (fogReader(context) ?? heightFog)(film, colour, eye, point, data.direct)
   if (!context.choice.features.includes('HDR')) {
     const clip = clipTransform(draw).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)

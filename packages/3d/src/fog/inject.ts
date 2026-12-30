@@ -1,0 +1,56 @@
+import { Fn, If, Loop, dot, float, instanceIndex, int, mix, storage, storageTexture3D, vec3, vec4 } from 'three/tsl'
+import type { BufferAttribute, TextureNode } from 'three/webgpu'
+import { recordAt } from '../shaders/shared/records.ts'
+import { cellNoise } from '../shaders/shared/hash.ts'
+import { densityAt } from '../shaders/modern/fog/sample.ts'
+import { modernLightSlots } from '../shaders/modern/frame/slots.ts'
+import { sunlight } from '../shaders/modern/shadow/filter.ts'
+import { clusterMask } from '../shaders/modern/lighting/light.ts'
+import type { Grid } from './grid.ts'
+
+export function inject(
+  grid: Grid,
+  records: BufferAttribute,
+  limit: number,
+  shadows?: TextureNode,
+  clusters?: TextureNode,
+) {
+  const buffer = storage(records, 'vec4').toReadOnly()
+  const lights = modernLightSlots((index) => buffer.element(index))
+  const { medium, light, forward, ambient, orthographic } = grid
+  const data = { lights, limit, orthographic, grid: clusters && recordAt(clusters) }
+  return Fn(() => {
+    const noise = cellNoise(float(instanceIndex), grid.frame)
+    const { ray, point, pixel } = grid.cell(noise.mul(0.5).add(0.25))
+    const density = densityAt(medium.x, medium.y, medium.z, point.y).min(65000)
+    const cosine = dot(ray, lights.sunDirection).clamp(-1, 1)
+    const square = forward.pow2()
+    const phase = square.oneMinus().div(
+      square
+        .add(1)
+        .sub(forward.mul(cosine).mul(2))
+        .max(0.0001)
+        .pow(1.5)
+        .mul(4 * Math.PI),
+    )
+    const sun = shadows ? sunlight({ lights, shadows, orthographic }, point, lights.sunDirection) : float(1)
+    const illumination = ambient.add(lights.sunRadiance.mul(phase).mul(sun)).toVar()
+    const skip = clusterMask(data, point)
+    Loop(int(lights.pointCount), ({ i }) => {
+      skip?.(i)
+      const lamp = lights.pointLight(i)
+      const range = lamp.positionRange
+      const delta = range.xyz.sub(point)
+      const squared = dot(delta, delta)
+      If(squared.lessThan(range.w.pow2()), () => {
+        const colour = lamp.colourScale
+        const gain = squared.div(range.w.pow2()).oneMinus().pow2().div(squared.add(0.48))
+        illumination.addAssign(colour.rgb.mul(colour.w).mul(gain))
+      })
+    })
+    const colour = light.rgb.mul(mix(vec3(1), illumination, light.w))
+    storageTexture3D(grid.injected).store(pixel, vec4(colour, density))
+  })()
+    .compute(grid.count)
+    .setName('fog inject')
+}

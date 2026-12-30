@@ -38,6 +38,7 @@ export function adaptLook3D(
   const sample = clock.sample(air.rain)
   return {
     look,
+    level,
     air,
     key,
     passes: look.passes[level],

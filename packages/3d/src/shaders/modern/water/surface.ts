@@ -20,7 +20,17 @@ import {
 } from 'three/tsl'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import type { Pair, Triple, Scalar } from '../../shared/records.ts'
-import { filmInput, frame, heightFog, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../frame/frame.ts'
+import {
+  filmInput,
+  frame,
+  heightFog,
+  fogReader,
+  imageAt,
+  pictures,
+  pixelAt,
+  sizeOf,
+  worldPosition,
+} from '../frame/frame.ts'
 import { parallelEye } from '../../shared/view-position.ts'
 import { lightLimit, shadowData, shadowInputs } from '../shadow/filter.ts'
 import { displacement, waterLight } from './waves.ts'
@@ -100,7 +110,7 @@ function shadeWater(context: ShaderContext, hit: Hit) {
     .max(0)
     .pow(68)
   const water = mix(colour, vec3(0.46, 0.71, 0.94).mul(diffuse), fresnel).add(sun.mul(gleam).mul(5))
-  return heightFog(film, mix(water, diffuse.mul(0.92), foam), eye, point)
+  return (fogReader(context) ?? heightFog)(film, mix(water, diffuse.mul(0.92), foam), eye, point)
 }
 export const modernWater: ShaderSource = {
   name: 'modern clear and water',

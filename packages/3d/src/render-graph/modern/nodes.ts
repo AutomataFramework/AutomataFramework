@@ -1,3 +1,4 @@
+import { atmosphere, type FogView } from '../../fog/node.ts'
 import { skyNodes, type SkyView } from '../../sky/sky-node.ts'
 import { modernCards, bloomChain } from '../cards/modern.ts'
 import { lightRows } from '../../shaders/modern/frame/layout.ts'
@@ -11,7 +12,7 @@ import { modernWater } from '../../shaders/modern/water/surface.ts'
 import { modernBloomDown, modernBloomUp, modernComposite, modernExposure } from '../../shaders/modern/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
 import type { RenderNode } from '../types.ts'
-import { lightingNodes, type View as LitView } from './lighting/lighting.ts'
+import { lightingNodes } from './lighting/lighting.ts'
 import { screenNode, type Screen } from '../passes/screen.ts'
 import { finishScreen } from '../finish.ts'
 import { candidate } from './candidates.ts'
@@ -45,12 +46,12 @@ function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, imag
   return { ...last, writes: [...last.writes, 'meter'] }
 }
 
-type View = LitView & SkyView
+type View = FogView & SkyView
 export function modernNodes(owner: RenderOwner, settings: PassSettings, view: View, library = false, shadowScale = 1) {
   const extra =
     settings.contactShadows > 0 || settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
   const nodes = lightingNodes(owner, { ...settings, extra }, view, shadowScale)
-  if (view.scattering) nodes.unshift(...skyNodes(owner, view.scattering))
+  atmosphere(owner, settings, view, nodes, view.scattering && skyNodes(owner, view.scattering))
   const { targets } = owner
   const { bloom, hdr } = settings
   const format = hdr ? 'rgba16float' : 'rgba8unorm'
@@ -146,7 +147,7 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
   if (settings.refraction) {
     const water = add({
       name: 'clear-and-water',
-      source: modernWater,
+      source: view.fogShader?.(modernWater) ?? modernWater,
       output: 'water',
       inputs: { image, film, lights, depth: 'depth', shadows: 'shadows' },
       choice: waterChoice(settings),
@@ -246,10 +247,12 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   }
   const composite = screenNode({
     name: 'composite',
-    source: modernComposite,
+    source: view.fogShader
+      ? view.fogShader({ ...modernComposite, inputs: [...modernComposite.inputs, { name: 'depth', type: 'depth' }] })
+      : modernComposite,
     choice: { features: view.deband ? ['DEBAND'] : [] },
     output,
-    inputs,
+    inputs: view.fogShader ? { ...inputs, depth: 'depth' } : inputs,
   })
   presentFrame({
     ...composite,

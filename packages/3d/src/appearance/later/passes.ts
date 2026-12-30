@@ -4,10 +4,11 @@ import { z } from 'zod'
 export type LaterPasses = {
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
+  volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
 }
 
-export const laterDefaults: LaterPasses = { views: 0, sky: 'gradient' }
+export const laterDefaults: LaterPasses = { views: 0, sky: 'gradient', volumetricFog: 'off' }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
@@ -19,11 +20,15 @@ export function laterFields(tier: QualityLevel) {
     sky: field((tier === 'low' ? z.literal('gradient') : z.enum(['gradient', 'scattering'])).default('gradient'), {
       label: 'Sky',
     }),
+    volumetricFog: field((tier === 'low' ? z.literal('off') : z.enum(['off', 'froxel'])).default('off'), {
+      label: 'Volumetric fog',
+    }),
   }
 }
 
 type Capability = (gpu: RenderType<'gpu'>) => boolean
 const supported: Record<keyof LaterPasses, Capability> = {
+  volumetricFog: (gpu) => gpu.api === 'webgpu',
   sky: (gpu) =>
     gpu.api === 'webgpu' ||
     gpu.features.has('EXT_color_buffer_float') ||
@@ -38,6 +43,11 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
     const from = requested[pass],
       to = laterDefaults[pass]
     if (from === to || supported[pass](gpu)) continue
+    if (pass === 'volumetricFog') {
+      // Keep the opt-in distinct from the original off path on the fallback renderer.
+      lowered.push({ pass, from, to: 'analytic', reason: gpu.name + ' uses analytic height fog without compute.' })
+      continue
+    }
     Object.assign(passes, { [pass]: to })
     lowered.push({ pass, from, to, reason: gpu.name + ' cannot draw ' + pass + '.' })
   }

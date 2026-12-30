@@ -143,6 +143,118 @@
         161,
         172
       ]
+    },
+    "webgpu-fog-base": {
+      "status": "provisional",
+      "unit": "M4B.1c",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "9890f409463bb96ff9406434cf42fda3bc62d7d05bb6ae64a4acb88b8990c578",
+      "centre": [
+        227,
+        226,
+        221,
+        255
+      ]
+    },
+    "webgpu-fog-raised": {
+      "status": "provisional",
+      "unit": "M4B.1c",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "19333793e25dcea30e6a32477f52f29554c81e69a6b87d3c5025261ff7b26b11",
+      "centre": [
+        238,
+        237,
+        232,
+        255
+      ]
+    },
+    "webgpu-fog-turn": {
+      "status": "provisional",
+      "unit": "M4B.1c",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "bc39e6b9dada818c88937d6c5ff74639ffe7c3ffea18f840d77f7aa1599a5f94",
+      "centre": [
+        201,
+        208,
+        211,
+        255
+      ]
+    },
+    "webgpu-fog-settled": {
+      "status": "provisional",
+      "unit": "M4B.1c",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "428b2298568da1066afae6c454227b682c178d01e5498b8250b941598562db33",
+      "centre": [
+        201,
+        208,
+        211,
+        255
+      ]
+    },
+    "webgl2-fog-base": {
+      "status": "provisional",
+      "unit": "M4B.1c",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "621f0421cdccb4d982d86452d51af0c821ed29da5d119e1f6e2ba52de5c9b8a0",
+      "centre": [
+        205,
+        206,
+        205,
+        255
+      ]
+    },
+    "webgl2-fog-raised": {
+      "status": "provisional",
+      "unit": "M4B.1c",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "c3e3daea51a5b83c9aee2fbaf1538651249afcd1e0e86451b419514cfe9c67da",
+      "centre": [
+        195,
+        202,
+        206,
+        255
+      ]
+    },
+    "webgl2-fog-turn": {
+      "status": "provisional",
+      "unit": "M4B.1c",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "e45a850ada2f4ef67435a391b8ad2fcc14ed7a4991177ef4766826e39d26dfa5",
+      "centre": [
+        195,
+        202,
+        206,
+        255
+      ]
+    },
+    "webgl2-fog-settled": {
+      "status": "provisional",
+      "unit": "M4B.1c",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "e45a850ada2f4ef67435a391b8ad2fcc14ed7a4991177ef4766826e39d26dfa5",
+      "centre": [
+        195,
+        202,
+        206,
+        255
+      ]
     }
   }
 }

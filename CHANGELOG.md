@@ -2,10 +2,17 @@
 
 ## Unreleased
 
+### Volumetric fog in Modern
+
+- Set `volumetricFog` to `froxel` at Medium or above to scatter sunlight and lamps in Modern fog. WebGL2 uses analytic height fog. All presets keep the setting off.
+- Set `fog.height` to the elevation where fog has its specified density. Use `scatter`, `forward` and `reach` to tune the light and distance of the WebGPU grid.
+
+<!-- Public API: 406058a1c011d1c3d4f9daa94f676b484566afad6751d2b8bb9669b8c7bd336b -->
+
 ### Scattering skies in Modern
 
 - Set `passes.medium.sky`, `passes.high.sky` or `passes.ultra.sky` to `scattering` to light the sky cube from the atmosphere. Every preset still uses `gradient`, as do devices without float render targets.
-- Tune Rayleigh and Mie scattering, ozone and ground colour in `atmosphere3D.scattering`. The optional clock, cloud, snow, wetness and additional fog settings are stored for later rendering passes.
+- Tune Rayleigh and Mie scattering, ozone and ground colour in `atmosphere3D.scattering`. The optional clock, cloud, snow, and wetness settings are stored for later rendering passes.
 
 <!-- Public API: deff913b268fcfb1225598745d63619834db55df8fd66a17a4d743e7496f053a -->
 

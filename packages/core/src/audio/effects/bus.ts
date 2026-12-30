@@ -1,6 +1,8 @@
-import type { AudioBusEffect } from '../../audio-content/layout.ts'
+import type { AudioBusEffect, AudioBusLayout } from '../../audio-content/layout.ts'
+import { createBuses } from '../../audio-sources/buses.ts'
+import { clamp } from '../../numbers/numbers.ts'
 
-export function busEffects(context: BaseAudioContext, buffer: (id: string) => AudioBuffer | undefined) {
+function busEffects(context: BaseAudioContext, buffer: (id: string) => AudioBuffer | undefined) {
   const nodes: AudioNode[] = []
   const impulses: (() => void)[] = []
   function own<NodeType extends AudioNode>(node: NodeType) {
@@ -10,8 +12,8 @@ export function busEffects(context: BaseAudioContext, buffer: (id: string) => Au
   function filter(input: AudioNode, type: BiquadFilterType, frequency: number, gain = 0) {
     const node = own(context.createBiquadFilter())
     node.type = type
-    node.frequency.value = Math.min(context.sampleRate / 2, frequency)
-    node.gain.value = gain
+    node.frequency.value = clamp(frequency || 0, 20, context.sampleRate / 2)
+    node.gain.value = clamp(gain || 0, -24, 24)
     return input.connect(node)
   }
   function reverb(input: AudioNode, effect: Extract<AudioBusEffect, { type: 'reverb' }>) {
@@ -21,18 +23,19 @@ export function busEffects(context: BaseAudioContext, buffer: (id: string) => Au
     const convolver = own(context.createConvolver())
     input.connect(dry).connect(mix)
     input.connect(convolver).connect(wet).connect(mix)
-    wet.gain.value = effect.wet
+    const share = clamp(effect.wet || 0)
+    wet.gain.value = share
     impulses.push(() => {
       const impulse = buffer(effect.impulse) ?? null
       if (impulse === convolver.buffer) return
       convolver.buffer = impulse
-      dry.gain.value = impulse ? 1 - effect.wet : 1
+      dry.gain.value = impulse ? 1 - share : 1
     })
     return mix
   }
   function smooth(input: AudioNode, seconds: number) {
-    if (!seconds) return input
-    const decay = Math.exp(-1 / (context.sampleRate * seconds))
+    if (!Number.isFinite(seconds) || seconds <= 0) return input
+    const decay = Math.exp(-1 / (context.sampleRate * Math.min(seconds, 10)))
     return input.connect(own(context.createIIRFilter([1 - decay], [1, -decay])))
   }
   function duck(input: AudioNode, trigger: AudioNode, effect: Extract<AudioBusEffect, { type: 'duck' }>) {
@@ -42,10 +45,8 @@ export function busEffects(context: BaseAudioContext, buffer: (id: string) => Au
     trigger.connect(rectify)
     // Follow the rectified signal on the audio clock, including during offline export.
     const limit = own(context.createWaveShaper())
-    limit.curve = Float32Array.from(
-      { length: 65 },
-      (_, index) => -effect.amount * Math.min(1, Math.abs(index - 32) / 2),
-    )
+    const amount = clamp(effect.amount || 0)
+    limit.curve = Float32Array.from({ length: 65 }, (_, index) => -amount * Math.min(1, Math.abs(index - 32) / 2))
     smooth(rectify, effect.release).connect(limit)
     smooth(limit, effect.attack).connect(volume.gain)
     return input.connect(volume)
@@ -79,6 +80,24 @@ export function busEffects(context: BaseAudioContext, buffer: (id: string) => Au
     dispose() {
       for (const node of nodes) node.disconnect()
       nodes.length = impulses.length = 0
+    },
+  }
+}
+
+export function routedBuses(
+  context: BaseAudioContext,
+  buffer: (id: string) => AudioBuffer | undefined,
+  layout?: AudioBusLayout,
+) {
+  const effects = busEffects(context, buffer)
+  const buses = createBuses(context, layout, effects.connect)
+  effects.refresh()
+  return {
+    ...buses,
+    refresh: effects.refresh,
+    dispose() {
+      buses.dispose()
+      effects.dispose()
     },
   }
 }

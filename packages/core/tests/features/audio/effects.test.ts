@@ -2,12 +2,13 @@ import { expect, test } from 'bun:test'
 import { type AudioBusEffect, audioBusLayout, createSimulationHost, newAudioBusLayout } from '../../../src/index.ts'
 import { previewPage } from '../../../src/preview-ports/types.ts'
 import { createAudio } from '../../../src/audio/audio.ts'
+import { doppler } from '../../../src/audio/effects/doppler.ts'
 
-const duck = { type: 'duck', by: 'voice', amount: 0.5, attack: 0.01, release: 0.1 } as const
+const duck = { id: 'speech', type: 'duck', by: 'voice', amount: 0.5, attack: 0.01, release: 0.1 } as const
 const stages: AudioBusEffect[] = [
-  { type: 'equaliser', low: 3, mid: -2, high: 1 },
-  { type: 'lowPass', frequency: 2500 },
-  { type: 'reverb', impulse: 'hall', wet: 0.25 },
+  { id: 'tone', type: 'equaliser', low: 3, mid: -2, high: 1 },
+  { id: 'cutoff', type: 'lowPass', frequency: 2500 },
+  { id: 'space', type: 'reverb', impulse: 'hall', wet: 0.25 },
   duck,
 ]
 function layout(effects?: AudioBusEffect[]) {
@@ -24,7 +25,10 @@ function layout(effects?: AudioBusEffect[]) {
 const valid = (effects: unknown[]) => audioBusLayout.schema.safeParse(layout(effects as AudioBusEffect[])).success
 const parameter = () => ({
   value: 1,
-  setTargetAtTime() {},
+  targets: [] as number[][],
+  setTargetAtTime(value: number, time: number, constant: number) {
+    this.targets.push([value, time, constant])
+  },
   setValueAtTime(value: number) {
     this.value = value
   },
@@ -32,7 +36,7 @@ const parameter = () => ({
 
 test('bus effects reject excess stages, invalid ranges and missing or downstream triggers', () => {
   expect(valid(stages)).toBe(true)
-  expect(valid([...stages, duck])).toBe(false)
+  expect(valid([...stages, { ...duck, id: 'extra' }])).toBe(false)
   for (const effect of [
     { ...stages[0], low: 25 },
     { ...stages[1], frequency: 0 },
@@ -50,11 +54,26 @@ test('bus effects reject excess stages, invalid ranges and missing or downstream
     expect(valid([effect])).toBe(false)
 })
 
+test('effect ids must be unique within a bus, even across different effect types', () => {
+  expect(valid([duck, { ...stages[1], id: duck.id }])).toBe(false)
+  expect(valid([duck, { ...duck, id: 'second' }])).toBe(true)
+})
+
+test('Doppler falls back to normal pitch and stationary motion for invalid inputs', () => {
+  for (const rate of [NaN, Infinity, -Infinity, 0, -1]) expect(doppler(rate, 0)).toBe(1)
+  for (const speed of [NaN, Infinity, -Infinity]) {
+    expect(doppler(1.25, speed)).toBe(1.25)
+    expect(doppler(3, speed)).toBe(2)
+    expect(doppler(0.1, speed)).toBe(0.5)
+  }
+})
+
 function recordingNode(type: string) {
   const outputs: unknown[] = []
   const node = {
     type,
     outputs,
+    curve: null as Float32Array | null,
     gain: parameter(),
     frequency: parameter(),
     buffer: null as AudioBuffer | null,
@@ -84,6 +103,7 @@ function graph() {
     nodes.push(node)
     return node
   }
+  const decays: number[] = []
   const context = {
     length: 48000,
     currentTime: 0,
@@ -92,7 +112,10 @@ function graph() {
     createGain: () => make('gain'),
     createBiquadFilter: () => make('filter'),
     createConvolver: () => make('convolver'),
-    createIIRFilter: () => make('smooth'),
+    createIIRFilter: (_feedforward: number[], feedback: number[]) => {
+      decays.push(-feedback[1]!)
+      return make('smooth')
+    },
     createWaveShaper: () => make('shape'),
     createPanner: () => {
       const node = make('head')
@@ -105,6 +128,7 @@ function graph() {
   }
   return {
     nodes,
+    decays,
     context,
     open: (effects?: AudioBusEffect[]) => createAudio(layout(effects), context as unknown as OfflineAudioContext),
   }
@@ -149,11 +173,83 @@ test('ordered filters feed dry and wet paths and a sidechain from the named bus'
   expect(nodes.every((node) => !node.outputs.length)).toBe(true)
 })
 
+test('unvalidated bus effects keep Web Audio parameters finite and in range', async () => {
+  const { open, nodes, decays, context } = graph()
+  const audio = open([
+    { id: 'tone', type: 'equaliser', low: -30, mid: NaN, high: 30 },
+    { id: 'cutoff', type: 'lowPass', frequency: Infinity },
+    { id: 'space', type: 'reverb', impulse: 'hall', wet: 1.5 },
+    { ...duck, amount: 2, release: 50, attack: -1 },
+  ])
+  await audio.load('hall', new ArrayBuffer(1))
+  expect(nodes.slice(3, 6).map((node) => node.gain.value)).toEqual([-24, 0, 24])
+  expect(nodes[6]!.frequency.value).toBe(context.sampleRate / 2)
+  expect(nodes.slice(7, 9).map((node) => node.gain.value)).toEqual([0, 1])
+  expect(Math.min(...nodes[13]!.curve!)).toBe(-1)
+  expect(decays).toEqual([Math.exp(-1 / (context.sampleRate * 10))])
+  audio.dispose()
+})
+
+test('invalid smoothing times bypass filters and invalid mixes leave the signal dry', async () => {
+  const { open, nodes, decays } = graph()
+  const audio = open([
+    { id: 'cutoff', type: 'lowPass', frequency: -10 },
+    { id: 'space', type: 'reverb', impulse: 'hall', wet: NaN },
+    { ...duck, amount: NaN, release: Infinity, attack: NaN },
+  ])
+  await audio.load('hall', new ArrayBuffer(1))
+  expect(nodes[3]!.frequency.value).toBe(20)
+  expect(nodes.slice(4, 6).map((node) => node.gain.value)).toEqual([1, 0])
+  expect(nodes.at(-1)!.curve!.every((value) => value === 0)).toBe(true)
+  expect(decays).toEqual([])
+  audio.dispose()
+})
+
+const listener = { position3D: { x: 0, y: 0, z: 0 }, forward3D: { x: 1, y: 0, z: 0 }, up3D: { x: 0, y: 1, z: 0 } }
+
+test('a spatial loop starts at a safe pitch before its first velocity sample', async () => {
+  const { open, nodes } = graph()
+  const audio = open()
+  await audio.load('bell', new ArrayBuffer(1))
+  const position3D = { x: 1, y: 0, z: 0 }
+  audio.play('bell', { loop: true, position3D, playbackRate: NaN }, undefined, listener)
+  expect(nodes.find((node) => node.type === 'source')!.playbackRate.value).toBe(1)
+  audio.dispose()
+})
+
+test('same-time loop updates keep the last timed position and smooth explicit velocity immediately', async () => {
+  const { open, nodes, context } = graph()
+  const audio = open()
+  await audio.load('bell', new ArrayBuffer(1))
+  const move = (x: number, speed?: number) =>
+    audio.play(
+      'bell',
+      {
+        loop: true,
+        position3D: { x, y: 0, z: 0 },
+        ...(speed !== undefined && { velocity3D: { x: speed, y: 0, z: 0 } }),
+      },
+      undefined,
+      listener,
+    )
+  move(1)
+  const rate = nodes.find((node) => node.type === 'source')!.playbackRate
+  move(3)
+  expect(rate.targets).toEqual([])
+  move(4, -500)
+  expect(rate.targets).toEqual([[2, 0, 0.05]])
+  expect(rate.value).toBe(1)
+  context.currentTime = 0.1
+  move(4)
+  expect(rate.targets[1]).toEqual([343 / 373, 0.1, 0.05])
+  expect(rate.value).toBe(1)
+  audio.dispose()
+})
+
 test('head panning follows the listener and moving loops clamp Doppler without changing cues', async () => {
   const { open, nodes, context } = graph()
   const audio = open()
   await audio.load('bell', new ArrayBuffer(1))
-  const listener = { position3D: { x: 0, y: 0, z: 0 }, forward3D: { x: 1, y: 0, z: 0 }, up3D: { x: 0, y: 1, z: 0 } }
   const move = (z: number, head = true) =>
     audio.play('bell', { loop: true, position3D: { x: 0, y: 1, z }, mark: 'Bell' }, undefined, { ...listener, head })
   const host = createSimulationHost()
@@ -171,12 +267,14 @@ test('head panning follows the listener and moving loops clamp Doppler without c
   })
   context.currentTime = 0.01
   move(20)
-  expect(source.playbackRate.value).toBe(0.5)
+  expect(source.playbackRate.targets).toEqual([[0.5, 0.01, 0.05]])
+  expect(source.playbackRate.value).toBe(1)
   context.currentTime = 0.02
   move(1)
-  expect(source.playbackRate.value).toBe(2)
+  expect(source.playbackRate.targets[1]).toEqual([2, 0.02, 0.05])
   context.currentTime = 0.03
   move(1)
+  expect(source.playbackRate.targets[2]).toEqual([1, 0.03, 0.05])
   expect(source.playbackRate.value).toBe(1)
   expect(move(1, false)).toEqual(heard)
   expect(nodes.at(-1)?.type).toBe('stereo')

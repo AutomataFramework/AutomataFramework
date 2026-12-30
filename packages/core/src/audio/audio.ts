@@ -2,15 +2,14 @@ import { inspecting } from '../preview-ports/enabled.ts'
 import { listening } from '../audio-preview/listen.ts'
 import { stops } from '../audio-sources/observation.ts'
 import type { SoundFile } from '../audio-content/sound.ts'
-import { connectPanner, movePanner, direction3D, type Pan } from '../audio-sources/panning.ts'
-import { dot, length3D, normalize3D, subtract3D } from '../numbers/vector-3d.ts'
+import { source, updateLoop } from './effects/source.ts'
+import { placeSource } from './effects/spatial.ts'
 import { doppler } from './effects/doppler.ts'
 import { renderVoice } from './play-voice.ts'
 import type { Simulation } from '../engine/types.ts'
-import { type SoundOptions, type Heard, type Listener2D, takeListener2D, placeSound2D } from '../requests/position.ts'
-import { type Listener3D, takeListener3D, placeSound3D } from '../requests/sound-position-3d.ts'
+import { type SoundOptions, type Heard, type Listener2D, takeListener2D } from '../requests/position.ts'
+import { type Listener3D, takeListener3D } from '../requests/sound-position-3d.ts'
 import { gameTick } from '../numbers/timers.ts'
-import { clamp } from '../numbers/numbers.ts'
 import { hostOf, type SimulationHost as GameContext } from '../world/host.ts'
 import { createTrackPlayer } from '../audio-tracks/player.ts'
 import { takeSounds } from '../requests/queue.ts'
@@ -19,7 +18,7 @@ import { createVoices, pitchSpread } from './voices.ts'
 
 import type { AudioBusLayout } from '../audio-content/layout.ts'
 import { createPlayback } from '../audio-sources/mixer.ts'
-import { routedBuses } from './mixer.ts'
+import { routedBuses } from './effects/bus.ts'
 
 type TrackBus = 'music' | 'background'
 type TrackLevel = { id: string; level: number }
@@ -66,18 +65,6 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
   }
   const buses = { ...routedBuses(context, bufferOf, layout), ...createPlayback(context, definitions, ready) }
   const monitor = inspecting ? listening(context, definitions, ready, buses, countStart, layout) : undefined
-  const source = (buffer: AudioBuffer, volume: number, bus: string, pan?: Pan) => {
-    const node = context.createBufferSource()
-    node.buffer = buffer
-    const gain = context.createGain()
-    gain.gain.value = volume
-    node.connect(gain)
-    const output = buses.output(bus)
-    const panner = connectPanner(context, gain, output, pan)
-    countStart()
-    return { node, gain, panner, output, time: context.currentTime, distance: undefined as number | undefined }
-  }
-
   type Copy = { stop(): void }
   const connections = new Set<() => void>()
   const playing = new Map<string, Set<Copy>>()
@@ -113,51 +100,27 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     if (!loop && context.state !== 'running' && !('length' in context)) return
     const repeat = repeating.get(id)
     const score = definition?.source?.type === 'interactive' ? definition.source : undefined
-    const offset = options.position3D && listener3D && subtract3D(options.position3D, listener3D.position3D)
-    const distance = offset && length3D(offset)
-    const radialSpeed = offset && options.velocity3D && dot(normalize3D(offset), options.velocity3D)
+    const placement = placeSource(options, listener2D, listener3D)
+    const { gain, pan, distance, radialSpeed } = placement
     const speed = radialSpeed === undefined ? options.playbackRate : doppler(options.playbackRate ?? 1, radialSpeed)
     const selection = definition?.source && !score && !repeat ? buses.plan(id, tick, speed) : undefined
     const first = repeat ?? selection?.clips[0]
     const buffer = definition?.source ? undefined : ready(id)
     const duration = first?.duration ?? buffer?.duration
     if (duration === undefined && !score) return
-    const { position2D, position3D, mark } = options
-    const spatial = position3D && listener3D && placeSound3D(position3D, listener3D, options.reach)
-    const { pan, gain } =
-      spatial ?? (position2D && listener2D ? placeSound2D(position2D, listener2D, options.reach) : { pan: 0, gain: 1 })
-    const panning = position3D && listener3D?.head ? direction3D(position3D, listener3D) : pan
     const volume = (options.volume ?? 1) * (first?.gain ?? definition?.gain ?? 1) * gain
     if (score) {
       const player = interactive.get(id) ?? createTrackPlayer(context, buses, countStart)
       player.interactive(score, options.clip, tick, context.currentTime, {
         bus: options.bus ?? definition?.bus,
-        pan: position2D || spatial ? panning : undefined,
+        pan,
         volume,
         speed,
       })
       interactive.set(id, player)
       return
     }
-    const position = position3D ? { position3D } : position2D && { position2D }
-    const heard =
-      position && mark && volume > 0
-        ? {
-            id: first?.id ?? id,
-            mark,
-            ...position,
-            pan,
-            gain: volume,
-            near: (!!spatial || (!!position2D && !!listener2D)) && gain === 1,
-            ...(spatial && { bearing: spatial.bearing, facing: 0 }),
-            ...(spatial?.lift && { lift: spatial.lift }),
-            ...(options.markKind && { markKind: options.markKind }),
-            ...(options.danger !== undefined && { danger: options.danger }),
-            ...(options.lift && { lift: options.lift }),
-            ...(position2D && listener2D?.facing !== undefined && { facing: listener2D.facing }),
-            seconds: clamp(duration ?? 0, 0.4, 3),
-          }
-        : undefined
+    const heard = placement.cue(first?.id ?? id, volume, duration ?? 0)
     if (repeat) return heard
     const copies = playing.get(id) ?? new Set<Copy>()
     playing.set(id, copies)
@@ -167,7 +130,7 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
         at: context.currentTime,
         volume: (options.volume ?? 1) * gain,
         loop,
-        pan: position2D || spatial ? panning : undefined,
+        pan,
         output: (bus) => buses.output(options.bus ?? bus ?? 'effects'),
         started: countStart,
         ended: () => {
@@ -180,19 +143,7 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     if (!buffer) return
     const existing = loop && looping.get(id)
     if (existing) {
-      existing.gain.gain.setTargetAtTime(volume, context.currentTime, 0.05)
-      if (existing.panner && 'pan' in existing.panner !== (typeof panning === 'number')) {
-        existing.gain.disconnect()
-        existing.panner.disconnect()
-        existing.panner = connectPanner(context, existing.gain, existing.output, panning)
-      } else if (existing.panner) movePanner(existing.panner, panning, context.currentTime)
-      const elapsed = context.currentTime - existing.time
-      if (distance !== undefined && existing.distance !== undefined && elapsed > 0) {
-        const motion = radialSpeed ?? (distance - existing.distance) / elapsed
-        existing.node.playbackRate.value = doppler(options.playbackRate ?? 1, motion)
-      }
-      existing.distance = distance
-      existing.time = context.currentTime
+      updateLoop(context, existing, options, volume, placement)
       monitor?.update(existing.node, (options.volume ?? 1) * (definition?.gain ?? 1))
       return heard
     }
@@ -200,19 +151,15 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
       ? undefined
       : voices.start(id, context.currentTime, options.pitch ?? definition?.pitchSpread ?? pitchSpread)
     if (!loop && !voice) return
-    const stereo = position2D || spatial || loop
-    const startedSound = source(
-      buffer,
-      volume,
-      options.bus ?? definition?.bus ?? 'effects',
-      stereo ? panning : undefined,
-    )
+    const output = buses.output(options.bus ?? definition?.bus ?? 'effects')
+    const startedSound = source(context, buffer, volume, output, pan ?? (loop ? 0 : undefined))
+    countStart()
     const { node } = startedSound
     node.loop = loop
     copies.add(node)
     if (loop) {
       startedSound.distance = distance
-      if (distance !== undefined) node.playbackRate.value = speed ?? 1
+      if (distance !== undefined) node.playbackRate.value = doppler(options.playbackRate ?? 1, radialSpeed ?? 0)
       looping.set(id, startedSound)
     }
     if (voice) {

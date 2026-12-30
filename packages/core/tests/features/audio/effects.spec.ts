@@ -31,11 +31,11 @@ test('M4B.7h renders bus effects and moving head audio and releases the graph', 
     } as typeof disconnect
     const master = { id: 'master', label: 'Master' }
     const voice = { id: 'voice', label: 'Voice', to: 'master' }
-    const duck = { type: 'duck', by: 'voice', amount: 0.75, attack: 0.005, release: 0.01 }
+    const duck = { id: 'speech', type: 'duck', by: 'voice', amount: 0.75, attack: 0.005, release: 0.01 }
     const effects = [
-      { type: 'equaliser', low: 2, mid: -3, high: 1 },
-      { type: 'lowPass', frequency: 4000 },
-      { type: 'reverb', impulse: 'room', wet: 0.2 },
+      { id: 'tone', type: 'equaliser', low: 2, mid: -3, high: 1 },
+      { id: 'cutoff', type: 'lowPass', frequency: 4000 },
+      { id: 'space', type: 'reverb', impulse: 'room', wet: 0.2 },
       duck,
     ]
     const bus = { id: 'effects', label: 'Effects', to: 'master' }
@@ -63,16 +63,20 @@ test('M4B.7h renders bus effects and moving head audio and releases the graph', 
     const impulse = [...nodes].find((node) => node instanceof ConvolverNode)
     const rate = source?.playbackRate.value
     const loaded = impulse?.buffer === audio.buffer('room')
+    audio.play('wind', { ...moving, velocity3D: { x: 400, y: 0, z: 0 } }, undefined, listener)
     const samples = new Float32Array(analyser.fftSize)
     const startedAt = context.currentTime
     await new Promise<void>((resolve) => {
       function listen() {
         analyser.getFloatTimeDomainData(samples)
-        if (samples.some((value) => Math.abs(value) > 0.0001) || context.currentTime - startedAt > 3) resolve()
+        const settled = source && source.playbackRate.value < 0.51
+        if ((settled && samples.some((value) => Math.abs(value) > 0.0001)) || context.currentTime - startedAt > 3)
+          resolve()
         else requestAnimationFrame(listen)
       }
       listen()
     })
+    const recedingRate = source?.playbackRate.value
     audio.dispose()
     audio.dispose()
     const remaining = [...nodes]
@@ -100,6 +104,7 @@ test('M4B.7h renders bus effects and moving head audio and releases the graph', 
     const mean = (start: number) => signal.slice(start, start + 480).reduce((sum, value) => sum + value, 0) / 480
     return {
       rate,
+      recedingRate,
       loaded,
       model: head?.panningModel,
       pan: heard.pan,
@@ -118,6 +123,7 @@ test('M4B.7h renders bus effects and moving head audio and releases the graph', 
     finite: true,
     remaining: [],
   })
+  expect(result.recedingRate).toBeCloseTo(0.5, 1)
   expect(result.levels[0]).toBeCloseTo(0.4, 2)
   expect(result.levels[1]).toBeCloseTo(0.1, 2)
   expect(result.levels[2]).toBeCloseTo(0.4, 2)

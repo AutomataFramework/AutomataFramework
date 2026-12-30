@@ -8,21 +8,25 @@ const band = (label: string) => field(z.number().min(-24).max(24), { label, unit
 const seconds = (label: string) => field(z.number().min(0).max(10), { label, unit: 'second' })
 const effect = z.discriminatedUnion('type', [
   z.strictObject({
+    id: recordId,
     type: field(z.literal('equaliser'), { label: 'Effect' }),
     low: band('Low'),
     mid: band('Mid'),
     high: band('High'),
   }),
   z.strictObject({
+    id: recordId,
     type: field(z.literal('lowPass'), { label: 'Effect' }),
     frequency: field(z.number().min(20).max(20000), { label: 'Cutoff', unit: 'hertz' }),
   }),
   z.strictObject({
+    id: recordId,
     type: field(z.literal('reverb'), { label: 'Effect' }),
     impulse: field(slugId, { label: 'Impulse' }),
     wet: field(unitShare(), { label: 'Wet mix', unit: 'share' }),
   }),
   z.strictObject({
+    id: recordId,
     type: field(z.literal('duck'), { label: 'Effect' }),
     by: field(slugId, { label: 'Trigger bus' }),
     amount: field(unitShare(), { label: 'Reduction', unit: 'share' }),
@@ -35,7 +39,7 @@ export type AudioBusEffect = z.infer<typeof effect>
 
 const bus = z.strictObject({
   id: recordId,
-  effects: z.array(effect).max(4).optional(),
+  effects: z.array(effect).max(4).superRefine(uniqueIds).optional(),
   label: field(z.string().min(1), { label: 'Label' }),
   to: field(z.string().min(1).optional(), { label: 'Output bus' }),
   gain: field(z.number().min(0).max(1).default(1), { label: 'Gain', unit: 'share' }),

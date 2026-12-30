@@ -12,11 +12,8 @@ import { audition } from './play.ts'
 
 function spatial(location?: Location, ear?: Place) {
   if (location) {
-    const {
-      options: { position2D, position3D, reach },
-      listener2D,
-      listener3D,
-    } = location
+    const { options, listener2D, listener3D } = location
+    const { position2D, position3D, reach } = options
     if (position2D && (listener2D || ear))
       return placeSound2D(position2D, ear ? { width: listener2D?.width ?? 900, position2D: ear } : listener2D!, reach)
     if (position3D && (listener3D || ear))
@@ -44,10 +41,8 @@ export function listening(
   layout?: AudioBusLayout,
 ) {
   const rows: AudioBusLayout['buses'] = layout && !checkBusRoutes(layout).length ? layout.buses : originalBuses
-  const live = new Map<
-    AudioBufferSourceNode,
-    { read(): HeardSound | undefined; move(): void; update(location: Location, level: number): void }
-  >()
+  type Live = { read(): HeardSound | undefined; move(): void; update(location: Location, level: number): void }
+  const live = new Map<AudioBufferSourceNode, Live>()
   const ears = new Map<object, Place>()
   let serial = 0
   let page: ReturnType<typeof previewPage> | undefined

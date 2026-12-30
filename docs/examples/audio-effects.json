@@ -13,6 +13,7 @@
       "id": "music",
       "effects": [
         {
+          "id": "speech",
           "type": "duck",
           "by": "voice",
           "amount": 0.6,

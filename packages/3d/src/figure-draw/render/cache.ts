@@ -22,7 +22,7 @@ export function batchCache(owner: RenderOwner) {
   const point = new Map<TextureSource, GpuTexture>()
   const records = new Map<
     Float32Array | number,
-    { texture: GpuTexture; pixels: Float32Array<ArrayBuffer>; used: boolean }
+    { texture: GpuTexture; pixels: Float32Array<ArrayBuffer>; used: boolean; release: () => void }
   >()
   function geometry(batch: Batch, splat: boolean, skinned: boolean) {
     const { geometry: source, instances: rows } = batch
@@ -94,7 +94,14 @@ export function batchCache(owner: RenderOwner) {
       const height = Math.max(1, Math.ceil(length / (width * 4)))
       const texture = owner.texture(name, { width, height, format: 'rgba32float', filter: 'nearest', use: ['read'] })
       const pixels = new Float32Array(width * height * 4)
-      held = { texture, pixels, used: true }
+      const release = lifetime.track(
+        () => {
+          records.delete(data)
+          texture.destroy()
+        },
+        typeof data === 'number' ? undefined : data,
+      )
+      held = { texture, pixels, used: true, release }
       records.set(data, held)
       if (typeof data !== 'number') pixels.set(data)
       texture.write(pixels)
@@ -120,20 +127,15 @@ export function batchCache(owner: RenderOwner) {
     lifetime,
     record,
     finish() {
-      for (const [data, held] of records) {
-        if (!held.used) {
-          held.texture.destroy()
-          records.delete(data)
-        }
-        held.used = false
+      for (const held of records.values()) {
+        if (!held.used) held.release()
+        else held.used = false
       }
     },
     destroy() {
       begin()
       sprites.destroy()
       lifetime.close()
-      for (const { texture } of records.values()) texture.destroy()
-      records.clear()
     },
   }
 }

@@ -22,6 +22,8 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
     const count = rig.joints.length
     if (draws.has(id)) throw Error(`Figure "${id}" already exists.`)
     const lifetime: Lifetime = new Set()
+    const clothLifetime: Lifetime = new Set()
+    lifetime.add(() => dispose(clothLifetime))
     const parts: Geometry[] = []
     const white = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
     function release() {
@@ -101,6 +103,7 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
     return {
       release,
       draw,
+      clothLifetime,
       configure(index, changes) {
         const part = inputs[index]!
         const geometry = parts[index]!

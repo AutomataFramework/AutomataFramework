@@ -1,5 +1,6 @@
 import { rendererHost, type Renderer, type SimulationHost } from '@automataframework/core'
 import { figureLayer3D } from './layers.ts'
+import type { Lifetime } from '../../geometry/lifetime.ts'
 import type { Rig } from '../../rig/rig.ts'
 import type { Geometry, TextureSource } from '../../geometry/batches.ts'
 import { jointLimit } from '../../geometry/rows.ts'
@@ -53,6 +54,7 @@ export type FigureUpdate = Partial<
   normals?: Float32Array
 }
 type Prepared = {
+  clothLifetime: Lifetime
   draw: { layerMask: number; parts: Geometry[]; rig: Rig; order: number[] }
   upload(index: number): void
   configure(index: number, changes: FigureUpdate): void

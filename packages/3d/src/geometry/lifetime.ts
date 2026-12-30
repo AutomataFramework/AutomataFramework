@@ -38,18 +38,25 @@ export function replaceable3D<Value extends object>(owner: Lifetime, create: () 
 }
 export function keeper3D(account: (bytes: number) => void) {
   const releases = new Set<() => void>()
+  function track(release: () => void, source?: object) {
+    const owner = source && lifetime3D(source)
+    function free() {
+      if (!releases.delete(free)) return
+      owner?.delete(free)
+      release()
+    }
+    releases.add(free)
+    owner?.add(free)
+    return free
+  }
   return {
+    track,
     keep<Value>(value: Value, bytes: number, release: (value: Value) => void, source?: object) {
       if (bytes) account(bytes)
-      const owner = source && lifetime3D(source)
-      function free() {
-        releases.delete(free)
-        owner?.delete(free)
+      track(() => {
         release(value)
         if (bytes) account(-bytes)
-      }
-      releases.add(free)
-      owner?.add(free)
+      }, source)
       return value
     },
     close() {

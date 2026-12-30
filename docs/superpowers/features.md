@@ -283,7 +283,6 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep the subject inside the safe area when the device turns. | `packages/3d/tests/features/cameras/photo-frame.test.ts` | "a rolled photo fills portrait and landscape with the target centred in the safe area" |
 | Check photo colours against the headless camera. | `packages/3d/tests/features/cameras/photo.spec.ts` | "colourMatrix matches 1,000 seeded colours per preset and exposure on " |
 | Capture the winning photo camera after scene filters and before display effects. | `packages/3d/tests/features/cameras/photo.spec.ts` | "capture all six photo settings after palette snap in Plain, Vintage and Modern on " |
-| Reserve the pixel filter without changing the order of other filters. | `packages/core/tests/features/render/filters.test.ts` | "pixel cannot be registered and never runs or changes the order of other filters" |
 | Move spotlights and shadows. | `packages/3d/tests/motion.test.ts` | "Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight" |
 | Update a lamp in the current frame. | `packages/3d/tests/module.test.ts` | "a Vintage lamp updated during game preparation is blended before drawing" |
 | Rank local lights before the quality or capacity cut. | `packages/3d/tests/features/look/lamp-contract.test.ts` | "C3 both looks rank before the cut and report the limiting resource" |

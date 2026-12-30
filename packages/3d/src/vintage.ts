@@ -1,4 +1,4 @@
-import { pixelFilter } from './vintage/pixel/filter.ts'
+import { openPixelFilter } from './vintage/pixel/filter.ts'
 export { pixelFilter, pixelSettings } from './vintage/pixel/filter.ts'
 export { vintageLowPixel, vintageHighPixel } from './vintage/pixel/presets.ts'
 import { lookPresets } from './look/appearance-settings.ts'
@@ -28,8 +28,10 @@ export function vintageLook(
   return defineLook3D('vintage', lookPresets.vintage, scene, async (_, built) => {
     const { adapter3D } = await import('./vintage/settings/adapter.ts')
     const { vintageNodes, sources } = await import('./vintage/look/nodes.ts')
-    const { stockSceneFiles, stockPalette } = await import('./look/stock.ts')
-    const filters = [pixelFilter()]
+    const { stockSceneFiles } = await import('./look/stock.ts')
+    const { stockPalette } = await import('./look/palette.ts')
+    const filters = [await openPixelFilter()]
+    let palette: ReturnType<typeof stockPalette>
     let sceneFiles = built
     const state = adapter3D(settings)
     ready?.({ update: state.update })
@@ -38,7 +40,10 @@ export function vintageLook(
       sources,
       filters,
       async prepare(current, read, manifest) {
-        if (manifest) filters.push(await stockPalette(manifest))
+        if (manifest) {
+          palette ??= stockPalette(manifest)
+          if (palette) filters[1] = await palette
+        }
         sceneFiles = await stockSceneFiles(current, read, settings.textures)
       },
       nodes: (owner, look, passes, orthographic) =>

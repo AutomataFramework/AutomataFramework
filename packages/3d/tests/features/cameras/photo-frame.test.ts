@@ -7,6 +7,7 @@ import {
   type RenderOwner,
   type GpuTexture,
 } from '@automataframework/core/render'
+import { manifest } from '../../lib/blockout/game.ts'
 import { pixelFilter } from '../../../src/vintage.ts'
 import { screenFilters } from '../../../src/filters/nodes.ts'
 import { photoFilter } from '../../../src/filters/photo.ts'
@@ -75,7 +76,7 @@ test('the photo pass bypasses its output on closing, losing the shot and returni
   expect(ordinary.output()).toBe('screen')
 })
 
-test('the photo stays after palette dither and before display even beside a look matrix named photo', () => {
+test('the photo stays after palette dither and before display even beside a look matrix named photo', async () => {
   const photo = photoFilter()
   const entries = [
     { id: 'glass', name: 'crt', on: true, settings: {} },
@@ -85,7 +86,7 @@ test('the photo stays after palette dither and before display even beside a look
   ]
   const effects = screenFilters(
     view(),
-    [crtFilter, pixelFilter(), paletteSnapFilter],
+    [crtFilter, await pixelFilter().open!(manifest, async () => new Blob()), paletteSnapFilter],
     entries,
     undefined,
     () => 0,

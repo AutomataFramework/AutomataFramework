@@ -19,9 +19,14 @@ export function screenFilters(
   frameNumber: () => number,
   passes: import('../appearance/types.ts').PassSettings,
   photo?: ReturnType<typeof photoFilter>,
+  stock?: ScreenFilter,
 ) {
   const { targets } = owner
   const steps = filterSteps(filters, entries)
+  if (stock)
+    for (const step of steps)
+      if (step.filter.name === stock.name && (step.settings as { palette: string }).palette === 'automata56')
+        step.filter = stock
   if (photo) steps.splice(steps.findLastIndex(({ filter }) => filter.space === 'scene') + 1, 0, photo.step)
   let enlarged = false
   let output = 'screen'

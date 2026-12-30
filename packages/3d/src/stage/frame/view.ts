@@ -167,7 +167,8 @@ export function graphView(
     const active = palettes
       ? registry.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : registry
-    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo)
+    const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
+    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock)
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))

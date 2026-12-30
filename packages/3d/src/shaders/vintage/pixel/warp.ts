@@ -9,5 +9,5 @@ export function warp(position: Row, { choice, input }: ShaderContext) {
   if (!choice.features.includes(pixelInput.feature)) return perspective
   // Cancel perspective interpolation by carrying clip w alongside the weighted coordinates.
   const weighted = varying(vec3(coordinates.mul(position.w), position.w))
-  return mix(perspective, weighted.xy.div(weighted.z), (input(pixelInput.name) as Row).w)
+  return mix(perspective, weighted.xy.div(weighted.z.max(1e-6)), (input(pixelInput.name) as Row).w)
 }

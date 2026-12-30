@@ -1,7 +1,3 @@
-import type { Manifest } from '@automataframework/core'
-import { paletteSnapFilter } from '@automataframework/core/render'
-import stock from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
-
 import type { BuiltScene } from '../built-scene/types.ts'
 import { material, type Material } from '../materials/material.ts'
 import { loadStockTextures } from './textures.ts'
@@ -27,11 +23,6 @@ import chrome from '../../presets/materials/chrome.json' with { type: 'json' }
 import copper from '../../presets/materials/copper.json' with { type: 'json' }
 import rubber from '../../presets/materials/rubber.json' with { type: 'json' }
 import enamel from '../../presets/materials/enamel.json' with { type: 'json' }
-
-export function stockPalette(manifest: Manifest) {
-  const content = [{ kind: stock.kind, id: stock.id, path: 'automata56.json' }]
-  return paletteSnapFilter.open!({ ...manifest, content }, async () => new Blob([JSON.stringify(stock)]))
-}
 
 const walls = { brick, plaster, concrete, stucco, shutter, wood }
 const paving = { cobble, slate, stone, asphalt, tile }

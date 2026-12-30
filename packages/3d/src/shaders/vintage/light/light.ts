@@ -68,7 +68,6 @@ const lampCurve = (hardCones: boolean) =>
   })
 
 export const lampLight = lampCurve(false)
-
 export const pointLights = (
   { draw, lights, record, radial }: Lighting,
   world: Triple,

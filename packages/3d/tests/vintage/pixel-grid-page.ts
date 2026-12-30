@@ -1,4 +1,4 @@
-import { crtFilter, lcdFilter, type RenderOwner } from '@automataframework/core/render'
+import { crtFilter, lcdFilter, paletteSnapFilter, type RenderOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { projection } from '../../src/cameras/camera.ts'
 import { definitionOf } from '../../src/look-definition/definition.ts'
@@ -67,7 +67,7 @@ export const capture = (api: Api) =>
       bytes: new Uint8Array([232, 94, 62, 255, 34, 42, 64, 255, 34, 42, 64, 255, 232, 94, 62, 255]),
     }
     const look = vintageLook({ textures: { brick }, time: () => 0 })
-    const filters = [crtFilter, lcdFilter]
+    const filters = [crtFilter, lcdFilter, await paletteSnapFilter.open!(manifest, async () => new Blob())]
     const graph = graphView(owner, [], () => 0, filters)
     const state = await definitionOf(look)!.load(owner, graph.controls, scene)
     await state.prepare!(

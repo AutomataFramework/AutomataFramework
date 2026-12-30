@@ -19,12 +19,13 @@ export const pixelUpscale: ShaderSource = {
     const size = input('imageSize') as Pair
     const grid = input('gridSize') as Pair
     const output = input('outputSize') as Pair
-    const factor = input('factor') as Scalar
+    const factor = (input('factor') as Scalar).max(1)
     const colour = Fn(() => {
       const extent = grid.mul(factor)
       const read = (point: Pair) => {
         const cell = point.div(factor).floor().clamp(vec2(0), grid.sub(1))
-        return textureLoad(picture, ivec2(cell.add(0.5).mul(size).div(grid)))
+        const texel = cell.add(0.5).mul(size).div(grid)
+        return textureLoad(picture, ivec2(texel.clamp(vec2(0), size.sub(1))))
       }
       if (!choice.features.includes('SHARP')) {
         const point = screenCoordinate.xy.sub(output.sub(extent).mul(0.5).floor())

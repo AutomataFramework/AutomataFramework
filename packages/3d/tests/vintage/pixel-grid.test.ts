@@ -1,6 +1,15 @@
 import { expect, test } from 'bun:test'
-import { filterSteps, gradeFilter, paletteSnapFilter } from '@automataframework/core/render'
-import { nativeGrid, pixelFilter, pixelSettings, vintageHighPixel, vintageLowPixel } from '../../src/vintage.ts'
+import { filterSteps, gradeFilter, paletteSnapFilter, type RenderOwner } from '@automataframework/core/render'
+import { definitionOf, type ViewControls } from '../../src/look-definition/definition.ts'
+import { manifest } from '../lib/blockout/game.ts'
+import {
+  vintageLook,
+  nativeGrid,
+  pixelFilter,
+  pixelSettings,
+  vintageHighPixel,
+  vintageLowPixel,
+} from '../../src/vintage.ts'
 import { lookSettings } from '../../src/look/appearance-settings.ts'
 import { frame } from '../features/render-graph/frame.ts'
 
@@ -31,4 +40,15 @@ test('pixel validates warp, defaults to unsnapped vertices and scales the curren
   expect([...pixel.uniforms({}, view)]).toEqual([427, 240, 1280, 720, 2])
   view.lines = 180
   expect([...pixel.uniforms({}, view)]).toEqual([320, 180, 1280, 720, 4])
+})
+
+const read = async () => new Blob()
+
+test('preparing Vintage twice keeps one stock palette and one pixel filter', async () => {
+  const state = await definitionOf(vintageLook())!.load({} as RenderOwner, {} as ViewControls, null)
+  await state.prepare!(null, read, manifest)
+  const palette = state.filters![1]
+  await state.prepare!(null, read, manifest)
+  expect(state.filters!.map(({ name }) => name)).toEqual(['pixel', 'paletteSnap'])
+  expect(state.filters![1]).toBe(palette)
 })

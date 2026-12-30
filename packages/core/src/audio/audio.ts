@@ -2,6 +2,9 @@ import { inspecting } from '../preview-ports/enabled.ts'
 import { listening } from '../audio-preview/listen.ts'
 import { stops } from '../audio-sources/observation.ts'
 import type { SoundFile } from '../audio-content/sound.ts'
+import { connectPanner, movePanner, direction3D, type Pan } from '../audio-sources/panning.ts'
+import { dot, length3D, normalize3D, subtract3D } from '../numbers/vector-3d.ts'
+import { doppler } from './effects/doppler.ts'
 import { renderVoice } from './play-voice.ts'
 import type { Simulation } from '../engine/types.ts'
 import { type SoundOptions, type Heard, type Listener2D, takeListener2D, placeSound2D } from '../requests/position.ts'
@@ -15,7 +18,8 @@ import { seededRandom } from '../numbers/random.ts'
 import { createVoices, pitchSpread } from './voices.ts'
 
 import type { AudioBusLayout } from '../audio-content/layout.ts'
-import { createSoundMixer } from '../audio-sources/mixer.ts'
+import { createPlayback } from '../audio-sources/mixer.ts'
+import { routedBuses } from './mixer.ts'
 
 type TrackBus = 'music' | 'background'
 type TrackLevel = { id: string; level: number }
@@ -25,9 +29,11 @@ export type AudioState = { time: number; tracks: Record<TrackBus, TrackLevel[]>;
 /**
  * The live mixer and director. A supplied offline context uses the same nodes for sample comparisons.
  * @param layout - Bus routing configuration.
- * @param context - Live or offline audio context.
+ * @param supplied - Live or offline audio context owned by the caller.
  */
-export function createAudio(layout?: AudioBusLayout, context: AudioContext | OfflineAudioContext = new AudioContext()) {
+export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | OfflineAudioContext) {
+  const context = supplied ?? new AudioContext()
+  let disposed = false
   const sounds = new Map<string, AudioBuffer>()
   let started = 0
   const countStart = () => {
@@ -39,8 +45,9 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
   const wake = (): void => {
     if (context.state !== 'running') void context.resume().catch(() => {})
   }
+  const gestures = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
   if (!('length' in context))
-    for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const) {
+    for (const type of gestures) {
       globalThis.addEventListener?.(type, wake)
     }
 
@@ -57,24 +64,22 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     }
     return buffer
   }
-  const buses = createSoundMixer(context, definitions, ready, layout)
+  const buses = { ...routedBuses(context, bufferOf, layout), ...createPlayback(context, definitions, ready) }
   const monitor = inspecting ? listening(context, definitions, ready, buses, countStart, layout) : undefined
-  const source = (buffer: AudioBuffer, volume: number, bus: string, pan?: number) => {
+  const source = (buffer: AudioBuffer, volume: number, bus: string, pan?: Pan) => {
     const node = context.createBufferSource()
     node.buffer = buffer
     const gain = context.createGain()
     gain.gain.value = volume
-    const panner = pan === undefined ? undefined : context.createStereoPanner?.()
     node.connect(gain)
-    if (panner) {
-      panner.pan.value = pan ?? 0
-      gain.connect(panner).connect(buses.output(bus))
-    } else gain.connect(buses.output(bus))
+    const output = buses.output(bus)
+    const panner = connectPanner(context, gain, output, pan)
     countStart()
-    return { node, gain, panner }
+    return { node, gain, panner, output, time: context.currentTime, distance: undefined as number | undefined }
   }
 
   type Copy = { stop(): void }
+  const connections = new Set<() => void>()
   const playing = new Map<string, Set<Copy>>()
   let lastSimulation: Simulation | undefined
   let lastTick = 0
@@ -102,12 +107,17 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     listener3D?: Listener3D,
     tick = 0,
   ): Heard | undefined {
+    if (disposed) return
     const definition = definitions.get(id)
     const loop = options.loop === true || definition?.source?.type === 'interactive'
     if (!loop && context.state !== 'running' && !('length' in context)) return
     const repeat = repeating.get(id)
     const score = definition?.source?.type === 'interactive' ? definition.source : undefined
-    const selection = definition?.source && !score && !repeat ? buses.plan(id, tick, options.playbackRate) : undefined
+    const offset = options.position3D && listener3D && subtract3D(options.position3D, listener3D.position3D)
+    const distance = offset && length3D(offset)
+    const radialSpeed = offset && options.velocity3D && dot(normalize3D(offset), options.velocity3D)
+    const speed = radialSpeed === undefined ? options.playbackRate : doppler(options.playbackRate ?? 1, radialSpeed)
+    const selection = definition?.source && !score && !repeat ? buses.plan(id, tick, speed) : undefined
     const first = repeat ?? selection?.clips[0]
     const buffer = definition?.source ? undefined : ready(id)
     const duration = first?.duration ?? buffer?.duration
@@ -116,14 +126,15 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     const spatial = position3D && listener3D && placeSound3D(position3D, listener3D, options.reach)
     const { pan, gain } =
       spatial ?? (position2D && listener2D ? placeSound2D(position2D, listener2D, options.reach) : { pan: 0, gain: 1 })
+    const panning = position3D && listener3D?.head ? direction3D(position3D, listener3D) : pan
     const volume = (options.volume ?? 1) * (first?.gain ?? definition?.gain ?? 1) * gain
     if (score) {
       const player = interactive.get(id) ?? createTrackPlayer(context, buses, countStart)
       player.interactive(score, options.clip, tick, context.currentTime, {
         bus: options.bus ?? definition?.bus,
-        pan: position2D || spatial ? pan : undefined,
+        pan: position2D || spatial ? panning : undefined,
         volume,
-        speed: options.playbackRate,
+        speed,
       })
       interactive.set(id, player)
       return
@@ -156,7 +167,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
         at: context.currentTime,
         volume: (options.volume ?? 1) * gain,
         loop,
-        pan: position2D || spatial ? pan : undefined,
+        pan: position2D || spatial ? panning : undefined,
         output: (bus) => buses.output(options.bus ?? bus ?? 'effects'),
         started: countStart,
         ended: () => {
@@ -170,7 +181,18 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     const existing = loop && looping.get(id)
     if (existing) {
       existing.gain.gain.setTargetAtTime(volume, context.currentTime, 0.05)
-      existing.panner?.pan.setTargetAtTime(pan, context.currentTime, 0.05)
+      if (existing.panner && 'pan' in existing.panner !== (typeof panning === 'number')) {
+        existing.gain.disconnect()
+        existing.panner.disconnect()
+        existing.panner = connectPanner(context, existing.gain, existing.output, panning)
+      } else if (existing.panner) movePanner(existing.panner, panning, context.currentTime)
+      const elapsed = context.currentTime - existing.time
+      if (distance !== undefined && existing.distance !== undefined && elapsed > 0) {
+        const motion = radialSpeed ?? (distance - existing.distance) / elapsed
+        existing.node.playbackRate.value = doppler(options.playbackRate ?? 1, motion)
+      }
+      existing.distance = distance
+      existing.time = context.currentTime
       monitor?.update(existing.node, (options.volume ?? 1) * (definition?.gain ?? 1))
       return heard
     }
@@ -179,17 +201,37 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
       : voices.start(id, context.currentTime, options.pitch ?? definition?.pitchSpread ?? pitchSpread)
     if (!loop && !voice) return
     const stereo = position2D || spatial || loop
-    const startedSound = source(buffer, volume, options.bus ?? definition?.bus ?? 'effects', stereo ? pan : undefined)
+    const startedSound = source(
+      buffer,
+      volume,
+      options.bus ?? definition?.bus ?? 'effects',
+      stereo ? panning : undefined,
+    )
     const { node } = startedSound
     node.loop = loop
     copies.add(node)
-    if (loop) looping.set(id, startedSound)
+    if (loop) {
+      startedSound.distance = distance
+      if (distance !== undefined) node.playbackRate.value = speed ?? 1
+      looping.set(id, startedSound)
+    }
     if (voice) {
-      node.playbackRate.value = options.playbackRate ?? voice.rate
+      node.playbackRate.value =
+        radialSpeed === undefined
+          ? (options.playbackRate ?? voice.rate)
+          : doppler(options.playbackRate ?? voice.rate, radialSpeed)
       sources.set(voice.voice, node)
       for (const old of voice.evict) sources.get(old)?.stop()
     }
+    const disconnect = () => {
+      connections.delete(disconnect)
+      node.disconnect()
+      startedSound.gain.disconnect()
+      startedSound.panner?.disconnect()
+    }
+    connections.add(disconnect)
     node.addEventListener('ended', () => {
+      disconnect()
       copies.delete(node)
       if (looping.get(id) === startedSound) looping.delete(id)
       if (voice) {
@@ -236,13 +278,16 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
       if (sound.voice) rendered.set(sound.id, await renderVoice(sound.voice, context.sampleRate))
       else rendered.delete(sound.id)
       definitions.set(sound.id, sound)
+      buses.refresh()
     },
     /** Makes a sound ready to play by its id, from the bytes of a sound file. */
     async load(id: string, bytes: ArrayBuffer): Promise<void> {
       sounds.set(id, await context.decodeAudioData(bytes))
+      buses.refresh()
     },
     /** Plays what the game whose context is `own` asked for since the last call: sounds, music, background. Once a frame. */
     playQueued(simulation: Simulation | undefined, own?: GameContext): Heard[] {
+      if (disposed) return []
       const tick = simulation ? gameTick(simulation) : 0
       if (simulation !== lastSimulation || tick < lastTick) {
         buses.resetPools()
@@ -277,6 +322,20 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     /** A loaded sound's own samples, by its id: what a saved video of a replay mixes its sound from. */
     buffer: (id: string): AudioBuffer | undefined => bufferOf(id),
     stop,
+    /** Stop playback and detach this mixer's nodes and gesture listeners. */
+    dispose() {
+      if (disposed) return
+      disposed = true
+      for (const type of gestures) globalThis.removeEventListener?.(type, wake)
+      for (const id of playing.keys()) stop(id)
+      for (const id of interactive.keys()) stop(id)
+      directors.music.dispose()
+      directors.background.dispose()
+      for (const disconnect of connections) disconnect()
+      monitor?.dispose()
+      buses.dispose()
+      if (!supplied && 'close' in context) void context.close()
+    },
     setGain: buses.setGain,
     settings: buses.settings,
     mute: buses.mute,

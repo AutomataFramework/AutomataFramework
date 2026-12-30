@@ -1,5 +1,6 @@
 import { inspecting } from '../preview-ports/enabled.ts'
 import { follow, observe, stops } from './observation.ts'
+import { connectPanner, type Pan } from './panning.ts'
 import type { SoundPlan } from './plan.ts'
 
 type Playback = {
@@ -8,7 +9,7 @@ type Playback = {
   offset?: number
   control?(gain: GainNode, clip: SoundPlan['clips'][number]): () => void
   volume: number
-  pan?: number | undefined
+  pan?: Pan | undefined
   loop: boolean
   output(bus: string | undefined): AudioNode
   started?: (() => void) | undefined
@@ -56,7 +57,6 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     const fade = cycle > 0 && start !== undefined && clip.at === clips[start]!.at ? overlap : clip.fadeIn
     let input: AudioNode = node
     let gain: GainNode | undefined
-    let panner: StereoPannerNode | undefined
     if (level !== 1 || fade || clip.fadeOut || (inspecting && play.pan !== undefined)) {
       gain = context.createGain()
       gain.gain.setValueAtTime(fade ? 0 : level, at)
@@ -68,14 +68,11 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
       input = node.connect(gain)
     }
     const output = outputs[index]!.output
-    if (play.pan !== undefined && context.createStereoPanner) {
-      panner = context.createStereoPanner()
-      panner.pan.value = play.pan
-      input.connect(panner).connect(output)
-    } else input.connect(output)
+    const panner = connectPanner(context, input, output, play.pan)
     active.add(node)
     node.addEventListener('ended', () => {
       active.delete(node)
+      panner?.disconnect()
       if (!stopped && !nativeLoop && offline === undefined && start !== undefined && index >= start)
         schedule(index, cycle + 2)
       if (!active.size) {

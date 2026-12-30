@@ -829,6 +829,7 @@
     "AssetState",
     "AtomStore",
     "AtomicOp",
+    "AudioBusEffect",
     "AudioBusLayout",
     "Billboard",
     "Bindings",

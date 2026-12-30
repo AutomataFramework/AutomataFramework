@@ -1,3 +1,4 @@
+import type { Panner } from './panning.ts'
 import type { SoundPlan } from './plan.ts'
 import type { SoundOptions, Listener2D } from '../requests/position.ts'
 import type { Listener3D } from '../requests/sound-position-3d.ts'
@@ -12,7 +13,7 @@ export type Playing = {
   fade?: number
   fadeOut?: number
   gain?: GainNode | undefined
-  panner?: StereoPannerNode | undefined
+  panner?: Panner | undefined
 }
 export type Route = {
   bus: string

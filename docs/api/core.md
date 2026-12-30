@@ -88,6 +88,12 @@ export type AtomStore<Value> = ReadableStore<Value> & { set(next: Value): void; 
 export type AtomicOp = { op: 'set'; file: string; path: ContentPath; from?: Json; to?: Json; } | { op: 'insert'; file: string; path: ContentPath; value: Json; after: string | null; } | { op: 'remove'; file: string; path: ContentPath; value: Json; after: string | null; } | { op: 'move'; file: string; path: ContentPath; id: string; from: string | null; to: string | null; } | { op: 'setCells'; file: string; path: ContentPath; cells: readonly { index: number; from: number; to: number; }[]; } | { op: 'createFile'; file: string; value: Json; } | { op: 'deleteFile'; file: string; value: Json; } | { op: 'renameFile'; file: string; to: string; };
 ```
 
+### `AudioBusEffect`
+
+```typescript
+export type AudioBusEffect = z.infer<typeof effect>;
+```
+
 ### `AudioBusLayout`
 
 ```typescript
@@ -781,7 +787,7 @@ export type Listener2D = { position2D: Vector2D; width: number; facing?: number;
 ### `Listener3D`
 
 ```typescript
-export type Listener3D = { position3D: Vector3D; forward3D: Vector3D; up3D: Vector3D; };
+export type Listener3D = { position3D: Vector3D; forward3D: Vector3D; up3D: Vector3D; head?: boolean; };
 ```
 
 ### `LoadContext`
@@ -1591,7 +1597,7 @@ export type SoundFile = z.infer<typeof schema>;
 ### `SoundOptions`
 
 ```typescript
-export type SoundOptions = Omit<QueuedSound['options'], 'position2D'> & Partial<Position>;
+export type SoundOptions = Omit<QueuedSound['options'], 'position2D'> & Partial<Position> & { velocity3D?: Vector3D; };
 ```
 
 ### `SoundPreviewRequest`
@@ -3205,7 +3211,7 @@ export declare function listenFrom2D(renderer: Renderer, position2D: Vector2D, w
 ### `listenFrom3D`
 
 ```typescript
-export declare function listenFrom3D(renderer: Renderer, position3D: Vector3D, forward: Vector3D, up3D: Vector3D): void;
+export declare function listenFrom3D(renderer: Renderer, position3D: Vector3D, forward: Vector3D, up3D: Vector3D, options?: { head?: boolean; }): void;
 ```
 
 ### `listenToRules`
@@ -4783,13 +4789,13 @@ export declare function browserStore(): KeyValue;
 ### `createAudio`
 
 ```typescript
-export declare function createAudio(layout?: AudioBusLayout, context?: AudioContext | OfflineAudioContext): { play: (id: string, options?: SoundOptions | undefined, listener2D?: Listener2D | undefined, listener3D?: Listener3D | undefined, tick?: number | undefined) => Heard | undefined; define(sound: SoundFile): Promise<void>; load(id: string, bytes: ArrayBuffer): Promise<void>; playQueued(simulation: Simulation | undefined, own?: GameContext): Heard[]; buffer: (id: string) => AudioBuffer | undefined; stop: (id: string) => void; setGain: (id: string, value: number) => void; settings: (values: Readonly<Record<string, number | boolean>>) => void; mute: (on: boolean) => void; gain: (id: string) => number; played: () => number; state(): AudioState; };
+export declare function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | OfflineAudioContext): { play: (id: string, options?: SoundOptions | undefined, listener2D?: Listener2D | undefined, listener3D?: Listener3D | undefined, tick?: number | undefined) => Heard | undefined; define(sound: SoundFile): Promise<void>; load(id: string, bytes: ArrayBuffer): Promise<void>; playQueued(simulation: Simulation | undefined, own?: GameContext): Heard[]; buffer: (id: string) => AudioBuffer | undefined; stop: (id: string) => void; dispose(): void; setGain: (id: string, value: number) => void; settings: (values: Readonly<Record<string, number | boolean>>) => void; mute: (on: boolean) => void; gain: (id: string) => number; played: () => number; state(): AudioState; };
 ```
 
 ### `createSoundMixer`
 
 ```typescript
-export declare function createSoundMixer(context: BaseAudioContext, definitions: ReadonlyMap<string, SoundFile>, buffer: (id: string) => AudioBuffer | undefined, layout?: AudioBusLayout): { output: (id: string) => GainNode; setGain: (id: string, value: number) => void; gain: (id: string) => number; settings(values: Readonly<Record<string, number | boolean>>): void; mute(on: boolean): void; updateQualities(read: ((name: string) => number | boolean | undefined) | undefined): void; plan: (root: string, tick: number, speed?: number, track?: boolean) => import("./plan.ts").SoundPlan | undefined; resetPools: () => void; schedule: (plan: Parameters<typeof scheduleSound>[1], play: Parameters<typeof scheduleSound>[2]) => { stop(at?: number): void; }; };
+export declare function createSoundMixer(context: BaseAudioContext, definitions: ReadonlyMap<string, SoundFile>, buffer: (id: string) => AudioBuffer | undefined, layout?: AudioBusLayout): { output: (id: string) => GainNode; setGain: (id: string, value: number) => void; gain: (id: string) => number; settings(values: Readonly<Record<string, number | boolean>>): void; mute(on: boolean): void; updateQualities(read: ((name: string) => number | boolean | undefined) | undefined): void; plan: (root: string, tick: number, speed?: number, track?: boolean) => import("../audio-sources/plan.ts").SoundPlan | undefined; resetPools: () => void; schedule: (plan: Parameters<typeof import("../audio-sources/schedule.ts").scheduleSound>[1], play: Parameters<typeof import("../audio-sources/schedule.ts").scheduleSound>[2]) => { stop(at?: number): void; }; refresh: () => void; dispose(): void; };
 ```
 
 ### `createTrackPlayer`

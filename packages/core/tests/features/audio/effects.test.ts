@@ -1,0 +1,199 @@
+import { expect, test } from 'bun:test'
+import { type AudioBusEffect, audioBusLayout, createSimulationHost, newAudioBusLayout } from '../../../src/index.ts'
+import { previewPage } from '../../../src/preview-ports/types.ts'
+import { createAudio } from '../../../src/audio/audio.ts'
+
+const duck = { type: 'duck', by: 'voice', amount: 0.5, attack: 0.01, release: 0.1 } as const
+const stages: AudioBusEffect[] = [
+  { type: 'equaliser', low: 3, mid: -2, high: 1 },
+  { type: 'lowPass', frequency: 2500 },
+  { type: 'reverb', impulse: 'hall', wet: 0.25 },
+  duck,
+]
+function layout(effects?: AudioBusEffect[]) {
+  return {
+    ...newAudioBusLayout(),
+    buses: [
+      { id: 'master', label: 'Master' },
+      { id: 'voice', label: 'Voice', to: 'master' },
+      { id: 'music', label: 'Music', to: 'master', effects },
+    ],
+  }
+}
+
+const valid = (effects: unknown[]) => audioBusLayout.schema.safeParse(layout(effects as AudioBusEffect[])).success
+const parameter = () => ({
+  value: 1,
+  setTargetAtTime() {},
+  setValueAtTime(value: number) {
+    this.value = value
+  },
+})
+
+test('bus effects reject excess stages, invalid ranges and missing or downstream triggers', () => {
+  expect(valid(stages)).toBe(true)
+  expect(valid([...stages, duck])).toBe(false)
+  for (const effect of [
+    { ...stages[0], low: 25 },
+    { ...stages[1], frequency: 0 },
+    { ...stages[1], frequency: 21000 },
+    { ...stages[2], wet: 1.01 },
+    { ...stages[2], impulse: '' },
+    { ...duck, by: 'absent' },
+    { ...duck, by: 'music' },
+    { ...duck, by: 'master' },
+    { ...duck, amount: -1 },
+    { ...duck, attack: -1 },
+    { ...duck, release: Infinity },
+    { ...duck, release: 11 },
+  ])
+    expect(valid([effect])).toBe(false)
+})
+
+function recordingNode(type: string) {
+  const outputs: unknown[] = []
+  const node = {
+    type,
+    outputs,
+    gain: parameter(),
+    frequency: parameter(),
+    buffer: null as AudioBuffer | null,
+    playbackRate: parameter(),
+    positionX: parameter(),
+    positionY: parameter(),
+    positionZ: parameter(),
+    pan: parameter(),
+    connect(target: unknown) {
+      outputs.push(target)
+      return target
+    },
+    disconnect() {
+      outputs.length = 0
+    },
+    addEventListener() {},
+    start() {},
+    stop() {},
+  }
+  return node
+}
+
+function graph() {
+  const nodes: ReturnType<typeof recordingNode>[] = []
+  function make(type: string) {
+    const node = recordingNode(type)
+    nodes.push(node)
+    return node
+  }
+  const context = {
+    length: 48000,
+    currentTime: 0,
+    sampleRate: 48000,
+    destination: 'speakers',
+    createGain: () => make('gain'),
+    createBiquadFilter: () => make('filter'),
+    createConvolver: () => make('convolver'),
+    createIIRFilter: () => make('smooth'),
+    createWaveShaper: () => make('shape'),
+    createPanner: () => {
+      const node = make('head')
+      Reflect.deleteProperty(node, 'pan')
+      return node
+    },
+    createStereoPanner: () => make('stereo'),
+    createBufferSource: () => make('source'),
+    decodeAudioData: async () => ({ duration: 1 }),
+  }
+  return {
+    nodes,
+    context,
+    open: (effects?: AudioBusEffect[]) => createAudio(layout(effects), context as unknown as OfflineAudioContext),
+  }
+}
+
+test('a layout without effects connects exactly one gain per bus', () => {
+  const { open, nodes } = graph()
+  const audio = open()
+  expect(nodes.map((node) => node.type)).toEqual(['gain', 'gain', 'gain'])
+  expect(nodes.map((node) => node.outputs)).toEqual([['speakers'], [nodes[0]], [nodes[0]]])
+  audio.dispose()
+  expect(nodes.every((node) => !node.outputs.length)).toBe(true)
+})
+
+test('ordered filters feed dry and wet paths and a sidechain from the named bus', async () => {
+  const { open, nodes } = graph()
+  const audio = open(stages)
+  expect(nodes.slice(3, 7).map((node) => [node.type, node.gain.value, node.frequency.value])).toEqual([
+    ['lowshelf', 3, 250],
+    ['peaking', -2, 1000],
+    ['highshelf', 1, 4000],
+    ['lowpass', 0, 2500],
+  ])
+  for (let index = 2; index < 6; index++) expect(nodes[index]!.outputs[0]).toBe(nodes[index + 1])
+  const [dry, wet, mix, convolver, volume, rectify, limit, release, attack] = nodes.slice(7)
+  expect(nodes[6]!.outputs).toEqual([dry, convolver])
+  expect(dry!.gain.value).toBe(1)
+  await audio.load('hall', new ArrayBuffer(1))
+  expect(convolver!.buffer).toBe(audio.buffer('hall')!)
+  expect([dry!.gain.value, wet!.gain.value]).toEqual([0.75, 0.25])
+  expect(convolver!.outputs[0]).toBe(wet)
+  expect(dry!.outputs[0]).toBe(mix)
+  expect(wet!.outputs[0]).toBe(mix)
+  expect(mix!.outputs[0]).toBe(volume)
+  expect(nodes[1]!.outputs).toContain(rectify)
+  expect(rectify!.outputs[0]).toBe(release)
+  expect(release!.outputs[0]).toBe(limit)
+  expect(limit!.outputs[0]).toBe(attack)
+  expect(attack!.outputs[0]).toBe(volume!.gain)
+  expect(volume!.outputs[0]).toBe(nodes[0])
+  audio.dispose()
+  expect(nodes.every((node) => !node.outputs.length)).toBe(true)
+})
+
+test('head panning follows the listener and moving loops clamp Doppler without changing cues', async () => {
+  const { open, nodes, context } = graph()
+  const audio = open()
+  await audio.load('bell', new ArrayBuffer(1))
+  const listener = { position3D: { x: 0, y: 0, z: 0 }, forward3D: { x: 1, y: 0, z: 0 }, up3D: { x: 0, y: 1, z: 0 } }
+  const move = (z: number, head = true) =>
+    audio.play('bell', { loop: true, position3D: { x: 0, y: 1, z }, mark: 'Bell' }, undefined, { ...listener, head })
+  const host = createSimulationHost()
+  audio.playQueued(undefined, host)
+  const heard = move(1)
+  const report = previewPage(host).audio!.heard()
+  expect(report).toHaveLength(1)
+  const source = nodes.find((node) => node.type === 'source')!
+  const panner = nodes.find((node) => node.type === 'head')!
+  expect(panner).toMatchObject({
+    panningModel: 'HRTF',
+    rolloffFactor: 0,
+    positionX: { value: 1 },
+    positionY: { value: 1 },
+  })
+  context.currentTime = 0.01
+  move(20)
+  expect(source.playbackRate.value).toBe(0.5)
+  context.currentTime = 0.02
+  move(1)
+  expect(source.playbackRate.value).toBe(2)
+  context.currentTime = 0.03
+  move(1)
+  expect(source.playbackRate.value).toBe(1)
+  expect(move(1, false)).toEqual(heard)
+  expect(nodes.at(-1)?.type).toBe('stereo')
+  expect(previewPage(host).audio!.heard()).toEqual(report)
+  audio.dispose()
+})
+
+test('mute silences a master reverb even while the impulse rings', () => {
+  const { context, nodes } = graph()
+  const master = { id: 'master', label: 'Master', effects: [stages[2]!] }
+  const audio = createAudio({ ...newAudioBusLayout(), buses: [master] }, context as unknown as OfflineAudioContext)
+  const output = nodes.find((node) => node.outputs.includes('speakers'))!
+  audio.setGain('master', 0.4)
+  audio.mute(true)
+  expect(output.gain.value).toBe(0)
+  audio.mute(false)
+  expect(output.gain.value).toBe(0.4)
+  audio.dispose()
+  expect(nodes.every((node) => !node.outputs.length)).toBe(true)
+})

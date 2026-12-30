@@ -1,18 +1,18 @@
 import { inspecting } from '../preview-ports/enabled.ts'
 import { follow, levelsAt } from '../audio-sources/observation.ts'
+import type { Pan } from '../audio-sources/panning.ts'
 import type { SoundPlan } from '../audio-sources/plan.ts'
 import { change, clipOptions, type Interactive, type Part } from '../audio-sources/timing.ts'
 import type { TrackOptions } from '../requests/queue.ts'
-import type { createSoundMixer } from '../audio-sources/mixer.ts'
+import type { Mixer } from '../audio-sources/mixer.ts'
 import { createDirector, fadeLevel, type Order } from './director.ts'
 
-type Mixer = ReturnType<typeof createSoundMixer>
 type Copy = { stop(at?: number): void }
 type Voice = { origin: number; envelopes: GainNode[]; layers: GainNode[]; levels: number[]; copies: Copy[] }
 type Output = {
   track?: boolean
   bus?: string | undefined
-  pan?: number | undefined
+  pan?: Pan | undefined
   volume?: number
   speed?: number | undefined
 }

@@ -4,10 +4,15 @@ import { type Listener2D, type SimulationHost, type InsideHost } from '../world/
 import { type Vector2D, distance2D } from '../numbers/vector-2d.ts'
 import { clamp } from '../numbers/numbers.ts'
 
+import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { Position } from '../view/stage.ts'
 import { playSound as enqueue, type QueuedSound, type QueuedTrack, takeSounds as drain } from './queue.ts'
 /** Controls playback of a sound request. */
-export type SoundOptions = Omit<QueuedSound['options'], 'position2D'> & Partial<Position>
+export type SoundOptions = Omit<QueuedSound['options'], 'position2D'> &
+  Partial<Position> & {
+    /** Source velocity relative to the listener, in metres per second. */
+    velocity3D?: Vector3D
+  }
 /** Queues a track change or sound playback with its options. */
 export type Ask = QueuedTrack | { tick?: number; id: string; options: SoundOptions }
 /**
@@ -23,7 +28,13 @@ export const takeSounds: (simulation: Simulation | undefined, keepEffects?: bool
  * @example `playSound(simulation, 'coin')`
  */
 export function playSound(simulation: Simulation, id: string, options: SoundOptions = {}): void {
-  const request = options.position3D ? { ...options, position3D: { ...options.position3D } } : options
+  const request = options.position3D
+    ? {
+        ...options,
+        position3D: { ...options.position3D },
+        ...(options.velocity3D && { velocity3D: { ...options.velocity3D } }),
+      }
+    : options
   enqueue(simulation, id, request)
 }
 export type { Listener2D } from '../world/host.ts'

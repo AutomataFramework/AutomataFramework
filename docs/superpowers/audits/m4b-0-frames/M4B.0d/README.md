@@ -12,11 +12,16 @@ on WebGPU and WebGL2 for each preset.
 
 | Preset | Native size | Scaling |
 | --- | --- | --- |
-| Low Pixel | 400 by 240 | Each texel covers two columns and two rows. The side margins are 25 pixels each and the top and bottom margins are 15 pixels each. |
-| High Pixel | 800 by 480 | Linear sampling fills the remaining fraction after a whole scale of one. |
+| Low Pixel | 400 by 240 | Fullscreen point filtering with snapped vertices. |
+| High Pixel | 800 by 480 | Fullscreen point filtering without vertex snapping. |
 
-A second sharp capture uses the low grid to check a whole scale of two followed by a fractional
-step against a CPU reference. Compare scaling against the native picture from the same draw.
+Before the palette pass, compare every output pixel, including all four edges, with the native
+texel under its centre. Both presets must fill the canvas without blending or adding borders.
+
+The separate `whole` capture doubles the low grid to 800 by 480 with 25-pixel side margins and
+15-pixel top and bottom margins. At 1280 by 720, rounding down to 426 columns lets all 240 rows
+scale by three. The same grid fits six times at 2560 by 1440 and nine times at 3840 by 2160.
+The `sharp` capture checks fractional interpolation after doubling against a CPU reference.
 Keep grading and camera pose fixed when testing snap and warp. Start each LCD comparison
 with empty history so persistence cannot change the second picture.
 

@@ -5,7 +5,7 @@ import type { Pair, Scalar } from '../../shared/records.ts'
 
 export const pixelUpscale: ShaderSource = {
   name: 'vintage pixel',
-  features: ['SHARP'],
+  features: ['WHOLE', 'SHARP'],
   parameters: [],
   inputs: [
     { name: 'picture', type: 'texture' },
@@ -27,10 +27,15 @@ export const pixelUpscale: ShaderSource = {
         const texel = cell.add(0.5).mul(size).div(grid)
         return textureLoad(picture, ivec2(texel.clamp(vec2(0), size.sub(1))))
       }
-      if (!choice.features.includes('SHARP')) {
+      if (choice.features.includes('WHOLE')) {
         const point = screenCoordinate.xy.sub(output.sub(extent).mul(0.5).floor())
         const inside = point.greaterThanEqual(vec2(0)).all().and(point.lessThan(extent).all())
         return inside.select(read(point), vec4(0, 0, 0, 1))
+      }
+      if (!choice.features.includes('SHARP')) {
+        const cell = screenCoordinate.xy.mul(grid).div(output.max(1)).floor().clamp(vec2(0), grid.sub(1))
+        const texel = cell.add(0.5).mul(size).div(grid.max(1))
+        return textureLoad(picture, ivec2(texel.clamp(vec2(0), size.sub(1))))
       }
       // Interpolate the four neighbouring pixels of a virtual nearest-neighbour enlargement.
       const point = screenCoordinate.xy.mul(extent).div(output).sub(0.5).toVar()

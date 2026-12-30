@@ -26,6 +26,18 @@ function differences(first: Uint8Array, second: Uint8Array) {
   return changed
 }
 
+function nearestPixels(native: Uint8Array, enlarged: Uint8Array, width: number, height: number) {
+  let wrong = 0
+  for (let y = 0; y < 510; y++)
+    for (let x = 0; x < 850; x++) {
+      const column = Math.floor(((x + 0.5) * width) / 850)
+      const row = Math.floor(((y + 0.5) * height) / 510)
+      for (let channel = 0; channel < 4; channel++)
+        if (enlarged[4 * (850 * y + x) + channel] !== native[4 * (width * row + column) + channel]) wrong++
+    }
+  return wrong
+}
+
 function wholePixels(native: Uint8Array, enlarged: Uint8Array) {
   let wrong = 0
   for (let y = 0; y < 510; y++)
@@ -97,16 +109,18 @@ export const capture = (api: Api) =>
       const grade = lookPresets.vintage.filters
       const low = await render(vintageLowPixel)
       const native = await read('screen')
-      const whole = wholePixels(native, await read('filter:pixel'))
+      const lowSize = [owner.targets.width, owner.targets.height, low.length]
+      const lowNearest = nearestPixels(native, await read('filter:pixel'), 400, 240)
       await render({
         filters: [...grade, { name: 'pixel', id: 'grid', on: true, settings: { fit: 'sharp', snap: true } }],
       })
       const sharp = sharpPixels(await read('screen'), await read('filter:grid'))
-      const lowSize = [owner.targets.width, owner.targets.height, low.length]
       const geometry = (snap: boolean, warp: number) =>
         render({
           filters: [...grade, { name: 'pixel', id: 'grid', on: true, settings: { fit: 'whole', snap, warp } }],
         })
+      await geometry(true, 0)
+      const whole = wholePixels(await read('screen'), await read('filter:grid'))
       await geometry(false, 0)
       const smooth = await read('screen')
       const snap = differences(native, smooth)
@@ -114,9 +128,13 @@ export const capture = (api: Api) =>
       const warp = differences(smooth, await read('screen'))
       const high = await render(vintageHighPixel)
       const highSize = [owner.targets.width, owner.targets.height, high.length]
+      const highNearest = nearestPixels(await read('screen'), await read('filter:pixel'), 800, 480)
+      const sharpHigh = await render({
+        filters: [...grade, { name: 'pixel', id: 'grid', on: true, settings: { fit: 'sharp' } }],
+      })
       let moved = 0,
         flicker = 0
-      let previous = high
+      let previous = sharpHigh
       for (let step = 1; step <= 5; step++) {
         const angle = step * 0.003
         draw(angle)
@@ -189,6 +207,8 @@ export const capture = (api: Api) =>
         high: high.toBase64(),
         lowSize,
         highSize,
+        lowNearest,
+        highNearest,
         whole,
         sharp,
         snap,

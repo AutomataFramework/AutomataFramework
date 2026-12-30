@@ -4,10 +4,10 @@
 
 ### Vintage pixel grids
 
-- Apply `vintageLowPixel` or `vintageHighPixel` from `@automataframework/3d/vintage` to a Vintage look. Low draws 240 lines with snapped vertices and whole pixels. High draws 480 lines and blends the final fraction of a scale step. Both use the stock `automata56` palette.
-- The `pixel` scene filter now runs where you list it. Use `pixelSettings` to validate its fit, vertex snap and texture warp. Remove imports of `reservedFilterNames` from core.
+- Apply `vintageLowPixel` or `vintageHighPixel` from `@automataframework/3d/vintage` to a Vintage look. Low draws 240 lines with snapped vertices. High draws 480 lines without vertex snapping. Both fill the screen with point filtering and use the stock `automata56` palette.
+- The `pixel` scene filter now runs where you list it. Set `fit` to `nearest` for fullscreen point filtering, `whole` for centred integer scaling with black margins or `sharp` for sharp bilinear scaling. At 240 lines, `whole` now fits a 3x scale at 1280 by 720. Remove imports of `reservedFilterNames` from core.
 
-<!-- Public API: de00ae9e749b2c17c30875cf4b4d5af890b21e00fded8cf328afe4ee2d359589 -->
+<!-- Public API: 84db7853c69a4504f2e5caaf249a5a656652f7585d59446e9659e5e7f703ec6d -->
 
 ### Steer walkers around each other
 

@@ -62,7 +62,7 @@ test('automata check explains only authored 3D cells without failing the game', 
   }
 })
 
-test('automata check notes a scene filter before grade and leaves display filters alone', async () => {
+async function withLook(check: (filters: (steps: unknown[]) => Promise<string>, grade: unknown[]) => Promise<void>) {
   const root = templateGame()
   try {
     const file = join(root, 'public/automata.json')
@@ -79,36 +79,36 @@ test('automata check notes a scene filter before grade and leaves display filter
     )
     manifest.content.push({ id: look.id, uid: look.uid, kind: 'look3D', path: 'content/vintage.json' })
     writeFileSync(file, JSON.stringify(manifest))
-    const check = (name: string) => {
-      writeFileSync(
-        join(root, 'public/content/vintage.json'),
-        JSON.stringify({ ...look, filters: [{ id: 'effect', name, settings: {}, on: true }, ...look.filters] }),
-      )
-      return cli(root, ['check'])
-    }
-    const palette = { id: 'ink', name: 'paletteSnap', on: true, settings: { palette: 'automata56' } }
-    const pixel = { id: 'grid', name: 'pixel', on: true, settings: { fit: 'sharp' } }
-    const note = 'Put paletteSnap after pixel'
-    async function checkOrder(...steps: unknown[]) {
-      writeFileSync(
-        join(root, 'public/content/vintage.json'),
-        JSON.stringify({ ...look, filters: [...look.filters, ...steps] }),
-      )
+    await check(async (filters) => {
+      writeFileSync(join(root, 'public/content/vintage.json'), JSON.stringify({ ...look, filters }))
       const result = await cli(root, ['check'])
       expect(result.code, result.said).toBe(0)
       return result.said
-    }
-    expect(await checkOrder(palette, pixel)).toContain(note)
-    expect(await checkOrder(pixel, palette)).not.toContain(note)
-    expect(await checkOrder(palette, { ...pixel, settings: { fit: 'whole' } })).not.toContain(note)
-    expect(await checkOrder({ ...palette, on: false }, pixel)).not.toContain(note)
-    const scene = await check('custom')
-    expect(scene.said).toContain('apply grade before every other scene filter')
-    expect(scene.code, scene.said).toBe(0)
-    const display = await check('crt')
-    expect(display.said).not.toContain('apply grade before')
-    expect(display.code, display.said).toBe(0)
+    }, look.filters)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
-})
+}
+
+test('automata check notes a scene filter before grade and leaves display filters alone', () =>
+  withLook(async (check, grade) => {
+    const before = (name: string) => check([{ id: 'effect', name, settings: {}, on: true }, ...grade])
+    expect(await before('custom')).toContain('apply grade before every other scene filter')
+    expect(await before('crt')).not.toContain('apply grade before')
+  }))
+
+test.each(['nearest', 'whole', 'sharp'])('automata check considers palette order for %s scaling', (fit) =>
+  withLook(async (check, grade) => {
+    const palette = { id: 'ink', name: 'paletteSnap', on: true, settings: { palette: 'automata56' } }
+    const pixel = { id: 'grid', name: 'pixel', on: true, settings: { fit } }
+    const note = 'Put paletteSnap after pixel'
+    const paletteFirst = await check([...grade, palette, pixel])
+    if (fit === 'sharp') expect(paletteFirst).toContain(note)
+    else expect(paletteFirst).not.toContain(note)
+    expect(await check([...grade, pixel, palette])).not.toContain(note)
+    if (fit === 'sharp') {
+      expect(await check([...grade, palette, { ...pixel, on: false }])).not.toContain(note)
+      expect(await check([...grade, { ...palette, on: false }, pixel])).not.toContain(note)
+    }
+  }),
+)

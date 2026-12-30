@@ -3,7 +3,7 @@ import { pixelSchema } from '../../appearance/pixel.ts'
 import type { LookSettings } from '../../appearance/types.ts'
 import type { FrameView3D } from '../../render-graph/types.ts'
 
-/** Chooses how Vintage fits its native grid, snaps vertices and interpolates textures. */
+/** Choose fullscreen nearest, centred whole pixels or sharp bilinear scaling, vertex snap and texture warp. */
 export const pixelSettings = kind({
   name: 'pixelFilter3D',
   format: 1,
@@ -31,11 +31,17 @@ function createPixelFilter(shader?: ScreenFilter['shader']): ScreenFilter {
       if (!shader) throw Error('Open the pixel filter before rendering.')
       return shader
     },
-    features: (value) => (pixelSchema.parse(value).fit === 'sharp' ? ['SHARP'] : []),
-    uniforms(_, frame) {
+    features(settings) {
+      const { fit } = pixelSchema.parse(settings)
+      return fit === 'sharp' ? ['SHARP'] : fit === 'whole' ? ['WHOLE'] : []
+    },
+    uniforms(settings, frame) {
+      const { fit } = pixelSchema.parse(settings)
       const { width, height, lines } = frame as FrameView3D
       const rows = clamp(lines || height, 1, height)
-      const columns = Math.max(1, Math.round((width * rows) / height))
+      const across = (width * rows) / height
+      // Rounding up can cost a whole scale step when the rows fit exactly.
+      const columns = Math.max(1, fit === 'whole' ? Math.floor(across) : Math.round(across))
       const scale = Math.min(width / columns, height / rows)
       const factor = Math.max(1, Math.floor(scale))
       return new Float32Array([columns, rows, width, height, factor])

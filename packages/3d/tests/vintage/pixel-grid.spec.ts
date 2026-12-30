@@ -6,7 +6,8 @@ import type * as Checks from './pixel-grid-page.ts'
 test.use({ launchOptions: renderLaunchOptions() })
 for (const api of ['webgpu', 'webgl2'] as const) {
   test(
-    api + ' Vintage fits whole and sharp pixel grids without settled flicker or resource growth',
+    api +
+      ' Vintage fills the screen with nearest pixels and supports whole and sharp scaling without settled flicker or resource growth',
     async ({ page }, info) => {
       test.setTimeout(240000)
       const errors = await openRenderPage(page, new URL('./pixel-grid-page.ts', import.meta.url))
@@ -20,6 +21,8 @@ for (const api of ['webgpu', 'webgl2'] as const) {
       expect(result.defaultLines).toBe(360)
       expect(result.lowSize).toEqual([400, 240, 850 * 510 * 4])
       expect(result.highSize).toEqual([800, 480, 850 * 510 * 4])
+      expect(result.lowNearest).toBe(0)
+      expect(result.highNearest).toBe(0)
       expect(result.whole).toBe(0)
       expect(result.sharp).toBe(0)
       expect(result.snap).toBeGreaterThan(0)

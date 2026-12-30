@@ -457,8 +457,11 @@ export async function buildSample(to: string, bake?: typeof import('../packages/
 
 export async function buildHushyard(to: string) {
   const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
-  const { makeAssets } = await import('../temp/hushyard/make-assets.ts')
   const { bakeCoarse } = await import('../temp/hushyard/bake.ts')
+  const { sourceHook } = await import('./source-3d.ts')
+  const hook = await sourceHook()
+  const { makeAssets } = await import('../temp/hushyard/make-assets.ts')
+  hook?.deregister()
   const root = join(import.meta.dirname, '../temp/hushyard')
   await oneAtATime(join(root, 'node_modules/.automata-build-lock'), async () => {
     makeAssets()

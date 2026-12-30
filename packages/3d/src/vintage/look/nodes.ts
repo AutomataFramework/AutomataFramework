@@ -116,7 +116,7 @@ export function vintageNodes(
       ),
     )
   }
-  nativeColour.set(owner, async () => {
+  nativeColour.set(owner, async (phase) => {
     const { width, height } = targets
     const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
     const pass = screenPass(renderer)
@@ -125,7 +125,7 @@ export function vintageNodes(
     values.set([width, height], screenOffset.outputSize)
     try {
       pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
-        picture: targets.get(picture),
+        picture: targets.get(phase === 'postSolid' ? 'colour' : picture),
         owners: targets.get('owner'),
         settings: values.subarray(0, screenOffset.film),
         film: values.subarray(screenOffset.film),

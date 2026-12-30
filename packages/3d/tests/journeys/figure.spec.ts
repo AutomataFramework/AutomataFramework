@@ -1,7 +1,8 @@
 import { limitExtensions, threeExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { statue } from '../features/splat-surface/statue.ts'
 import { renderLaunchOptions } from '../../../core/tests/lib/render-page.ts'
-import { test, expect, type Browser } from '@playwright/test'
+import { test, expect } from '@playwright/test'
+import { adapter } from '../lib/adapter.ts'
 import { join } from 'node:path'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 import type { FiguresPage } from '../features/figures/browser.ts'
@@ -9,16 +10,6 @@ import { files } from '../features/figures/files.ts'
 declare global {
   interface Window {
     figures: FiguresPage
-  }
-}
-// Chromium masks gl.RENDERER as "WebKit WebGL". Ask the browser which adapter backs ANGLE.
-async function adapter(browser: Browser) {
-  const session = await browser.newBrowserCDPSession()
-  try {
-    const { gpu } = await session.send('SystemInfo.getInfo')
-    return String(gpu.auxAttributes?.glRenderer ?? gpu.devices[0]?.deviceString)
-  } finally {
-    await session.detach()
   }
 }
 test.use({

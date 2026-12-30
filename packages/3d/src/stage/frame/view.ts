@@ -98,10 +98,11 @@ export function graphView(
   let output: () => string
   let picture: ReturnType<typeof texture>
   const readScreen = () => owner.read(targets.get(output()))
+  let phase: 'postSolid' | 'final' = 'final'
   async function read() {
     const { width, height } = targets
     const [colour, labels, packed] = await Promise.all([
-      nativeColour.get(owner)?.() ??
+      nativeColour.get(owner)?.(phase) ??
         (selection.selected().lighting === 'physical' ? readPhysical(owner, quad) : owner.read(targets.get('colour'))),
       owner.read(targets.get('owner')),
       owner.read(targets.get('depth')),
@@ -288,7 +289,12 @@ export function graphView(
         let pick: ReturnType<typeof pickingView> | undefined
         afterSolid.set(frame, () => {
           pick = pickingView(owner, frame)
-          hooks.postSolid(frameTargets, draws)
+          phase = 'postSolid'
+          try {
+            hooks.postSolid(frameTargets, draws)
+          } finally {
+            phase = 'final'
+          }
         })
         graph!.run(frame)
         pick ??= pickingView(owner, frame)

@@ -1,6 +1,12 @@
 # Files a program writes: GitHub folds them away in pull requests. tests/generated-files.test.ts keeps this list true.
 # The shell's compiled words, written by Paraglide's compiler (bun run compile:words in packages/shell).
 packages/shell/compiled/** linguist-generated=true
+# Text goldens are compared byte for byte on every platform.
+packages/3d/src/atmospheres/*.json text eol=lf
+packages/3d/src/look-presets/*.json text eol=lf
+packages/3d/tests/fixtures/scenes/courtyard.json text eol=lf
+packages/3d/tests/goldens/*.txt text eol=lf
+tests/characterization/*.snap text eol=lf
 # Canonical skill digests and packed docs must be identical on every platform.
 skills/** text eol=lf
 docs/cheatsheet.md text eol=lf

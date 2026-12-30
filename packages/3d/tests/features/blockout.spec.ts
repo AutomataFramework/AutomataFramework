@@ -1,15 +1,21 @@
-import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
+import { renderLaunchOptions } from '../../../core/tests/lib/render-page.ts'
+import { adapter } from '../lib/adapter.ts'
 import { test, expect } from '@playwright/test'
 import { open } from './page.ts'
 import { join } from 'node:path'
 test.use({
-  launchOptions: chromium3DLaunchOptions(),
+  launchOptions: renderLaunchOptions(),
 })
 for (const backend of ['webgl2', 'webgpu'] as const) {
-  test('3D-9 and 3D-10 blockout on ' + backend, async ({ page }, info) => {
+  test('3D-9 and 3D-10 blockout on ' + backend, async ({ page, browser }, info) => {
     await open(page, backend)
     expect(await page.evaluate(async () => (await window.blockout.start()).rendererName3D())).toBe(backend)
-    expect(await page.evaluate(() => window.blockout.check())).toEqual({ owner: 0, depth: 0, colour: 0 })
+    const renderer = backend === 'webgl2' ? await adapter(browser) : ''
+    expect(await page.evaluate((name) => window.blockout.check(name), renderer)).toEqual({
+      owner: 0,
+      depth: 0,
+      colour: 0,
+    })
     if (process.env.SHOTS)
       await page
         .locator('canvas')

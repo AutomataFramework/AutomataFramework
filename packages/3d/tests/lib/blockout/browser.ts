@@ -1,3 +1,4 @@
+import type { Surface } from '../../../src/stage/stage.ts'
 import { playFixture } from '../play.ts'
 import { compareLooks } from '../../features/shaders/shaders-page.ts'
 import { blockout, manifest } from './game.ts'
@@ -10,9 +11,14 @@ async function start(offset = 0) {
   stage.drawNow()
   return stage
 }
-async function check() {
-  const expected = await reference()
-  return compare(await window['__automata3D'].readTargets3D(), expected)
+async function check(renderer: string) {
+  const stage = window['__automata3D']
+  const { owner } = (stage as typeof stage & Surface).views
+  const { device } = owner.renderer.backend as { device?: GPUDevice }
+  const name = device ? owner.gpu.name : renderer
+  const hardware = !device?.adapterInfo.isFallbackAdapter && !/swiftshader|llvmpipe|software/i.test(name)
+  const expected = await reference(false, hardware)
+  return compare(await stage.readTargets3D(), expected)
 }
 async function roundTrip() {
   const colour = Uint8Array.from({ length: 24 }, (_, index) => index * 11)

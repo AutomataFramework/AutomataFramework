@@ -91,10 +91,6 @@ async function bootWorld() {
   const controls = lookControls()
   const walker = core.shared('walker', { position3D: actor.position3D })
   let pose: scene.CameraRig['pose']
-  function track(simulation: core.Simulation) {
-    Object.assign(simulation.shared(walker).position3D, actor.position3D)
-    pose = scene.cameraRig3D(simulation, 'harbour-view').pose
-  }
   const id = 'watchman-figure'
   const game = core.defineGame<[], { status: string }>({
     traits: [],
@@ -105,7 +101,16 @@ async function bootWorld() {
       actor = createWalker(map, start)
       here = start
       tick = 0
-      track(simulation)
+      // Starting and the first input share tick zero. Resolve the rig only in onTick.
+      const { orbit, shoulder } = simulation.content(scene.camerasKind, 'harbour-view')
+      const target3D = core.add3D(actor.position3D, at(0, shoulder.headHeight, 0))
+      pose = {
+        target3D,
+        position3D: core.subtract3D(target3D, core.scale3D(scene.forward(orbit.yaw, orbit.pitch), orbit.distance)),
+        projection: { type: 'perspective', fieldOfView: orbit.fieldOfView },
+        yaw: orbit.yaw,
+        pitch: orbit.pitch,
+      }
       scene.spawnFigure(world, id, { position3D: actor.position3D })
       scene.stepFigures(world)
       return { status: 'toPier' }
@@ -122,7 +127,8 @@ async function bootWorld() {
             followRoute2D(map, blockers, walk, position2D, speed)
             settleWalker(actor, map)
           }
-          track(simulation)
+          Object.assign(simulation.shared(walker).position3D, actor.position3D)
+          pose = scene.cameraRig3D(simulation, 'harbour-view').pose
           const entity = [...simulation.entities.query(scene.pose)][0]!
           const angle = Math.atan2(actor.facing3D.x, actor.facing3D.z) / 2
           scene.placeFigure(entity, {

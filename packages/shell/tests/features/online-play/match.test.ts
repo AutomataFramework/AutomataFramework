@@ -7,16 +7,19 @@ import { createOnlinePlay } from '../../../src/online/play.ts'
 import { requestLoad, type PrepareLoad } from '@automataframework/core'
 import { game } from './game.ts'
 
-function network(loaders: PrepareLoad[] = []) {
+function network(loaders: PrepareLoad[] = [], secondGame?: string) {
   let time = 0
   let die = 0
   const now = () => time
   const relay = createRooms({ now, dice: () => ++die })
   const pending: (() => void)[] = []
-  function flush() {
-    while (pending.length) pending.shift()!()
+  function flush(until?: () => boolean) {
+    while (pending.length) {
+      if (until?.()) break
+      pending.shift()!()
+    }
   }
-  function player() {
+  function player(id?: string) {
     const events: [string, number | undefined][] = []
     const states: string[] = []
     const attempts: number[] = []
@@ -35,6 +38,7 @@ function network(loaders: PrepareLoad[] = []) {
           }
         : game,
       {
+        ...(id && { about: { game: id, build: '' } }),
         prepareLoad,
         most: 2,
         least: 2,
@@ -92,7 +96,7 @@ function network(loaders: PrepareLoad[] = []) {
     }
   }
   const first = player()
-  const second = player()
+  const second = player(secondGame)
   const a = first.play
   const b = second.play
   a.make()
@@ -180,6 +184,75 @@ test('both sides replace a split on capture or restore, and a third split keeps 
   } finally {
     a.leave()
     b.leave()
+  }
+})
+
+test('a refused saved token falls back to joining by code even if storage writes fail', () => {
+  const error = new Error('Storage blocked')
+  const blocked = () => {
+    throw error
+  }
+  Object.assign(globalThis, { sessionStorage: { getItem: () => 'expired', setItem: blocked, removeItem: blocked } })
+  try {
+    const { a, b, second, code, start } = network([], 'match')
+    try {
+      expect(second.sent).toEqual([
+        { type: 'join', protocol: 3, code, token: 'expired' },
+        { type: 'join', protocol: 3, code },
+      ])
+      start()
+      expect(b.lobby?.place).toBe(1)
+    } finally {
+      a.leave()
+      b.leave()
+    }
+  } finally {
+    Reflect.deleteProperty(globalThis, 'sessionStorage')
+  }
+})
+
+test('a reloaded tab reclaims the same place by code and forgets it on leave', () => {
+  const data = new Map<string, string>()
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+    removeItem: (key: string) => data.delete(key),
+  }
+  Object.assign(globalThis, { sessionStorage: storage })
+  const { a, b, second, player, code, start, frames, flush } = network([], 'match')
+  const reloaded = player('match')
+  const other = player('other')
+  try {
+    start()
+    frames(12)
+    const token = b.lobby!.token
+    second.cut(1000)
+    other.play.join(code)
+    flush()
+    expect(other.play.dialog).toBe('onlineRoomPlaying')
+    reloaded.play.join(code)
+    flush(() => !!reloaded.play.state)
+    reloaded.step()
+    expect(reloaded.play.state?.tick).toBe(0)
+    flush()
+    expect(reloaded.play.lobby?.place).toBe(1)
+    expect(reloaded.play.lobby?.token).toBe(token)
+    expect(reloaded.play.state?.tick).toBe(a.confirmed)
+    for (let index = 0; index < 8; index++) {
+      a.step(() => ({ down: [], sticks: {} }))
+      reloaded.step()
+      flush()
+    }
+    expect(reloaded.play.confirmed).toBeGreaterThan(12)
+    expect(reloaded.play.play()?.end).toEqual(a.play()?.end)
+    reloaded.play.leave()
+    expect(data.size).toBe(0)
+  } finally {
+    other.play.leave()
+    reloaded.play.leave()
+    a.leave()
+    b.leave()
+    Reflect.deleteProperty(globalThis, 'sessionStorage')
   }
 })
 

@@ -1,7 +1,10 @@
 import type { NavigationOptions } from './options.ts'
 import type { Screen } from '../formats/screen-schemas.ts'
 
-export function roomNavigation({ flow, online, local, session }: NavigationOptions, show: () => void) {
+export function roomNavigation(
+  { flow, online, local, session }: Pick<NavigationOptions, 'flow' | 'online' | 'local' | 'session'>,
+  show: () => void,
+) {
   let panel = ''
   let started = false
   let waiting = false

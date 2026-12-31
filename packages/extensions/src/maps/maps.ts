@@ -4,6 +4,8 @@ import { readPoint, writePoint, setWaypoint, clearWaypoint } from './waypoint.ts
 import type { z } from 'zod'
 import { type Levels, levelBusy, requestLevel } from '../levels/levels.ts'
 import { type Life, isDead } from '../levels/life.ts'
+import type { MapGeometry } from '../map-geometry/geometry.ts'
+import { revealFog } from '../map-fog/fog.ts'
 import { actions } from './actions.ts'
 import { type MapFile, type MapReferences, mapsProblems } from './schema.ts'
 
@@ -11,7 +13,6 @@ const foundKey = (file: MapFile, id: string) => `map.${file.id}.found.${id}`
 function discovered(file: MapFile, memory: RuleMemory, place: string) {
   return file.places.find((one) => one.id === place && (one.found || flagOf(memory, foundKey(file, place))))
 }
-
 /**
  * Checks whether a map location has been discovered.
  * @param file - Map definition.
@@ -21,7 +22,6 @@ function discovered(file: MapFile, memory: RuleMemory, place: string) {
 export function placeFound(file: MapFile, memory: RuleMemory, place: string): boolean {
   return discovered(file, memory, place) !== undefined
 }
-
 /**
  * Records discovery of a map location.
  * @param simulation - Simulation that owns the state.
@@ -34,15 +34,22 @@ export function findPlace(simulation: Simulation, file: MapFile, memory: RuleMem
   if (!placeFound(file, memory, place)) hudEvent(simulation, 'discover')
   setFlag(memory, foundKey(file, place), true)
 }
-
 /**
  * Discovers map locations within reach of the player.
  * @param simulation - Simulation that owns the state.
  * @param file - Map definition.
  * @param memory - Rule memory for the current run.
- * @param from - Player position.
+ * @param from - Player position with optional floor height.
+ * @param geometry - Supply the map geometry to reveal fog as the player moves.
  */
-export function updateMap(simulation: Simulation, file: MapFile, memory: RuleMemory, from: Vector2D): void {
+export function updateMap(
+  simulation: Simulation,
+  file: MapFile,
+  memory: RuleMemory,
+  from: Vector2D & { height?: number },
+  geometry?: MapGeometry,
+): void {
+  if (geometry && file.fog && file.fog.mode !== 'off') revealFog(file, memory, geometry, from)
   for (const { id, found, reach, position2D } of file.places) {
     if (found || reach === undefined || flagOf(memory, foundKey(file, id))) continue
     if (distanceSquared2D(from, position2D) <= reach * reach) {
@@ -51,12 +58,10 @@ export function updateMap(simulation: Simulation, file: MapFile, memory: RuleMem
     }
   }
 }
-
 /** Identifies a marker placed on the map. */
 export type MapPin = { slot: number; position2D: Vector2D }
 const slots = 8
 const pinKey = (file: MapFile, slot: number) => `map.${file.id}.pin.${slot}`
-
 /**
  * Reads the player's map markers.
  * @param file - Map definition.
@@ -70,7 +75,6 @@ export function mapPins(file: MapFile, memory: RuleMemory): MapPin[] {
   }
   return pins
 }
-
 /**
  * Places a marker at a map position.
  * @param file - Map definition.
@@ -84,7 +88,6 @@ export function pinMap(file: MapFile, memory: RuleMemory, position2D: Vector2D):
   }
   return null
 }
-
 /**
  * Clears one map marker slot.
  * @param file - Map definition.
@@ -108,7 +111,6 @@ function destination<Subject>(
   const travel = discovered(file, memory, place)?.travel
   return travel && manager.test(memory, travel.when ?? [], options) ? travel : undefined
 }
-
 /**
  * Checks discovery and rule requirements for travel.
  * @param file - Map definition.
@@ -126,7 +128,6 @@ export function canTravel<Subject>(
 ): boolean {
   return destination(file, memory, place, manager, options) !== undefined
 }
-
 /**
  * Registers map and travel actions.
  * @param manager - Rule manager receiving the actions.

@@ -1,5 +1,5 @@
 import { createRuleMemory, type Marker, type Vector2D } from '@automataframework/core'
-import type { MapGeometryFile } from '../../../../extensions/src/entries/maps.ts'
+import { revealFog, type MapGeometryFile } from '../../../../extensions/src/entries/maps.ts'
 import { flushSync, mount, unmount } from 'svelte'
 import { fromStore, writable } from 'svelte/store'
 import Drawing from '../../../../extensions/src/ui-map/drawing/Drawing.svelte'
@@ -17,7 +17,8 @@ export async function measureMap(geometry: MapGeometryFile) {
   const drawnTick = writable(0)
   const center = fromStore(playerPosition)
   const host = { parts: { markers, playerPosition }, drawnTick, game: { memory: () => memory } }
-  const chart = { id: 'chart', kind: 'map', places: [], legend: [] }
+  const chart = { id: 'chart', kind: 'map', places: [], legend: [], fog: { mode: 'radius' as const, radius: 20 } }
+  revealFog(chart, memory, geometry, { x: 0, y: 20 })
   const plan = mapPlan({ chart, [geometry.id]: geometry }, chart.id)
   const drawing = mount(Drawing, {
     target,
@@ -32,6 +33,7 @@ export async function measureMap(geometry: MapGeometryFile) {
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
   flushSync()
   const group = target.querySelector('g')!
+  if (!group.querySelector('mask path')) throw Error('Expected a revealed radius mask')
   const observer = new MutationObserver(() => {})
   observer.observe(group, { attributes: true, childList: true, subtree: true })
   const builds: number[] = []

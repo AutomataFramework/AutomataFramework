@@ -8,12 +8,13 @@ import { startInput } from '../../game-runner/runs.ts'
 import type { Command, Io } from '../../lib/command-types.ts'
 import { usesDevelopment } from '../../lib/development-commands.ts'
 import { fail, ok } from '../../lib/result.ts'
+import { runEntropy, type EntropyResult } from '../entropy/entropy.ts'
 import { runFairness, type FairnessResult, type IncidentReport, type Proof } from '../fairness/fairness.ts'
 import { actionsOf } from '../personas/actions.ts'
-import { writePlaytestReport } from '../report.ts'
+import { writePlaytestReport, type Finding, type PlaytestReport } from '../report.ts'
 import { secondsPerMinute, type RiskResult } from '../risk/frontier.ts'
 import { runRisk } from '../risk/risk.ts'
-import { openLab } from '../timeline.ts'
+import { openLab, type Lab } from '../timeline.ts'
 
 const count = z.coerce.number().int().positive()
 const seedList = z
@@ -46,6 +47,41 @@ const riskInput = input.extend({
   forkEvery: count.default(600).describe('Ticks between branches.'),
   branchSeconds: count.default(10).describe('Seconds per branch.'),
 })
+
+function entropyTable({
+  normalisedEntropy,
+  dominantSymbolShare,
+  passive,
+  oneButton,
+  coverage,
+  pathDiversity,
+  campingShare,
+}: EntropyResult) {
+  const lines = [
+    '',
+    '## Input variety',
+    '',
+    ...Object.entries(normalisedEntropy).map(([name, value]) => '- ' + name + ' entropy ' + value.toFixed(3)),
+    '- Dominant symbol share ' + dominantSymbolShare.toFixed(3),
+  ]
+  if (coverage !== undefined)
+    lines.push('- Coverage ' + coverage + ', path diversity ' + pathDiversity + ', camping share ' + campingShare)
+  lines.push(
+    '',
+    '## Passive and one-button play',
+    '',
+    `- Survival rate ${passive.surviveRate}`,
+    `- Win rate ${passive.winRate}`,
+    `- Median progress ${passive.medianProgress}`,
+    `- First incident tick ${passive.firstIncidentTick ?? 'none'}`,
+    '',
+    '| Action | Mode | Score share | Win rate |',
+    '| --- | --- | --- | --- |',
+    ...oneButton.map(({ action, mode, scoreShare, winRate }) => `| ${action} | ${mode} | ${scoreShare} | ${winRate} |`),
+    '',
+  )
+  return lines.join('\n')
+}
 
 function table(risk: RiskResult) {
   return [
@@ -111,15 +147,19 @@ function readPlay(cwd: string, path: string) {
 }
 
 async function playtest(
-  options: z.output<typeof riskInput> | z.output<typeof fairnessInput>,
+  options: z.output<typeof fairnessInput>,
   io: Io,
   now = () => performance.now(),
+  run: (
+    lab: Lab,
+    settings: Parameters<typeof runFairness>[1],
+  ) => { report: PlaytestReport; evidence: Map<Finding, core.Play>; section: string },
 ) {
   const { state, output, seeds, seconds, budget } = options
   try {
-    const play = 'play' in options && options.play ? readPlay(io.cwd, options.play) : undefined
+    const play = options.play ? readPlay(io.cwd, options.play) : undefined
     if (play && state) throw Error('Choose either a play or a test state.')
-    if ('tick' in options && options.tick !== undefined && (!play || options.tick > play.end.tick))
+    if (options.tick !== undefined && (!play || options.tick > play.end.tick))
       throw Error('Choose a tick within a recorded play.')
     const development =
       (play && usesDevelopment(play)) || (state && stateUsesDevelopment(io.cwd, state)) ? io.say : undefined
@@ -130,7 +170,9 @@ async function playtest(
     if (opened?.value.outcome) throw Error('Choose a test state before the game ends.')
     const initial = opened && core.recordRound(opened.value).finish(opened.value)
     const start = state && initial ? prefix(io.cwd, state, initial.first) : undefined
-    const settings = {
+    const { report, evidence, section } = run(lab, {
+      ...(play && { play }),
+      ...(options.tick && { tick: options.tick }),
       seconds,
       budget,
       ...(state && { state }),
@@ -142,12 +184,7 @@ async function playtest(
           : seeds.split(',').map(Number),
       actions: actionsOf(core.contentSet(lab.main)),
       now,
-    }
-    const result =
-      'forkEvery' in options
-        ? runRisk(lab, { ...settings, forkEvery: options.forkEvery, branchSeconds: options.branchSeconds })
-        : runFairness(lab, { ...settings, ...(play && { play }), ...(options.tick && { tick: options.tick }) })
-    const { report, evidence } = result
+    })
     if (state && !start) {
       for (const finding of report.findings) finding.evidence.resumeFromSave = state
     }
@@ -160,13 +197,7 @@ async function playtest(
           players: start.players,
           runs: [...start.runs, ...recording.runs],
         })
-    const written = writePlaytestReport(
-      io.cwd,
-      output,
-      report,
-      evidence,
-      'risk' in result ? table(result.risk) : fairnessTable(result.fairness),
-    )
+    const written = writePlaytestReport(io.cwd, output, report, evidence, section)
     const problems: core.Problem[] = []
     for (const finding of written.findings) {
       const message = `${finding.level} ${finding.id} ${JSON.stringify(finding.evidence)}`
@@ -186,13 +217,36 @@ export const playtestCommands = [
     tool: 'playtest_risk',
     summary: 'Compare rewards and incidents across cautious, greedy and novice play.',
     input: riskInput,
-    run: playtest,
+    run(options: z.output<typeof riskInput>, io: Io, now?: () => number) {
+      return playtest(options, io, now, (lab, settings) => {
+        const { forkEvery, branchSeconds } = options
+        const result = runRisk(lab, { ...settings, forkEvery, branchSeconds })
+        return { ...result, section: table(result.risk) }
+      })
+    },
   },
   {
     name: 'playtest fairness',
     tool: 'playtest_fairness',
     summary: 'Check warnings, escape routes and evasive inputs across seeds or in a recorded play.',
     input: fairnessInput,
-    run: playtest,
+    run(options: z.output<typeof fairnessInput>, io: Io, now?: () => number) {
+      return playtest(options, io, now, (lab, settings) => {
+        const result = runFairness(lab, settings)
+        return { ...result, section: fairnessTable(result.fairness) }
+      })
+    },
+  },
+  {
+    name: 'playtest entropy',
+    tool: 'playtest_entropy',
+    summary: 'Check input variety, paths and one-button exploits.',
+    input,
+    run(options: z.output<typeof input>, io: Io, now?: () => number) {
+      return playtest(options, io, now, (lab, settings) => {
+        const result = runEntropy(lab, settings)
+        return { ...result, section: entropyTable(result.entropy) }
+      })
+    },
   },
 ] as const satisfies readonly Command[]

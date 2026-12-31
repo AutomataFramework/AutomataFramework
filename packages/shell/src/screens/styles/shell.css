@@ -33,7 +33,7 @@
 @source '../../overlays/extension-overlays/*.svelte';
 @source '../../selection/select-menu/*.svelte';
 @source '../../dialogs/position-dots/*.svelte';
-@source '../../notices/*.svelte';
+@source '../../hud-zones/*.svelte';
 @source '../../action-hints/hint-button/*.svelte';
 @source '../../credits/*.svelte';
 @source '../../credits/resume-count/*.svelte';

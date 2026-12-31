@@ -898,6 +898,18 @@ statsSchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInternals
 export type FloorBand<Item> = Pick<MapFloor, 'id' | 'from' | 'to'> & { items: Item[]; };
 ```
 
+### `FogGrid`
+
+```typescript
+export type FogGrid = ReturnType<typeof fogGrid>;
+```
+
+### `FogMap`
+
+```typescript
+export type FogMap = { id: string; fog?: { mode: 'off' | 'room' | 'radius'; radius?: number | undefined; } | undefined; bounds2D?: MapBounds | undefined; floors?: readonly Pick<MapFloor, 'id' | 'from' | 'to'>[] | undefined; };
+```
+
 ### `GlyphName`
 
 ```typescript
@@ -986,6 +998,12 @@ export declare function findPlace(simulation: Simulation, file: MapFile, memory:
 
 ```typescript
 export declare function floorAt<Floor extends Pick<MapFloor, 'from' | 'to'>>(floors: readonly Floor[], height?: number): Floor | undefined;
+```
+
+### `fogGrid`
+
+```typescript
+export declare function fogGrid(bounds2D: MapBounds, radius: number): { bounds2D: MapBounds; cell: number; columns: number; rows: number; words: number; };
 ```
 
 ### `geometryOfNavigation`
@@ -1102,6 +1120,24 @@ export declare function registerMapActions<Subject>(manager: RuleManager<Subject
 export declare function resolveMap(content: Pick<Content, 'files'>, item: { map?: string; }, level?: string): { map: { id?: string; level?: string; picture?: string; } & { source?: Record<string, unknown> & { type: string; layers?: string[]; }; legend: unknown[]; places: unknown[]; }; picture: string | undefined; source: { kind: string; id: string; } | undefined; geometry: MapGeometry | undefined; diagnostic: string | undefined; };
 ```
 
+### `revealFog`
+
+```typescript
+export declare function revealFog(file: FogMap, memory: RuleMemory, geometry: MapGeometry, from: Vector2D & { height?: number; }): void;
+```
+
+### `revealedRooms`
+
+```typescript
+export declare function revealedRooms(id: string, memory: RuleMemory, floor: MapFloor): MapArea['loops2D'][];
+```
+
+### `revealedRows`
+
+```typescript
+export declare function revealedRows(id: string, memory: RuleMemory, floor: string, grid: FogGrid): MapBounds[];
+```
+
 ### `setWaypoint`
 
 ```typescript
@@ -1129,7 +1165,7 @@ export declare function unpinMap(file: MapFile, memory: RuleMemory, slot: number
 ### `updateMap`
 
 ```typescript
-export declare function updateMap(simulation: Simulation, file: MapFile, memory: RuleMemory, from: Vector2D): void;
+export declare function updateMap(simulation: Simulation, file: MapFile, memory: RuleMemory, from: Vector2D & { height?: number; }, geometry?: MapGeometry): void;
 ```
 
 ## `@automataframework/extensions/talk`

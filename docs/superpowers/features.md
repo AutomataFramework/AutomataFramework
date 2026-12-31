@@ -29,6 +29,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Open, edit and replay every example and starter | `tests/every-example-opens.test.ts` | "%s opens, moves one thing, reopens and replays" |
 | Move between recorded content revisions | `packages/core/tests/features/plays/edits.test.ts` | "seeking across edits restores the content at the memento and keeps the caller files" |
 | Download the original recording before branching | `packages/shell/tests/journeys/live-content.spec.ts` | "a development renderer rewinds the running game and downloads the previous branch" |
+| Check input variety and one-button exploits | `packages/tools/tests/features/playtest/entropy.test.ts` | "playtest entropy: command line reports exploits and returns zero for warnings" |
 | Play from a named test state | `packages/tools/tests/features/commands/test-states.test.ts` | "play --state opens a command or a play at a specific tick, then accepts more input" |
 | Detect a broken save migration | `packages/tools/tests/features/commands/test-states.test.ts` | "check migrates every old save and rejects damage, the wrong version and mismatched expectations" |
 | Reproduce a two-player match on a delayed connection | `packages/shell/tests/features/online-play/preview.test.ts` | "two previews reproduce packet loss, corrections and the same confirmed game" |
@@ -246,6 +247,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Draw a player between ticks in 3D | `packages/3d/tests/motion.test.ts` | "a stored placement and the player scene object blend through catch-up and reset on load" |
 | Move either starter player by name | `tests/starter-scene.test.ts` | "both starter players keep their path and store notices when placed by name" |
 | Group stats and open the map from the HUD | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "only a roomy game box shows the full map" |
+| Read a pickup and dismiss a sign by its countdown strip | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "the pickup and sign mirror in RTL and the entire countdown strip dismisses" |
 | Read a score on the HUD | `packages/shell/tests/features/hud/read-path.test.ts` | "HUD store paths repaint on notice and plain paths compare after each frame" |
 
 ## Local editing and sync
@@ -696,6 +698,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | See room labels, level places, discoveries and live markers | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "map markers share a drawing but only the Map tab has individual buttons" |
 | Track the player on the same vector floor as the Map screen | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the minimap tracks the player while the Map screen fits the same five paths" |
 | Set a waypoint, follow the detour and return to the goal | `packages/shell/tests/journeys/wayfind.spec.ts` | "a waypoint leads around a wall and clearing it restores the tracked goal" |
+| Reveal explored ground and keep navigation visible through fog | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "a walk reveals a masked wall while the player and navigation stay visible" |
 | Switch the minimap between north up and player up | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the Map chip turns the floor and marker around the player at four headings" |
 | Draw holes and reuse paths between updates | `packages/extensions/tests/features/maps/drawing.test.ts` | "each floor caches at most five paths with closed subpaths for evenodd holes" |
 | Follow a goal, open the minimap, filter places, pin a spot and confirm travel | `packages/shell/tests/journeys/wayfind.spec.ts` | "B46–B50 and B71 · Wayfinding in ${language}" |
@@ -792,6 +795,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Pick a map from the level or the HUD | `packages/extensions/tests/features/maps/resolve.test.ts` | "an explicit map beats the level map and a picture beats its source" |
 | Resolve automatic drawings in priority order | `packages/extensions/tests/features/maps/resolve.test.ts` | "automatic maps use the first available kind before trying a level id" |
 | Report ambiguous minimap sources | `packages/extensions/tests/features/maps/resolve.test.ts` | "an exact level id breaks ties and ambiguity stops the search" |
+| Bake level drawings without changing SVG paths | `packages/tools/tests/features/commands/map-bake.test.ts` | "map bake: command line preserves the SVG paths of all four vector sources" |
+| Bake navigation floors for one map | `packages/tools/tests/features/commands/map-bake.test.ts` | "map bake: MCP bakes one navigation mesh and skips identical files" |
 | Check a baked map before loading | `packages/extensions/tests/features/maps/format.test.ts` | "baked geometry checks world units, loops, doors and floor bands" |
 | Upgrade old maps without changing travel | `packages/extensions/tests/features/maps/format.test.ts` | "the two older map formats separate drawing from routes and keep the original data" |
 | Select a floor by player height | `packages/extensions/tests/map-geometry/floors.test.ts` | "floorAt includes the lower boundary and falls back to the end floors" |
@@ -1185,10 +1190,13 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Resume a paid generation from a checkpoint | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-10 a pending task resumes without a second submission" |
 | Estimate and [generate a sign](../../packages/tools/README.md#find-or-generate-an-asset) as a PNG | `packages/tools/tests/features/assets/adapters/image.test.ts` | "AA-8 asset generate estimates the first built-in image adapter offline and saves its PNG" |
 | Search for [CC0 assets](../../packages/tools/README.md#find-or-generate-an-asset) and prepare models, panoramas and textures | `packages/tools/tests/features/assets/adapters/stock.test.ts` | "AA-4 fetch prepares a licensed Poly Haven %s and passes check" |
+| Fetch and prepare four CC0 material maps from one ambientCG archive | `packages/tools/tests/features/assets/adapters/stock.test.ts` | "AA-5 fetch prepares four licensed ambientCG maps and passes check" |
 | Fetch and prepare a CC0 texture | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-11 fetch prepares a licensed texture and passes check" |
 | Run the same asset commands over MCP | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-13 MCP runs the same fetch and generate commands as the CLI" |
 | List project adapters and reject duplicates | `packages/tools/tests/features/assets/adapters/plugin.test.ts` | "T-16 project adapters appear once and duplicate names stop loading" |
 | Combine material briefs and read individual requests | `packages/tools/tests/features/assets/adapters/brief-and-ledger.test.ts` | "AA-2 read one written brief or combine only the requested material maps" |
+| Record the user license for local audio and resolve a relative SoundFont path | `packages/tools/tests/features/assets/adapters/audio.test.ts` | "local audio uses the user license and resolves the SoundFont from the project" |
+| Generate and prepare an interface sound offline | `packages/tools/tests/features/assets/adapters/audio.test.ts` | "AA-11 synth prepares an interface WAV without a browser" |
 | Refuse private adapter settings in a game | `packages/tools/tests/features/assets/adapters/settings.test.ts` | "T-3 automata check rejects private settings without echoing values" |
 | Read the requested voice and texture options and the arguments for preparation | `packages/tools/tests/features/commands/packs.test.ts` | "AA-1 voice and texture briefs separate requests from preparation flags" |
 | Brief an asset and follow the export commands | `packages/tools/tests/features/commands/packs.test.ts` | "RST-82 run a brief through CLI and MCP and follow its commands" |

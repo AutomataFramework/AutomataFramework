@@ -1,12 +1,12 @@
-import { createHash } from 'node:crypto'
 import { z } from 'zod'
+import { md5Checksum } from '../checksum.ts'
 import { defineAssetAdapter, type AdapterContext, type AssetAdapter } from '../contract/contract.ts'
 import { packGlb } from './glb-pack.ts'
+import { intermediate, limit, retry } from './http.ts'
 import { radiancePng } from './radiance.ts'
 
 const api = 'api.polyhaven.com'
 const delivery = 'dl.polyhaven.org'
-const limit = 512 * 1024 * 1024
 const slug = z.string().regex(/^[a-zA-Z0-9_-]+$/)
 const file = z.object({ url: z.string(), md5: z.string() })
 const entry = file.extend({ include: z.record(z.string(), file).optional() })
@@ -15,35 +15,9 @@ const types: Record<string, string> = { pbr: 'textures', hdri: 'hdris', model3D:
 const maps: Record<string, string> = { albedo: 'Diffuse', normal: 'nor_gl', orm: 'arm', height: 'Displacement' }
 const sourceUrl = (id: string) => 'https://polyhaven.com/a/' + id
 
-async function retry<Value>(context: AdapterContext, call: () => Promise<Value>, attempt = 1): Promise<Value> {
-  context.signal.throwIfAborted()
-  try {
-    return await call()
-  } catch (error) {
-    if (attempt === 3 || !(error instanceof Error) || !/^Poly Haven answered (429|5\d\d)\./.test(error.message))
-      throw error
-    context.signal.throwIfAborted()
-    await context.wait(500)
-    return retry(context, call, attempt + 1)
-  }
-}
-
 async function query(context: AdapterContext, path: string): Promise<unknown> {
   const response = await retry(context, () => context.http(new Request('https://' + api + path)))
   return response.json()
-}
-
-async function intermediate(response: Response) {
-  const chunks: Uint8Array[] = []
-  let size = 0
-  if (Number(response.headers.get('content-length')) > limit) throw Error('Download exceeds 512 MB.')
-  if (response.body)
-    for await (const chunk of response.body) {
-      size += chunk.length
-      if (size > limit) throw Error('Download exceeds 512 MB.')
-      chunks.push(chunk)
-    }
-  return Buffer.concat(chunks)
 }
 
 async function download(context: AdapterContext, { url, md5 }: z.infer<typeof file>, map = false) {
@@ -53,8 +27,7 @@ async function download(context: AdapterContext, { url, md5 }: z.infer<typeof fi
   const bytes = map
     ? await retry(context, () => context.download(url))
     : await intermediate(await retry(context, () => context.http(new Request(link))))
-  if (createHash('md5').update(bytes).digest('hex') !== md5.toLowerCase())
-    throw Error('Poly Haven file checksum mismatch.')
+  if (md5Checksum(bytes) !== md5.toLowerCase()) throw Error('Poly Haven file checksum mismatch.')
   return bytes
 }
 

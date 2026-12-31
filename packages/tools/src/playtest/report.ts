@@ -66,7 +66,10 @@ export function writePlaytestReport(
     const stem = `evidence/${finding.id}-${finding.seed ?? play.seed}-${finding.tick ?? play.end.tick}`
     const text = JSON.stringify(play) + '\n'
     let path = stem + '.json'
-    for (let suffix = 2; files.has(path) && files.get(path) !== text; suffix++) path = stem + '-' + suffix + '.json'
+    for (let suffix = 2; files.has(path); suffix++) {
+      if (finding.test === 'fairness' && files.get(path) === text) break
+      path = stem + '-' + suffix + '.json'
+    }
     files.set(path, text)
     return { ...finding, play: path }
   })

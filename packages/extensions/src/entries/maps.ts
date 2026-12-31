@@ -16,6 +16,8 @@ export {
 } from '../maps/schema.ts'
 export * from '../maps/glyphs.ts'
 export { resolveMap } from '../map-geometry/resolve.ts'
+export { fogGrid, revealedRows, type FogGrid } from '../map-fog/grid.ts'
+export { revealFog, revealedRooms, type FogMap } from '../map-fog/fog.ts'
 export * from '../maps/maps.ts'
 export { mapWaypoint, setWaypoint, clearWaypoint } from '../maps/waypoint.ts'
 export type { MapBounds, MapArea, MapSegment, MapDoor, MapFloor, MapGeometry } from '../map-geometry/geometry.ts'

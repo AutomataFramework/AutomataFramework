@@ -19,6 +19,13 @@ Both `play` and `record` accept a file or inline JSON with `--inputs`.
 `record` writes `plays/move.json`. After a change, `replay` runs every recording in `plays/`
 and reports any difference in the ending tick or state hash.
 
+## Check input variety
+
+Run `npm run playtest -- entropy --seeds 12 --seconds 10` to compare cautious, greedy and novice play.
+Each seed also tests 30 seconds of idle play and of holding or repeatedly pressing each button.
+Read `playtests/report.md` and follow its replay links. A failure sets exit code 1. Warnings leave it at 0.
+Export `place` and `hazards` on the probe in `src/playtest.ts` to check for safe corners.
+
 ## Load the game
 
 In `src/game.ts`, export `const game` or a `createGame()` function. Either can return a promise.

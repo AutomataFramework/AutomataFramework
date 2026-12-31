@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Asset adapters
+
+- Register an asset provider with `defineAssetAdapter` and list it in `ToolModule.adapters`. Each adapter needs a unique id.
+- Keep shared preferences in `automata.adapters.json`. The `automata check` command rejects private connection settings and credentials in this file.
+
+<!-- Public API: a0318ec2f9fd3d9131bb1e3ad680f50a3e62125989ff2dd439ecfd17e928b12e -->
+
 ### Multi-storey map geometry
 
 - Use `geometryOfSectors` to map rooms and openings or `geometryOfNavigation` to map the perimeter of a baked navigation mesh. `sliceFloors` groups overlapping height spans and `floorAt` selects the floor at the player’s height.

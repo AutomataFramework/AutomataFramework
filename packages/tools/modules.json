@@ -1,5 +1,7 @@
 [
+  "asset-adapters/contract",
   "lib",
+  "asset-adapters",
   "extensions",
   "extension-checks",
   "check-models",

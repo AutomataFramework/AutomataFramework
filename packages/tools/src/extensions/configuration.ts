@@ -77,7 +77,12 @@ export async function configuration(cwd: string, installed: readonly ToolModule[
     owners.set(key, owner)
   }
   for (const module of modules) for (const step of module.builds ?? []) claim('Build step', step.name, module.name)
-  const targets = [...installed, ...modules].flatMap((module) => {
+  const all = [...installed, ...modules]
+  const adapters = all.flatMap((module) => {
+    for (const adapter of module.adapters ?? []) claim('Asset adapter', adapter.id, module.name)
+    return module.adapters ?? []
+  })
+  const targets = all.flatMap((module) => {
     for (const target of module.targets ?? []) {
       claim('Export target', target.id, module.name)
       if (target.tags.at(-1) !== target.id || target.tags.some((tag) => tag === 'debug' || tag === 'touch'))
@@ -86,5 +91,5 @@ export async function configuration(cwd: string, installed: readonly ToolModule[
     return module.targets ?? []
   })
   validateBuilds(builds)
-  return { modules, builds, targets, claim, on, tools }
+  return { modules, builds, targets, adapters, claim, on, tools }
 }

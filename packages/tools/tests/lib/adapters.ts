@@ -66,6 +66,7 @@ const stockUrl = 'https://library.test/oak'
 const candidate = { id: 'oak', title: 'Dry oak', sourceUrl: stockUrl, license: 'CC0-1.0' }
 export function routes(): Routes {
   return {
+    'ambientcg.com/api/v2/full_json': () => Response.json({ foundAssets: [] }),
     'api.polyhaven.com/search': () => Response.json([]),
     'library.test/search': () => Response.json([candidate, { ...candidate, id: 'other', license: 'CC-BY-4.0' }]),
     'files.test/oak': () => new Response(Buffer.from(image)),

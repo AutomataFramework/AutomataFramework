@@ -79,9 +79,10 @@ export function context(
   const outside = io.outside ?? real
   const { name, label } = adapter
   const fields: Record<string, Json | undefined> = settings.adapters[name] ?? {}
-  async function send(request: Request) {
+  async function send(request: Request, manualRedirect = false) {
     request.headers.set('User-Agent', 'automata-tools')
     const response = await outside.send(request)
+    if (manualRedirect && [301, 302, 303, 307, 308].includes(response.status)) return response
     if (!response.ok) {
       const body = settings
         .redact(await response.text())
@@ -107,7 +108,7 @@ export function context(
     setting: (key) => (Object.hasOwn(fields, key) ? fields[key] : undefined),
     async http(request) {
       if (!adapter.hosts.includes(new URL(request.url).host)) throw Error(label + ' requested an undeclared host.')
-      return send(new Request(request, { redirect: 'manual', signal }))
+      return send(new Request(request, { redirect: 'manual', signal }), request.redirect === 'manual')
     },
     async download(url) {
       const link = new URL(url)

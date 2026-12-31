@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
+import { ambientcg } from '../asset-adapters/stock/ambientcg.ts'
 import { polyhaven } from '../asset-adapters/stock/polyhaven.ts'
 
-export const builtinAdapters: readonly AssetAdapter[] = [polyhaven]
+export const builtinAdapters: readonly AssetAdapter[] = [ambientcg, polyhaven]
 
 const text = z.string().trim().min(1)
 const references = z.union([text, z.array(text)]).optional()

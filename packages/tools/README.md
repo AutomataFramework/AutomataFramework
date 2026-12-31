@@ -307,12 +307,14 @@ registered target and its tags, and the tags in [`public/config/export.json`](..
 
 ## Find or generate an asset
 
-With the world-builder pack installed, search Poly Haven for CC0 textures, panoramas and models without an API key.
+With the world-builder pack installed, search ambientCG and Poly Haven for CC0 textures without an API key.
+Poly Haven also supplies panoramas and models.
 Register other sources in a tool module's `adapters` list in `automata.config.ts`. Run `automata asset adapters` to check setup.
 
 1. Run `automata asset brief albedo oak --subject "dry oak"` and `automata asset fetch oak`.
-2. Run `automata asset fetch oak --pick polyhaven:<id>` with the id from the search. The command verifies the download,
-   records the licence in `SOURCE.md` and prepares the file.
+2. Run `automata asset fetch oak --pick ambientcg:<id>` or `automata asset fetch oak --pick polyhaven:<id>`
+   with the id from the search. To fetch a full material, brief `normal`, `orm` and `height` under `oak` before
+   fetching. The command records the licence in `SOURCE.md` and prepares each map.
 3. To generate instead, run `automata asset generate oak --estimate`. Both `--estimate` and `--dry-run` work offline.
    Set `budgetUsd` in your user adapters.json and pass `--confirm <dollars>` only for an approved expense.
    Generation stops if a free match exists or the search fails. Use `--skip-stock` to opt out of the search.

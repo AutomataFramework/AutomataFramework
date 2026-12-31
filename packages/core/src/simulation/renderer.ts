@@ -9,9 +9,9 @@ import type { ContentSet } from '../content-set/snapshot.ts'
 import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
 import { frozen } from '../numbers/timers.ts'
 import { motionHistory } from '../view/motion.ts'
-import { hashJson } from '../lib/hash-json.ts'
+import { sortedJson } from '../lib/hash-json.ts'
 import { clamp } from '../numbers/numbers.ts'
-import { runOf } from './run.ts'
+import { runOf, type SavedRun } from './run.ts'
 
 const host = Symbol('renderer context')
 /**
@@ -108,6 +108,17 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
   }
 }
 
+// Physics reuses the encoded world until it changes. Compare that immutable string directly
+// so checking each system never copies it into JSON or hashes its bytes.
+function drawState(saved: SavedRun<unknown>) {
+  const { physics } = saved
+  if (physics && typeof physics === 'object' && 'snapshot' in physics && typeof physics.snapshot === 'string') {
+    const { snapshot, ...metadata } = physics
+    return { snapshot, data: sortedJson({ ...saved, physics: metadata }) }
+  }
+  return { snapshot: undefined, data: sortedJson(saved) }
+}
+
 export function renderFrame(
   simulation: Simulation,
   renderer: Renderer,
@@ -123,9 +134,10 @@ export function renderFrame(
     schedule: { onPrepare, onDraw },
     game,
   } = planOf(renderer.plan)
-  const before = checking ? hashJson(save()) : undefined
+  const before = checking ? drawState(save()) : undefined
   function unchanged(name: string) {
-    if (hashJson(save()) !== before)
+    const after = drawState(save())
+    if (after.snapshot !== before?.snapshot || after.data !== before?.data)
       throw Error(`"${name}" changed the simulation while drawing. Move the change to onTick.`)
   }
 

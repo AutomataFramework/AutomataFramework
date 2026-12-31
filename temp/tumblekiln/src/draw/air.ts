@@ -77,8 +77,11 @@ function drawDust({ game }: PlayView, renderer: Renderer, now: number) {
 function drawTrail({ game }: PlayView, renderer: Renderer) {
   const { hero } = game
   const pace = hero.path >= 0 ? Math.abs(hero.speed) : Math.hypot(hero.vx, hero.vy)
-  if (!hero.curled || pace < 10 || game.lostAt >= 0) return
-  const strength = clamp((pace - 10) / 16)
+  const path = paths[hero.path]
+  const rings = path ? [...path.loops, ...path.twists] : []
+  const round = rings.some(({ from, to }) => hero.s > from - 6 && hero.s < to + 6)
+  if (!(hero.curled || round) || pace < 9 || game.lostAt >= 0) return
+  const strength = clamp((pace - (round ? 7 : 10)) / (round ? 9 : 16))
   for (let step = 26; step > 0; step--) {
     const { at, up } = was(game, step * 0.42)
     const share = step / 26

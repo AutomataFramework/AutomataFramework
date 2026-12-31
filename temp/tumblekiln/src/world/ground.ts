@@ -16,7 +16,7 @@ export function noise(x: number, y: number, seed: number) {
   return low + (high - low) * up
 }
 
-/** A stretch of solid ridge from one x to another. Loops stand on it and corkscrews leave a gorge in it. */
+/** A stretch of solid ridge from one x to another. Loops stand on it and ribbons leave a gorge in it. */
 export type Block = { path: Path; from: number; to: number; heights: Float32Array }
 const cell = 0.5
 function blockOf(path: Path, from: number, to: number): Block {

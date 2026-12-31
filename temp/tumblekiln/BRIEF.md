@@ -8,7 +8,7 @@ Saffi is a pangolin who runs embers for the potters of a hill town. The great ki
 
 - **Who plays:** someone who wants speed in the first ten seconds, on a phone, a keyboard or a gamepad.
 - **What they do:** run, curl up and roll down hills, jump, and dart at things in the air. Three buttons at most: a stick, Jump and Roll.
-- **What makes it fun:** slopes give speed and take it away. A loop, a corkscrew and a long launch pay for keeping it.
+- **What makes it fun:** slopes give speed and take it away. A loop, a ribbon over a ceiling and a long launch pay for keeping it.
 - **What can go wrong:** clay crocks patrol the path. A hit scatters your beads. A hit with no beads, or a fall, costs one of three embers and goes back to the last lamp.
 - **Left out:** bosses, more acts, online play, a story, a speed meter.
 
@@ -36,14 +36,14 @@ At most three rounds for each piece. Then a person sees it, with the gaps that a
 
 ## How it is built
 
-- **One path, three numbers.** The course is a chain of points with a place, a direction and an up. On the ground the hero is a distance along it and a speed. In the air she is a place and a velocity. Loops and the corkscrew are ordinary stretches of path, so she cannot leave the 2D line.
+- **One path, three numbers.** The course is a chain of points with a place, a direction and an up. On the ground the hero is a distance along it and a speed. In the air she is a place and a velocity. Loops and the ribbon are ordinary stretches of path, so she cannot leave the 2D line.
 - **The path bends in depth.** The rules know nothing about it. Drawing turns path space into world space in one function.
 - **Rules use the framework's own repeatable maths,** so any browser plays the same run.
 
 ## Order of work, each with its check
 
 1. **First stretch:** a hill, a dip, a loop. Check that it looks like the target in moving pictures, and that running, rolling and jumping feel right.
-2. **The rest of the act:** crocks, lids, bellows, corkscrew, launch, kiln. Check that a coded player wins with no screen, and that a careless one loses.
+2. **The rest of the act:** crocks, lids, bellows, ribbon, launch, kiln. Check that a coded player wins with no screen, and that a careless one loses.
 3. **Finish:** sound, screens, phone sizes. Check whole runs in the built game at three sizes.
 
 ## Framework skills

@@ -5,6 +5,7 @@
   "kind": "screen",
   "title": "winTitle",
   "above": "gameName",
+  "layout": "panel",
   "items": [
     {
       "type": "text",

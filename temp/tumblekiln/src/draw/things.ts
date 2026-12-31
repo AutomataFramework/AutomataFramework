@@ -16,7 +16,7 @@ import {
 } from '../figures/creatures.ts'
 import { type Matrix, about, flatten, framed, posed, rigOf, still, turned, unit } from '../figures/shape.ts'
 import { type PlayView, ago } from '../rules/state.ts'
-import { bellows, kiln, kilnAside, kilnDeep, lamps, lidAt, slicks } from '../things.ts'
+import { bellows, kiln, homecoming, kilnAside, kilnDeep, lamps, lidAt, slicks } from '../things.ts'
 import { jarMesh } from '../figures/jar.ts'
 
 const made = new WeakSet<object>()
@@ -193,34 +193,93 @@ export function drawThings(simulation: PlayView, renderer: Renderer) {
 function drawKiln(renderer: Renderer, now: number, age: number) {
   const { x, y } = kiln.at
   const mouth = { x: x + kilnAside, y: y + 0.9, z: kilnDeep + 8.4 }
-  const fly = (age - 62) / 34
-  if (fly > 0 && fly < 1)
-    flame(
-      renderer,
-      { x: x + 0.8 + (mouth.x - x - 0.8) * fly, y: y + 2 + Math.sin(fly * Math.PI) * 3 - fly, z: mouth.z * fly },
-      now,
-      1,
-      1,
-    )
-  const heat = clamp((age - 96) / 40)
+  const { winds, throws, lands } = homecoming
+  const glow = (at: Vector3D, scale: number, colour: string, alpha: number, order = 2) =>
+    drawSprite3D(renderer, 'puff', { ...soft, position3D: at, billboard: 'camera', scale, colour, alpha, order })
+  if (age > winds - 24 && age < lands) {
+    // She lifts the ember from her side, holds it high behind her, then it goes over in a slow arc.
+    const lift = clamp((age - winds + 24) / 40)
+    const fly = clamp((age - throws) / (lands - throws))
+    const from = { x: x + 0.4 - lift * 0.35, y: y + 1.1 + lift * 1.6, z: 0.7 }
+    const at = {
+      x: from.x + (mouth.x - from.x) * fly,
+      y: from.y + (mouth.y + 0.6 - from.y) * fly + Math.sin(fly * Math.PI) * 2.1,
+      z: from.z + (mouth.z - from.z) * fly,
+    }
+    const ghosts = fly > 0 ? 7 : 0
+    for (let ghost = ghosts; ghost > 0; ghost--) {
+      const back = clamp(fly - ghost * 0.035)
+      glow(
+        place3D(
+          from.x + (mouth.x - from.x) * back,
+          from.y + (mouth.y + 0.6 - from.y) * back + Math.sin(back * Math.PI) * 2.1,
+          from.z + (mouth.z - from.z) * back,
+        ),
+        1.1 - ghost * 0.11,
+        '#ff8a24',
+        0.5 - ghost * 0.05,
+      )
+    }
+    flame(renderer, { ...at, y: at.y - 0.1 }, now, 0.5 + lift * 0.9, 1)
+    // Strong enough to stand out against a white wall.
+    glow(place3D(at.x, at.y + 0.2, at.z), 3 + Math.sin(now * 0.5) * 0.2, '#ff7a14', 0.75 * lift)
+    glow(place3D(at.x, at.y + 0.2, at.z + 0.1), 1.5 * lift, '#ff5a0a', 0.95, 4)
+    glow(place3D(at.x, at.y + 0.2, at.z + 0.2), 0.85 * lift, '#fff3b0', 1, 5)
+  }
+  const heat = clamp((age - lands) / 26)
   if (heat <= 0) return
-  drawSprite3D(renderer, 'puff', {
-    ...soft,
-    position3D: place3D(mouth.x, mouth.y + 1.6, mouth.z + 0.4),
-    billboard: 'camera',
-    scale: 13 * heat,
-    colour: '#ffab3d',
-    alpha: 0.4 + Math.sin(now * 0.3) * 0.05,
-    order: 2,
-  })
-  for (let one = 0; one < 9; one++)
-    flame(
-      renderer,
-      { ...mouth, x: mouth.x + (one / 4 - 1) * 1.9, y: mouth.y + (one % 2) * 0.7 },
-      now,
-      (2.2 + (one % 3) * 0.5) * heat,
-      one * 5,
-    )
+  const flicker = Math.sin(now * 0.31) * 0.05 + Math.sin(now * 0.83) * 0.03
+  const flash = clamp(1 - (age - lands) / 20)
+  if (flash > 0) glow(place3D(mouth.x, mouth.y + 1.6, mouth.z + 0.6), 9 + (1 - flash) * 18, '#fff3c4', flash, 4)
+  // Firelight on the arch, and spilling over the grass and the road.
+  glow(place3D(mouth.x, mouth.y + 2, mouth.z + 0.5), 15 * heat, '#ffab3d', 0.42 + flicker)
+  for (const [ahead, wide, alpha] of [
+    [1.6, 12, 0.75],
+    [4, 17, 0.5],
+  ] as const)
+    drawSprite3D(renderer, 'puff', {
+      ...soft,
+      position3D: place3D(mouth.x, y + 0.5, mouth.z + ahead),
+      rotation3D: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      billboard: 'free',
+      scale: wide * heat,
+      colour: '#ff9a2e',
+      alpha: alpha + flicker,
+      order: 1,
+    })
+  glow(place3D(mouth.x, mouth.y + 0.5, mouth.z + 0.1), 7 * heat, '#ff6a12', 0.9)
+  // Three rows of tongues, tall at the back and quick at the front.
+  for (let one = 0; one < 21; one++) {
+    const [row, along] = [one % 3, Math.floor(one / 3) / 3 - 1]
+    const leap = 0.8 + 0.2 * Math.sin(now * (0.19 + row * 0.05) + one * 2.4) + 0.12 * Math.sin(now * 0.41 + one)
+    const tall = (3.6 - row * 0.8) * (1 - along * along * 0.35) * leap * heat
+    drawSprite3D(renderer, 'tongue', {
+      ...soft,
+      position3D: place3D(mouth.x + along * 2 + (row - 1) * 0.3, mouth.y - 0.75 + tall / 2, mouth.z + 0.1 + row * 0.12),
+      billboard: 'camera',
+      scale: tall,
+      colour: ['#ff8a3c', '#ffb45a', '#ffffff'][row]!,
+      alpha: 0.92,
+      order: 2,
+    })
+  }
+  for (let spark = 0; spark < 26; spark++) {
+    const share = (now / 95 + spark * 0.618) % 1
+    const wander = Math.sin(spark * 7.3 + share * 9)
+    drawSprite3D(renderer, 'spark', {
+      ...soft,
+      position3D: place3D(
+        mouth.x + Math.sin(spark * 12.9) * 2.2 + wander * share * 1.5,
+        mouth.y + 0.6 + share * (6 + (spark % 5)),
+        mouth.z + 0.8 + share * 2.5,
+      ),
+      billboard: 'camera',
+      scale: 0.42 * (1 - share * 0.6) * heat,
+      colour: spark % 3 ? '#ffc04a' : '#fff0a8',
+      alpha: Math.min(1, share * 8) * (1 - share),
+      order: 4,
+    })
+  }
   for (let puff = 0; puff < 8; puff++) {
     const share = (now / 150 + puff / 8) % 1
     drawSprite3D(renderer, 'cloud', {

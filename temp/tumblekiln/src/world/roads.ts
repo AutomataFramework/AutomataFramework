@@ -1,4 +1,4 @@
-// Everything the hero runs on that is not the ridge: glazed rings, corkscrew ribbons, and tiled roads on columns.
+// Everything the hero runs on that is not the ridge: glazed rings, ribbons that go over a ceiling, and tiled roads on columns.
 import type { BuiltMesh } from '@automataframework/3d'
 import type { Vector3D } from '@automataframework/core'
 import { type Node, type Path, nodeAt, paths, place3D } from '../course.ts'
@@ -145,13 +145,15 @@ export function roadMeshes(from: number, to: number): BuiltMesh[] {
       made.push(post('lime', x, -1.9, block ? topAt(block, x) : hillAt(x, hillsFront) - 10, node.at.y - 0.85, 0.36))
     }
   }
-  if (inside(viaduct.from)) made.push(...arches())
+  for (const one of viaducts) if (inside(one.from)) made.push(...arches(one))
   return made
 }
-const viaduct = { from: 318, count: 8, wide: 15, top: -7, z: -98, thick: 6 }
-/** A great viaduct behind the first long leap, so that the open air has something to be measured against. */
-function arches(): BuiltMesh[] {
-  const { from, count, wide, top, z, thick } = viaduct
+const viaducts = [
+  { from: 318, count: 8, wide: 15, top: -7, z: -98, thick: 6 },
+  { from: 672, count: 9, wide: 12, top: -22, z: -92, thick: 5 },
+]
+/** A great viaduct behind the first long leap and the double loop, so that open air has something to be measured against. */
+function arches({ from, count, wide, top, z, thick }: (typeof viaducts)[number]): BuiltMesh[] {
   const [reach, base, spring] = [wide * 0.36, top - 62, top - wide * 0.36 - 3]
   const line = [
     [-wide / 2, base],

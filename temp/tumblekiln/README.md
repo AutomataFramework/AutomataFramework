@@ -13,7 +13,7 @@ You are Saffi, a pangolin who runs embers for the potters of a hill town, and th
 
 Hold Roll while standing to wind up, and let go to shoot off.
 
-The course is a chain of points in `src/course.ts`, each with a place, a direction and an up, so loops and the corkscrew are ordinary path. The rules in `src/rules` know only that line. `src/world` bends it in depth and builds the country round it. Every mesh, picture and sound is made in code.
+The course is a chain of points in `src/course.ts`, each with a place, a direction and an up, so the loops and the ribbon over the ceiling are ordinary path. The rules in `src/rules` know only that line. `src/world` bends it in depth and builds the country round it. Every mesh, picture and sound is made in code.
 
 From the repository root, run `pnpm install && pnpm build`. Then in this folder:
 

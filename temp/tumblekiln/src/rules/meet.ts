@@ -1,7 +1,7 @@
 // What happens when Saffi meets something: beads, crocks, lids, jars, bellows, slicks, lamps, a long fall and the kiln.
 import { type Vector3D, clamp, gameTick, lose, playSound, secondsFromTicks, win } from '@automataframework/core'
 import { deepAt, nodeAt, paths } from '../course.ts'
-import { bellows, kiln, lamps, lidAt, setCrocks, setJars, setLids, slicks } from '../things.ts'
+import { bellows, homecoming, kiln, lamps, lidAt, setCrocks, setJars, setLids, slicks } from '../things.ts'
 import { toss } from './run.ts'
 import { type Play, ago, heroAt, toppedBefore } from './state.ts'
 import { cry } from './voices.ts'
@@ -173,7 +173,6 @@ function goBack(simulation: Play, now: number) {
   game.jars = setJars().map((jar, index) => Object.assign({}, jar, { brokenAt: game.jars[index]!.brokenAt }))
 }
 
-const homeTicks = 230
 /** She rolls the last few metres by herself, stands up by the kiln's mouth and throws the ember in. */
 function comeHome(simulation: Play, now: number) {
   const { game } = simulation
@@ -188,5 +187,5 @@ function comeHome(simulation: Play, now: number) {
   hero.speed = step * 60
   hero.up = { x: 0, y: 1, z: 0 }
   hero.way = { x: 1, y: 0, z: 0 }
-  if (share === homeTicks) win(simulation)
+  if (share === homecoming.wins) win(simulation)
 }

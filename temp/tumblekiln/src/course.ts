@@ -1,4 +1,4 @@
-// The course: chains of points that the hero runs along. A loop and a corkscrew are ordinary stretches of the chain.
+// The course: chains of points that the hero runs along. A loop and a ribbon over a ceiling are ordinary stretches of the chain.
 import { type Vector3D, clamp, cosine, lerp, normalize3D, sine } from '@automataframework/core'
 
 /** Every place here is in path space: x along the course, y up and z towards the camera. */
@@ -75,7 +75,8 @@ function builder(name: string, kind: Path['kind'], x: number, y: number) {
       const count = steps(long * 1.1)
       for (let step = 1; step <= count; step++) {
         const share = step / count
-        const angle = ease(share) * turn
+        // Up the far wall, over the ceiling and back down it, so the ribbon never comes between her and the camera.
+        const angle = (Math.min(1, ease(clamp(share / 0.44)), ease(clamp((1 - share) / 0.44))) * turn) / 2
         raw.push({
           x: start + long * share,
           y: foot + twistRadius * (1 - cosine(angle)),

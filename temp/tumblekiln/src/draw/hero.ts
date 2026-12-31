@@ -7,6 +7,7 @@ import { type Doing, poseSaffi } from '../figures/pose.ts'
 import { ballJoints, ballMesh, ballSize, joints, saffiMesh } from '../figures/saffi.ts'
 import { about, flatten, framed, rigOf, unit } from '../figures/shape.ts'
 import { type PlayView, ago } from '../rules/state.ts'
+import { homecoming } from '../things.ts'
 
 const made = new WeakSet<object>()
 const heroSize = 1.5
@@ -21,7 +22,14 @@ function doing(game: PlayView['game'], now: number): Doing {
   const pace = flying ? Math.abs(hero.vx) : hero.speed * hero.facing
   const squash = clamp(1 - ago(now, hero.landedAt) / 11) * (Math.abs(hero.speed) < 12 ? 1 : 0.4)
   const base = { pace, stride: hero.stride * hero.facing, seconds, squash, climb: flying ? hero.vy : 0 }
-  if (homeAt >= 0) return { ...base, kind: 'cheer', pace: 0 }
+  if (homeAt >= 0) {
+    const since = now - homeAt
+    const toss = clamp((since - homecoming.throws + 5) / 9)
+    const wind = clamp((since - homecoming.winds) / 16) - toss
+    if (since < homecoming.winds) return { ...base, kind: hero.speed > 0.5 ? 'skid' : 'stand', pace: 0 }
+    if (since < homecoming.lands) return { ...base, kind: 'throw', pace: 0, wind, toss }
+    return { ...base, kind: 'cheer', pace: 0 }
+  }
   if (game.lostAt >= 0 || (flying && hero.dazed > 0)) return { ...base, kind: 'hurt' }
   if (flying) return { ...base, kind: hero.vy > 2 && ago(now, hero.thrownAt) < 90 ? 'rise' : 'fall' }
   if (hero.braking) return { ...base, kind: 'skid' }
@@ -61,7 +69,8 @@ export function drawHero(simulation: PlayView, renderer: Renderer) {
     return
   }
   // Turning round goes past the camera, and she always shows it a little of her face.
-  const yaw = -0.3 - (Math.PI - 0.6) * ((1 - hero.turn) / 2)
+  const throwing = game.homeAt >= 0 && now - game.homeAt < homecoming.lands
+  const yaw = throwing ? 0.25 : -0.3 - (Math.PI - 0.6) * ((1 - hero.turn) / 2)
   const root = multiply(framed(shownAt(hero, hero.up, 0.1), right, up, heroSize), compose(none, about('y', yaw)))
   drawFigure(renderer, 'saffi', flatten(poseSaffi(doing(game, now)).map((matrix) => multiply(root, matrix))), {
     owner: 700,

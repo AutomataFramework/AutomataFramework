@@ -143,3 +143,5 @@ export const kiln = {
   ...spot('kiln yard', kilnX),
   at: nodeAt(paths[pathNamed('kiln yard')]!, spot('kiln yard', kilnX).s).at,
 }
+/** Ticks after she reaches the kiln yard: she draws her arm back, lets go, the ember lands, and the run is won. */
+export const homecoming = { winds: 84, throws: 112, lands: 162, wins: 345 }

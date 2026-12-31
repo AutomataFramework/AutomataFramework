@@ -36,6 +36,15 @@ export const pictures = {
   // One bead of the band a ball leaves: solid to near its edge.
   band: () => paint(64, 64, (x, y) => [1, 1, 1, smooth(1, 0.7, Math.hypot(x - 0.5, y - 0.5) * 2)]),
   streak: () => paint(16, 128, (x, y) => [1, 1, 1, smooth(1, 0, Math.abs(x - 0.5) * 2) * Math.sin(y * Math.PI) ** 1.4]),
+  // A tongue of fire: round at the foot, drawn out to a leaning tip.
+  tongue: () =>
+    paint(64, 128, (x, y) => {
+      const up = 1 - y
+      const wide = up < 0.25 ? Math.sqrt(Math.max(up / 0.25, 0)) * 0.42 : 0.42 * (1 - (up - 0.25) / 0.72) ** 1.25
+      const across = Math.abs(x - 0.5 - Math.sin(up * 4.4) * 0.07) / Math.max(wide || 0, 0.001)
+      const heat = smooth(1, 0.35, across) * smooth(0.98, 0.7, up)
+      return [1, 0.45 + heat * 0.5 * (1 - up * 0.55), 0.08 + heat * 0.6 * (1 - up) ** 2, smooth(1, 0.72, across)]
+    }),
   // A four-pointed glint.
   spark: () =>
     paint(64, 64, (x, y) => {

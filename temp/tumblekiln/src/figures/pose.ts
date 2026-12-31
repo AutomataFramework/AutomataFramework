@@ -5,7 +5,7 @@ import { joint, joints } from './saffi.ts'
 import { type Matrix, posed, still, turned } from './shape.ts'
 
 export type Doing = {
-  kind: 'stand' | 'run' | 'skid' | 'rise' | 'fall' | 'hurt' | 'cheer'
+  kind: 'stand' | 'run' | 'skid' | 'rise' | 'fall' | 'hurt' | 'cheer' | 'throw'
   /** Metres a second along the way she faces. */
   pace: number
   /** Turns of the legs. */
@@ -15,6 +15,9 @@ export type Doing = {
   squash: number
   /** Metres a second upwards. */
   climb: number
+  /** How far her arm is drawn back, and how far the throw has gone, each 0 to 1. */
+  wind?: number
+  toss?: number
 }
 type Turns = Partial<Record<number, readonly [number, number, number]>>
 const {
@@ -168,7 +171,23 @@ function cheer({ seconds }: Doing): Turns {
     [foreFar]: [0.3 + wave * 0.4, 0, 0],
   }
 }
-const poses = { stand, run, skid, rise, fall, hurt, cheer }
+/** Overarm: weight back on the far leg, then all of her goes after the ember. */
+const throwing = ({ wind = 0, toss = 0 }: Doing): Turns => ({
+  [hips]: [0, 0.25 * wind - 0.35 * toss, 0.22 * wind - 0.3 * toss],
+  [chest]: [0, 0.35 * wind - 0.4 * toss, 0.2 * wind - 0.34 * toss],
+  [head]: [0, -0.2 * wind, -0.1 * wind + 0.4 * toss],
+  [armNear]: [-0.35, 0, 0.3 + 3.5 * wind + 1.1 * toss],
+  [foreNear]: [0, 0, 0.5 + 0.6 * wind - 0.4 * toss],
+  [armFar]: [0.4, 0, 0.3 + 1.3 * wind - 1.4 * toss],
+  [foreFar]: [0, 0, 0.3],
+  [thighNear]: [0, 0, -0.1 + 0.9 * wind + 0.55 * toss],
+  [shinNear]: [0, 0, -0.9 * wind - 0.25 * toss],
+  [footNear]: [0, 0, -0.25 * toss],
+  [thighFar]: [0, 0, 0.15 * wind - 0.45 * toss],
+  [shinFar]: [0, 0, -0.3 * wind - 0.35 * toss],
+  [footFar]: [0, 0, 0.3 * toss],
+})
+const poses = { throw: throwing, stand, run, skid, rise, fall, hurt, cheer }
 
 /** The tail and the scarf follow whatever the body does. */
 function trailing(doing: Doing, lean: number): Turns {

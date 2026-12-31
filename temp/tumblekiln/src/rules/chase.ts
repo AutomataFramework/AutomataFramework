@@ -1,8 +1,8 @@
 // A side-on camera. It works in path space, so it leads, lifts and pulls back on the 2D line, then bends with the course.
-import { type Vector3D, clamp, lerp } from '@automataframework/core'
+import { type Vector3D, clamp, gameTick, lerp } from '@automataframework/core'
 import { nodeAt, paths, place3D } from '../course.ts'
-import { kiln } from '../things.ts'
-import type { Hero, Play, PlayView } from './state.ts'
+import { homecoming, kiln } from '../things.ts'
+import { type Hero, type Play, type PlayView, ago } from './state.ts'
 
 export type Eye = {
   /** What it looks at, in path space. */
@@ -13,11 +13,13 @@ export type Eye = {
   lead: number
   /** 0 at a run, 1 flat out. */
   rush: number
+  /** 1 while a loop holds the camera. */
+  ring: number
 }
 const usual = 15.5
 /** How many radii away it stands from a loop. */
 export const loopView = 4
-export const firstEye = ({ x, y }: Vector3D): Eye => ({ x: x + 2, y: y + 2, far: usual, lead: 2, rush: 0 })
+export const firstEye = ({ x, y }: Vector3D): Eye => ({ x: x + 2, y: y + 2, far: usual, lead: 2, rush: 0, ring: 0 })
 
 /** The height of the high road under her or of the ridge at an x, or of the next stretch when there is a gap there. */
 function groundAt(x: number, y: number) {
@@ -33,7 +35,8 @@ function loopNear({ path, s }: Hero) {
   return path < 0 ? undefined : paths[path]!.loops.find(({ from, to }) => s > from - 13 && s < to + 3)
 }
 
-export function chase({ game }: Play) {
+export function chase(simulation: Play) {
+  const { game } = simulation
   const { eye, hero } = game
   if (game.lostAt >= 0) return
   const flying = hero.path < 0
@@ -43,6 +46,7 @@ export function chase({ game }: Play) {
   const loop = loopNear(hero)
   const twist = !flying && paths[hero.path]!.twists.some(({ from, to }) => hero.s > from - 8 && hero.s < to + 4)
   const home = game.homeAt >= 0
+  const since = ago(gameTick(simulation), game.homeAt)
   let far = usual + eye.rush * 5 + (twist ? 1.5 : 0)
   let x = hero.at.x
   let y = hero.at.y + 1.7
@@ -66,19 +70,28 @@ export function chase({ game }: Play) {
     const drop = hero.at.y - groundAt(hero.at.x + clamp(vx * 0.8, -14, 18), hero.at.y)
     y += clamp(hero.vy * 0.06, -1.5, 0.8) - clamp(drop * 0.42, 0, 7)
     far += clamp(drop - 4, 0, 14) * 0.6
+    // On a long leap the far edge comes into the picture well before she does.
+    const edge = paths.find(({ kind, nodes }) => kind === 'ridge' && nodes[0]!.at.x > hero.at.x)?.nodes[0]!.at
+    if (edge && vx > 16 && edge.x - hero.at.x < 48) {
+      far = Math.max(far, (edge.x - hero.at.x + 8) * 1.15, (hero.at.y - edge.y + 7) * 1.75)
+      y = Math.min(y, lerp(hero.at.y, edge.y, 0.46))
+    }
   }
   if (home) {
-    // The whole kiln fits, chimney and all.
-    far = 32
-    x = kiln.at.x + 2.4
-    y = kiln.at.y + 7.6
+    // Close on her for the throw, then back until the whole kiln fits under the winning card.
+    const wide = since > homecoming.lands + 16
+    far = wide ? 30 : 11.5
+    x = kiln.at.x + (wide ? 2.4 : 2.6)
+    y = kiln.at.y + (wide ? 8.2 : 2.5)
   }
-  eye.lead = lerp(eye.lead, home || loop ? 0 : clamp(vx * 0.36, -5, 9.5), loop ? 0.08 : 0.035)
+  const most = flying ? 13 : 9.5
+  eye.lead = lerp(eye.lead, home || loop ? 0 : clamp(vx * 0.36, -5, most), loop || home ? 0.08 : 0.035)
+  eye.ring = lerp(eye.ring, loop ? 1 : 0, 0.06)
   // A respawn is a cut, not a swoop.
   const cut = Math.abs(eye.x - hero.at.x) > 45
-  eye.far = cut ? far : lerp(eye.far, far, 0.04)
-  eye.x = cut ? x : lerp(eye.x, x + eye.lead, home ? 0.04 : 0.2)
-  eye.y = cut ? y : lerp(eye.y, y, home ? 0.04 : flying ? 0.1 : 0.12)
+  eye.far = cut ? far : lerp(eye.far, far, home ? 0.055 : 0.04)
+  eye.x = cut ? x : lerp(eye.x, x + eye.lead, home ? 0.07 : 0.2)
+  eye.y = cut ? y : lerp(eye.y, y, home ? 0.07 : flying ? 0.1 : 0.12)
   // However fast she falls, she stays in the picture.
   const reach = eye.far * 0.27 - 2.2
   if (!home) eye.y = clamp(eye.y, hero.at.y - reach + 0.8, hero.at.y + reach + 1)
@@ -90,7 +103,8 @@ const shape = 16 / 9
 export function lens({ eye }: Glimpse, aspect: number, calm: boolean) {
   const fieldOfView = 34 + (calm ? 0 : eye.rush * 5)
   // Upright, it comes closer, or she would be a speck.
-  const far = (calm ? Math.max(usual, eye.far * 0.92) : eye.far) * clamp(0.42 + aspect * 0.3, 0.56, 0.94)
+  const far =
+    (calm ? Math.max(usual, eye.far * 0.92) : eye.far) * lerp(clamp(0.42 + aspect * 0.3, 0.56, 0.94), 0.94, eye.ring)
   const half = far * Math.tan((fieldOfView * Math.PI) / 360)
   const most = half * Math.max(aspect, shape) * 0.55
   const x = eye.x - eye.lead + clamp(eye.lead, -most, most)

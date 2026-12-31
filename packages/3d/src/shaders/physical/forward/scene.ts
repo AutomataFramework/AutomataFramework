@@ -32,7 +32,7 @@ import { imageAt, pictures } from '../frame/frame.ts'
 import { illuminateModern, localLights, physicalLighting, radiance, type Lighting } from '../lighting/light.ts'
 import { eyeDirection, studioDirection } from '../lighting/brdf.ts'
 import { pondVertex, pondColour } from '../../water/waves.ts'
-import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from './surface.ts'
+import { shadowResult, forwardInputs, projection, surfaceResult } from './surface.ts'
 
 type Vertex = { point: Triple; axis: Triple; tangent: Triple; uv: Pair; sky: Row; atlas: Pair }
 function crease(data: Lighting, v: Vertex, hdr: boolean, footprint: Scalar) {
@@ -139,10 +139,8 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   })
 }
 
-export const physicalScene: ShaderSource = {
-  name: 'modern scene',
+export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT', 'CLOUD_SHADOW'],
-  parameters: lightLimit,
   inputs: [
     ...forwardInputs,
     ...pictures('details', 'picture', 'atlas', 'bumps', 'roughnessMap'),
@@ -167,10 +165,8 @@ export const physicalScene: ShaderSource = {
     return { position, ...shade(context, data, vertex) }
   },
 }
-export const physicalPond: ShaderSource = {
-  name: 'modern pond',
+export const buildPhysicalPond: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY'],
-  parameters: lightLimit,
   inputs: forwardInputs,
   build(context) {
     const data = physicalLighting(context)

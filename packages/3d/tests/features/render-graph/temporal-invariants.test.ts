@@ -1,3 +1,5 @@
+import { modeInputs } from '../../lib/offline-shader.ts'
+import { scene as sceneShader } from '../../../src/shaders/forward/programs.ts'
 import { expect, test } from 'bun:test'
 import { programGeometry, shaderInput, type RenderOwner, type ShaderNode } from '@automataframework/core/render'
 import { texture } from 'three/tsl'
@@ -27,8 +29,6 @@ import type { NodeContext } from '../../../src/render-graph/types.ts'
 import { filmInput } from '../../../src/shaders/physical/frame/frame.ts'
 import { filmOffset } from '../../../src/shaders/physical/frame/layout.ts'
 import { batchFloats, figureOffset } from '../../../src/shaders/shared/layout.ts'
-import { retroScene } from '../../../src/shaders/retro/scene/scene.ts'
-import { physicalScene } from '../../../src/shaders/physical/forward/scene.ts'
 import { cardComposite } from '../../../src/shaders/film/screen/cards.ts'
 import { filmCopy, filmTemporal } from '../../../src/shaders/film/screen/resolve.ts'
 import { frame } from './frame.ts'
@@ -177,12 +177,14 @@ test('velocity reprojects history and never a current picture', () => {
 })
 
 test('forward specular occlusion rejects previous AO on frame zero', () => {
-  const inputs = new Map(physicalScene.inputs.map((input) => [input.name, shaderInput(input, { lights: 4 }).node]))
+  const inputs = new Map(
+    modeInputs(sceneShader, ['PHYSICAL']).map((input) => [input.name, shaderInput(input, { lights: 4 }).node]),
+  )
   expect(inputs.has('previousAO')).toBe(true)
   inputs.set('previousAO', read('previousAO'))
-  const { colour } = physicalScene.build({
+  const { colour } = sceneShader.build({
     globals: weatherGlobal,
-    choice: { features: ['HDR', 'OCCLUSION'], parameters: { lights: 4 } },
+    choice: { features: ['PHYSICAL', 'HDR', 'OCCLUSION'], parameters: { lights: 4 } },
     input: (name) => inputs.get(name)!,
   })
   expectGatedHistory(fragment(colour), 'previousAO')
@@ -214,13 +216,15 @@ function weatherGlobal(name: string) {
   throw Error('Unexpected global ' + name)
 }
 
-for (const source of [physicalScene, retroScene])
-  test(source.name + ' builds the rain and glass branches offline', () => {
+for (const mode of ['PHYSICAL', 'RETRO'])
+  test(mode + ' scene builds the rain and glass branches offline', () => {
     const parameters = { lights: 4 }
-    const inputs = new Map(source.inputs.map((input) => [input.name, shaderInput(input, parameters).node]))
-    const { colour } = source.build({
+    const inputs = new Map(
+      modeInputs(sceneShader, [mode]).map((input) => [input.name, shaderInput(input, parameters).node]),
+    )
+    const { colour } = sceneShader.build({
       globals: weatherGlobal,
-      choice: { features: ['ORTHOGRAPHIC'], parameters },
+      choice: { features: [mode, 'ORTHOGRAPHIC'], parameters },
       input: (name) => inputs.get(name)!,
     })
     expect(fragment(colour).some((node) => node instanceof ConditionalNode)).toBe(true)

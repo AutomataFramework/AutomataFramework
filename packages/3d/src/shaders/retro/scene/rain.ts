@@ -18,10 +18,8 @@ export const rainOpacity = (tip: Scalar, depth: Scalar) =>
     .mul(-0.23)
     .add(0.32)
     .mul(smoothstep(0.45, 1.6, depth))
-export const retroRain: ShaderSource = {
-  name: 'vintage rain',
+export const buildRetroRain: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: [],
-  parameters: [],
   inputs: drawInputs,
   build({ input }) {
     const draw = rows(input, 'draw'),

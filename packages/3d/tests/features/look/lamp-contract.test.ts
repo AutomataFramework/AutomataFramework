@@ -1,3 +1,5 @@
+import { historicalKey } from '../../lib/shader-history.ts'
+import { modeInputs } from '../../lib/offline-shader.ts'
 import { expect, expectTypeOf, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -166,14 +168,16 @@ test('C5 four disjoint rows fit each recorded uniform block', () => {
     Array.from(physical(lookLamps([], [{ ...card, position3D: { ...focus, x: 2 } }, tagged], frame).lamps).slice(14)),
   ).toEqual([7, 11])
   const record = programs()
-  for (const { source } of Object.values(modules)) {
-    const input = source.inputs.find((item) => item.name === 'lights')
+  for (const { source, mode } of Object.values(modules)) {
+    const input = modeInputs(source, mode ? [mode] : []).find((item) => item.name === 'lights')
     if (!input) continue
-    const lines = record.filter((line) => line.includes(' | ' + source.name + ' | '))
+    const lines = record.filter(
+      (line) => line.includes(' | ' + source.name + ' | ') && (!mode || line.includes(' | ' + mode + ' | ')),
+    )
     expect(lines.length, source.name).toBeGreaterThan(0)
     const limits = new Set(lines.map((line) => Number(/lights=(\d+)/.exec(line)?.[1] ?? 0)))
     for (const lights of limits) {
-      const length = lights ? lightLength(lights) : retroLightLength
+      const length = mode !== 'RETRO' && lights ? lightLength(lights) : retroLightLength
       const values = new Float32Array(length * 4)
       const binding = shaderInput(input, { lights })
       binding.set(values)
@@ -214,29 +218,54 @@ test('C7 both arrays carry the spot axis and outer cosine', () => {
   expect(Array.from(rows.slice(14, 16))).toEqual([0, 0])
 })
 
-test('C8 six orthographic shaders have programs on both backends', () => {
+const unexpected = () => {
+  throw Error('Unexpected binding')
+}
+
+test('forward programs require one supported mode before reading any bindings', () => {
+  const sources = new Set(
+    Object.values(modules)
+      .filter((item) => item.mode)
+      .map((item) => item.source),
+  )
+  expect(sources.size).toBe(7)
+  for (const source of sources) {
+    const unsupported = ['RETRO', 'PHYSICAL'].filter((mode) => !source.features.includes(mode))
+    for (const features of [[], ['RETRO', 'PHYSICAL'], ...unsupported.map((mode) => [mode])])
+      expect(() =>
+        source.build({ choice: { features, parameters: {} }, globals: unexpected, input: unexpected }),
+      ).toThrow('Expected one supported shading mode')
+  }
+})
+
+test('C8 both modes of three orthographic shaders have programs on both backends', () => {
   const lines = programs()
-  for (const lighting of ['physical', 'retro'])
-    for (const kind of ['Sprite', 'Mesh', 'Splat']) {
-      const { source } = modules[lighting + kind]!
+  for (const lighting of ['PHYSICAL', 'RETRO'])
+    for (const kind of ['sprite', 'mesh', 'splat']) {
+      const { source } = modules[kind + ' ' + lighting]!
       expect(source.features).toContain('ORTHOGRAPHIC')
       for (const backend of ['webgpu', 'webgl2'])
         expect(
           lines.some(
-            (line) => line.startsWith(backend + ' | ' + source.name + ' | ') && line.includes(' | ORTHOGRAPHIC | '),
+            (line) =>
+              line.startsWith(backend + ' | ' + source.name + ' | ') &&
+              line.includes(' | ' + lighting + ' | ') &&
+              line.includes(' | ORTHOGRAPHIC | '),
           ),
         ).toBe(true)
     }
 })
 
 test('C9 ordinary lamp programs retain both hashes without a radial feature', () => {
-  const lines = programs().filter((line) => / \| (modern|vintage) (mesh|scene|sprite|splat) \| /.test(line))
+  const lines = programs().filter((line) => / \| forward (mesh|scene|sprite|splat) \| /.test(line))
   const ordinary = lines.filter((line) => !line.includes(' | RADIAL | ') && !line.includes(' | CARD | '))
   // Pin the complete ordered keys and shader pairs from main through #697.
   expect(ordinary).toHaveLength(1164)
-  expect(createHash('sha256').update(JSON.stringify(ordinary)).digest('hex')).toBe(
-    '11d229be1b1c11de50ce276d50d85fb205811f59fc12e1ff5f889f88c31a87cd',
-  )
+  expect(
+    createHash('sha256')
+      .update(JSON.stringify(ordinary.map(historicalKey)))
+      .digest('hex'),
+  ).toBe('11d229be1b1c11de50ce276d50d85fb205811f59fc12e1ff5f889f88c31a87cd')
   for (const line of ordinary) expect(line).not.toContain('RADIAL')
   for (const line of lines) expect(line).toMatch(/ \| [a-f0-9]{64} [a-f0-9]{64}$/)
 })
@@ -248,29 +277,34 @@ test('RL-5 adds only lit orthographic sprite variants with an ordinary counterpa
   expect(radial).toHaveLength(60)
   expect(keys.size).toBe(lines.length)
   for (const line of radial) {
-    expect(line).toMatch(/^(webgpu|webgl2) \| (vintage|modern) sprite \| /)
+    expect(line).toMatch(/^(webgpu|webgl2) \| forward sprite \| /)
     expect(line).toContain(' | ORTHOGRAPHIC | ')
     expect(line).not.toMatch(/DEPTH_ONLY|UNLIT/)
     expect(keys.has(programKey(line).replace(' | RADIAL', ''))).toBe(true)
   }
 })
 
-const surfaceProgram = /^(webgpu|webgl2) \| (plain|vintage|modern) (mesh|splat) surface \{/
+const surfaceProgram = /^(webgpu|webgl2) \| (plain|forward) (mesh|splat) surface \{/
 test('M4A.1aa adds painted and torn figures without changing the 2,002 earlier programs', () => {
   const lines = programs()
   const previous = lines.filter((line) => !surfaceProgram.test(line))
   expect(previous).toHaveLength(2002)
   expect(
     createHash('sha256')
-      .update(JSON.stringify(previous, null, 2) + '\n')
+      .update(JSON.stringify(previous.map(historicalKey), null, 2) + '\n')
       .digest('hex'),
   ).toBe('3cd9feb3d491ee68ecb56cc16da53c096abd63a89708103c283f8e97706ebb16')
   const surfaces = lines.filter((line) => surfaceProgram.test(line))
   expect(surfaces).toHaveLength(12)
   for (const api of ['webgpu', 'webgl2'])
-    for (const look of ['plain', 'vintage', 'modern'])
+    for (const mode of ['PLAIN', 'RETRO', 'PHYSICAL'])
       for (const kind of ['mesh', 'splat']) {
-        const line = surfaces.find((entry) => entry.startsWith(api + ' | ' + look + ' ' + kind + ' surface '))
+        const name = mode === 'PLAIN' ? 'plain' : 'forward'
+        const line = surfaces.find(
+          (entry) =>
+            entry.startsWith(api + ' | ' + name + ' ' + kind + ' surface ') &&
+            (mode === 'PLAIN' || entry.includes(' | ' + mode + ' | ')),
+        )
         expect(line).toContain('"paint":[0,1,2,3],"wear":[2]')
         expect(line).toMatch(/ \| [a-f0-9]{64} [a-f0-9]{64}$/)
       }
@@ -280,12 +314,12 @@ test('M4A.1m adds a card variant for every late mesh and leaves earlier programs
   const lines = programs()
   const cards = lines.filter((line) => line.includes(' | CARD | '))
   const previous = lines.filter((line) => !line.includes(' | CARD | ') && !surfaceProgram.test(line))
-  const late = previous.filter((line) => / \| (modern|vintage) mesh \| /.test(line) && line.includes(' | LATE | '))
+  const late = previous.filter((line) => / \| forward mesh \| /.test(line) && line.includes(' | LATE | '))
   expect(cards).toHaveLength(72)
   expect(cards.map((line) => programKey(line).replace(' | CARD', ''))).toEqual(late.map(programKey))
   expect(
     createHash('sha256')
-      .update(JSON.stringify(previous, null, 2) + '\n')
+      .update(JSON.stringify(previous.map(historicalKey), null, 2) + '\n')
       .digest('hex'),
   ).toBe('345f50b48d4eccafca47becfffd113d551c7b71d072240fdd9f8e3742c62211a')
 })

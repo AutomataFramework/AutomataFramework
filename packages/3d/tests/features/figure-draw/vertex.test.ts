@@ -1,3 +1,5 @@
+import { mesh as meshShader, splat as splatShader } from '../../../src/shaders/forward/programs.ts'
+import { modeInputs } from '../../lib/offline-shader.ts'
 import { clamp, smoothStep } from '@automataframework/core'
 import { cutoutCard } from '../../../src/shaders/figure-surface/cards.ts'
 import { expect, test } from 'bun:test'
@@ -10,10 +12,6 @@ import { visibility } from '../../../src/figure-draw/parts/mask.ts'
 import { geometryFor } from '../../../src/figure-draw/render/geometry.ts'
 import { plainMesh } from '../../../src/shaders/plain/mesh.ts'
 import { plainSplat } from '../../../src/shaders/plain/splat.ts'
-import { physicalMesh } from '../../../src/shaders/physical/figures/figure.ts'
-import { physicalSplat } from '../../../src/shaders/physical/figures/splat.ts'
-import { retroMesh } from '../../../src/shaders/retro/figures/figure.ts'
-import { retroSplat } from '../../../src/shaders/retro/figures/splat.ts'
 import { maskPoint } from '../../../src/shaders/shared/mask.ts'
 import { withSurface } from '../../../src/shaders/figure-surface/overlays.ts'
 import { withSteps } from '../../../src/shaders/shared/deform/point.ts'
@@ -49,7 +47,7 @@ function checkLayout(attributes: object[]) {
 const gpu = offline(false)
 function shaders(renderer: WebGPURenderer, geometry: BufferGeometry, source: ShaderSource, features: string[]) {
   const parameters = { lights: 4 }
-  const inputs = new Map(source.inputs.map((input) => [input.name, shaderInput(input, parameters).node]))
+  const inputs = new Map(modeInputs(source, features).map((input) => [input.name, shaderInput(input, parameters).node]))
   const result = source.build({
     choice: { features, parameters },
     globals() {
@@ -128,8 +126,9 @@ for (const gl of [false, true])
       const rows = programGeometry('skinnedSplat')
       for (const name of Object.keys(rows.attributes))
         if (name !== 'position' && name !== 'order') rows.deleteAttribute(name)
-      for (const source of splat ? [plainSplat, retroSplat, physicalSplat] : [plainMesh, retroMesh, physicalMesh]) {
-        const features = source.features.includes('SKINNED') ? ['SKINNED'] : []
+      for (const mode of ['PLAIN', 'RETRO', 'PHYSICAL']) {
+        const source = mode === 'PLAIN' ? (splat ? plainSplat : plainMesh) : splat ? splatShader : meshShader
+        const features = mode === 'PLAIN' ? ['SKINNED'] : [mode]
         for (const shader of [source, withSteps(source, [bend], bend.id)]) {
           const maskedShader = maskPoint(shader, splat ? 'clip' : 'discard')
           const code = compile(renderer, geometry, maskedShader, features)
@@ -160,8 +159,9 @@ for (const gl of [false, true])
       const rows = programGeometry('skinnedSplat')
       for (const name of Object.keys(rows.attributes))
         if (name !== 'position' && name !== 'order') rows.deleteAttribute(name)
-      for (const source of splat ? [plainSplat, retroSplat, physicalSplat] : [plainMesh, retroMesh, physicalMesh]) {
-        const features = source.features.includes('SKINNED') ? ['SKINNED', 'CLOTH'] : []
+      for (const mode of ['PLAIN', 'RETRO', 'PHYSICAL']) {
+        const source = mode === 'PLAIN' ? (splat ? plainSplat : plainMesh) : splat ? splatShader : meshShader
+        const features = mode === 'PLAIN' ? ['SKINNED', 'CLOTH'] : [mode]
         const disabled = withSurface(source, { splat, atlas: true, paint: [], wear: [], covered: false })
         expect(disabled).toBe(source)
         expect(shaders(renderer, geometry, disabled, features)).toEqual(shaders(renderer, geometry, source, features))
@@ -170,10 +170,10 @@ for (const gl of [false, true])
         const result = shaders(renderer, geometry, variant, features)
         expect(result.fragment).toContain('discard')
         expect(result.vertex).toContain('visiblePoint')
-        if (source === retroMesh || source === retroSplat)
+        if (mode === 'RETRO')
           expect(shaders(renderer, geometry, variant, [...features, 'ORTHOGRAPHIC']).fragment).toContain('discard')
         if (source.features.includes('DEPTH_ONLY'))
-          expect(shaders(renderer, geometry, variant, ['DEPTH_ONLY']).fragment).toContain('discard')
+          expect(shaders(renderer, geometry, variant, [mode, 'DEPTH_ONLY']).fragment).toContain('discard')
         if (!splat) continue
         for (const order of [['ROWS'], ['ROWS', 'SORTED']]) {
           const bent = withSteps(active, [bend], bend.id)
@@ -193,13 +193,14 @@ for (const gl of [false, true])
   test((gl ? 'GLSL' : 'WGSL') + ' fades late figure cards in the vertex stage and cuts solid hair in shadows', () => {
     const renderer = gl ? offline(true) : gpu
     const geometry = geometryFor(masked(false), false, true)
-    for (const source of [retroMesh, physicalMesh]) {
+    for (const mode of ['RETRO', 'PHYSICAL']) {
+      const source = meshShader
       const solid = cutoutCard(source)
-      for (const features of [[], ['DEPTH_ONLY']]) compile(renderer, geometry, solid, features)
+      for (const features of [[], ['DEPTH_ONLY']]) compile(renderer, geometry, solid, [mode, ...features])
       for (const projection of [[], ['ORTHOGRAPHIC']])
         for (const lighting of [[], ['UNLIT']])
-          for (const extra of source === physicalMesh ? [[], ['HDR'], ['DEBAND']] : [[]]) {
-            const features = ['LATE', ...projection, ...lighting, ...extra]
+          for (const extra of mode === 'PHYSICAL' ? [[], ['HDR'], ['DEBAND']] : [[]]) {
+            const features = [mode, 'LATE', ...projection, ...lighting, ...extra]
             const base = compile(renderer, geometry, source, features)
             const card = compile(renderer, geometry, source, [...features, 'CARD'])
             expect(card).not.toBe(base)

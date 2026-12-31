@@ -1,12 +1,9 @@
+import { mesh as meshShader, splat as splatShader } from '../../../src/shaders/forward/programs.ts'
 import { clothFrame } from '../../lib/cloth.ts'
 import { retroLightLength, retroLightRows } from '../../../src/shaders/retro/light/layout.ts'
 import { figureRows } from '../../../src/shaders/shared/layout.ts'
 import { splatPixel } from '../../../src/shaders/splat/constants.ts'
 import type { RenderOwner } from '@automataframework/core/render'
-import { retroMesh } from '../../../src/shaders/retro/figures/figure.ts'
-import { retroSplat } from '../../../src/shaders/retro/figures/splat.ts'
-import { physicalMesh } from '../../../src/shaders/physical/figures/figure.ts'
-import { physicalSplat } from '../../../src/shaders/physical/figures/splat.ts'
 import { picture as fixturePicture } from '../shaders/modern-fixture.ts'
 import { bindings, lamps } from '../shaders/modern-draw.ts'
 import { createSimulationHost } from '@automataframework/core'
@@ -95,13 +92,15 @@ function looks(owner: RenderOwner) {
   }
   type Look = NonNullable<Parameters<Draw>[0]['look']>
   const vintage: Look = {
-    mesh: retroMesh,
-    splat: retroSplat,
+    mode: 'RETRO',
+    mesh: meshShader,
+    splat: splatShader,
     inputs: (_, transform) => ({ draw: data(transform, 24), lights, shadow: shadows, environment }),
   }
   const modern: Look = {
-    mesh: physicalMesh,
-    splat: physicalSplat,
+    mode: 'PHYSICAL',
+    mesh: meshShader,
+    splat: splatShader,
     inputs: (_, transform) => ({ draw: data(transform, 32), film, lights: lamps(4), shadows, sky, grid }),
   }
   return { vintage, modern }

@@ -118,8 +118,7 @@ export function figureColour(
   const colour = bark ? figure.bark.greaterThan(0).select(barkGrain(lit, world), lit) : lit
   return vec4(retroGrade(colour, world, eye, air.fog, air.lowSun), figureOpacity(draw))
 }
-export const retroMesh: ShaderSource = {
-  name: 'vintage mesh',
+export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: [
     'PIXEL_GRID',
     ...vertexFeatures,
@@ -131,7 +130,6 @@ export const retroMesh: ShaderSource = {
     'CARD',
     'CLOUD_SHADOW',
   ],
-  parameters: [],
   inputs: [...figureInputs, pixelInput, paintedInput, { name: 'picture', type: 'texture' }],
   build(context) {
     const { position, data, world, vertexPoint, normals, movedNormal, box } = figureVertex(context, false)

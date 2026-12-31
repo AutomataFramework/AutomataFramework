@@ -1,3 +1,4 @@
+import { sprite as spriteShader } from '../../../src/shaders/forward/programs.ts'
 import { expect, test } from 'bun:test'
 import type { CardFrame2D } from '@automataframework/core'
 import { cardLighting } from '../../../src/stage/cards/lighting.ts'
@@ -5,8 +6,6 @@ import * as stages from '../../../src/look-engine/retro/nodes.ts'
 import { lookState } from '../../../src/look-engine/state/state.ts'
 import { lookNodes } from '../../../src/look-engine/graph/graph.ts'
 import { lighting3D } from '../../../src/retro/light/sun.ts'
-import { retroSprite } from '../../../src/shaders/retro/figures/sprite.ts'
-import { physicalSprite } from '../../../src/shaders/physical/figures/sprite.ts'
 import { lights3D } from '../../../src/physical/lights/lights.ts'
 import { pointOffset } from '../../../src/shaders/physical/frame/layout.ts'
 import { qualityPresets } from '../../../src/appearance/passes.ts'
@@ -83,11 +82,11 @@ test('Modern keeps the radial order and physical flux without consuming local sh
   expect(Array.from(lights.data.slice(pointOffset(1) + 12, pointOffset(2)))).toEqual([0, 0, -1, -0.5])
 })
 
-for (const source of [retroSprite, physicalSprite])
+for (const mode of ['RETRO', 'PHYSICAL'])
   for (const webgl of [false, true]) {
-    test(source.name + ' reads the depth strip only in its radial variant on ' + (webgl ? 'GLSL' : 'WGSL'), () => {
-      const plain = offlineShader(source, webgl, ['ORTHOGRAPHIC'])
-      const lit = offlineShader(source, webgl, ['ORTHOGRAPHIC', 'RADIAL'])
+    test(mode + ' sprite reads the depth strip only in its radial variant on ' + (webgl ? 'GLSL' : 'WGSL'), () => {
+      const plain = offlineShader(spriteShader, webgl, [mode, 'ORTHOGRAPHIC'])
+      const lit = offlineShader(spriteShader, webgl, [mode, 'ORTHOGRAPHIC', 'RADIAL'])
       expect(plain.inputs.has('radialMap')).toBe(false)
       expect(lit.inputs.has('radialMap')).toBe(true)
       expect(lit.inputs.has('cardPlane')).toBe(true)
@@ -95,13 +94,18 @@ for (const source of [retroSprite, physicalSprite])
         plain.fragment.split(webgl ? 'texelFetch' : 'textureLoad').length,
       )
       expect(lit.fragment).not.toMatch(/undefined|NaN/)
-      if (source === physicalSprite)
+      if (mode === 'PHYSICAL')
         for (const limit of [16, 64, 256]) {
-          const clustered = offlineShader(source, webgl, ['ORTHOGRAPHIC', 'RADIAL', 'HDR', 'CONTACT', 'LINEAR'], limit)
+          const clustered = offlineShader(
+            spriteShader,
+            webgl,
+            [mode, 'ORTHOGRAPHIC', 'RADIAL', 'HDR', 'CONTACT', 'LINEAR'],
+            limit,
+          )
           expect(clustered.fragment).not.toMatch(/undefined|NaN/)
           expect(clustered.inputs.has('grid')).toBe(true)
         }
-      const restored = offlineShader(source, webgl, ['ORTHOGRAPHIC'])
+      const restored = offlineShader(spriteShader, webgl, [mode, 'ORTHOGRAPHIC'])
       expect(restored.vertex).toBe(plain.vertex)
       expect(restored.fragment).toBe(plain.fragment)
     })

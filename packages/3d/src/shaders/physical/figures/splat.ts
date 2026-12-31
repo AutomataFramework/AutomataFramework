@@ -4,13 +4,11 @@ import type { ShaderSource } from '@automataframework/core/render'
 import { indexedSplat, levelMask, rowInputs } from '../../shared/splat-rows.ts'
 import { splatColour } from '../../splat/footprint.ts'
 import { splatVertex } from '../../splat/splat.ts'
-import { shadowResult, lightLimit } from '../forward/surface.ts'
+import { shadowResult } from '../forward/surface.ts'
 import { figureBindings, figureResult, pose } from './figure.ts'
 
-export const physicalSplat: ShaderSource = {
-  name: 'modern splat',
+export const buildPhysicalSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT', 'CLOUD_SHADOW'],
-  parameters: lightLimit,
   inputs: [...figureBindings, ...rowInputs],
   build(context) {
     const point = indexedSplat(context)

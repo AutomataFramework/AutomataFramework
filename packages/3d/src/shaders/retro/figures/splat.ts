@@ -7,10 +7,8 @@ import { splatColour } from '../../splat/footprint.ts'
 import { splatVertex } from '../../splat/splat.ts'
 import { figureColour, figureInputs, figureVertex } from './figure.ts'
 
-export const retroSplat: ShaderSource = {
-  name: 'vintage splat',
+export const buildRetroSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'CLOUD_SHADOW'],
-  parameters: [],
   inputs: [...figureInputs, ...rowInputs],
   build(context) {
     const point = indexedSplat(context)

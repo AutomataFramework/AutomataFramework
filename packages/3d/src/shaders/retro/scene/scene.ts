@@ -146,10 +146,8 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     })(),
   }
 }
-export const retroScene: ShaderSource = {
-  name: 'vintage scene',
+export const buildRetroScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'CLOUD_SHADOW'],
-  parameters: [],
   inputs: [
     ...inputs,
     paintedInput,
@@ -159,10 +157,8 @@ export const retroScene: ShaderSource = {
   ],
   build: (context) => sceneProgram(context, false),
 }
-export const retroDecal: ShaderSource = {
-  name: 'vintage decal',
+export const buildRetroDecal: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['PIXEL_GRID', 'ORTHOGRAPHIC', 'CLOUD_SHADOW'],
-  parameters: [],
   inputs,
   build: (context) => sceneProgram(context, true),
 }

@@ -98,7 +98,7 @@ export function programManager(
     const key = programKey(source.name, entry.choice, entry.state)
     const held = programs.get(key)
     if (held) return held
-    let result: Pick<Program, 'inputs' | 'outputs'> & { material: NodeMaterial }
+    let result: Pick<Program, 'inputs' | 'outputs'> & { material: NodeMaterial; read: ShaderSource['inputs'] }
     let buildError: string | undefined
     try {
       result = makeProgram(source, entry.choice, entry.state, globals, key)
@@ -106,7 +106,7 @@ export function programManager(
       if (!preparing) throw error
       // A module can throw before Three receives a node. Keep its failed handle for the fallback.
       buildError = `The shader "${source.name}" did not build on ${api}. ${String(error)}`
-      result = { material: new NodeMaterial(), inputs: new Map(), outputs: [] }
+      result = { material: new NodeMaterial(), inputs: new Map(), read: [], outputs: [] }
     }
     const { material, inputs, outputs } = result
     const program: Program = {
@@ -119,7 +119,7 @@ export function programManager(
         name: source.name,
         key,
         instanceUniforms: source.instanceUniforms ?? [],
-        inputs: source.inputs.filter(({ name }) => inputs.has(name)),
+        inputs: result.read,
         material,
         get ready() {
           return program.built && !failures.ofProgram(key)

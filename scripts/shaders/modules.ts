@@ -1,3 +1,4 @@
+import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
 import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/physical/frame/layout.ts'
@@ -10,8 +11,6 @@ import {
 import { colourMatrix } from '../../packages/core/src/render/shaders/colour-matrix.ts'
 import { paletteGrid } from '../../packages/core/src/render/filters/palette-table.ts'
 import { paletteSnap } from '../../packages/core/src/render/filters/palette.ts'
-import { retroSprite } from '../../packages/3d/src/shaders/retro/figures/sprite.ts'
-import { physicalSprite } from '../../packages/3d/src/shaders/physical/figures/sprite.ts'
 import { plainSprite } from '../../packages/3d/src/shaders/plain/sprite.ts'
 import { crtScreen, lcdScreen } from '../../packages/core/src/render/shaders/display.ts'
 import {
@@ -35,14 +34,7 @@ import { plainScene } from '../../packages/3d/src/shaders/plain/scene.ts'
 import { plainSplat } from '../../packages/3d/src/shaders/plain/splat.ts'
 import { pixelUpscale } from '../../packages/3d/src/shaders/grid/upscale.ts'
 import { defaultRetroScreen } from '../../packages/3d/src/shaders/retro/screen/screen.ts'
-import { retroRain } from '../../packages/3d/src/shaders/retro/scene/rain.ts'
-import { retroMesh } from '../../packages/3d/src/shaders/retro/figures/figure.ts'
-import { retroSplat } from '../../packages/3d/src/shaders/retro/figures/splat.ts'
-import { retroScene, retroDecal } from '../../packages/3d/src/shaders/retro/scene/scene.ts'
 
-import { physicalScene, physicalPond } from '../../packages/3d/src/shaders/physical/forward/scene.ts'
-import { physicalMesh } from '../../packages/3d/src/shaders/physical/figures/figure.ts'
-import { physicalSplat } from '../../packages/3d/src/shaders/physical/figures/splat.ts'
 import { cardComposite } from '../../packages/3d/src/shaders/film/screen/cards.ts'
 import { lateState } from '../../packages/3d/src/render-graph/late.ts'
 import { filmCopy, filmPresent, filmTemporal } from '../../packages/3d/src/shaders/film/screen/resolve.ts'
@@ -61,6 +53,8 @@ import { countLight, resolveLight } from '../../packages/3d/src/shaders/physical
 
 type Module = {
   source: ShaderSource
+  mode?: 'RETRO' | 'PHYSICAL'
+  flags?: readonly string[]
   sample?: string[]
   targets: readonly TextureFormat[] | ((features: readonly string[]) => readonly TextureFormat[])
   variants?: (features: readonly string[]) => readonly Record<string, number>[]
@@ -68,29 +62,35 @@ type Module = {
   state?: DrawState
 }
 const surface: readonly TextureFormat[] = ['rgba8unorm', 'rgba8unorm', 'depth24plus']
-const forward = (geometry: GeometryKind): Omit<Module, 'source'> => ({
-  geometry: () => geometry,
-  targets: (features) =>
-    features.includes('HDR') && !features.includes('DEPTH_ONLY')
-      ? [
-          'rgba16float',
-          'rg16float',
-          features.includes('CONTACT') ? 'rgba16float' : 'rgba8unorm',
-          'rgba8unorm',
-          'depth24plus',
-        ]
-      : surface,
-  variants: (features) =>
-    features.includes('HDR') && !features.includes('DEPTH_ONLY')
-      ? [{ lights: 16 }, { lights: 64 }, { lights: 256 }]
-      : [{ lights: 4 }],
-})
+function forward(kind: Parameters<typeof family.flags>[0], mode: 'RETRO' | 'PHYSICAL', geometry: GeometryKind): Module {
+  const flags = family.flags(kind, mode)
+  if (!flags) throw Error(kind + ' has no ' + mode + ' builder')
+  const base = { source: family[kind], mode, flags, geometry: () => geometry }
+  if (mode === 'RETRO') return { ...base, targets: surface }
+  return {
+    ...base,
+    targets: (features) =>
+      features.includes('HDR') && !features.includes('DEPTH_ONLY')
+        ? [
+            'rgba16float',
+            'rg16float',
+            features.includes('CONTACT') ? 'rgba16float' : 'rgba8unorm',
+            'rgba8unorm',
+            'depth24plus',
+          ]
+        : surface,
+    variants: (features) =>
+      features.includes('HDR') && !features.includes('DEPTH_ONLY')
+        ? [{ lights: 16 }, { lights: 64 }, { lights: 256 }]
+        : [{ lights: 4 }],
+  }
+}
 const step: Omit<Module, 'source'> = {
   targets: ['rgba8unorm'],
   geometry: () => 'screen',
   state: { depth: { test: false, write: false } },
 }
-/** Every TSL module that is a whole program, by the name of its export. The check fails when one is not here. */
+/** Keep mode variants in the recorded compiler order, keyed by export and optional mode. */
 export const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
@@ -106,8 +106,8 @@ export const modules: Record<string, Module> = {
   quadCard: { source: quadCard, targets: [], geometry: () => 'sprite2D', state: quadState },
   quadOwners: { source: quadOwners, targets: ['rgba8unorm'], geometry: () => 'sprite2D', state: quadState },
   plainSprite: { source: plainSprite, targets: surface, geometry: () => 'sprite2D' },
-  retroSprite: { source: retroSprite, targets: surface, geometry: () => 'sprite2D' },
-  physicalSprite: { source: physicalSprite, ...forward('sprite2D') },
+  'sprite RETRO': forward('sprite', 'RETRO', 'sprite2D'),
+  'sprite PHYSICAL': forward('sprite', 'PHYSICAL', 'sprite2D'),
   plainCard: { source: plainCard, targets: surface, geometry: () => 'card' },
   plainScene: { source: plainScene, targets: surface, geometry: () => 'mesh' },
   plainMesh: {
@@ -120,17 +120,17 @@ export const modules: Record<string, Module> = {
     targets: surface,
     geometry: (features) => (features.includes('SKINNED') ? 'skinnedSplat' : 'splat'),
   },
-  retroScene: { source: retroScene, targets: surface, geometry: () => 'mesh' },
-  retroDecal: { source: retroDecal, targets: surface, geometry: () => 'mesh', state: { blend: 'over' } },
-  retroMesh: { source: retroMesh, targets: surface, geometry: () => 'skinned' },
-  retroSplat: { source: retroSplat, targets: surface, geometry: () => 'skinnedSplat' },
-  retroRain: { source: retroRain, targets: surface, geometry: () => 'splat', state: { blend: 'over' } },
+  'scene RETRO': forward('scene', 'RETRO', 'mesh'),
+  'decal RETRO': { ...forward('decal', 'RETRO', 'mesh'), state: { blend: 'over' } },
+  'mesh RETRO': forward('mesh', 'RETRO', 'skinned'),
+  'splat RETRO': forward('splat', 'RETRO', 'skinnedSplat'),
+  'rain RETRO': { ...forward('rain', 'RETRO', 'splat'), state: { blend: 'over' } },
   pixelUpscale: { source: pixelUpscale, ...step },
   defaultRetroScreen: { source: defaultRetroScreen, ...step },
-  physicalScene: { source: physicalScene, ...forward('mesh') },
-  physicalPond: { source: physicalPond, ...forward('mesh') },
-  physicalMesh: { source: physicalMesh, ...forward('skinned') },
-  physicalSplat: { source: physicalSplat, ...forward('skinnedSplat') },
+  'scene PHYSICAL': forward('scene', 'PHYSICAL', 'mesh'),
+  'pond PHYSICAL': forward('pond', 'PHYSICAL', 'mesh'),
+  'mesh PHYSICAL': forward('mesh', 'PHYSICAL', 'skinned'),
+  'splat PHYSICAL': forward('splat', 'PHYSICAL', 'skinnedSplat'),
   filmCopy: { source: filmCopy, ...step },
   filmTemporal: { source: filmTemporal, ...step },
   filmPresent: { source: filmPresent, ...step },
@@ -246,23 +246,28 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
     // Surface programs are composed per draw. Capture four painted layers and one tear in each look.
     const builds = Object.values(modules)
+    const overlays = new Map<ShaderSource, ShaderSource>()
     for (const base of Object.values(modules)) {
       const { source } = base
-      if (![plainMesh, plainSplat, retroMesh, retroSplat, physicalMesh, physicalSplat].includes(source)) continue
+      if (![plainMesh, plainSplat, family.mesh, family.splat].includes(source)) continue
       const splat = source.name.endsWith(' splat')
+      const overlay =
+        overlays.get(source) ??
+        withSurface(source, { splat, atlas: true, paint: [0, 1, 2, 3], wear: [2], covered: false })
+      overlays.set(source, overlay)
       builds.push({
         ...base,
-        source: withSurface(source, { splat, atlas: true, paint: [0, 1, 2, 3], wear: [2], covered: false }),
+        source: overlay,
         sample: source.features.includes('SKINNED') ? ['SKINNED'] : ['ORTHOGRAPHIC'],
       })
     }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
-    for (const { source, targets, geometry, state, variants, sample } of builds)
-      for (const features of sample ? [sample] : choices(source.features))
+    for (const { source, targets, geometry, state, variants, sample, mode, flags } of builds)
+      for (const features of sample ? [sample] : choices(flags ?? source.features))
         for (const parameters of variants?.(features) ?? [{}]) {
           const entry = pipelineEntry(source, {
-            choice: { features, parameters },
+            choice: { features: mode ? [mode, ...features] : features, parameters },
             ...(state && { state }),
             targets: typeof targets === 'function' ? targets(features) : targets,
             geometry: features.includes('INSTANCES') ? 'instances' : geometry(features),
@@ -283,7 +288,8 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           lines.push(`${api} | ${entry.id} | ${await digest(vertex)} ${await digest(fragment)}`)
         }
     if (api === 'webgpu') lines.push(...(await buildCompute(owner)))
-    return { names: Object.keys(modules), lines, gpu: gpu.name }
+    const names = new Set(Object.keys(modules).map((key) => key.split(' ')[0]!))
+    return { names: [...names], lines, gpu: gpu.name }
   } finally {
     await owner.destroy()
   }

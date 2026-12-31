@@ -1,14 +1,12 @@
+import { sprite as spriteShader, mesh as mesh3D, splat as splat3D } from '../../shaders/forward/retro.ts'
 import { splatRadius, translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
-import { retroSprite } from '../../shaders/retro/figures/sprite.ts'
 import { splatPixel } from '../../shaders/splat/constants.ts'
 import { figureRows, figureOffset } from '../../shaders/shared/layout.ts'
 import { atmosphereOffset } from '../../shaders/retro/light/layout.ts'
 import { origin3D } from '../../figure-draw/render/shared.ts'
 import type { Batch, DrawList } from '../../index.ts'
 import type { RetroSettings } from '../../look-engine/grid/settings.ts'
-import { retroMesh as mesh3D } from '../../shaders/retro/figures/figure.ts'
-import { retroSplat as splat3D } from '../../shaders/retro/figures/splat.ts'
 import { figureData3D } from './mesh.ts'
 import type { Command3D } from '../scene/scene.ts'
 
@@ -28,7 +26,7 @@ export function figures3D(settings: RetroSettings) {
         batch,
         vertices: geometry.vertices,
         data,
-        shader: retroSprite,
+        shader: spriteShader,
         image: batch.picture,
         blend: cards.blend,
       }

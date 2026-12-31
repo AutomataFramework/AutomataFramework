@@ -1,3 +1,4 @@
+import { scene as sceneShader } from '../../src/shaders/forward/programs.ts'
 import { depthPicture, picture } from '../features/shaders/modern-fixture.ts'
 import { fogComposite } from '../../src/shaders/film/meter/bloom.ts'
 import { rays } from './fog-reference.ts'
@@ -20,7 +21,6 @@ import { analytic, fogSample, sliceDepth, sliceAt } from '../../src/shaders/fog/
 import { float, vec3 } from 'three/tsl'
 
 import { bindings, geometryFor, drawData } from '../features/shaders/modern-draw.ts'
-import { physicalScene } from '../../src/shaders/physical/forward/scene.ts'
 import { filmStages } from '../../src/render-graph/stages/nodes.ts'
 import { lights3D } from '../../src/physical/lights/lights.ts'
 import { cameraFrame3D } from '../../src/film/post/frame.ts'
@@ -36,7 +36,7 @@ export const staticFog = (api: Api) =>
     const passes = { ...qualityPresets.low, volumetricFog: 'froxel', shadowCascades: 1, antiAliasing: 'off' } as const
     const fog = { colour: [0.6, 0, 0] as const, density: 12, falloff: 0, scatter: 1, forward: 0, reach: 20 }
     const lights = lights3D(passes, { sun: { direction: { x: 0, y: 1, z: 0 }, lux: 0, ambient: 1 } }).data
-    const inputs = { ...bindings(owner), draw: drawData(physicalScene, 1) }
+    const inputs = { ...bindings(owner), draw: drawData(sceneShader, 1) }
     const camera = { ...view.camera, projection: { type: 'perspective' as const, fieldOfView: 70 } }
     const matrix = projection(camera, [64, 64], { left: 0, top: 0, right: 64, bottom: 64 })
     const film = cameraFrame3D(
@@ -45,7 +45,7 @@ export const staticFog = (api: Api) =>
       64,
       64,
     )(matrix, camera.position3D).data
-    const geometry = geometryFor(physicalScene)
+    const geometry = geometryFor(sceneShader)
     const nodes = filmStages(
       owner,
       passes,

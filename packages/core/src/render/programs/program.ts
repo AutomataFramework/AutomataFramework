@@ -26,15 +26,7 @@ import {
   type Texture,
 } from 'three/webgpu'
 import { context, cubeTexture, mrt, texture, uniform, uniformArray } from 'three/tsl'
-import type {
-  GpuTexture,
-  ShaderChoice,
-  ShaderInput,
-  ShaderNode,
-  ShaderResult,
-  ShaderSource,
-  DrawState,
-} from '../contract/types.ts'
+import type { GpuTexture, ShaderChoice, ShaderInput, ShaderNode, ShaderSource, DrawState } from '../contract/types.ts'
 
 /** Supplies scalar, vector or texture data to a shader. */
 export type InputValue = number | ArrayLike<number> | GpuTexture
@@ -157,9 +149,11 @@ export function makeProgram(
   globals: (name: string) => ShaderNode,
   key: string,
 ) {
-  const read = source.inputs.filter(({ feature }) => !feature || choice.features.includes(feature))
+  const enabled = (flag?: string) => !flag || choice.features.includes(flag)
+  const active = ({ mode, feature }: ShaderInput & { mode?: string }) => enabled(mode) && enabled(feature)
+  const read = source.inputs.filter(active)
   const inputs = new Map(read.map((input) => [input.name, shaderInput(input, choice.parameters)]))
-  const result: ShaderResult = source.build({
+  const result = source.build({
     choice,
     globals,
     input(name): ShaderNode {
@@ -196,7 +190,7 @@ export function makeProgram(
   if (state.stencil) applyStencil(material, state.stencil)
   material.depthTest = state.depth.test
   material.depthWrite = state.depth.write
-  return { material, inputs, outputs: Object.keys(material.outputs) }
+  return { material, inputs, read, outputs: Object.keys(material.outputs) }
 }
 
 const given = Symbol('program inputs')

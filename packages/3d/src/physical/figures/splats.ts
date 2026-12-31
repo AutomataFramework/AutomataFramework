@@ -1,6 +1,6 @@
+import { sprite as spriteShader, mesh as mesh3D, splat as splat3D } from '../../shaders/forward/physical.ts'
 import { splatRadius, translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
-import { physicalSprite } from '../../shaders/physical/figures/sprite.ts'
 import { splatPixel } from '../../shaders/splat/constants.ts'
 import { figureRows, figureOffset } from '../../shaders/shared/layout.ts'
 import { splatOffset } from '../../shaders/physical/figures/layout.ts'
@@ -9,8 +9,6 @@ import { type Batch, derived } from '../../index.ts'
 import { srgbToLinear } from '@automataframework/core'
 import type { DrawList, TextureSource } from '../../index.ts'
 import type { PhysicalSettings } from '../materials/settings.ts'
-import { physicalMesh as mesh3D } from '../../shaders/physical/figures/figure.ts'
-import { physicalSplat as splat3D } from '../../shaders/physical/figures/splat.ts'
 import { figureData3D } from './mesh.ts'
 import type { Command3D } from '../vertices/vertices.ts'
 const channels = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * srgbToLinear(i / 255)))
@@ -38,7 +36,7 @@ export function figures3D(settings: PhysicalSettings, bindProbes = settings.bind
         batch,
         vertices: geometry.vertices,
         data,
-        shader: physicalSprite,
+        shader: spriteShader,
         image: cards.items[0]!.card?.image.target ? undefined : albedo(batch.picture),
         blend: cards.blend,
       }

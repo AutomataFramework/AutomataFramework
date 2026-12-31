@@ -1,3 +1,4 @@
+import { scene as sceneShader } from '../../../src/shaders/forward/programs.ts'
 import { pipelineEntry } from '@automataframework/core/render'
 import { forwardChoice } from '../../../src/render-graph/stages/lighting/lighting.ts'
 import { waterChoice } from '../../../src/render-graph/stages/nodes.ts'
@@ -12,7 +13,6 @@ import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.t
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { qualityPresets } from '../../../src/appearance/passes.ts'
 import { filmStages } from '../../../src/render-graph/stages/nodes.ts'
-import { physicalScene } from '../../../src/shaders/physical/forward/scene.ts'
 import { bindings, lamps, geometryFor, drawData } from '../shaders/modern-draw.ts'
 import { frame } from './frame.ts'
 
@@ -20,8 +20,8 @@ export const tiers = (api: Api) =>
   withOwner(api, async (owner) => {
     const { targets } = owner
     const resources = bindings(owner)
-    const geometry = geometryFor(physicalScene)
-    const surface = { geometry, id: 513, inputs: { ...resources, draw: drawData(physicalScene, 1) } }
+    const geometry = geometryFor(sceneShader)
+    const surface = { geometry, id: 513, inputs: { ...resources, draw: drawData(sceneShader, 1) } }
     const results = []
     for (const [tier, preset] of Object.entries(qualityPresets)) {
       const { passes: settings } = modernLook().fit(owner.gpu, preset)
@@ -92,11 +92,11 @@ export const tiers = (api: Api) =>
     })
     geometry.dispose()
     const programs = owner.programs
-    programs.add([physicalScene, physicalWater])
+    programs.add([sceneShader, physicalWater])
     async function text(water: boolean, change: Partial<PassSettings>) {
       const settings = { ...qualityPresets.high, ...change }
       const entry = pipelineEntry(
-        water ? physicalWater : physicalScene,
+        water ? physicalWater : sceneShader,
         water
           ? {
               choice: waterChoice(settings),
@@ -105,7 +105,7 @@ export const tiers = (api: Api) =>
               state: { depth: { test: false, write: false } },
             }
           : {
-              choice: forwardChoice(settings, physicalScene),
+              choice: forwardChoice(settings, sceneShader),
               geometry: 'mesh',
               targets: ['rgba16float', 'rg16float', 'rgba16float', 'rgba8unorm', 'depth24plus'],
             },

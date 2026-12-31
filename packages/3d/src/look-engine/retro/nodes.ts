@@ -1,3 +1,4 @@
+import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { cloudMap } from '../../clouds/shadow.ts'
 import { vertexLightMode } from '../../look/later/notes.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
@@ -10,15 +11,10 @@ import { finishScreen } from '../../render-graph/finish.ts'
 import { physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
 import { filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
 import type { PassSettings } from '../../appearance/types.ts'
-import { retroSprite } from '../../shaders/retro/figures/sprite.ts'
 import { splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { figureOffset, mapRows } from '../../shaders/shared/layout.ts'
 import { retroLightRows } from '../../shaders/retro/light/layout.ts'
 import { screenOffset } from '../../shaders/retro/screen/layout.ts'
-import { retroScene, retroDecal } from '../../shaders/retro/scene/scene.ts'
-import { retroMesh } from '../../shaders/retro/figures/figure.ts'
-import { retroSplat } from '../../shaders/retro/figures/splat.ts'
-import { retroRain } from '../../shaders/retro/scene/rain.ts'
 import { nativeColour, nativeScreen } from '../../render-graph/geometry/read.ts'
 import { Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
@@ -37,7 +33,7 @@ import { rain3D } from '../../retro/scene/rain.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 export { retroDefaults } from '../grid/settings.ts'
-export const sources = [retroSprite, retroScene, retroDecal, retroMesh, retroSplat, retroRain] as const
+export const sources = [sprite, sceneShader, decal, meshShader, splat, rain] as const
 
 export function retroStages(
   owner: RenderOwner,
@@ -212,10 +208,10 @@ export function retroStages(
           shadow: targets.get('shadow'),
         }
         const stencil = command.batch && batchStencil.get(command.batch)
-        for (const cull of paneSides(!after && source === retroScene && draw[mapRows.transmission.x]! > 0)) {
+        for (const cull of paneSides(!after && source === sceneShader && draw[mapRows.transmission.x]! > 0)) {
           const program = owner.programs.program(
             source,
-            { features: surfaceFeatures },
+            { features: ['RETRO', ...surfaceFeatures] },
             after
               ? lateState
               : surfaceFeatures.includes('SORTED')
@@ -242,6 +238,7 @@ export function retroStages(
               source,
               {
                 features: [
+                  'RETRO',
                   'DEPTH_ONLY',
                   ...surfaceFeatures.filter(
                     (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
@@ -255,7 +252,7 @@ export function retroStages(
             caster.renderOrder = 0
             const values = draw.slice()
             values.set(projection)
-            if (sheetBase(source) === retroSplat)
+            if (sheetBase(source) === splat)
               values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / resolution
             const depthInputs = Object.fromEntries(depth.inputs.map(({ name }) => [name, bindings[name]!]))
             setInputs(caster, { ...depthInputs, draw: values })

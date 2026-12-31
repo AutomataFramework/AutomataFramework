@@ -1,3 +1,4 @@
+import { scene as shader, pond as waterShader } from '../../shaders/forward/physical.ts'
 import { paneRegion3D } from '../../surfaces/world.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
 import { filmOffset, filmLayout } from '../../shaders/physical/frame/layout.ts'
@@ -8,7 +9,6 @@ import { shellCorners } from '../occlusion/corners.ts'
 import { irradianceAt, type BuiltMesh, type BuiltScene, type TextureSource } from '../../index.ts'
 import { physicalSurface, tintedPicture } from '../materials/file.ts'
 import { surfaceData, type PhysicalSettings } from '../materials/settings.ts'
-import { physicalScene as shader, physicalPond as waterShader } from '../../shaders/physical/forward/scene.ts'
 import { packScene3D, sceneVertex, uniforms3D, type Command3D } from '../vertices/vertices.ts'
 import { pond3D } from '../../water/pond.ts'
 function spansTwoMetres(positions: Float32Array) {

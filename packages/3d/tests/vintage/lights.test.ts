@@ -1,13 +1,16 @@
+import { modeInputs } from '../lib/offline-shader.ts'
+import {
+  decal as decal3D,
+  mesh as meshShader,
+  splat as splatShader,
+  scene as sceneShader,
+} from '../../src/shaders/forward/programs.ts'
 import { atmospherePresets as air } from '../../src/scene.ts'
-import { retroDecal as decal3D } from '../../src/shaders/retro/scene/scene.ts'
 import { expect, test } from 'bun:test'
 import { vintageDefaults, type PointLight } from '../../src/vintage.ts'
 import { lantern, lampPower } from '../../src/light/lamps.ts'
 import { retroLightRows } from '../../src/shaders/retro/light/layout.ts'
 import { lighting3D, sunMatrix3D } from '../../src/retro/light/sun.ts'
-import { retroMesh } from '../../src/shaders/retro/figures/figure.ts'
-import { retroSplat } from '../../src/shaders/retro/figures/splat.ts'
-import { retroScene } from '../../src/shaders/retro/scene/scene.ts'
 import { defaultRetroScreen } from '../../src/shaders/retro/screen/screen.ts'
 const origin = { x: 0, y: 0, z: 0 }
 const lamp: PointLight = lantern(origin, 'none', 1000, 2, [1, 0.5, 0])
@@ -72,8 +75,8 @@ test('RST-24 sun projection keeps a ray on one texel and snaps sub-texel focus d
   ).toEqual([2, 1, -1, 2, 0.5, 0, 0, 0, 0])
 })
 test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', () => {
-  for (const source of [retroScene, retroMesh, retroSplat, decal3D, defaultRetroScreen]) {
-    const inputs = source.inputs.filter((input) => !['boneRows', 'priorRows'].includes(input.name))
+  for (const source of [sceneShader, meshShader, splatShader, decal3D, defaultRetroScreen]) {
+    const inputs = modeInputs(source, ['RETRO']).filter((input) => !['boneRows', 'priorRows'].includes(input.name))
     const vectors = inputs.reduce(
       (count, input) => count + Number(input.length ?? 1) * (input.type === 'mat4' ? 4 : 1),
       0,

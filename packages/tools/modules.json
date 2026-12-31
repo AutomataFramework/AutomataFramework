@@ -2,6 +2,7 @@
   "asset-adapters/contract",
   "lib",
   "asset-adapters",
+  "asset-adapters/stock",
   "asset-acquire",
   "extensions",
   "extension-checks",

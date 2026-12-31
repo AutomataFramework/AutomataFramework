@@ -10,6 +10,7 @@ import { content } from '../export/content.ts'
 import { press } from '../edit/press.ts'
 import { edit } from '../edit/edit.ts'
 import { link } from '../export/link.ts'
+import { team } from '../team/command.ts'
 import { play } from '../play-commands/play.ts'
 import { record } from '../play-commands/record.ts'
 import { replay } from '../play-commands/replay.ts'
@@ -47,6 +48,7 @@ const builtins: Command[] = [
   builtin({ name: 'export', tool: 'export_game', ...exportGame }),
   builtin({ name: 'docs', tool: 'search_docs', ...docs }),
   builtin({ name: 'link', tool: 'make_link', ...link }),
+  builtin({ name: 'team', tool: 'show_team', ...team }),
 ]
 
 export const isBuiltin = (command: Command) => builtins.some((one) => one.name === command.name)

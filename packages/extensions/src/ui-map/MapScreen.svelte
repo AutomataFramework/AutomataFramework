@@ -58,15 +58,12 @@
     const rect = event.currentTarget.getBoundingClientRect()
     return drawing.world(event.clientX - rect.left, event.clientY - rect.top)
   }
-  function midpoint(surface: HTMLElement) {
-    return drawing.world(surface.clientWidth / 2, surface.clientHeight / 2)
-  }
   function pan(event: PointerEvent & { currentTarget: HTMLElement }) {
     if (!drag) return
     const point = local(event)
     if (!moved && length2D({ x: event.clientX - drag.x, y: event.clientY - drag.y }) < 5) return
     moved = true
-    const current = midpoint(event.currentTarget)
+    const current = drawing.world()
     center = { x: current.x + drag.origin.x - point.x, y: current.y + drag.origin.y - point.y }
   }
 </script>
@@ -84,7 +81,7 @@
       onpointermove={pan}
       onlostpointercapture={() => (drag = undefined)}
       onclick={(event) => {
-        if (!event.detail || !moved) choose(event.detail ? local(event) : midpoint(event.currentTarget))
+        if (!event.detail || !moved) choose(event.detail ? local(event) : drawing.world())
       }}
     ></button>
     <Drawing bind:this={drawing} selected={place?.id} {file} {player} {hidden} {center} {zoom} {choose} {revision} />
@@ -137,7 +134,9 @@
           onclick={() => {
             hidden = on ? [...hidden, kind.id] : hidden.filter((id) => id !== kind.id)
             saved.set(file.id, hidden)
-          }}><img width="18" alt="" src={assetUrl(kind.icon)} />{on ? '✓' : '−'} {$t(kind.label)}</button
+          }}
+          >{#if kind.icon}<img width="18" alt="" src={assetUrl(kind.icon)} />{/if}{on ? '✓' : '−'}
+          {$t(kind.label)}</button
         >
       {/each}
     </aside>

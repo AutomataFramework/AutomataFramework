@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "id": "lobby-plan",
+  "uid": "uid://do06t0s572of6",
+  "kind": "mapGeometry",
+  "unit": "metre",
+  "bounds2D": {
+    "x": -4,
+    "y": -2,
+    "width": 8,
+    "height": 4
+  },
+  "floors": [
+    {
+      "id": "ground",
+      "from": 0,
+      "to": 3,
+      "areas": [
+        {
+          "id": "hall",
+          "kind": "floor",
+          "room": "foyer",
+          "loops2D": [
+            [
+              {
+                "x": -4,
+                "y": -2
+              },
+              {
+                "x": 4,
+                "y": -2
+              },
+              {
+                "x": 4,
+                "y": 2
+              },
+              {
+                "x": -4,
+                "y": 2
+              }
+            ]
+          ]
+        }
+      ],
+      "walls2D": [],
+      "doors2D": [],
+      "lines2D": []
+    }
+  ]
+}

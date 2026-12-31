@@ -1,4 +1,5 @@
 import { inspecting } from '../preview-ports/enabled.ts'
+import { setLoop } from './loop.ts'
 import { follow, observe, stops } from './observation.ts'
 import { connectPanner, type Pan } from './panning.ts'
 import type { SoundPlan } from './plan.ts'
@@ -37,9 +38,7 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     return { output: gain, release: play.control(gain, clip) }
   })
   const listeners = inspecting ? outputs.map(({ output }, index) => observe(output, clips[index]!)) : undefined
-  function release() {
-    for (const item of outputs) item.release?.()
-  }
+  const release = () => outputs.forEach((item) => item.release?.())
   const nativeLoop =
     start === 0 &&
     !overlap &&
@@ -80,7 +79,7 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
         play.ended?.()
       }
     })
-    node.loop = nativeLoop
+    if (nativeLoop) setLoop(node, clip.loop)
     node.start(at, nativeLoop ? ((play.offset ?? 0) * clip.rate) % clip.buffer.duration : 0)
     if (play.end !== undefined && (nativeLoop || end > play.end)) node.stop(play.end)
     if (inspecting)

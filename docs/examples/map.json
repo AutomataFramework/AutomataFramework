@@ -1,0 +1,32 @@
+{
+  "format": 3,
+  "id": "lobby-map",
+  "uid": "uid://ah8rj5raignqh",
+  "kind": "map",
+  "source": {
+    "type": "geometry",
+    "geometry": "lobby-plan"
+  },
+  "fog": {
+    "mode": "room"
+  },
+  "legend": [
+    {
+      "id": "gate",
+      "label": "Entrance",
+      "glyph": "door"
+    }
+  ],
+  "places": [
+    {
+      "id": "entrance",
+      "name": "Lobby",
+      "position2D": {
+        "x": 0,
+        "y": 1
+      },
+      "legend": "gate",
+      "found": true
+    }
+  ]
+}

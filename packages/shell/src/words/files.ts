@@ -7,6 +7,7 @@ import zh400 from '@automataframework/shell/fonts/noto-sans-zh-400.woff2?url'
 import zh700 from '@automataframework/shell/fonts/noto-sans-zh-700.woff2?url'
 import ko400 from '@automataframework/shell/fonts/noto-sans-ko-400.woff2?url'
 import ko700 from '@automataframework/shell/fonts/noto-sans-ko-700.woff2?url'
+import { packFromValues } from './built-in.ts'
 import type { FontFile, Pack } from './fetch.ts'
 
 const addresses: Record<string, string> = {
@@ -27,10 +28,10 @@ export const fontFiles: FontFile[] = list.map((font) =>
 
 // Each its own piece of a built game, fetched only when asked for (written out, so the game's build can see each).
 const packs: Record<string, () => Promise<Pack>> = {
-  pt: async () => (await import('@automataframework/shell/messages/pt.json')).default,
-  ja: async () => (await import('@automataframework/shell/messages/ja.json')).default,
-  zh: async () => (await import('@automataframework/shell/messages/zh.json')).default,
-  ko: async () => (await import('@automataframework/shell/messages/ko.json')).default,
+  pt: async () => packFromValues((await import('@automataframework/shell/messages/pt.json')).default),
+  ja: async () => packFromValues((await import('@automataframework/shell/messages/ja.json')).default),
+  zh: async () => packFromValues((await import('@automataframework/shell/messages/zh.json')).default),
+  ko: async () => packFromValues((await import('@automataframework/shell/messages/ko.json')).default),
 }
 
 /** Fetches the shell's words in a language it does not carry built in; undefined for English, Spanish and the rest. */

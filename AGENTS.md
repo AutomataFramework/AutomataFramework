@@ -56,6 +56,14 @@ Follow the [owner rules](docs/owner-rules.md) unless superseded. Finish routine,
 - Set a frame-time budget and measure it on real target hardware. Playwright emulation cannot establish device performance.
 - Run heavy rendering and playtest suites on main. Use private GPU runners when needed.
 
+## Skills
+
+- Game-making skills live in `skills/<name>/SKILL.md`. [llms.txt](llms.txt) lists each one with when to use it.
+- Start with [automata-core](skills/automata-core/SKILL.md). It routes to the skill for the next change.
+- To make a whole game, follow [build-a-game](skills/build-a-game/SKILL.md). It uses
+  [run-the-gauntlet](skills/run-the-gauntlet/SKILL.md) and [reimagine-this](skills/reimagine-this/SKILL.md).
+- Edit `skills/` only. Run `bun scripts/sync-skills.ts` to refresh the copies, `llms.txt` and the discovery index.
+
 ## 3D rendering PRs
 
 - Frame-zero stills cannot clear a 3D rendering PR or an Opus Rule P3 visual review. Show a multi-station

@@ -6,7 +6,37 @@
 
 - Format 1 theme files accept `style` and `tokens`. Choose `base`, `modern` or `retro` and override individual paint values such as `--map-floor`. The shell defaults to `base`, including for pixel art. Existing screens keep their current layout and colours.
 
-<!-- Public API: fe1bc46f22bb74df970c7f3f02a0b3cf9647026b8cb26c848f6ac6efe74e06be -->
+<!-- Public API: 1ec75c390618c012fc569be9167547dfeb7280b78b2963d05a273b997fdddab5 -->
+
+### Map format 3 and automatic drawing sources
+
+- Use `resolveMap(content, item, level)` to select a picture or geometry for a level. A `mapGeometry` file can store a baked plan. Legend entries can name a built-in glyph instead of an image.
+- Read older maps with `contentValue(mapKind, file)`. The upgrade moves `paths` to both `source` and `routes` and converts `size` to `bounds2D` at the origin. For a picture without a source or size, supply the world bounds.
+
+<!-- Public API: 3659f94700f318dfafd40c83b0fcf9d7dbdaf65f254905665fc3e2a898f08706 -->
+
+### Game team
+
+- Run `npm run team` in either new starter, or use `automata team` or `show_team`, to see who plays each role. Without a personal team file, one agent plays every role.
+- Keep `team.json` in the `automata` folder under `$XDG_CONFIG_HOME` or `$HOME/.config`. The command displays any configured arguments without running them.
+
+<!-- Public API: 536d1509e29830df85076b60b5ea9a0dbc58db8f49a862853630618ba4133fe5 -->
+
+### Asset adapters
+
+- Register an asset provider with `defineAssetAdapter` and list it in `ToolModule.adapters`. Each adapter needs a unique name.
+- Keep shared preferences in `automata.adapters.json`. The `automata check` command rejects private connection settings and credentials in this file.
+
+<!-- Public API: 536d1509e29830df85076b60b5ea9a0dbc58db8f49a862853630618ba4133fe5 -->
+
+### Camera limits, stick keys and sound effects
+
+- Pass a logical viewport such as `{ width: 320, height: 180 }` to `cameraRig2D` to keep visible edges inside level limits. Without a viewport, limits still constrain the follow centre.
+- Repeat left, right, up and down in a stick's `keys` to share one stick between WASD and the arrow keys. Single-axis sticks take repeated pairs.
+- Add up to four entries to `voice.layers`. Each needs a unique `id`, chooses a wave and can override the sweep, envelope and noise seed. Use `delay` in seconds and `gain` to mix each layer. Set `gainSpread` on a sound to vary the level of each effect, for example `0.04` for up to 4% either way.
+- Native music and effect loops now respect the sound's loop start and end in seconds.
+
+<!-- Public API: 9db56bea009de4755841bd839c5db2fb7283e14b54bf9d57d27bf289a4bf3f81 -->
 
 ### Multi-storey map geometry
 

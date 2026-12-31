@@ -27,7 +27,7 @@ export function placeTopBar(
       languageChanged: (listener) => settings.subscribe(() => listener()),
     })
     barHeight = bar.height
-    box.style.top = `${bar.height}px`
+    box.style.top = `calc(${bar.height}px + var(--automata-safe-top, 0px))`
   }
   return barHeight
 }

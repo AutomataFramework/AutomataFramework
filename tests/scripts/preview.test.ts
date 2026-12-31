@@ -200,6 +200,7 @@ describe('buildStarter', () => {
     await buildStarter(to, 'template', modules)
     expectNoNavigationBaker(modules)
     expect([...modules].filter((id) => /\/node_modules\/(@pmndrs\/klipp|math)\//.test(id))).toEqual([])
+    expect([...modules].filter((id) => id.includes('/packages/shell/compiled/'))).toEqual([])
     expect([...modules].some((id) => id.endsWith('/core/src/render/shaders/quad-card.ts'))).toBe(true)
     expect([...modules].filter((id) => /\/packages\/(3d\/src|2d\/src\/light)\//.test(id))).toEqual([])
     expectNoDevicePreview(to)

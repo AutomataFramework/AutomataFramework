@@ -3,6 +3,8 @@ import type { SoundOptions } from '../../requests/position.ts'
 import { doppler } from './doppler.ts'
 import type { placeSource } from './spatial.ts'
 
+export { setLoop } from '../../audio-sources/loop.ts'
+
 export function source(context: BaseAudioContext, buffer: AudioBuffer, volume: number, output: AudioNode, pan?: Pan) {
   const node = context.createBufferSource()
   node.buffer = buffer

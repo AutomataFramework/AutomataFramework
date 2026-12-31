@@ -1,3 +1,18 @@
+export {
+  defineAssetAdapter,
+  type AssetCapability,
+  type AuthMode,
+  type AssetOutput,
+  type AssetBrief,
+  type AssetInput,
+  type GenerateOptions,
+  type AssetFile,
+  type Provenance,
+  type AssetResult,
+  type AssetCandidate,
+  type AdapterContext,
+  type AssetAdapter,
+} from './asset-adapters/contract/contract.ts'
 export { extensionKind, type ExtensionManifest, type InspectorAction } from './extensions/manifest.ts'
 export {
   defineTools,

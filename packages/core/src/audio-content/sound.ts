@@ -1,7 +1,7 @@
 import { checkSound, soundSource } from './sources.ts'
 import { z } from 'zod'
 import { field } from '../fields/field.ts'
-import { envelope } from '../fields/shapes.ts'
+import { envelope, recordId, uniqueIds } from '../fields/shapes.ts'
 import { kind } from '../kinds/kind.ts'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
@@ -17,7 +17,7 @@ const loop = z
     end: field(z.number().positive(), { label: 'Loop end', unit: 'second' }),
   })
   .refine(({ start, end }) => start < end, { path: ['end'], message: 'End the loop after it starts.' })
-const soundVoice = z.strictObject({
+const tone = z.strictObject({
   wave: field(z.enum(['sine', 'triangle', 'square', 'saw', 'noise']), { label: 'Wave' }),
   hertz: z.strictObject({
     from: field(z.number().positive(), { label: 'Start frequency', unit: 'hertz' }),
@@ -33,7 +33,14 @@ const soundVoice = z.strictObject({
   seed: field(z.int().optional(), { label: 'Noise seed', unitless: 'Initial state for the noise generator' }),
 })
 
-/** Shapes a synthesised voice with a waveform, frequency sweep and amplitude envelope. */
+const layer = tone.partial({ hertz: true, seconds: true }).extend({
+  id: recordId,
+  delay: field(z.number().nonnegative().optional(), { label: 'Delay', unit: 'second' }),
+  gain: field(z.number().nonnegative().optional(), { label: 'Layer gain', unitless: 'Multiplier of the voice gain' }),
+})
+const soundVoice = tone.extend({ layers: z.array(layer).max(4).superRefine(uniqueIds).optional() })
+
+/** Extra layers inherit the main sweep and envelope unless they specify their own. */
 export type SoundVoice = z.infer<typeof soundVoice>
 
 const mouthShape = z.enum(['rest', 'closed', 'narrow', 'open', 'wide', 'round', 'teeth', 'tongue'])
@@ -51,6 +58,7 @@ const schema = z
     source: soundSource.optional(),
     gain: field(z.number().nonnegative().optional(), { label: 'Gain', unitless: 'Multiplier of the recorded volume' }),
     pitchSpread: field(z.number().nonnegative().max(0.5).optional(), { label: 'Pitch spread', unit: 'share' }),
+    gainSpread: field(z.number().nonnegative().max(1).optional(), { label: 'Gain spread', unit: 'share' }),
     distance: distance.optional(),
     bus: field(id.optional(), { label: 'Audio bus' }),
     loop: loop.optional(),

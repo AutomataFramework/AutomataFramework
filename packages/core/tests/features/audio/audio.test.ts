@@ -74,3 +74,54 @@ test('an exact bus wins over a shared setting and ambiguous settings fall back t
   expect(mixer.output('effects').gain.value).toBe(0.5)
   expect(mixer.output('background')).toBe(mixer.output('master'))
 })
+
+test('simple effects vary their gain while a loop uses the exact level and loop region', async () => {
+  const sources: AudioBufferSourceNode[] = []
+  const gains: { value: number }[] = []
+  const recording = {
+    state: 'running',
+    currentTime: 0,
+    createGain() {
+      const gain = { value: 1 }
+      gains.push(gain)
+      return { gain, connect() {}, disconnect() {} }
+    },
+    createBufferSource() {
+      const node = {
+        playbackRate: { value: 1 },
+        addEventListener() {},
+        connect() {},
+        disconnect() {},
+        start() {},
+        stop() {},
+      }
+      sources.push(node as unknown as AudioBufferSourceNode)
+      return node
+    },
+    async decodeAudioData() {
+      return { duration: 2 }
+    },
+  }
+  const audio = createAudio(undefined, recording as unknown as AudioContext)
+  await audio.load('sample', new ArrayBuffer(0))
+  await audio.define({
+    format: 1,
+    kind: 'sound',
+    id: 'hit',
+    file: 'sample',
+    gain: 0.5,
+    gainSpread: 0.04,
+    loop: { start: 0.25, end: 1.5 },
+  })
+  audio.play('hit')
+  const first = gains.at(-1)!.value
+  recording.currentTime = 1
+  audio.play('hit')
+  const second = gains.at(-1)!.value
+  expect(first).not.toBe(second)
+  expect([first, second].every((level) => level >= 0.48 && level <= 0.52)).toBe(true)
+  audio.play('hit', { loop: true })
+  expect(gains.at(-1)!.value).toBe(0.5)
+  expect(sources.at(-1)).toMatchObject({ loop: true, loopStart: 0.25, loopEnd: 1.5 })
+  audio.dispose()
+})

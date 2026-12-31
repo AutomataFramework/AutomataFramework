@@ -29,6 +29,7 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | `npm run export` | `export_game` | Use `npm run export -- web` or `-- itch`. Only publish on request. |
 | `npm run docs` | `search_docs` | Find pages with `--action search --query light`, then `--action read --path`. |
 | `npm run link` | `make_link` | Only on request. Sign in first. Everything in the folder becomes public. |
+| `npm run team` | `show_team` | See whether one agent or a team builds the game, and who plays each role. |
 
 For 2D, `npm run shot -- --pipelines` also records which shaders to prepare during loading. Build again to use it.
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.

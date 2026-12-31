@@ -73,3 +73,20 @@ test('the seeded random gives numbers from 0 up to 1, and the same ones for the 
   expect(numbers.every((n) => n >= 0 && n < 1)).toBe(true)
   expect(Array.from({ length: 100 }, () => b())).toEqual(numbers)
 })
+
+const levels = (repeat: boolean) => {
+  const voices = createVoices({ random: seededRandom(8) })
+  expect(voices.start('plain', 0, 0)?.gain).toBe(1)
+  return [1, 2, 3, 4].map((time) => {
+    const voice = voices.start('hit', time, 0.05, 0.04)!
+    if (repeat) expect(voices.start('hit', time, 0.05, 0.04)).toBeUndefined()
+    return voice.gain
+  })
+}
+
+test('gain spread is opt-in, repeatable and consumes no random values for dropped effects', () => {
+  const first = levels(true)
+  expect(first).toEqual(levels(false))
+  expect(new Set(first).size).toBeGreaterThan(1)
+  expect(first.every((gain) => gain >= 0.96 && gain <= 1.04)).toBe(true)
+})

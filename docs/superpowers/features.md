@@ -339,6 +339,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Learn who holds the open worlds. | `packages/core/tests/features/engine/lifecycle.test.ts` | "a development build warns at 12 open worlds and refuses the 17th, naming each holder" |
 | Learn everything that failed to stop. | `packages/core/tests/features/engine/lifecycle.test.ts` | "shared things stop newest first, and all their errors come in one" |
 | Follow a subject while it crosses a still area and reaches the camera limits | `packages/2d/tests/camera.test.ts` | "the camera follows once per tick, respects the still area and clamps its centre" |
+| Keep the camera inside the level when one viewport dimension is invalid | `packages/2d/tests/camera.test.ts` | "the rig ignores invalid viewport dimensions independently" |
 | Hold at the stage edge and leave it consistently | `packages/2d/tests/camera.test.ts` | "a stationary subject beyond the limits leaves the camera at rest on odd and even ticks" |
 | Keep following until the subject returns inside 90% of the still area | `packages/2d/tests/camera.test.ts` | "follow continues through the outer tenth of the still area and stops inside it" |
 | Start at rest after a target change or cut | `packages/2d/tests/camera.test.ts` | "changing the subject or cutting to a shot discards follow velocity" |
@@ -781,6 +782,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | --- | --- | --- |
 | Earn an achievement once per save | `packages/extensions/tests/features/stats/stats.test.ts` | "B19: earning an achievement sets its flag and sends one notice per save" |
 | Read stat counts from qualities and items | `packages/extensions/tests/features/stats/stats.test.ts` | "B20: counts read one fact and leave state paths for the shell" |
+| Pick a map from the level or the HUD | `packages/extensions/tests/features/maps/resolve.test.ts` | "an explicit map beats the level map and a picture beats its source" |
+| Resolve automatic drawings in priority order | `packages/extensions/tests/features/maps/resolve.test.ts` | "automatic maps use the first available kind before trying a level id" |
+| Report ambiguous minimap sources | `packages/extensions/tests/features/maps/resolve.test.ts` | "an exact level id breaks ties and ambiguity stops the search" |
+| Check a baked map before loading | `packages/extensions/tests/features/maps/format.test.ts` | "baked geometry checks world units, loops, doors and floor bands" |
+| Upgrade old maps without changing travel | `packages/extensions/tests/features/maps/format.test.ts` | "the two older map formats separate drawing from routes and keep the original data" |
 | Select a floor by player height | `packages/extensions/tests/map-geometry/floors.test.ts` | "floorAt includes the lower boundary and falls back to the end floors" |
 | Map a split-level dock under a roof | `packages/extensions/tests/map-geometry/floors.test.ts` | "a split-level dock shares the bay floor and leaves the roof wall intact" |
 | Leave wall gaps for walkable openings | `packages/extensions/tests/map-geometry/floors.test.ts` | "only open and step passages cut the shared wall of a split level" |
@@ -973,6 +979,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | A newcomer makes a game with one line, plays it, saves and loads it, and puts it on a link (phone, tablet, computer) | `packages/tools/tests/journeys/newcomer.spec.ts` | "a newcomer makes a game with one line, plays it, and puts it on a link" |
 | Move the starter square only with the move action | `packages/tools/tests/features/commands/starter.test.ts` | "the starter ignores a held pointer and follows the move stick" |
 | A new game gets its name and the packages at their own version | `packages/create-automata/tests/create.test.ts` | "it makes a game with its name and the packages at its own version" |
+| Plan a game in either starter's wiki and track the five ship rows | `packages/create-automata/tests/create.test.ts` | "both starters include a game wiki and five waiting ship rows" |
 | A new game includes its own guide, both sets of skills and the MCP settings | `packages/create-automata/tests/create.test.ts` | "it makes the agent guide, the skills in both places agents look, and the tools' address" |
 | The starter passes the same check from the command line and MCP | `packages/tools/tests/features/check/starter-skills.test.ts` | "check: a game as made has every skill and is all good" |
 | Both starters include the environment skills and restore changed copies with `--fix` | `packages/tools/tests/features/check/starter-skills.test.ts` | "RST-69 check --fix restores changed skills in ${base}" |
@@ -980,6 +987,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Skills in the tools and both starters stay free of vendor names and keys | `packages/world-builder/tests/brief.test.ts` | "RST-82 skills and Step 23 source and builds stay neutral" |
 | Games can omit skills and add them later with `--fix` | `packages/tools/tests/features/check/starter-skills.test.ts` | "check: a game with no skills folder is not asked for any, and --fix gives it them" |
 | Each tool has a command in the starter and a row in its guide | `packages/tools/tests/features/check/starter-skills.test.ts` | "every command and MCP tool is in the tools skill and the game's scripts" |
+| See who plays each role and how many builders can work at once | `packages/tools/tests/features/team/team.test.ts` | "team: command line shows all five roles and preserves command arguments" |
 | A newcomer can follow the files, commands and functions in the guides | `packages/tools/tests/features/check/starter-skills.test.ts` | "everything a skill or the guide names is really there" |
 | Making a game never writes over a folder with things in it | `packages/create-automata/tests/create.test.ts` | "it never writes over a folder that has things in it" |
 | With no name, making a game asks for one, and with no terminal says how at once | `packages/create-automata/tests/cli.test.ts` | "with no name and no terminal it fails at once in plain words, and asks nothing" |
@@ -1143,6 +1151,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check a [prop](../examples/prop3D.json) and its attachment points | `tests/kit-kinds.test.ts` | "a prop links its model and each material slot and checks its collider and sockets" |
 | Render repeatable waves and noise | `packages/core/tests/features/audio/audio.spec.ts` | "waves and seeded noise give equal nonzero samples on repeated offline renders" |
 | Play a synthesized effect through its bus | `packages/core/tests/features/audio/audio.spec.ts` | "playSound uses a voice without fetching a recording and respects its mix" |
+| Reject duplicate layer IDs in a synthesized sound | `packages/core/tests/features/audio/layers.test.ts` | "sound files reject duplicate voice layer ids" |
 | Preserve the shell cue in both channels | `packages/shell/tests/features/access/tones.spec.ts` | "the shell cue keeps both pitches, timing, gain envelope and left pan" |
 | Validate a [sound without a recording](../examples/sound-voice.json) | `tests/kit-kinds.test.ts` | "a sound takes exactly one recording or voice and a voice needs no asset" |
 | Link a [sound](../examples/sound.json) to a recording | `tests/kit-kinds.test.ts` | "a sound needs an audio asset even when a content file has the same id" |
@@ -1163,6 +1172,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Match window, door and perimeter vertices across the shell | `packages/world-builder/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
 | Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
+| Combine material briefs and read individual requests | `packages/tools/tests/features/assets/adapters/brief-and-ledger.test.ts` | "AA-2 read one written brief or combine only the requested material maps" |
+| Refuse private adapter settings in a game | `packages/tools/tests/features/assets/adapters/settings.test.ts` | "T-3 automata check rejects private settings without echoing values" |
 | Read the requested voice and texture options and the arguments for preparation | `packages/tools/tests/features/commands/packs.test.ts` | "AA-1 voice and texture briefs separate requests from preparation flags" |
 | Brief an asset and follow the export commands | `packages/tools/tests/features/commands/packs.test.ts` | "RST-82 run a brief through CLI and MCP and follow its commands" |
 | Check tracked asset provenance and metadata | `tests/no-content.test.ts` | "RST-84 listed, stripped and cleared models, pictures and sounds" |
@@ -1674,7 +1685,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | The touch slide shows the button’s initial until the ring has been measured | `packages/shell/tests/journeys/controls-banner.spec.ts` | "9: each screen shows its own controls" |
 | The touch slide reads the initial once when a label starts with that letter and a middle dot | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "touch rings and their labels stay readable on white" |
 | Without touch controls the slide says “Use the buttons on the screen” | `packages/shell/tests/features/controls-banner/hints.test.ts` | "a game with no controls file shows the screen hint on touch" |
-| The touch strip lists the translated names of the on-screen controls. They fit the 96 px strip in a 310 px frame in every shell language | `packages/shell/tests/journeys/framed-example.spec.ts` | "touch hints fit in the strip in ${language}" |
+| The touch strip lists the translated names of the on-screen controls. They fit the 34 px strip in a 310 px frame in every shell language | `packages/shell/tests/journeys/framed-example.spec.ts` | "touch hints fit in the strip in ${language}" |
 | Enter on Click to try starts the game with no mouse | `packages/shell/tests/journeys/top-bar.spec.ts` | "Enter on Click to try starts it, with no mouse" |
 | Mute in the bar is the game's own Mute all sound, and both follow each other | `packages/shell/tests/journeys/top-bar.spec.ts` | "Mute in the bar is the game's own Mute all sound: both show it, and the sound goes quiet" |
 | Full screen in the bar takes the bar and the game full screen, and back | `packages/shell/tests/journeys/top-bar.spec.ts` | "Full screen in the bar takes the bar and the game full screen, and back" |
@@ -1691,7 +1702,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Page through whole keyboard hints on narrow screens | `packages/shell/tests/journeys/controls-banner.spec.ts` | "Paged controls keep keyboard hints whole and reachable on a narrow screen" |
 | A game that does not ask has no strip and the whole page | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: not asked for, there is no strip and the game has the whole page" |
 | A game played in a part of a page has its strip in that part | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: a game played in a part of the page has its strip in that part, under the game" |
-| The strip sits under the game, never over it, at one height whatever the slide, screen or language | `packages/shell/tests/journeys/controls-banner.spec.ts` | "2, 3: under the game and never over it, at a fixed height that no slide, screen or language changes" |
+| The strip sits under the game, never over it, at a height set by the slide and width | `packages/shell/tests/journeys/controls-banner.spec.ts` | "2, 3: under the game and never over it, at a height set by the slide and width" |
+| The top bar clears the notch and the compact touch legend clears the home indicator | `packages/shell/tests/journeys/ui-v2-frame.spec.ts` | "host bars and safe game frame on" |
+| Keyboard, gamepad and local multiplayer keep full controls | `packages/shell/tests/journeys/ui-v2-frame.spec.ts` | "local seats keep the full touch slide" |
 | With no room for it the strip gives way and the game takes the room | `packages/shell/tests/journeys/controls-banner.spec.ts` | "4: with no room for it, there is no strip and the game takes the room" |
 | The strip follows the device in use, live, and the Controls screen's key caps agree | `packages/shell/tests/journeys/controls-banner.spec.ts` | "6, 15: the strip follows the device as it is used, and the Controls screen agrees" |
 | Using the strip is not using a device and leaves no focus, so Space plays the game | `packages/shell/tests/journeys/controls-banner.spec.ts` | "7: using the strip is not using a device, leaves no focus, and Space then plays the game" |

@@ -22,7 +22,8 @@
     "smooth": "automata smooth",
     "export": "automata export",
     "docs": "automata docs",
-    "link": "automata link"
+    "link": "automata link",
+    "team": "automata team"
   },
   "dependencies": {
     "@automataframework/2d": "__VERSION__",

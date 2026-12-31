@@ -6,7 +6,7 @@ import { envelope, recordId, uniqueIds } from '../fields/shapes.ts'
 import { changeFields, withIds } from '../fields/steps.ts'
 import { kind } from '../kinds/kind.ts'
 
-/** What one thing a player can do. A stick's keys follow `stickDirections` in order. */
+/** What one thing a player can do. A stick can repeat the full `stickDirections` order for more keys. */
 export type Action = {
   id: string
   label: string
@@ -159,12 +159,12 @@ export const controlsSchema = z
       if (action.kind === 'stick') {
         const directions = stickDirections(action)
         const checkKeys = (keys: string[] | undefined, path: (string | number)[]) => {
-          if (!keys?.length || keys.length === directions.length) return
+          if (!keys?.length || keys.length % directions.length === 0) return
           context.addIssue({
             code: 'custom',
             path,
-            message: `needs ${directions.length === 2 ? 'two' : 'four'} keys or none`,
-            params: { fix: `List the keys in this order: ${directions.join(', ')}. Use [] for no keys.` },
+            message: `needs groups of ${directions.length === 2 ? 'two' : 'four'} keys or none`,
+            params: { fix: `Repeat this order for each group: ${directions.join(', ')}. Use [] for no keys.` },
           })
         }
         checkKeys(action.keys, ['actions', index, 'keys'])

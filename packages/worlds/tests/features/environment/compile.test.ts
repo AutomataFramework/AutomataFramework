@@ -13,7 +13,9 @@ test('PHY-65 file and code agree', () => {
   expect(writeScene(other.scene)).toBe(writeScene(built.scene))
   for (const key of ['paths', 'map', 'positions3D'] as const) expect(other[key]).toEqual(built[key])
   expect(contentValue(mapKind, other.map)).toMatchObject({
-    paths: built.paths.id,
+    format: 3,
+    routes: built.paths.id,
+    source: { type: 'paths', paths: built.paths.id },
     places: [{ id: 'quay', position2D: { x: 160, y: 160 } }],
   })
 })

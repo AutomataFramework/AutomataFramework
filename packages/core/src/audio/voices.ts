@@ -17,12 +17,14 @@ export function createVoices(options: { random: () => number; limit?: number; ga
   const lastStart = new Map<string, number>()
   let next = 0
 
+  const vary = (width: number) => (width === 0 ? 1 : 1 + (options.random() * 2 - 1) * width)
+
   return {
     /**
      * Asks to start an effect. Gives back its voice, its speed and the voices to stop to make room, or nothing when the
      * same sound started less than `gap` ago.
      */
-    start(id: string, now: number, spread: number): { voice: number; rate: number; evict: number[] } | undefined {
+    start(id: string, now: number, spread: number, gainSpread = 0) {
       const last = lastStart.get(id)
       if (last !== undefined && now - last < gap) return undefined
       lastStart.set(id, now)
@@ -30,9 +32,9 @@ export function createVoices(options: { random: () => number; limit?: number; ga
       const voice = next
       next += 1
       playing.push(voice)
-      const width = clamp(spread, 0, 0.5)
-      const rate = width === 0 ? 1 : 1 + (options.random() * 2 - 1) * width
-      return { voice, rate, evict }
+      const rate = vary(clamp(spread, 0, 0.5))
+      const gain = vary(clamp(gainSpread, 0, 1))
+      return { voice, rate, gain, evict }
     },
     /** A voice has ended, or was stopped. */
     end(voice: number): void {

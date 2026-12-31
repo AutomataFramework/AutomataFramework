@@ -9,6 +9,10 @@ Run `npm install` once to copy the base figure and build the room. After editing
 Run `npm run check` after each change.
 Passing `npm run check` alone does not mean the game is done. Pass the Gauntlet or write down the remaining gaps.
 
+To make a whole game from one request, follow `.agents/skills/build-a-game/SKILL.md` from its first milestone.
+It fills `docs/wiki/README.md` and `docs/wiki/QUEUE.md` and gets a yes from the person before any game code.
+Run `npm run team` to see whether one agent or a team does the work.
+
 Follow `.agents/skills/run-the-gauntlet/SKILL.md` on one small area before building the rest, then on each
 important piece. First check that it plays well with plain shapes, then that it is fun, then that it looks good.
 Compare it blind with screenshots from a released game in the same style or an AI-generated "reimagine this"
@@ -29,6 +33,7 @@ The same data can go in hand-written JSON files and the game will play the same 
 ## Open the skill that fits the change
 
 Start with `.agents/skills/automata-core/SKILL.md` for the command pairs, game state and task list.
+- `.agents/skills/build-a-game/SKILL.md` to plan and build a whole game from one request.
 - `.agents/skills/author-2d-scene/SKILL.md` to light and polish a layered scene.
 - `.agents/skills/make-pixel-art/SKILL.md` to draw pixel art or prepare generated sprites, tiles and textures.
 - `.agents/skills/build-a-piece/SKILL.md` for a solid 3D prop.

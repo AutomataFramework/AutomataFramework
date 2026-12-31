@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+export const themeStyles = ['base', 'modern', 'retro'] as const
+export type ThemeStyle = (typeof themeStyles)[number]
+
 export const tokenNames = [
   '--ink',
   '--ink-2',

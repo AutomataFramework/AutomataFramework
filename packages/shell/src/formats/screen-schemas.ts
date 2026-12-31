@@ -11,7 +11,7 @@ import {
   uniqueIds,
   withIds,
 } from '@automataframework/core'
-import { tokenName, tokenNames } from '../ui-v2/tokens.ts'
+import { themeStyles, tokenName, tokenNames } from '../ui-v2/tokens.ts'
 import { hudKind, hudSchema, onlineSchema, screenKind, showName, word } from '../screen-formats/schemas.ts'
 
 export {
@@ -148,8 +148,10 @@ export type NineSlice = z.infer<typeof nineSlice>
 /** The `theme` content kind. Every key is optional: a missing one takes the shell's own look. Formats may change. */
 export const themeSchema = z.looseObject({
   ...envelope('theme', 1, id),
-  style: field(z.enum(['base', 'modern', 'retro']).optional(), { label: 'Style' }),
-  tokens: z.partialRecord(tokenName, z.string().max(2000)).optional(),
+  style: field(z.enum(themeStyles).optional(), { label: 'Style' }),
+  tokens: field(z.partialRecord(tokenName, field(z.string().max(2000), { label: 'Token value' })).optional(), {
+    label: 'Theme tokens',
+  }),
   skins: z.record(id, nineSlice).optional(),
   colours: colours.optional(),
   /** The theme's own colours for each colour-blind palette, laid over the shell's: red, green or blue is hard to see. */

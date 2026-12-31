@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Map markers
+
+- Both map views label rooms and show doors, checkpoints and signs from the level. Set `markers.rooms` or `markers.places` to `false` to hide either layer. Discovered places can use any of the 18 legend glyphs.
+- Call `marker` with `kind: 'waypoint'` or `kind: 'entity'` to show a destination or a moving object. Markers accept an optional `id` and `glyph`. The limit stays at 16 per tick.
+
+<!-- Public API: 3659f94700f318dfafd40c83b0fcf9d7dbdaf65f254905665fc3e2a898f08706 -->
+
 ### Vector maps
 
 - The minimap and Map screen now draw the same floor from tilemaps, scenes, paths, sectors or baked geometry. A map picture uses the same world bounds as its markers and pins.

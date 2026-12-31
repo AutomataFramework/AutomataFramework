@@ -283,13 +283,21 @@ and `statCount` returns null. Call `earn(simulation, file, memory, id)` or regis
 Import `goalsUi` from `@automataframework/extensions/ui/goals` and `mapsUi` from
 `@automataframework/extensions/ui/maps`. Pass them in `ui` alongside the headless
 `extensions: [life, levels, paths, goals, maps]`. The HUD reads the player's rule memory.
-The Map tab lists only found places. Drag to pan, zoom or find the player. Choose an empty spot to add
+The Map tab lists only discovered places from the legend. Drag to pan, zoom or find the player. Choose an empty spot to add
 a pin, choose a pin to remove it, or choose an open gate and confirm travel. Legend filters last for the
 page session. Pins live in rule memory and follow saves. The preview's `/map/` route demonstrates both HUD items.
 
 A format 3 [map](../../docs/examples/map.json) can use a picture or name a drawing source.
 Use `routes` to link travel to a paths file independently of the drawing. Each place names a legend
 entry. Give the entry an image in `icon`, a built-in name from `glyphNames` in `glyph`, or just a label.
+A label alone gives the place a pin. Both views label each room at its area-weighted centre and show
+doors, checkpoints and signs from the `places` file named by `map.level` or the current level.
+Set `markers.rooms` or `markers.places` to `false` to hide either automatic layer.
+
+Call `marker(simulation, { kind: 'entity', id: 'guide', glyph: 'person', position2D })` each tick to
+track a guide. An entity without a known glyph appears as a dot. Use `kind: 'waypoint'` for a ringed
+diamond. Give a marker a translated `label` key for its Map button. The minimap opens the Map tab.
+
 A picture needs `bounds2D` with an origin and positive dimensions unless a source supplies its extent.
 
 Call `resolveMap(content, item, level)` with the loaded files and the current level id. It uses

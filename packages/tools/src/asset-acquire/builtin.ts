@@ -4,6 +4,7 @@ import { stableAudio } from '../asset-adapters/audio/stable-audio.ts'
 import { synth } from '../asset-adapters/audio/synth.ts'
 import { soundfont } from '../asset-adapters/audio/soundfont.ts'
 import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
+import { ambientcg } from '../asset-adapters/stock/ambientcg.ts'
 import { polyhaven } from '../asset-adapters/stock/polyhaven.ts'
 import { openaiImage } from '../asset-adapters/image/openai-image.ts'
 import { geminiImagen } from '../asset-adapters/image/gemini-imagen.ts'
@@ -12,6 +13,7 @@ import { tripo } from '../asset-adapters/model/tripo.ts'
 import { rodin } from '../asset-adapters/model/rodin.ts'
 
 export const builtinAdapters: readonly AssetAdapter[] = [
+  ambientcg,
   polyhaven,
   openaiImage,
   geminiImagen,

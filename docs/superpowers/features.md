@@ -1187,6 +1187,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Resume a paid generation from a checkpoint | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-10 a pending task resumes without a second submission" |
 | Estimate and [generate a sign](../../packages/tools/README.md#find-or-generate-an-asset) as a PNG | `packages/tools/tests/features/assets/adapters/image.test.ts` | "AA-8 asset generate estimates the first built-in image adapter offline and saves its PNG" |
 | Search for [CC0 assets](../../packages/tools/README.md#find-or-generate-an-asset) and prepare models, panoramas and textures | `packages/tools/tests/features/assets/adapters/stock.test.ts` | "AA-4 fetch prepares a licensed Poly Haven %s and passes check" |
+| Fetch and prepare four CC0 material maps from one ambientCG archive | `packages/tools/tests/features/assets/adapters/stock.test.ts` | "AA-5 fetch prepares four licensed ambientCG maps and passes check" |
 | Fetch and prepare a CC0 texture | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-11 fetch prepares a licensed texture and passes check" |
 | Run the same asset commands over MCP | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-13 MCP runs the same fetch and generate commands as the CLI" |
 | List project adapters and reject duplicates | `packages/tools/tests/features/assets/adapters/plugin.test.ts` | "T-16 project adapters appear once and duplicate names stop loading" |

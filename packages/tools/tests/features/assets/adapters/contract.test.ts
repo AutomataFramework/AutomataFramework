@@ -11,6 +11,8 @@ import { context, extension } from '../../../../src/asset-acquire/outside.ts'
 import { assetCommands } from '../../../../src/asset-acquire/command.ts'
 import { runCommand } from '../../../../src/commands/builtins.ts'
 import { fakeOutside, game, image, library, raw, routes, state, studio, token } from '../../../lib/adapters.ts'
+import { ambientcg } from '../../../../src/asset-adapters/stock/ambientcg.ts'
+import { ambientcgRoutes } from './fixtures/ambientcg.ts'
 import type { Outside } from '../../../../src/asset-adapters/contract/outside.ts'
 import { elevenlabs } from '../../../../src/asset-adapters/audio/elevenlabs.ts'
 import { stableAudio } from '../../../../src/asset-adapters/audio/stable-audio.ts'
@@ -69,6 +71,17 @@ const fixtures = new Map<AssetAdapter, Fixture>([
   [soundfont, soundfontFixture],
   [openaiImage, openaiFixture],
   [geminiImagen, imagenFixture],
+  [
+    ambientcg,
+    {
+      brief,
+      options: { ...options, pick: 'ambientcg:Wood001' },
+      routes: ambientcgRoutes,
+      read: 'ambientcg.com/api/v2/full_json',
+      charges: [],
+      waits: [],
+    },
+  ],
   [
     polyhaven,
     {
@@ -344,6 +357,19 @@ test('request boundaries refuse undeclared hosts and preserve only bounded redac
   expect(error).not.toContain('private')
   expect(String(error).length).toBeLessThanOrEqual(228)
 })
+test('only an explicit manual HTTP request can inspect a redirect and no request follows it automatically', async () => {
+  using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
+  const { host, requests } = setup(root.path, studio, {
+    'studio.test/task': () => Response.redirect('https://other.test/'),
+  })
+  const url = 'https://studio.test/task'
+  await expect(host.http(new Request(url))).rejects.toThrow('answered 302')
+  await expect(host.download(url)).rejects.toThrow('answered 302')
+  const response = await host.http(new Request(url, { redirect: 'manual' }))
+  expect(response.headers.get('location')).toBe('https://other.test/')
+  expect(requests.map((request) => request.url)).toEqual([url, url, url])
+})
+
 test('downloads refuse credentials, insecure links, oversize and wrong bytes', async () => {
   using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
   const { host, requests } = setup(root.path, studio, {

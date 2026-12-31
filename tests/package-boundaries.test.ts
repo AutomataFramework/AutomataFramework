@@ -300,7 +300,12 @@ test('A-31b only 3d, tools and world-builder depend on the pinned fflate', () =>
     'fflate',
     '0.8.4',
     ['3d', 'tools', 'world-builder'],
-    ['3d/src/bake/read.ts', 'tools/src/sync/zip.ts', 'world-builder/src/codecs/deflate.ts'],
+    [
+      '3d/src/bake/read.ts',
+      'tools/src/asset-adapters/stock/ambientcg.ts',
+      'tools/src/sync/zip.ts',
+      'world-builder/src/codecs/deflate.ts',
+    ],
   )
 })
 

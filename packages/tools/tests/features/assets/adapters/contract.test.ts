@@ -11,6 +11,10 @@ import { context, extension } from '../../../../src/asset-acquire/outside.ts'
 import { assetCommands } from '../../../../src/asset-acquire/command.ts'
 import { runCommand } from '../../../../src/commands/builtins.ts'
 import { fakeOutside, game, image, library, raw, routes, state, studio, token } from '../../../lib/adapters.ts'
+import { openaiImage } from '../../../../src/asset-adapters/image/openai-image.ts'
+import { geminiImagen } from '../../../../src/asset-adapters/image/gemini-imagen.ts'
+import { openaiFixture } from './fixtures/openai-image.ts'
+import { imagenFixture } from './fixtures/gemini-imagen.ts'
 import { polyhaven } from '../../../../src/asset-adapters/stock/polyhaven.ts'
 import { polyhavenRoutes } from './fixtures/polyhaven.ts'
 
@@ -41,6 +45,8 @@ type Fixture = {
   waits: number[]
 }
 const fixtures = new Map<AssetAdapter, Fixture>([
+  [openaiImage, openaiFixture],
+  [geminiImagen, imagenFixture],
   [
     polyhaven,
     {

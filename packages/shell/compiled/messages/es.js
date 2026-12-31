@@ -334,6 +334,7 @@
 /** @typedef {{}} Roomcode1Inputs */
 /** @typedef {{}} Roomopen1Inputs */
 /** @typedef {{}} Roomsays1Inputs */
+/** @typedef {{}} Rotateminimap1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
 /** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Rowposition1Inputs */
 /** @typedef {{}} RumbleInputs */
@@ -1813,6 +1814,10 @@ export const roomopen1 = /** @type {(inputs: Roomopen1Inputs) => LocalizedString
 
 export const roomsays1 = /** @type {(inputs: Roomsays1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Cada quien en su dispositivo, con un código`)
+};
+
+export const rotateminimap1 = /** @type {(inputs: Rotateminimap1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Girar minimapa`)
 };
 
 export const rowback1 = /** @type {(inputs: Rowback1Inputs) => LocalizedString} */ (i) => {

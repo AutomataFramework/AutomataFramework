@@ -40,6 +40,20 @@ test('a first visit follows the device: less motion is level 2, more contrast le
   expect(createSettings(store, 'g', ['en'], asks({ lessMotion: true })).get('motion')).toBe(0)
 })
 
+test('the minimap follows the game until a valid heading override is saved', () => {
+  const store = memory()
+  const load = () => createSettings(store, 'g', ['en'], asks())
+  expect(load().get('minimapHeading')).toBe(0)
+  for (const choice of [2, 1, 0] as const) {
+    load().set('minimapHeading', choice)
+    expect(load().get('minimapHeading')).toBe(choice)
+  }
+  for (const value of [-1, 3, 1.5, '2']) {
+    store.set('automata:g:settings', JSON.stringify({ minimapHeading: value }))
+    expect(load().get('minimapHeading')).toBe(0)
+  }
+})
+
 test('a change is kept under the game id and comes back next visit', () => {
   const store = memory()
   createSettings(store, 'g', ['en'], asks()).set('textSize', 2)
@@ -176,6 +190,7 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     difficulty: '',
     playerOrder: [0, 1, 2, 3],
     hudMode: 0,
+    minimapHeading: 0,
     shakeStrength: 100,
     hitFlash: true,
     rumbleStrength: 100,

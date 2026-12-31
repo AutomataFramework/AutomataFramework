@@ -1,4 +1,4 @@
-import { simulationOf, type Feedback, inReach, takeMarkers } from '@automataframework/core'
+import { simulationOf, type Feedback, inReach, takeFacing, takeMarkers } from '@automataframework/core'
 import type { ReadableAtom } from 'nanostores'
 import type { Hud } from '../formats/screen-schemas.ts'
 import { showClocks } from '../frames/hud/show.ts'
@@ -20,6 +20,7 @@ export function followHud(
   function reset() {
     advance = showClocks(host.ui.hudItems)
     last = -1
+    host.parts.facing.set(undefined)
     host.parts.playerPosition.set(undefined)
     host.parts.markers.set([])
     place = undefined
@@ -32,6 +33,7 @@ export function followHud(
     if (tick < last) reset()
     if (tick !== last) {
       const simulation = simulationOf(hints.own)
+      host.parts.facing.set(takeFacing(hints.own))
       const markers = takeMarkers(simulation)
       if (markers.length || host.parts.markers.get().length) host.parts.markers.set(markers)
       const player = markers.find((marker) => marker.kind === 'player')

@@ -693,7 +693,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test file | Test |
 | --- | --- | --- |
 | See room labels, level places, discoveries and live markers | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "map markers share a drawing but only the Map tab has individual buttons" |
-| Fit the same vector floor to the minimap and Map screen | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the minimap and Map screen fit the same five paths" |
+| Track the player on the same vector floor as the Map screen | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the minimap tracks the player while the Map screen fits the same five paths" |
+| Switch the minimap between north up and player up | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the Map chip turns the floor and marker around the player at four headings" |
 | Draw holes and reuse paths between updates | `packages/extensions/tests/features/maps/drawing.test.ts` | "each floor caches at most five paths with closed subpaths for evenodd holes" |
 | Follow a goal, open the minimap, filter places, pin a spot and confirm travel | `packages/shell/tests/journeys/wayfind.spec.ts` | "B46–B50 and B71 · Wayfinding in ${language}" |
 | Unlock skills, reveal achievements, buy and craft while paused, then replay | `packages/shell/tests/journeys/market.spec.ts` | "B41–B45, B68, B77 and B80 · Skills, Stats and trading in ${language}" |
@@ -1180,6 +1181,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
 | Estimate an asset without sending a request | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-5 planning makes no requests or writes and redacts the prompt" |
 | Resume a paid generation from a checkpoint | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-10 a pending task resumes without a second submission" |
+| Search for [CC0 assets](../../packages/tools/README.md#find-or-generate-an-asset) and prepare models, panoramas and textures | `packages/tools/tests/features/assets/adapters/stock.test.ts` | "AA-4 fetch prepares a licensed Poly Haven %s and passes check" |
 | Fetch and prepare a CC0 texture | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-11 fetch prepares a licensed texture and passes check" |
 | Run the same asset commands over MCP | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-13 MCP runs the same fetch and generate commands as the CLI" |
 | List project adapters and reject duplicates | `packages/tools/tests/features/assets/adapters/plugin.test.ts` | "T-16 project adapters appear once and duplicate names stop loading" |

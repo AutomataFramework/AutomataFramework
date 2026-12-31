@@ -15,6 +15,8 @@ import { openaiImage } from '../../../../src/asset-adapters/image/openai-image.t
 import { geminiImagen } from '../../../../src/asset-adapters/image/gemini-imagen.ts'
 import { openaiFixture } from './fixtures/openai-image.ts'
 import { imagenFixture } from './fixtures/gemini-imagen.ts'
+import { polyhaven } from '../../../../src/asset-adapters/stock/polyhaven.ts'
+import { polyhavenRoutes } from './fixtures/polyhaven.ts'
 
 const brief: AssetBrief = {
   id: 'oak',
@@ -45,6 +47,17 @@ type Fixture = {
 const fixtures = new Map<AssetAdapter, Fixture>([
   [openaiImage, openaiFixture],
   [geminiImagen, imagenFixture],
+  [
+    polyhaven,
+    {
+      brief,
+      options: { ...options, pick: 'polyhaven:oak' },
+      routes: polyhavenRoutes,
+      read: 'api.polyhaven.com/files/oak',
+      charges: [],
+      waits: [],
+    },
+  ],
   [
     library,
     { brief, options: { ...options, pick: 'library:oak' }, routes, read: 'files.test/oak', charges: [], waits: [] },

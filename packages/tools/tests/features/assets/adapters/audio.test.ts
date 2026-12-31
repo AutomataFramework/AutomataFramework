@@ -57,9 +57,9 @@ function host(settings: Record<string, Json> = {}) {
 test('audio defaults vary by capability and respect explicit choices', () => {
   using root = mkdtempDisposableSync(join(tmpdir(), 'audio-'))
   const settings = loadAdapterSettings(root.path, {}, builtinAdapters)
-  expect(settings.orderFor('sound')).toEqual(['elevenlabs', 'stable-audio', 'synth'])
+  expect(settings.orderFor('sound')).toEqual(['elevenlabs', 'stable-audio', 'synth', 'fal', 'replicate'])
   expect(settings.orderFor('voice')).toEqual(['elevenlabs'])
-  expect(settings.orderFor('music')).toEqual(['stable-audio', 'elevenlabs', 'soundfont'])
+  expect(settings.orderFor('music')).toEqual(['stable-audio', 'elevenlabs', 'soundfont', 'fal', 'replicate'])
   expect(settings.orderFor('music', 'soundfont')).toEqual(['soundfont'])
   writeFileSync(
     join(root.path, 'automata.adapters.json'),
@@ -69,6 +69,8 @@ test('audio defaults vary by capability and respect explicit choices', () => {
     'soundfont',
     'stable-audio',
     'elevenlabs',
+    'fal',
+    'replicate',
   ])
 })
 

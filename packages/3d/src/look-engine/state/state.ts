@@ -124,12 +124,11 @@ function createState(entry: Open): Runtime {
     if (!next) return
     const toggleWater = 'water' in next && !!next.water !== !!physical.water
     const { film: grade, ...settings } = next
-    Object.assign(physical, settings)
+    const previous = physical.film
+    Object.assign(physical, next)
+    if (grade && previous) physical.film = { ...previous, ...grade }
     Object.assign(film, settings)
-    if (grade) {
-      physical.film = { ...physical.film, ...grade }
-      Object.assign((film.film ??= {}), grade)
-    }
+    if (grade) Object.assign((film.film ??= {}), grade)
     if ('materials' in next || 'palette' in next) {
       film.materials = materialsFor(filmTextures)
       version++

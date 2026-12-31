@@ -26,6 +26,7 @@ export function modifierLayer(
   modifiers: readonly SkeletonModifier[],
   values: Record<string, number | boolean> = {},
 ): PoseLayer {
+  const share = (value: string | number = 1) => clamp(typeof value === 'string' ? Number(values[value]) : value)
   return (local, rig, root) => {
     const frame = poseFrame(local, rig, root)
     const resolve = (target: ModifierTarget) => {
@@ -51,8 +52,8 @@ export function modifierLayer(
       path: (id: string) => simulation.content(path3D, id),
     }
     for (const item of modifiers) {
-      const weight = clamp(typeof item.weight === 'string' ? Number(values[item.weight]) : (item.weight ?? 1))
-      if (weight) solve(item, context, weight)
+      const weight = share(item.weight) * (item.type === 'physicalBone' ? share(item.blend) : 1)
+      if (weight || item.type === 'physicalBone') solve(item, context, weight)
     }
   }
 }

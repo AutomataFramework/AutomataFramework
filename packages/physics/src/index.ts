@@ -50,3 +50,13 @@ export {
   capsuleRotation,
   landingMark,
 } from './movement/movement.ts'
+export {
+  jointSchema3D,
+  type JointDescription3D,
+  type JointHandle3D,
+  type RagdollJoint3D,
+  type RagdollBone3D,
+} from './joints/schema.ts'
+export { addJoint3D, removeJoint3D } from './joints/joints.ts'
+export { ragdollBones } from './joints/bones.ts'
+export { startRagdoll3D, readRagdoll3D, stopRagdoll3D } from './joints/ragdoll.ts'

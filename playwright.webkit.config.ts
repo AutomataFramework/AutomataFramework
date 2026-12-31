@@ -7,6 +7,7 @@ export default defineConfig({
     {
       name: 'webkit-motion',
       testMatch: [
+        '**/physics/tests/journeys/ragdoll.spec.ts',
         '**/3d/tests/journeys/moving-camera.spec.ts',
         '**/3d/tests/fixtures/mixes/record.spec.ts',
         '**/3d/tests/journeys/figure-live.spec.ts',

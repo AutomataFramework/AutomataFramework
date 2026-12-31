@@ -1,5 +1,7 @@
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
 
+export const { JointData, RevoluteImpulseJoint } = Rapier
+
 const count = Symbol('live worlds')
 /** Tracks the worlds owned by an initialised 3D physics engine. */
 export type PhysicsEngine3D = { [count]: number }

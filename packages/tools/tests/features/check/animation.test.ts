@@ -33,10 +33,10 @@ test('overlapping writers are ordered notes and only deferred solvers report mis
   expect(JSON.parse(writeContent(animation3D, file)).modifiers).toEqual(modifiers)
   const notes: string[] = []
   expect(animationProblems([loaded('animation3D', file)], undefined, (note) => notes.push(note))).toEqual([])
-  expect(notes.filter((note) => note.includes('moves no joints'))).toHaveLength(1)
+  expect(notes.filter((note) => note.includes('moves no joints'))).toHaveLength(0)
   expect(notes.join('\n')).not.toContain('(retarget)')
   expect(notes.join('\n')).toContain('swing (springBone) Enable the cloth extension to move this modifier.')
-  expect(notes.join('\n')).toContain('fall (physicalBone) moves no joints until M4B.7')
+  expect(notes.join('\n')).not.toContain('fall (physicalBone)')
   expect(notes.join('\n')).toContain('elbow in order: first then last')
 })
 

@@ -3,6 +3,7 @@ import { targetSet, type RenderTexture } from '@automataframework/core/render'
 import { Matrix4, Vector4 } from 'three/webgpu'
 import { projection, type Shot } from '../cameras/camera.ts'
 import type { NodeTrace } from '../render-graph/types.ts'
+import { renderOwners } from '../figure-draw/deform/deformers.ts'
 import { graphView } from '../stage/frame/view.ts'
 import { frameHooks3D } from '../stage/frame/listener.ts'
 import type { Surface } from '../stage/stage.ts'
@@ -58,7 +59,9 @@ function draw(record: ReturnType<typeof viewRecord>, into: RenderTexture, view: 
 }
 
 export function installViews(stage: Surface, renderer: Renderer) {
+  if (!stage.views?.owner) return
   const { owner, pipelines, filters } = stage.views
+  renderOwners.set(renderer, owner)
   const { begin, present, trace3D, release, shutdown } = stage
   const records = new Map<RenderTexture, ReturnType<typeof viewRecord>>()
   const requests = new Map<RenderTexture, SecondView>()
@@ -115,6 +118,7 @@ export function installViews(stage: Surface, renderer: Renderer) {
   }
   stage.release = () => {
     for (const into of records.keys()) into.destroy()
+    renderOwners.delete(renderer)
     sessions.delete(owner)
     release()
   }

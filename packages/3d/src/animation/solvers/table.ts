@@ -1,5 +1,7 @@
 import {
   distance3D,
+  gameTick,
+  hostOf,
   subtract3D,
   type Entity,
   type Simulation,
@@ -11,11 +13,12 @@ import type { Path } from '../../camera-content/path.ts'
 import { twoBone } from '../../geometry/two-bone.ts'
 import { vector, type Chain, type Frame } from '../../pose/pose-intent.ts'
 import type { LocalPose } from '../../rig/pose.ts'
-import type { Rig } from '../../rig/rig.ts'
+import { rig, type Rig } from '../../rig/rig.ts'
 import { constrain, move } from './constraint.ts'
 import { fabrik } from './fabrik.ts'
 import { retarget } from './retarget.ts'
 import { spline } from './spline.ts'
+import { physicalPose } from './physical-bone.ts'
 import { turn } from './turn.ts'
 
 type Context = {
@@ -72,6 +75,17 @@ function bendChain(item: Modifiers['fabrikIK' | 'splineIK'], context: Context, w
 }
 
 const solvers: Solvers = {
+  physicalBone(item, { simulation, entity, frame, local, rig: skeleton }, weight) {
+    const figure = entity.get(rig)?.figure
+    const state = figure && physicalPose(hostOf(simulation.state), figure, gameTick(simulation), weight)
+    if (!state) return
+    for (const [joint, { name }] of skeleton.joints.entries()) {
+      const bone = item.joints.includes(name) && state.pose.find((entry) => entry.bone === name)
+      if (!bone) continue
+      move(frame, local, joint, bone.position3D, state.weight)
+      frame.turn(joint, bone.rotation, state.weight)
+    }
+  },
   retarget,
   lookAt: faceTarget,
   aim: faceTarget,

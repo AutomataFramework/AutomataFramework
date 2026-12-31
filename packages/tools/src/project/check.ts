@@ -1,3 +1,4 @@
+import { checkProjectAdapterSettings } from '../asset-adapters/settings.ts'
 import { creditProblems } from '../credits/check.ts'
 import { inspectorProblems } from '../extension-checks/inspector.ts'
 import { skinProblems } from './skins.ts'
@@ -105,6 +106,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
   )
   const budgets = active.map((target) => ({ id: target.id, limits: targetLimits(target, settings) }))
   const problems = [
+    ...checkProjectAdapterSettings(io.cwd),
     ...(await assetProblems(io.cwd, project, budgets)),
     ...(gated.manifest ? creditProblems(io.cwd, gated.manifest) : []),
     ...gated.problems.map(words.schema),

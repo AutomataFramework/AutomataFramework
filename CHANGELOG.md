@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Asset adapters
+
+- Register an asset provider with `defineAssetAdapter` and list it in `ToolModule.adapters`. Each adapter needs a unique name.
+- Keep shared preferences in `automata.adapters.json`. The `automata check` command rejects private connection settings and credentials in this file.
+
+<!-- Public API: 536d1509e29830df85076b60b5ea9a0dbc58db8f49a862853630618ba4133fe5 -->
+
 ### Camera limits, stick keys and sound effects
 
 - Pass a logical viewport such as `{ width: 320, height: 180 }` to `cameraRig2D` to keep visible edges inside level limits. Without a viewport, limits still constrain the follow centre.

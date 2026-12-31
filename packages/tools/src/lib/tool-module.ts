@@ -1,5 +1,6 @@
 import type { ContentKind, ContentProblem, Json, ProjectView, ExportTargetId, Sha256 } from '@automataframework/core'
 import type { z } from 'zod'
+import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
 import type { Io } from './command-types.ts'
 /** Supplies a tool with its working directory, environment and cancellation signal. */
 export type ToolContext = {
@@ -80,6 +81,7 @@ export type ToolModule = {
   readonly targets?: readonly ExportTarget[]
   /** Reserved for project skills in A-35. */
   readonly skills?: readonly string[]
+  readonly adapters?: readonly AssetAdapter[]
   readonly builds?: readonly BuildStep[]
 }
 export type Config = { modules: readonly ToolModule[] }

@@ -108,6 +108,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Try a feel row, sprite pose and player settings, then disconnect | `tests/previews.test.ts` | "A-30c disconnect restores the stage pose, feel row and access without simulation events" |
 | Sample a figure without writing its joints | `tests/previews.test.ts` | "A-30c a figure samples a clip into separate joint matrices until disconnect" |
+| [Muffle positioned sounds behind a wall](../examples/sound-occlusion.md) | `packages/core/tests/features/audio/effects.test.ts` | "one wall halves a positioned voice and moving the source or preview ear updates the same filter" |
 | [Shape buses](../examples/audio-effects.json) and hear smooth pitch changes as 3D sounds move | `packages/core/tests/features/audio/effects.spec.ts` | "M4B.7h renders bus effects and moving head audio and releases the graph" |
 | Name a sector's reverb impulse | `packages/3d/tests/features/scene/reverb.test.ts` | "a sector can name a reverb impulse without changing existing plans" |
 | Audition sounds, inspect gains and move the ear | `packages/core/tests/features/audio/previews.spec.ts` | "A-30c offline auditions follow the audio clock and leave the live mix and simulation alone" |

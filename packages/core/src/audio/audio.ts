@@ -1,11 +1,13 @@
 import { inspecting } from '../preview-ports/enabled.ts'
 import { listening } from '../audio-preview/listen.ts'
-import { stops } from '../audio-sources/observation.ts'
+import { stops, type Location } from '../audio-sources/observation.ts'
 import type { SoundFile } from '../audio-content/sound.ts'
 import { setLoop, source, updateLoop } from './effects/source.ts'
 import { placeSource } from './effects/spatial.ts'
 import { doppler } from './effects/doppler.ts'
-import { renderVoice } from './play-voice.ts'
+import { soundPort, type Voice } from '../sound-port/occlusion.ts'
+import type { Place } from '../view/stage.ts'
+import { renderVoice } from './voice/play-voice.ts'
 import type { Simulation } from '../engine/types.ts'
 import { type SoundOptions, type Heard, type Listener2D, takeListener2D } from '../requests/position.ts'
 import { type Listener3D, takeListener3D } from '../requests/sound-position-3d.ts'
@@ -63,8 +65,55 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     }
     return buffer
   }
-  const buses = { ...routedBuses(context, bufferOf, layout), ...createPlayback(context, definitions, ready) }
-  const monitor = inspecting ? listening(context, definitions, ready, buses, countStart, layout) : undefined
+  let current: Location | undefined
+  let ear: Place | undefined
+  let port: ReturnType<typeof soundPort>
+  const live = new Map<AudioBufferSourceNode, Voice>()
+  function apply(voice: Voice) {
+    if (port?.apply) port.apply(context, voice, ear)
+    else voice.stage?.disconnect(true)
+  }
+  function refresh(listener2D?: Listener2D, listener3D?: Listener3D) {
+    live.forEach((voice) => {
+      if (listener2D) voice.location.listener2D = listener2D
+      if (listener3D) voice.location.listener3D = listener3D
+      apply(voice)
+    })
+  }
+  function release(voice: Voice) {
+    voice.stage?.disconnect()
+    live.delete(voice.node)
+  }
+  function place(node: AudioBufferSourceNode, output: AudioNode, location = current) {
+    if (!location) return
+    const existing = live.get(node)
+    if (existing) {
+      existing.location = location
+      return apply(existing)
+    }
+    if (!location.options.position2D && !location.options.position3D) return
+    const voice = { node, output, location }
+    live.set(node, voice)
+    node.addEventListener('ended', () => release(voice))
+    apply(voice)
+  }
+  const buses = {
+    ...routedBuses(context, bufferOf, layout),
+    ...createPlayback(context, definitions, ready, () => {
+      // Cycles share the request so listener updates also reach clips scheduled later.
+      const location = current
+      if (location) return (node, output) => place(node, output, location)
+    }),
+  }
+  const walls = {
+    location: () => current && { ...current },
+    factor: (node: AudioBufferSourceNode) => live.get(node)?.stage?.factor ?? 1,
+    moveEar(position: Place | undefined) {
+      ear = position
+      refresh()
+    },
+  }
+  const monitor = inspecting ? listening(context, definitions, ready, buses, countStart, walls, layout) : undefined
   type Copy = { stop(): void }
   const connections = new Set<() => void>()
   const playing = new Map<string, Set<Copy>>()
@@ -77,16 +126,15 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
   const voices = createVoices({ random: seededRandom(0x50f7) })
   const sources = new Map<number, AudioBufferSourceNode>()
 
-  const play = monitor
-    ? (...args: Parameters<typeof start>) => {
-        monitor.locate(args[1] ?? {}, args[2], args[3])
-        try {
-          return start(...args)
-        } finally {
-          monitor.clear()
-        }
-      }
-    : start
+  function play(...args: Parameters<typeof start>) {
+    const [, options = {}, listener2D, listener3D] = args
+    current = { options, listener2D, listener3D }
+    try {
+      return start(...args)
+    } finally {
+      current = undefined
+    }
+  }
   function start(
     id: string,
     options: SoundOptions = {},
@@ -96,10 +144,11 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
   ): Heard | undefined {
     if (disposed) return
     const definition = definitions.get(id)
-    const loop = options.loop === true || definition?.source?.type === 'interactive'
+    const now = context.currentTime
+    const score = definition?.source?.type === 'interactive' ? definition.source : undefined
+    const loop = options.loop === true || !!score
     if (!loop && context.state !== 'running' && !('length' in context)) return
     const repeat = repeating.get(id)
-    const score = definition?.source?.type === 'interactive' ? definition.source : undefined
     const placement = placeSource(options, listener2D, listener3D)
     const { gain, pan, distance, radialSpeed } = placement
     const speed = radialSpeed === undefined ? options.playbackRate : doppler(options.playbackRate ?? 1, radialSpeed)
@@ -110,18 +159,14 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     if (duration === undefined && !score) return
     const voice =
       !loop && buffer
-        ? voices.start(
-            id,
-            context.currentTime,
-            options.pitch ?? definition?.pitchSpread ?? pitchSpread,
-            definition?.gainSpread,
-          )
+        ? voices.start(id, now, options.pitch ?? definition?.pitchSpread ?? pitchSpread, definition?.gainSpread)
         : undefined
     if (buffer && !loop && !voice) return
-    const volume = (options.volume ?? 1) * (first?.gain ?? definition?.gain ?? 1) * gain * (voice?.gain ?? 1)
+    const level = (options.volume ?? 1) * (first?.gain ?? definition?.gain ?? 1)
+    const volume = level * gain * (voice?.gain ?? 1)
     if (score) {
       const player = interactive.get(id) ?? createTrackPlayer(context, buses, countStart)
-      player.interactive(score, options.clip, tick, context.currentTime, {
+      player.interactive(score, options.clip, tick, now, {
         bus: options.bus ?? definition?.bus,
         pan,
         volume,
@@ -137,7 +182,7 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     if (selection && first) {
       if (loop || selection.loopAt !== undefined) repeating.set(id, first)
       const copy = buses.schedule(selection, {
-        at: context.currentTime,
+        at: now,
         volume: (options.volume ?? 1) * gain,
         loop,
         pan,
@@ -154,13 +199,15 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     const existing = loop && looping.get(id)
     if (existing) {
       updateLoop(context, existing, options, volume, placement)
-      monitor?.update(existing.node, (options.volume ?? 1) * (definition?.gain ?? 1))
+      place(existing.node, existing.gain)
+      monitor?.update(existing.node, level)
       return heard
     }
-    const output = buses.output(options.bus ?? definition?.bus ?? 'effects')
-    const startedSound = source(context, buffer, volume, output, pan ?? (loop ? 0 : undefined))
+    const bus = options.bus ?? definition?.bus ?? 'effects'
+    const startedSound = source(context, buffer, volume, buses.output(bus), pan ?? (loop ? 0 : undefined))
     countStart()
     const { node } = startedSound
+    place(node, startedSound.gain)
     copies.add(node)
     if (loop) {
       setLoop(node, definition?.loop)
@@ -193,12 +240,7 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
       }
     })
     node.start()
-    monitor?.simple(
-      id,
-      options.bus ?? definition?.bus ?? 'effects',
-      (options.volume ?? 1) * (definition?.gain ?? 1) * (voice?.gain ?? 1),
-      startedSound,
-    )
+    monitor?.simple(id, bus, level * (voice?.gain ?? 1), startedSound)
     return heard
   }
 
@@ -254,6 +296,13 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
       if (host) monitor?.attach(host)
       const listener2D = host && takeListener2D(host)
       const listener3D = host && takeListener3D(host)
+      const next = soundPort(simulation?.plan ?? host?.plan)
+      if (next !== port) {
+        port?.listeners?.delete(refresh)
+        port = next
+        if (port) (port.listeners ??= new Set()).add(refresh)
+      }
+      refresh(listener2D, listener3D)
       const heard: Heard[] = []
       settle()
       for (const asked of takeSounds(simulation)) {
@@ -285,6 +334,8 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
       directors.music.dispose()
       directors.background.dispose()
       for (const disconnect of connections) disconnect()
+      port?.listeners?.delete(refresh)
+      live.forEach(release)
       monitor?.dispose()
       buses.dispose()
       if (!supplied && 'close' in context) void context.close()

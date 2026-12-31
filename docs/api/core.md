@@ -649,7 +649,7 @@ export type Heard = Position & Pick<SoundOptions, 'markKind' | 'danger' | 'lift'
 ### `HeardSound`
 
 ```typescript
-export type HeardSound = { readonly id: string; readonly sound: string; readonly bus: string; readonly loudness: number; readonly at?: Place; readonly why: readonly { readonly what: 'file' | 'row' | 'distance' | 'bus' | 'quieter' | 'player'; readonly factor: number; }[]; };
+export type HeardSound = { readonly id: string; readonly sound: string; readonly bus: string; readonly loudness: number; readonly at?: Place; readonly why: readonly { readonly what: 'file' | 'row' | 'distance' | 'bus' | 'quieter' | 'player' | 'wall'; readonly factor: number; }[]; };
 ```
 
 ### `HeldBatch`
@@ -1592,6 +1592,12 @@ export type SkeletonModifier = z.infer<typeof modifier>;
 
 ```typescript
 export type SoundFile = z.infer<typeof schema>;
+```
+
+### `SoundOcclusion`
+
+```typescript
+export type SoundOcclusion = (ear: Place, sound: Place) => number;
 ```
 
 ### `SoundOptions`
@@ -4124,6 +4130,12 @@ export declare function setQuality(memory: RuleMemory, name: string, value: numb
 
 ```typescript
 export declare function setShakeStrength(share: number, own: SimulationHost): void;
+```
+
+### `setSoundOcclusion`
+
+```typescript
+export declare function setSoundOcclusion(engine: Engine, occlusion: SoundOcclusion | null): void;
 ```
 
 ### `shader`

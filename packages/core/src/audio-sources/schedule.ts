@@ -18,7 +18,12 @@ type Playback = {
 }
 
 /** Schedule against the audio clock. Keep the next cycle queued before the current one ends. */
-export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: Playback) {
+export function scheduleSound(
+  context: BaseAudioContext,
+  plan: SoundPlan,
+  play: Playback,
+  place?: (node: AudioBufferSourceNode, output: AudioNode) => void,
+) {
   const { clips, overlap = 0 } = plan
   const start = plan.loopAt ?? (play.loop ? 0 : undefined)
   const period = start === undefined ? 0 : plan.duration - clips[start]!.at - overlap
@@ -68,6 +73,7 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     }
     const output = outputs[index]!.output
     const panner = connectPanner(context, input, output, play.pan)
+    place?.(node, gain ?? panner ?? output)
     active.add(node)
     node.addEventListener('ended', () => {
       active.delete(node)

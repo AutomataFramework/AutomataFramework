@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Sound through walls
+
+- Pass a `SoundOcclusion` callback to `setSoundOcclusion` to quiet and muffle positioned sounds between the listener and the source. Return 0 for silence or 1 for clear sound. Pass `null` to remove the effect from active voices.
+- A muffled sound includes the 'wall' factor in `HeardSound.why`. Simulation hearing stays unchanged.
+
+<!-- Public API: dd8a911640c518541516bd8c97d140f23da73d3f3ecc20b583d1d68897949f76 -->
+
 ### Sector occlusion
 
 - Pass a built world's original `sceneFile` to `createSectorOcclusionIndex`. The returned `SectorOcclusionIndex` checks sight lines, counts walls and finds connected sectors. Open yards have no ceiling.

@@ -342,6 +342,8 @@ export {
 export { faceFrom, takeFacing, type Facing } from './feedback-requests/facing.ts'
 export { listenFrom2D, takeListener2D, placeSound2D } from './requests/position.ts'
 export type { Listener2D, Heard } from './requests/position.ts'
+export { setSoundOcclusion } from './audio/voice/walls.ts'
+export type { SoundOcclusion } from './sound-port/occlusion.ts'
 export { playSound, takeSounds, type Ask, type SoundOptions } from './requests/position.ts'
 export type { TrackOptions } from './requests/queue.ts'
 export { cue } from './feedback-requests/cues.ts'

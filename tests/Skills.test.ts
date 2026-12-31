@@ -10,6 +10,7 @@ import { figureKinds, sceneKinds } from '../packages/3d/src/scene.ts'
 import { appearanceKinds, commands as characters } from '../packages/characters/src/author.ts'
 import { commands as builder, sectorsKinds } from '../packages/world-builder/src/index.ts'
 import { assetCommands } from '../packages/tools/src/asset-acquire/command.ts'
+import { reportName } from '../packages/tools/src/playtest/coldplay/report.ts'
 import { loadCommands } from '../packages/tools/src/commands/builtins.ts'
 import { publicApi } from '../scripts/characterization/inventory.ts'
 import { destinations, marker, outputs } from '../scripts/sync-skills.ts'
@@ -116,6 +117,7 @@ test('every skill teaches real command pairs first and names public exports, kin
   const paths = new Set(pages(starter).map((path) => path.slice(starter.length + 1)))
   for (const file of files) {
     const text = read(file)
+    const gauntlet = file === 'skills/run-the-gauntlet/SKILL.md'
     const first = text.split('Hand-edit JSON')[0]!
     expect(text, file).toContain('Hand-edit JSON')
     expect(text, file).toContain('Nano Stores')
@@ -133,6 +135,11 @@ test('every skill teaches real command pairs first and names public exports, kin
       if (name !== 'image' && name !== 'wave') expect(kinds.has(name!), file + ': ' + name).toBe(true)
     for (const [, line] of text.matchAll(/(?:`|^)(?:npx )?automata ([^`\n]+)/gm)) {
       if (line === '--help') continue
+      if (gauntlet && (line === 'playtest fairness' || line === 'playtest all')) {
+        expect(text).toContain('Use fairness and all below only if automata playtest --help lists them.')
+        expect(builtins.some(({ name }) => name === 'playtest coldplay')).toBe(true)
+        continue
+      }
       expect(
         commands.some(({ name }) => line === name || line!.startsWith(name + ' ')),
         file + ': ' + line,
@@ -145,7 +152,8 @@ test('every skill teaches real command pairs first and names public exports, kin
           commands.some(({ tool }) => tool === span),
           span,
         ).toBe(true)
-      if (/^[\w./-]+\.(ts|js|md|json|html|png)$/.test(span)) expect(paths.has(span), span).toBe(true)
+      if (gauntlet && span === reportName) expect(builtins.some(({ tool }) => tool === 'playtest_coldplay')).toBe(true)
+      else if (/^[\w./-]+\.(ts|js|md|json|html|png)$/.test(span)) expect(paths.has(span), span).toBe(true)
     }
   }
 }, 60_000)

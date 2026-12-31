@@ -30,6 +30,7 @@
   "playtest",
   "playtest/personas",
   "playtest/risk",
+  "playtest/coldplay",
   "playtest/commands",
   "dev",
   "targets",

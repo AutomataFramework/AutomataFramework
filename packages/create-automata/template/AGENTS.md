@@ -17,6 +17,8 @@ important piece. First check that it plays well with plain shapes, then that it 
 Compare it blind with screenshots from a released game in the same style or an AI-generated "reimagine this"
 version of its own screenshot. Allow up to three rounds per part, each with a fresh critic. Always judge the last fix.
 Finish with one full playthrough by a critic who has never seen the game.
+Before a person plays, run `automata playtest coldplay` and, when available, `automata playtest all`.
+Tell the person what the reports found.
 
 ## Where to work
 
@@ -26,8 +28,7 @@ Finish with one full playthrough by a critic who has never seen the game.
 - `src/` holds the game code, including the rules in `src/rules.ts`.
 - `messages/` holds the game's words, one file per language.
 
-Every feature works in code alone, without an editor.
-The same data can go in hand-written JSON files and the game will play the same way.
+Every feature works in code alone or with the same data in hand-written JSON files, without an editor.
 
 ## Open the skill that fits the change
 
@@ -36,7 +37,6 @@ Start with `.agents/skills/automata-core/SKILL.md` for the command pairs, game s
 - `.agents/skills/author-2d-scene/SKILL.md` to light and polish a layered scene.
 - `.agents/skills/make-pixel-art/SKILL.md` to draw pixel art or prepare generated sprites, tiles and textures.
 - `.agents/skills/build-a-piece/SKILL.md` for a solid 3D prop.
-
 - `.agents/skills/build-an-environment/SKILL.md` to lay out, light and inspect a 3D scene.
 - `.agents/skills/choose-a-look/SKILL.md` to set up Vintage and Modern, their atmosphere and tiers.
 - `.agents/skills/dress-with-anatomy/SKILL.md` to fit trim, decals and signs to a scene.

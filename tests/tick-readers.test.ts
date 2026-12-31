@@ -24,6 +24,7 @@ const inputClock = [
   'tools/game-browser/enter',
   'tools/play-commands/play',
   'tools/play-commands/replay',
+  'tools/playtest/coldplay/session',
   'tools/playtest/observe',
   'tools/playtest/timeline',
 ] as const

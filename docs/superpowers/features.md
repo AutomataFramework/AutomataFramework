@@ -49,6 +49,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test | Title |
 | --- | --- | --- |
+| Play the 2D starter blind and reflect at checkpoints | `packages/tools/tests/journeys/coldplay.spec.ts` | "V-5 a blind critic plays the built 2D starter for 90 seconds" |
 | Export a game for the web or itch.io | `packages/tools/tests/features/commands/export.test.ts` | "export: command line applies target and game tags and keeps only playable files" |
 | Discover local and installed extensions | `packages/tools/tests/features/commands/extensions.test.ts` | "discovery reads a named package and local flags without executing them and refreshes the generated list" |
 | Diagnose missing action labels and units | `packages/tools/tests/features/commands/extensions.test.ts` | "check explains how to label action parameters and give numeric values units" |

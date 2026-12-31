@@ -205,6 +205,13 @@ Pass the result as `palette` to both adapters alongside the source `textures` fo
 Missing copies fall back to their source textures. For a fixed selection, `materialTextures`
 returns both adapters' input maps.
 
+## Brief an asset
+
+Run `automata asset brief prop quay --subject "a wooden crate" --longest 1.2` to write Markdown and JSON in
+`intake/briefs/`. In `quay.prop.json`, `request` records the options you supplied, here `{ "longest": 1.2 }`.
+Pass `prepare` to `asset_prepare` after supplying any missing `origin` and `clearance`. The `then` commands
+show the same steps for a shell.
+
 ## Prepare a model
 
 Put a triangle GLB with embedded PNG or baseline JPEG maps in `intake/models/`. Supply your own dated

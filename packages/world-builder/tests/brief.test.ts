@@ -19,6 +19,9 @@ test('RST-82 every class prints and saves both neutral briefs', async () => {
         expect(result.value.map((name) => readFileSync(join(cwd, name), 'utf8').trim())).toEqual(said)
         const data = JSON.parse(said[1]!)
         expect(data).toMatchObject({ format: 1, kind: 'assetBrief', class: kind, subject: 'Harbour', id: 'dock' })
+        expect(data.request).toEqual({ language: 'English' })
+        expect(data.prepare.class).toBe(kind === 'reference' ? 'albedo' : kind)
+        if (kind === 'structure') expect(data.prepare).toMatchObject({ longest: 0.8, camera: 'world' })
         expect(data.then[0]).toStartWith('automata asset prepare ' + data.deliver.file + ' dock')
         expect(data.then[1]).toBe('automata check')
         expect(said[0]).toContain(data.deliver.file)
@@ -43,10 +46,40 @@ test('RST-82 a large prop declares its camera and quotes the maker’s own clear
     })
     const said: string[] = []
     await assetBrief.run(options, { cwd, say: (line) => said.push(line) })
-    const command = JSON.parse(said[1]!).then[0]
+    const data = JSON.parse(said[1]!)
+    expect(data.request).toEqual({ longest: 5 })
+    expect(data.prepare).toEqual({
+      file: 'intake/models/gate.glb',
+      id: 'gate',
+      class: 'prop-large',
+      longest: 5,
+      camera: 'props',
+      origin: 'made by hand',
+      clearance: "2026-12-20 It's mine to ship.",
+    })
+    const command = data.then[0]
     expect(command).toContain('--longest 5 --camera props')
     expect(command).toContain("--origin 'made by hand'")
     expect(command).toContain("It'\\''s mine to ship.")
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+test.each([
+  { kind: 'prop', request: { longest: 1.2 }, file: 'models/dock.glb', flags: { longest: 1.2 } },
+  { kind: 'voice', request: { language: 'French', manner: 'calm', seconds: 2 }, file: 'sounds/dock.wav', flags: {} },
+  { kind: 'ambience', request: { loop: true }, file: 'sounds/dock.wav', flags: { loop: true } },
+  { kind: 'albedo', request: { tiling: true }, file: 'textures/dock.albedo.png', flags: { tiling: true } },
+])('AA-1 $kind saves the requested options and preparation arguments', async ({ kind, request, file, flags }) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'brief-'))
+  try {
+    const options = assetBrief.input.parse({ class: kind, id: 'dock', subject: 'Port', ...request })
+    const said: string[] = []
+    await assetBrief.run(options, { cwd, say: (line) => said.push(line) })
+    const data = JSON.parse(said[1]!)
+    expect(data.request).toEqual(request)
+    expect(data.prepare).toEqual({ file: 'intake/' + file, class: kind, id: 'dock', ...flags })
+    expect(said[0]).toContain(data.then.join('\n'))
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

@@ -10,13 +10,15 @@ import { classes, pictureLimit } from '../picture-classes/classes.ts'
 import { classes as sounds, soundFields } from '../sounds/prepare.ts'
 
 const words = z.string().trim().min(1)
+const defaultLanguage = 'English'
+const defaultManner = 'conversational'
 const input = z.object({
   class: z.enum([...model.shape.class.options, ...classes, ...soundFields.shape.class.options, 'reference']),
   id: model.shape.id.regex(/^[^-]/),
   subject: words,
   longest: model.shape.longest,
-  language: words.default('English'),
-  manner: words.default('conversational'),
+  language: words.optional().meta({ default: defaultLanguage }),
+  manner: words.optional().meta({ default: defaultManner }),
   loop: z.boolean().optional(),
   seconds: z.coerce.number().positive().optional(),
   tiling: z.boolean().optional(),
@@ -35,7 +37,7 @@ const maps = {
   cubemap: 'sRGB equirectangular panorama, twice as wide as tall',
 }
 function rules(options: Options) {
-  const { id, class: kind, subject, language, manner, loop, tiling } = options
+  const { id, class: kind, subject, language = defaultLanguage, manner = defaultManner, loop, tiling } = options
   const sound = soundFields.shape.class.safeParse(kind)
   if (sound.success) {
     const { stereo, seconds, bytes } = sounds[sound.data]
@@ -52,7 +54,7 @@ function rules(options: Options) {
       ],
       mustNot: ['reverb', 'underlying music', 'other sounds'],
       budget: { seconds, bytes },
-      flags: loop ? ' --loop' : '',
+      flags: loop ? { loop } : {},
     }
   }
   const mesh = model.shape.class.safeParse(kind)
@@ -63,7 +65,7 @@ function rules(options: Options) {
       'pelvis, spine_01, spine_02, spine_03, neck_01, head',
       'clavicle, upperarm, lowerarm, hand, thigh, calf, foot and ball each with _l and _r suffixes',
     ]
-    const camera = kind === 'structure' ? ' --camera world' : longest > 3 ? ' --camera props' : ''
+    const camera = kind === 'structure' ? 'world' : longest > 3 ? 'props' : undefined
     return {
       deliver: { file: 'intake/models/' + id + '.glb', format: 'binary glTF, one file, textures embedded' },
       size: { longest, unit: 'metres' },
@@ -77,7 +79,7 @@ function rules(options: Options) {
         triangles: mesh.data === 'figure' ? figureTriangles : limits(mesh.data).lod0,
         texture: sizes[mesh.data],
       },
-      flags: ' --longest ' + longest + camera,
+      flags: camera ? { longest, camera } : { longest },
     }
   }
   const reference = kind === 'reference'
@@ -98,7 +100,7 @@ function rules(options: Options) {
     ],
     mustNot: reference ? ['cast shadow'] : ['perspective', 'directional light'],
     budget: { side: pictureLimit(map) },
-    flags: tiling ? ' --tiling' : '',
+    flags: tiling ? { tiling } : {},
   }
 }
 
@@ -106,19 +108,29 @@ const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'"
 const list = (items: string[]) => items.map((item) => '- ' + item).join('\n')
 const describe = (fields: object) => list(Object.entries(fields).map(([key, value]) => key + ': ' + value))
 function brief(options: Options) {
-  const { id, class: kind, subject, origin, clearance } = options
+  const { id, class: kind, subject, origin, clearance, ...request } = options
   const { flags, ...details } = rules(options)
-  const prepare = kind === 'reference' ? 'albedo' : kind
+  const prepare = {
+    file: details.deliver.file,
+    id,
+    class: kind === 'reference' ? 'albedo' : kind,
+    ...flags,
+    origin,
+    clearance,
+  }
+  const switches = Object.entries(flags)
+    .map(([name, value]) => (value === true ? ' --' + name : ` --${name} ${value}`))
+    .join('')
   const provenance = [
     '--origin ' + (origin ? quote(origin) : '"${ORIGIN:?Set ORIGIN}"'),
     '--clearance ' + (clearance ? quote(clearance) : '"${CLEARANCE:?Set dated CLEARANCE}"'),
   ]
   const then = [
-    `automata asset prepare ${details.deliver.file} ${id} --class ${prepare}${flags} ${provenance.join(' ')}`,
+    `automata asset prepare ${prepare.file} ${id} --class ${prepare.class}${switches} ${provenance.join(' ')}`,
     'automata check',
   ]
   // oxlint-disable-next-line unicorn/no-thenable -- format 1 requires a command array named then.
-  return { format: 1, kind: 'assetBrief', id, class: kind, subject, ...details, then }
+  return { format: 1, kind: 'assetBrief', id, class: kind, subject, ...details, request, prepare, then }
 }
 
 export const assetBrief = {

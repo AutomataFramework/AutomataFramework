@@ -16,5 +16,5 @@ export const falFixture = {
     'fal.run/oak.png': () => new Response(Buffer.from(image)),
   }),
   charges: [0.003],
-  waits: [2000],
+  waits: [5000],
 }

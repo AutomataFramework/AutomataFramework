@@ -2,66 +2,14 @@ import type { Json, Problem } from '@automataframework/core'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join, matchesGlob } from 'node:path'
 import { parseEnv } from 'node:util'
-import { z } from 'zod'
-import {
-  capabilities,
-  type AssetAdapter,
-  type AssetBrief,
-  type AssetCapability,
-  type GenerateOptions,
-} from './contract/contract.ts'
-import { routerModel } from './contract/router-model.ts'
+import type { z } from 'zod'
+import type { AssetAdapter, AssetBrief, AssetCapability, GenerateOptions } from './contract/contract.ts'
+import { globalSchema, projectSchema, type BridgeConfig } from './contract/settings.ts'
+
+export type { BridgeConfig } from './contract/settings.ts'
 
 const isRouter = (name: string) => name === 'fal' || name === 'replicate'
 const projectFile = 'automata.adapters.json'
-const text = z.string().trim().min(1)
-const dollars = z.number().finite().nonnegative()
-const prefer = z.partialRecord(z.enum(capabilities), z.array(text))
-const shared = {
-  format: z.literal(1),
-  prefer: prefer.optional(),
-  budgetUsd: dollars.optional(),
-}
-const projectSchema = z.strictObject({
-  ...shared,
-  off: z.array(text).optional(),
-  models: z.record(text, text).optional(),
-  promptSuffix: z.partialRecord(z.enum(capabilities), text).optional(),
-})
-const command = z.array(text).min(1)
-const httpUrl = z.url({ protocol: /^https?$/ })
-const common = {
-  apiKey: text.optional(),
-  model: text.optional(),
-  clearance: text.optional(),
-  acceptedTerms: z.iso.date().optional(),
-}
-const bridge = {
-  ...common,
-  capabilities: z.array(z.enum(capabilities)).min(1),
-  source: z.enum(['stock', 'generated']).default('generated'),
-  perCallUsd: dollars,
-}
-const adapterSchema = z.union([
-  z.strictObject({
-    ...common,
-    models: z.record(text, routerModel).optional(),
-    baseUrl: httpUrl.optional(),
-    allowRemote: z.boolean().optional(),
-    workflow: text.optional(),
-    command: command.optional(),
-    perCallUsd: dollars.optional(),
-  }),
-  z.strictObject({ ...bridge, kind: z.literal('cli'), command }),
-  z.strictObject({
-    ...bridge,
-    kind: z.literal('mcp'),
-    server: z.union([z.strictObject({ command }), z.strictObject({ url: httpUrl })]),
-    tool: text,
-    arguments: z.record(text, z.json()),
-  }),
-])
-export type BridgeConfig = Extract<z.output<typeof adapterSchema>, { kind: string }>
 const keys = ['prompt', 'subject', 'seed', 'longest', 'language', 'manner', 'seconds', 'triangles'] as const
 export type TemplateKey = (typeof keys)[number]
 export const placeholder = /\{([^{}]*)\}/g
@@ -72,10 +20,6 @@ export function validateTemplate(value: Json): void {
   } else if (value && typeof value === 'object') Object.values(value).forEach(validateTemplate)
 }
 
-const globalSchema = z.strictObject({
-  ...shared,
-  adapters: z.record(text, adapterSchema).optional(),
-})
 type Environment = Readonly<Record<string, string | undefined>>
 
 function read(path: string) {
@@ -209,8 +153,8 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
     },
     estimateFor(adapter: AssetAdapter, brief: AssetBrief, generation: GenerateOptions) {
       const entry = options[adapter.name]
-      if (entry?.perCallUsd !== undefined && !isRouter(adapter.name)) return entry.perCallUsd
-      if (!adapter.estimateCost) return 0
+      if (!adapter.estimateCost) return entry?.perCallUsd ?? 0
+      if (!isRouter(adapter.name) && entry?.perCallUsd !== undefined) return entry.perCallUsd
       const fields: Record<string, Json | undefined> = entry ?? {}
       return adapter.estimateCost(brief, generation, {
         setting: (name) => (Object.hasOwn(fields, name) ? fields[name] : undefined),

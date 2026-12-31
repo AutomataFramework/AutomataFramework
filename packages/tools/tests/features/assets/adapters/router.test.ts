@@ -46,7 +46,7 @@ function setup(adapter = fal, capability: AssetBrief['capability'] = 'image', ..
   }
 }
 
-function queue(run: ReturnType<typeof setup>, slug: string, result: object) {
+function queue(run: Pick<ReturnType<typeof setup>, 'network'>, slug: string, result: object) {
   const base = 'queue.fal.run/' + slug
   const path = base.split('/').slice(0, 3).join('/') + '/requests/job'
   run.network[base] = () => Response.json({ request_id: 'job' })
@@ -77,16 +77,26 @@ for (const [adapter, fixture, prefix, pending] of [
       const input = { prompt: run.brief.prompt, seed: 15, output_format: 'png' }
       expect(await request.json()).toEqual(adapter === fal ? input : { input })
       expect(run.requests.at(-1)!.headers.has('authorization')).toBe(false)
-      expect(run.waits).toEqual([2000, 2000])
+      expect(run.waits).toEqual([5000, 5000])
     },
   )
   test(adapter.name + ' times out even with a fixed clock', async () => {
     using run = setup(adapter)
     run.network[fixture.read] = () => Response.json({ status: pending })
     await expect(run.generate()).rejects.toThrow('20 minutes')
+    expect(run.waits).toHaveLength(240)
     expect(run.waits.reduce((total, wait) => total + wait, 0)).toBe(1_200_000)
     expect(run.charges).toEqual([0.003])
   })
+  for (const status of adapter === fal ? ['FAILED'] : ['failed', 'canceled']) {
+    test(adapter.name + ' stops polling on ' + status, async () => {
+      using run = setup(adapter)
+      run.network[fixture.read] = () => Response.json({ status })
+      await expect(run.generate()).rejects.toThrow('failed')
+      expect(run.requests).toHaveLength(2)
+      expect(run.waits).toEqual([5000])
+    })
+  }
   test(adapter.name + ' stops after three busy submissions and charges once', async () => {
     using run = setup(adapter)
     run.network[fixture.task.submit] = () => new Response('Busy', { status: 503 })
@@ -144,6 +154,12 @@ test.each(['trellis', 'hunyuan3d'])('%s downloads a binary glTF model', async (m
   glb.write('JSON', 16)
   run.network['fal.run/model'] = () => new Response(glb)
   const result = await run.generate(model, model === 'trellis' ? [{ path: raw, bytes: image }] : [])
+  if (model === 'trellis')
+    expect(await run.requests[0]!.json()).toEqual({
+      image_url: 'data:image/png;base64,' + Buffer.from(image).toString('base64'),
+      seed: 15,
+      resolution: '1024',
+    })
   expect(result.files[0]!.bytes).toEqual(glb)
   expect(result.provenance.model).toBe(slug)
 })
@@ -163,6 +179,19 @@ test('Iris360 returns a PNG panorama', async () => {
   using run = setup(fal, 'hdri', 'cubemap')
   queue(run, 'speridlabs/iris360-dev', { images: [{ url: 'https://fal.run/oak.png' }] })
   expect((await run.generate()).files[0]!.bytes).toEqual(Buffer.from(image))
+})
+
+test('fal requests vector illustration style and saves the Recraft SVG', async () => {
+  using project = game()
+  await project.brief('sign')
+  project.io.env.FAL_KEY = token
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+  queue(project, 'fal-ai/recraft/v3/text-to-image', { images: [{ url: 'https://fal.run/art.svg' }] })
+  project.network['fal.run/art.svg'] = () => new Response(svg)
+  const result = await project.run('generate', 'oak', '--adapter', 'fal', '--model', 'recraft', '--confirm', '0.08')
+  expect(result.code, result.said).toBe(0)
+  expect(await project.requests[0]!.json()).toMatchObject({ style: 'vector_illustration' })
+  expect(project.read('intake/vectors/oak.svg')).toBe(svg)
 })
 
 test('Recraft saves a vector and reuses it without preparing, even with clearance', async () => {
@@ -190,14 +219,45 @@ test('Recraft saves a vector and reuses it without preparing, even with clearanc
 function configure(project: ReturnType<typeof game>, adapter: AssetAdapter, fields: object) {
   project.io.env.XDG_CONFIG_HOME = project.cwd
   mkdirSync(project.path('automata'))
-  const adapters = { [adapter.name]: { apiKey: token, models: { mine: fields } } }
+  const adapters = { [adapter.name]: { apiKey: token, ...fields } }
   writeFileSync(project.path('automata/adapters.json'), JSON.stringify({ format: 1, adapters }), { mode: 0o600 })
 }
 for (const adapter of [fal, replicate]) {
+  test.each([0, 0.12])(
+    adapter.name + ' uses perCallUsd %s for estimates, confirmation and delivery',
+    async (perCallUsd) => {
+      using project = game()
+      await project.brief('sign')
+      configure(project, adapter, { perCallUsd })
+      const args = ['generate', 'oak', '--adapter', adapter.name]
+      const estimate = await project.run(...args, '--estimate')
+      expect(JSON.parse(estimate.said).estimateUsd).toBe(perCallUsd)
+      if (perCallUsd) {
+        const refused = await project.run(...args, '--confirm', '0.01')
+        expect(refused.code).toBe(1)
+        expect(refused.said).toContain('--confirm 0.12')
+        args.push('--confirm', String(perCallUsd))
+      }
+      expect(project.requests).toEqual([])
+      Object.assign(project.network, (adapter === fal ? falFixture : replicateFixture).routes())
+      const result = await project.run(...args)
+      expect(result.code, result.said).toBe(0)
+      expect(JSON.parse(project.read('SOURCE.provenance.json')).assets['oak.sign'].costUsd).toBe(perCallUsd)
+    },
+  )
+
+  test.each([0, 0.12])(adapter.name + ' charges the configured perCallUsd %s once', async (perCallUsd) => {
+    using run = setup(adapter)
+    run.host.setting = (key) => (key === 'perCallUsd' ? perCallUsd : undefined)
+    await run.generate()
+    expect(run.charges).toEqual([perCallUsd])
+  })
+
   test(adapter.name + ' estimates and uses a user-global model with an explicit price', async () => {
     using project = game()
     await project.brief('sign')
-    configure(project, adapter, { [adapter.name]: 'custom/ink', capability: 'image', output: 'png', priceUsd: 0.12 })
+    const mine = { [adapter.name]: 'custom/ink', capability: 'image', output: 'png', priceUsd: 0.12 }
+    configure(project, adapter, { models: { mine } })
     const args = ['generate', 'oak', '--adapter', adapter.name, '--model', 'mine']
     expect(JSON.parse((await project.run(...args, '--estimate')).said).estimateUsd).toBe(0.12)
     expect(project.requests).toEqual([])
@@ -225,9 +285,45 @@ test.each([
   { fal: '../wrong' },
 ])('invalid global model %# fails before requesting', async (fields) => {
   using project = game()
-  configure(project, fal, { fal: 'custom/ink', capability: 'image', output: 'png', priceUsd: 0, ...fields })
+  const mine = { fal: 'custom/ink', capability: 'image', output: 'png', priceUsd: 0, ...fields }
+  configure(project, fal, { models: { mine } })
   const result = await project.run('adapters')
   expect(result.code).toBe(1)
   expect(result.said).toContain('adapters.json')
+  expect(project.requests).toEqual([])
+})
+
+for (const [model, capability, kind] of [
+  ['patina', 'pbr', 'normal'],
+  ['trellis', 'model3D', 'figure'],
+] as const) {
+  test.each([{ bytes: undefined }, { bytes: Buffer.from('not an image') }, { bytes: image.slice(0, 10) }])(
+    model + ' rejects invalid --input %# before estimating or charging with a price override',
+    async ({ bytes }) => {
+      using run = setup(fal, capability, kind)
+      run.host.setting = (key) => (key === 'perCallUsd' ? 0 : undefined)
+      using project = game()
+      await project.brief(kind)
+      configure(project, fal, { perCallUsd: 0 })
+      const args = ['generate', 'oak', '--adapter', 'fal', '--model', model, '--estimate']
+      if (bytes) writeFileSync(project.path('reference.png'), bytes)
+      const result = await project.run(...args, ...(bytes ? ['--input', 'reference.png'] : []))
+      const error = bytes ? 'PNG' : '--input'
+      expect(result.code).toBe(1)
+      expect(result.said).toContain(error)
+      await expect(run.generate(model, bytes ? [{ path: raw, bytes }] : [])).rejects.toThrow(error)
+      expect(project.requests).toEqual([])
+      expect(run.requests).toEqual([])
+      expect(run.charges).toEqual([])
+    },
+  )
+}
+
+test('project settings reject router model definitions', async () => {
+  using project = game()
+  project.settings({ models: { fal: { fal: 'custom/ink', capability: 'image', output: 'png', priceUsd: 0 } } })
+  const result = await project.run('adapters')
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('automata.adapters.json')
   expect(project.requests).toEqual([])
 })

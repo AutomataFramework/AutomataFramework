@@ -337,7 +337,10 @@ For a normal map, write a normal brief and run
 PATINA prices the requested maps by input size. An ORM map combines roughness and metalness with full visibility.
 To select a custom model with `--model mine`, set `adapters.fal.models.mine` in the user file to an object such as
 `{"fal":"owner/model","capability":"image","output":"png","priceUsd":0.05}`.
-For Replicate, use `replicate` for both the adapter and the slug field. Routers use the model price for the spending check.
+For Replicate, use `replicate` for both the adapter and the slug field.
+By default, routers use the model price. Set `adapters.fal.perCallUsd` or `adapters.replicate.perCallUsd` in the user file
+to override it for estimates, spending checks, local charges and provenance. Even a zero override requires a valid PNG
+for PATINA and Trellis.
 
 Keep keys in the environment, a gitignored .env.local or the user file at
 `$XDG_CONFIG_HOME/automata/adapters.json` (default `~/.config/automata/adapters.json`, mode 600).

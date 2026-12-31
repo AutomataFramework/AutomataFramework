@@ -84,7 +84,7 @@ export function router(provider: Provider): AssetAdapter {
       if (typeof id !== 'string' || !/^[\w-]+$/.test(id)) throw Error('Invalid task id.')
       if (options.resume === undefined) context.checkpoint(id)
       async function poll(task: string): Promise<unknown> {
-        await wait(2000)
+        await wait(5_000)
         const result = await provider.poll(call, slug, task)
         return result === undefined ? poll(task) : result
       }

@@ -70,7 +70,7 @@ const models: Record<string, RouterModel> = {
     priceUsd: 0.3,
     asOf,
     output: 'glb',
-    input: (_, options) => ({ image_url: reference(options), seed: options.seed, resolution: 1024 }),
+    input: (_, options) => ({ image_url: reference(options), seed: options.seed, resolution: '1024' }),
   },
   // https://fal.ai/models/fal-ai/patina
   patina: {
@@ -104,7 +104,7 @@ export function resolveModel(
   const key =
     options.model ??
     context.setting('model') ??
-    Object.keys(models).find((name) => models[name]!.capability === brief.capability)
+    Object.keys(models).find((name) => models[name]!.capability === brief.capability && Boolean(models[name]![router]))
   const custom = context.setting('models')
   if (typeof key !== 'string') throw Error('Choose a router model with --model.')
   let model = Object.hasOwn(models, key) ? models[key] : undefined
@@ -115,12 +115,14 @@ export function resolveModel(
   }
   const slug = model?.[router]
   if (!model || !slug || model.capability !== brief.capability) throw Error('Choose a compatible ' + router + ' model.')
-  let costUsd = model.priceUsd
+  let computedCostUsd = model.priceUsd
   if (model.output === 'pbr' || model === models.trellis) {
     const input = options.inputs[0]
     if (!input) throw Error('Provide a PNG with --input for ' + key + '.')
     const pixels = pngPixels(input.bytes)
-    if (model === models.patina) costUsd = (1 + Math.ceil(pixels / 1024 ** 2) * maps(brief).length) / 100
+    if (model === models.patina) computedCostUsd = (1 + Math.ceil(pixels / 1024 ** 2) * maps(brief).length) / 100
   }
+  const override = context.setting('perCallUsd')
+  const costUsd = typeof override === 'number' ? override : computedCostUsd
   return { model, slug, costUsd }
 }

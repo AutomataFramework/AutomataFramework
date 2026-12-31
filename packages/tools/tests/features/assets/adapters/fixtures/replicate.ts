@@ -14,5 +14,5 @@ export const replicateFixture = {
     'api.replicate.com/oak.png': () => new Response(Buffer.from(image)),
   }),
   charges: [0.003],
-  waits: [2000],
+  waits: [5000],
 }

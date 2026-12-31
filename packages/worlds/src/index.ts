@@ -24,7 +24,7 @@ export const worldKinds = { environment3D: environmentKind3D }
 export { worldComponents, fairGrow, type Area } from './play/area.ts'
 /** Checks links among environments, brains and areas. */
 export const worldLinks: readonly LinkCheck[] = Object.freeze([environmentCheck3D, brainLinks3D, areaLinks3D])
-export { worldQuestions } from './play/questions.ts'
+export { worldQuestions } from './agents/questions.ts'
 export { readBuiltWorld, type BuiltWorld } from './play/read.ts'
 export { loadEnvironment, crossPortal, environmentLoader } from './play/load.ts'
 export { landingFeelEntries } from './landing/landing.ts'

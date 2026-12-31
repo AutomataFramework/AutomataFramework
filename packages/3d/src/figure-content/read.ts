@@ -1,5 +1,6 @@
 import { checkFile, closestNames, type LoadedManifest, type Result } from '@automataframework/core'
-import { eyeMarkerHeight, measureView } from './eyes.ts'
+import { eyeMarkerHeight } from './eyes.ts'
+import { measureView } from '../rig/measure.ts'
 import { ModelError } from '../glb/read.ts'
 import { boneNames } from '../rig/names.ts'
 import { bindClip, type Clip3D } from '../rig/clips.ts'

@@ -37,8 +37,8 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 
 For 2D, `npm run shot -- --pipelines` also records which shaders to prepare during loading. Build again to use it.
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.
-## Optional 3D command packs
-List @automataframework/world-builder in `automata.config.ts`. See `npx automata --help`. MCP announces changes.
+## Assets and optional 3D commands
+2D games can brief, fetch and generate assets. For 3D, list @automataframework/world-builder in `automata.config.ts`.
 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ List @automataframework/world-builder in `automata.config.ts`. See `npx automata
 | `automata environment light` | `environment_light` | Bake lighting again. |
 | `automata anatomy list` | `anatomy_list` | Find kits and their limits. |
 | `automata anatomy audit` | `anatomy_audit` | Find gaps and overlaps. |
-| `automata asset brief` | `asset_brief` | Describe a model, picture or sound to make. |
+| `automata asset brief` | `asset_brief` | Describe a sprite, icon, tileset, model, texture or sound. |
 | `automata asset adapters` | `asset_adapters` | Check provider setup and costs. |
 | `automata asset fetch` | `asset_fetch` | Search CC0 files or save one by source and id. |
 | `automata asset generate` | `asset_generate` | Estimate the cost or generate an asset from a brief. |

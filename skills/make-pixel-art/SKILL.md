@@ -37,6 +37,9 @@ to the right, lighten its right edge and darken its left by one shade. Keep the 
 
 ## Prepare generated pixel art
 
+For a listed image, `automata asset brief sprite <id>` followed by `automata asset generate <id>` saves the picture
+and, with clearance, marks its origin and runs `asset prepare`.
+
 Every generated pixel picture must pass the quantized pipeline before use. Keep the original outside the game.
 Choose a grid size and a colour limit. Use a fixed palette for sprites that share ramps.
 

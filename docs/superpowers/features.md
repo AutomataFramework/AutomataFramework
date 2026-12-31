@@ -50,6 +50,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test | Title |
 | --- | --- | --- |
+| Save a local replay pack with `?playtest=1` | `packages/shell/tests/journeys/playtest-recorder.spec.ts` | "V-6 saves a loss and a checkpoint retry win locally with one Save button" |
+| Ship a game without the recorder | `packages/shell/tests/journeys/playtest-recorder.spec.ts` | "V-7 excludes the recorder from the built and exported 2D starter" |
 | Inspect a recorded death | `packages/tools/tests/features/playtest/fairness.test.ts` | "playtest fairness inspects a recorded incident and writes replay evidence" |
 | Check pacing and replay unresponsive input | `packages/tools/tests/features/playtest/pacing.test.ts` | "playtest pacing: command line writes replayable failures and exits one for dead air" |
 | Export a game for the web or itch.io | `packages/tools/tests/features/commands/export.test.ts` | "export: command line applies target and game tags and keeps only playable files" |
@@ -1208,6 +1210,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Estimate an asset without sending a request | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-5 planning makes no requests or writes and redacts the prompt" |
 | Resume a paid generation from a checkpoint | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-10 a pending task resumes without a second submission" |
 | Estimate and [generate a sign](../../packages/tools/README.md#find-or-generate-an-asset) as a PNG | `packages/tools/tests/features/assets/adapters/image.test.ts` | "AA-8 asset generate estimates the first built-in image adapter offline and saves its PNG" |
+| [Generate and prepare a sprite](../../packages/tools/README.md#find-or-generate-an-asset) in a 2D game without a pack | `packages/tools/tests/features/assets/adapters/sprites.test.ts` | "AA-9 a 2D game without a pack prepares a cleared sprite and passes check" |
 | Save a [vector sign](../../packages/tools/README.md#find-or-generate-an-asset) without preparing a raster image | `packages/tools/tests/features/assets/adapters/router.test.ts` | "Recraft saves a vector and reuses it without preparing, even with clearance" |
 | Extract requested material maps from a PNG | `packages/tools/tests/features/assets/adapters/router.test.ts` | "PATINA needs --input before charging and delivers requested maps in brief order" |
 | Generate [local material maps](../../packages/tools/README.md#run-a-local-asset-adapter) from a workflow | `packages/tools/tests/features/assets/adapters/local.test.ts` | "AA-13 ComfyUI fills a workflow and matches material maps before using unnamed nodes" |

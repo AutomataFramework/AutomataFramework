@@ -1,9 +1,9 @@
-import { navigationObstacle } from './sectors.ts'
-import { spriteComponent, sortingLayers } from './sprite.ts'
+import { paintedLight, paintedScene, type PaintedSceneOps } from './paint/strokes.ts'
+import { builtInComponents } from './components/registry.ts'
+import { sortingLayers } from './components/sprite.ts'
 import {
   type ContentKind,
   sceneFields,
-  gameplay3D,
   changeFields,
   contentValue,
   envelope,
@@ -11,8 +11,6 @@ import {
   withIds,
 } from '@automataframework/core'
 import { z as zod } from 'zod'
-import { materialComponent } from '../materials/material.ts'
-import { lightSchema } from '../materials/light.ts'
 import { checkLights } from './lights.ts'
 import { checkLinks, prefabReferences } from '../prefabs/links.ts'
 import { id } from '../prefabs/shapes.ts'
@@ -25,6 +23,7 @@ function sceneShape(components: Record<string, zod.ZodType>) {
   return zod.strictObject({
     ...envelope('scene3D', 2, id),
     sortingLayers,
+    paintedLight,
     prefabs: zod.record(id, zod.strictObject({ objects })).default({}),
     objects,
   })
@@ -91,16 +90,9 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
  * Creates a scene validator with custom components.
  * @param options - Additional scene definitions.
  */
-export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
-  const components = {
-    navigationObstacle3D: navigationObstacle,
-    ...gameplay3D,
-    sprite3D: spriteComponent,
-    material3D: materialComponent,
-    ...options.components,
-    light3D: lightSchema,
-  }
-  return kind<Scene3D>({
+export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> & { readonly ops: PaintedSceneOps } {
+  const components = builtInComponents(options.components)
+  return paintedScene<Scene3D>({
     name: 'scene3D',
     format: 2,
     path: 'content/{id}.json',
@@ -117,14 +109,7 @@ export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
  * @param options - Additional prefab definitions.
  */
 export function prefabKind(options: Options = {}): ContentKind<Prefab> {
-  const components = {
-    navigationObstacle3D: navigationObstacle,
-    ...gameplay3D,
-    sprite3D: spriteComponent,
-    material3D: materialComponent,
-    ...options.components,
-    light3D: lightSchema,
-  }
+  const components = builtInComponents(options.components)
   return kind<Prefab>({
     name: 'prefab3D',
     format: 1,

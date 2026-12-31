@@ -1,5 +1,5 @@
 import { baseColour, glow, type Material } from '../../materials/material.ts'
-import { surfaceMaps } from '../../render-graph/geometry/maps.ts'
+import { surfaceMaps, surfaceVertices } from '../../render-graph/geometry/maps.ts'
 import { type BuiltMesh, type TextureSource } from '../../index.ts'
 import { surfaceMaterial } from '../../materials/stock.ts'
 export function vintageSurface(
@@ -16,7 +16,7 @@ export function vintageSurface(
     glow: glow(file),
     transparent: file.opacity < 1,
   }
-  const vertices = new Float32Array(mesh.sky.length * 17)
+  const vertices = surfaceVertices(mesh)
   const centre = { x: 0, y: 0, z: 0 }
   for (let index = 0; index < mesh.sky.length; index++) {
     const start = index * 17,

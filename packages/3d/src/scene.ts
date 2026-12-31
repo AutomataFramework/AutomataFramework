@@ -7,6 +7,7 @@ export { readGlb, type Model, type Mesh } from './models/model.ts'
 export { readModel, readSplats, type Splats } from './models/splats.ts'
 export { twoBone } from './geometry/two-bone.ts'
 export * from './scene/schema-entry.ts'
+export { paintedLightStroke } from './scene/paint/strokes.ts'
 export * from './scene/resolve-entry.ts'
 export { cameraCheck, sceneCameras } from './camera-content/scene.ts'
 export { sceneCheck } from './scene/check.ts'
@@ -75,7 +76,7 @@ export * from './look/grade.ts'
 export * from './look/appearance-settings.ts'
 export * from './figure-draw/index.ts'
 export { isFigureBatch, type FigureBatch } from './draw/figure.ts'
-export * from './scene/sectors.ts'
+export * from './scene/sectors/sectors.ts'
 export {
   signedArea2D,
   crosses2D,
@@ -87,7 +88,7 @@ export {
   insideLoop as insideLoop2D,
   loopsMeet as loopsMeet2D,
   onSegment as onSegment2D,
-} from './scene/loops.ts'
+} from './scene/sectors/loops.ts'
 
 export {
   cameraFacing3D,

@@ -41,6 +41,7 @@ const schema = z.strictObject({
   normalStrength: field(amount, normal),
   opacity: field(share, { label: 'Opacity', unit: 'share' }),
   repeat: field(z.tuple([repeat, repeat]), { label: 'Repeat', unitless: 'Tiles per metre', control: 'vector2D' }),
+  vertexColour: field(z.enum(['off', 'tint', 'light']).optional(), { label: 'Vertex colour' }),
   tintMask: field(z.boolean().optional(), { label: 'Tint mask' }),
   maps: z.strictObject({
     colour: image('Colour'),

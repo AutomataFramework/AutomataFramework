@@ -1,3 +1,4 @@
+import { sceneStrokes } from '../light/paint/scene.ts'
 import { bakeDigest } from '@automataframework/3d/bake'
 import { materialCopies, prepareMaterialFolder } from '../picture-materials/sample.ts'
 import { readPlan, type PlanSource, withSectorPlans } from '../plan-check/files.ts'
@@ -24,7 +25,7 @@ const baseNames = ['world.json', 'shell.glb', 'colliders.json', 'light.bin']
 const json = (value: unknown) => JSON.stringify(value) + '\n'
 const folder = (id: string) => 'public/built/' + id + '/'
 type LayerPlan = Pick<PlanSource, 'plan' | 'pictures'>
-type Source = PlanSource & ReturnType<typeof layers>
+type Source = PlanSource & ReturnType<typeof layers> & Pick<LightInput, 'paintedLight'>
 function pictureSources(cwd: string, { plan, pictures }: LayerPlan) {
   const sources = []
   for (const id of new Set(plan.decals.map((item) => item.picture))) {
@@ -106,7 +107,7 @@ function problem(file: string, reason: string): Problem {
 }
 
 function inspect(cwd: string, input: Source, profile: Profile) {
-  const { entry, plan, names, geometry } = input
+  const { entry, plan, names, geometry: assets, paintedLight } = input
   const base = folder(entry.id)
   const path = base + 'manifest.json'
   const stale = 'was baked from an older public/' + entry.path
@@ -144,10 +145,9 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     for (const [index, data] of outputs.entries())
       if (bakeDigest(data) !== record.outputs[index].sha256) return problem(base + names[index], edited)
     const anatomy = outputs[names.indexOf('anatomy.glb')]
-    const expected = lightHash(
-      { world: buildWorld(plan), shell: outputs[1]!, assets: geometry, ...(anatomy && { anatomy }) },
-      profile,
-    )
+    const world = buildWorld(plan)
+    const shell = outputs[1]!
+    const expected = lightHash({ world, shell, assets, paintedLight, ...(anatomy && { anatomy }) }, profile)
     if (!outputs[3]!.subarray(0, 32).equals(expected)) return problem(base + 'light.bin', stale)
   } catch (error) {
     return problem(file, (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'is missing' : edited)
@@ -214,7 +214,7 @@ function write(cwd: string, input: Source, profile: Profile) {
   const { shell } = buildSurfaces(plan)
   const { names, assets, splats, bodies } = input
   const colliders = buildColliders(plan)
-  const geometry: LightInput = { world, shell, assets: input.geometry }
+  const geometry: LightInput = { world, shell, assets: input.geometry, paintedLight: input.paintedLight }
   if (plan.anatomy.length || plan.decals.length) {
     const result = checkedAnatomy3D(plan, input.entry.path, input.pictures, input.kits)
     if (!result.ok) return result
@@ -249,7 +249,7 @@ function write(cwd: string, input: Source, profile: Profile) {
 }
 function prepare(cwd: string, source: PlanSource): Result<Source> {
   try {
-    return { ok: true, value: { ...source, ...layers(cwd, source) } }
+    return { ok: true, value: { ...source, ...layers(cwd, source), paintedLight: sceneStrokes(cwd, source.plan.id) } }
   } catch (error) {
     return { ok: false, problems: [layerProblem(source.entry.path, error)] }
   }

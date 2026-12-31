@@ -152,6 +152,8 @@
   "3d/tests/features/render-graph/late-cards.spec.ts / webgpu blends a soft card over ink without outlining it or drawing through a wall",
   "3d/tests/features/render-graph/occlusion.spec.ts / webgl2 separates ambient occlusion from sun contacts",
   "3d/tests/features/render-graph/occlusion.spec.ts / webgpu separates ambient occlusion from sun contacts",
+  "3d/tests/features/render-graph/painted-light.spec.ts / webgl2 Vintage paints built and imported vertices and keeps live resources flat",
+  "3d/tests/features/render-graph/painted-light.spec.ts / webgpu Vintage paints built and imported vertices and keeps live resources flat",
   "3d/tests/features/render-graph/seams.spec.ts / A-24c batches 100 tints, shares light and repeats debanding on webgl2",
   "3d/tests/features/render-graph/seams.spec.ts / A-24c batches 100 tints, shares light and repeats debanding on webgpu",
   "3d/tests/features/render-graph/seams.spec.ts / A-24c masks the same square on WebGPU and WebGL2",

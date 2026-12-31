@@ -69,7 +69,7 @@
   box-shadow: var(--quiet-frame);
 }
 .automata-shell [data-part='button'] [data-part='keycap'] {
-  margin-right: -6px;
+  margin-inline-end: -6px;
 }
 .automata-shell [data-part='button'][data-tone='primary'] [data-part='keycap'] {
   color: var(--key-acc-ink);
@@ -248,7 +248,7 @@
   inset: 0;
   background: var(--menu-map);
 }
-.automata-shell [data-part='map-view'] svg {
+.automata-shell [data-part='map-view'] > svg {
   position: absolute;
   inset: 0;
   width: 100%;

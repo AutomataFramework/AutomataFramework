@@ -345,7 +345,7 @@
 .automata-shell [data-part='menu']:not(:has([data-part='tabbar'])) {
   grid-template-rows: 60px minmax(0, 1fr) 40px;
 }
-@container (max-inline-size: 520px) {
+@container (max-inline-size: 520px) and (min-block-size: 421px) {
   .automata-shell [data-part='menu']:not(:has([data-part='tabbar'])) {
     grid-template-rows: 48px minmax(0, 1fr);
   }

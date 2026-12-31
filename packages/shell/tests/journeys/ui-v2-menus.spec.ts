@@ -164,3 +164,37 @@ test('the landscape rail leaves the first skill visible beside its action', asyn
     await game.close()
   }
 })
+
+test('a narrow landscape rail keeps Shop controls clear and map glyphs at marker size', async ({ page }, info) => {
+  const game = await uiGame()
+  try {
+    changeFile(game.built, 'pack.json', (file) => ({
+      ...file,
+      tabs: [...(file['tabs'] as unknown[]), { type: 'stats', id: 'stats', stats: 'progress' }],
+    }))
+    await prepareScene(page, { frame: 'se-l', view: 'shop', zeroInsets: true })
+    await page.setViewportSize({ width: 480, height: 360 })
+    await open(page, game.url + '&markers')
+    await screenIs(page, 'play')
+    await page.locator('[data-action=menu]').dispatchEvent('click')
+    await expect(page.getByRole('tab')).toHaveCount(6)
+    const shop = page.getByRole('tab', { name: 'Shop' })
+    await shop.click()
+    const controls = page.locator('[data-part=purse] nav')
+    await expect(controls).toBeVisible()
+    expect(await page.locator('[data-part=tabbar]').boundingBox()).toEqual({ x: 0, y: 0, width: 48, height: 360 })
+    await expect(shop).toHaveCSS('width', '47px')
+    expect((await controls.boundingBox())!.x).toBeGreaterThanOrEqual(48)
+    await page.screenshot({ path: info.outputPath('shop-rail.png'), scale: 'css' })
+
+    await page.getByRole('tab', { name: 'Map' }).click()
+    const drawing = page.locator('[data-menu=map] .drawing')
+    await drawing.evaluate((node) => node.setAttribute('data-part', 'map-view'))
+    const glyph = page.locator('[data-part=map-view] button[data-kind=waypoint] svg')
+    await expect(glyph).toHaveCSS('width', '24px')
+    await expect(glyph).toHaveCSS('height', '24px')
+    await page.screenshot({ path: info.outputPath('map-rail.png'), scale: 'css' })
+  } finally {
+    await game.close()
+  }
+})

@@ -2,7 +2,7 @@ import type { Plugin } from 'vite'
 
 // Keep the complete stylesheet in the starter. Expand repeated selectors and declarations
 // once when the module loads, before addLook passes the original text to the browser.
-const repeated = [
+export const repeated: readonly string[] = [
   '.automata-shell',
   '[data-part=',
   'var(--',
@@ -21,10 +21,15 @@ export function compactLook() {
     apply: 'build',
     enforce: 'post',
     transform(code: string, id: string) {
-      if (!id.endsWith('/shell/src/screens/styles/shell.css?inline')) return
-      const literal = /^export default (".*");?$/s.exec(code.trim())?.[1]
-      if (!literal) return
-      let css: string = JSON.parse(literal)
+      if (!id.replaceAll('\\', '/').endsWith('/shell/src/screens/styles/shell.css?inline')) return
+      const source = code.trim()
+      if (!source.startsWith('export default "')) return
+      let css: string
+      try {
+        css = JSON.parse(source.slice('export default '.length).replace(/;$/, ''))
+      } catch {
+        return
+      }
       if (/~\d/.test(css)) return
       for (const [index, text] of repeated.entries()) css = css.replaceAll(text, '~' + index)
       return `const parts = ${JSON.stringify(repeated)}

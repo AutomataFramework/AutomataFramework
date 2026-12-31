@@ -27,18 +27,31 @@ function solarDay() {
     gains: { ...noon.gains, bounce: 0.13 },
     grade: { exposure: -0.6, temperature: -0.55, tint: -0.04, vibrance: 0.1, lift: 0 },
   }
-  const sunset = {
+  const goldenHour = {
     ...dusk,
-    sun: { ...dusk.sun!, colour: '#ffb87b', kelvin: 3200, lux: 60000, ambient: 0.46 },
+    sun: { ...dusk.sun!, colour: '#ffa757', kelvin: 2700, lux: 60000, ambient: 0.4 },
     gains: { ...dusk.gains, bounce: 0.1 },
     grade: {
-      exposure: -0.95,
+      exposure: -0.63,
       brilliance: 0.28,
-      temperature: 0.7,
-      tint: 0,
-      vibrance: 0.08,
-      saturation: 0.54,
-      lift: 0.023,
+      temperature: 0.42,
+      tint: -0.22,
+      vibrance: 0.12,
+      saturation: 0.2,
+      lift: 0.005,
+    },
+  }
+  const sunset = {
+    ...goldenHour,
+    sun: { ...dusk.sun!, colour: '#ffe2ca', kelvin: 4900, lux: 140000, ambient: 0.34 },
+    grade: {
+      exposure: -0.23,
+      brilliance: 0.28,
+      temperature: 0.26,
+      tint: -0.46,
+      vibrance: 0.05,
+      saturation: 0.08,
+      lift: 0.004,
     },
   }
   const sun = { ...dawn.sun, direction: studio.sunDirection(6, clock) }
@@ -49,8 +62,11 @@ function solarDay() {
     previousHour = hour
     const morning = hour <= 12
     const share = (hour - (morning ? 6 : 12)) / 6
-    const air = morning ? studio.blendAtmosphere(dawn, noon, share) : studio.blendAtmosphere(noon, sunset, share)
-    Object.assign(sun, air.sun, { direction: studio.sunDirection(hour, clock) })
+    const direction = studio.sunDirection(hour, clock)
+    // Let scattering supply the warmth as the sun drops through the last two degrees.
+    const evening = studio.blendAtmosphere(goldenHour, sunset, (0.04 - direction.y) / 0.02)
+    const air = morning ? studio.blendAtmosphere(dawn, noon, share) : studio.blendAtmosphere(noon, evening, share)
+    Object.assign(sun, air.sun, { direction })
     stage.setLook({ atmosphere: 'day', filters: [{ id: 'grade', name: 'grade', on: true, settings: air.grade }] })
     stage.setWeather(morning ? 'night' : 'dusk', morning ? (1 - share) * 0.42 : share)
     // Weather blends stock presets. Apply the custom bounce and meter from the solar keyframes.

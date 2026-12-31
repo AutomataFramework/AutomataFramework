@@ -18,6 +18,8 @@
   "sync",
   "assets",
   "project",
+  "game-runner",
+  "game-browser",
   "play-commands",
   "dev",
   "targets",

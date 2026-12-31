@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { recordPlay } from '@automataframework/core'
 import { z } from 'zod'
 import { ok } from '../lib/result.ts'
-import { loadCode, readRuns, startInput } from './play.ts'
+import { loadCode } from '../game-runner/load.ts'
+import { readRuns, startInput } from '../game-runner/runs.ts'
 import type { Io } from '../lib/command-types.ts'
 
 const nextName = (dir: string): string => {

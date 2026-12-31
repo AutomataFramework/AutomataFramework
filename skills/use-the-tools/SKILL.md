@@ -4,7 +4,6 @@ description: Use when checking a change, trying inputs, saving a play, taking a 
 ---
 
 # Use the tools
-
 Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
 Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
 Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
@@ -13,8 +12,11 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
 | `npm run bake` | `bake_figures` | Make 3D splats. Use `npm run bake -- hero` for one figure. |
+| `npm run map bake` | `map_bake` | Bake level geometry or navmeshes into static map files. |
 | `npm run check` | `check_game` | Find mistakes or use `--graph` to see references. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
+| `npm run playtest risk` | `playtest_risk` | Compare cautious, greedy and novice play across seeds. |
+| `npm run playtest entropy` | `playtest_entropy` | Check input variety, paths and one-button exploits. |
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
@@ -35,7 +37,6 @@ For 2D, `npm run shot -- --pipelines` also records which shaders to prepare duri
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.
 
 ## Optional 3D command packs
-
 List @automataframework/world-builder in `automata.config.ts`. See `npx automata --help`. MCP announces changes.
 
 | Command | MCP tool | When to use it |
@@ -74,6 +75,5 @@ and `automata figure pose keeper`. To bake splats, use the figure id as in `auto
 
 ## Try a move
 At 60 ticks per second, `[[30, { "down": ["right"] }], [10, {}]]` holds right for 30 ticks, then lets go for 10.
-Use the starter's `move` stick to walk to the first yellow square with
-`npm run play -- --inputs '[[80,{"sticks":{"move":[1,0]}}]]'`.
+Walk to the starter's first yellow square with `npm run play -- --inputs '[[80,{"sticks":{"move":[1,0]}}]]'`.
 Use the same flag with `npm run record`. For MCP, send the JSON as text in the `inputs` field.

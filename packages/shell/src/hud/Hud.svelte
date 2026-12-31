@@ -122,7 +122,6 @@
   bind:clientWidth={width}
   bind:clientHeight={height}
   class="hud"
-  data-part="hud"
   use:spaceSlots={host.placedHud}
 >
   <div class="slot top-left">

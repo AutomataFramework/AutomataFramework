@@ -1,8 +1,11 @@
 import { contentSet, type Content, type ContentKind, type ContentSet } from '@automataframework/core'
 import type { Host } from '@automataframework/shell/kit'
+import type { PathsFile } from '../../paths/schema.ts'
 import type { PlacesFile } from '../../levels/schema.ts'
 import { levelMarkers, placeMarkers, roomMarkers } from './markers.ts'
 import type { MapFile } from '../../maps/schema.ts'
+import { ground } from '../../map-geometry/geometry.ts'
+import { fogReader } from '../../map-fog/fog.ts'
 import { floorAt } from '../../map-geometry/floors.ts'
 import { priority, resolveMap } from '../../map-geometry/resolve.ts'
 
@@ -31,6 +34,7 @@ export function currentMap(host: Host, id?: string, path?: string) {
     const map = host.game.file('map', id) as MapFile
     const files: Files = { [id]: map }
     if (map.source?.type === 'paths') files[map.source.paths] = host.game.file('paths', map.source.paths)
+    if (map.routes && !files[map.routes]) files[map.routes] = host.game.file('paths', map.routes)
     const level = map.level ?? (path && host.readPath(path))
     if (level && !Object.hasOwn(files, level) && map.markers?.places !== false) {
       try {
@@ -61,33 +65,48 @@ export function mapPlan(files: Files, id?: string, level?: string) {
   const resolved = resolveMap({ files }, id ? { map: id } : {}, level)
   const file = resolved.map.id ? (resolved.map as MapFile) : undefined
   let geometry = resolved.geometry
-  if (file?.picture && file.source) {
+  if (file?.picture && (file.source || file.floors?.length || file.fog?.mode === 'radius')) {
     const source = { ...file, picture: undefined }
-    geometry = resolveMap({ files: { ...files, [file.id]: source } }, { map: file.id }).geometry
+    geometry = resolveMap({ files: { ...files, [file.id]: source } }, { map: file.id }, level).geometry
   }
   const bounds2D = file?.bounds2D ?? (file?.size && { x: 0, y: 0, ...file.size }) ?? geometry?.bounds2D
-  const floors = geometry?.floors.toSorted((one, two) => one.from - two.from) ?? []
-  const rooms = new Map(floors.map((floor) => [floor, file?.markers?.rooms === false ? [] : roomMarkers(floor)]))
+  const fogBounds = file?.fog && file.fog.mode !== 'off' && bounds2D
+  if (fogBounds && !geometry && !file?.floors?.length) geometry = ground(fogBounds, [])
+  const drawings = geometry?.floors.toSorted((one, two) => one.from - two.from) ?? []
+  const floors: NonNullable<MapFile['floors']> = file?.floors?.length
+    ? file.floors.toSorted((one, two) => one.from - two.from)
+    : drawings.map(({ id: floorId, from, to }) => ({ id: floorId, from, to }))
+  const byId = new Map(drawings.map((floor) => [floor.id, floor]))
+  const layers = new Map(
+    floors.map((band, index) => {
+      const floor = byId.get(band.id) ?? drawings[index]
+      const picture = band.picture ?? file?.picture
+      const readFog = file && fogBounds ? fogReader(file, fogBounds, band.id, floor) : undefined
+      return [
+        band.id,
+        {
+          ...(readFog && { readFog }),
+          picture,
+          floor: picture ? undefined : floor,
+          rooms: floor && file?.markers?.rooms !== false ? roomMarkers(floor) : [],
+        },
+      ]
+    }),
+  )
   const key = file?.level ?? level
   const places = key && file?.markers?.places !== false ? levelMarkers(files[key] as PlacesFile | undefined) : []
-  const bands = file?.floors
-    ?.toSorted((one, two) => one.from - two.from)
-    .map((band, index) => ({
-      from: band.from,
-      to: band.to,
-      picture: band.picture,
-      floor: floors.find((one) => one.id === band.id) ?? floors[index],
-    }))
   return {
     file,
+    floors,
+    routes: file?.routes ? (files[file.routes] as PathsFile | undefined) : undefined,
     bounds2D,
     places,
     authored: file ? placeMarkers(file) : [],
-    layer(height?: number) {
-      const band = bands && floorAt(bands, height)
-      const picture = band?.picture ?? file?.picture
-      const floor = band ? band.floor : floorAt(floors, height)
-      return { picture, floor: picture ? undefined : floor, rooms: (floor && rooms.get(floor)) ?? [] }
+    layer(height?: number, floorId?: string) {
+      const selected = floorId && layers.get(floorId)
+      if (selected) return selected
+      const band = floorAt(floors, height)
+      return band ? layers.get(band.id)! : { picture: file?.picture, floor: undefined, rooms: [] }
     },
   }
 }

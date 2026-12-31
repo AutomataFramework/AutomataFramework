@@ -1,19 +1,18 @@
-<script module lang="ts">
-  const filters = new WeakMap<object, Map<string, string[]>>()
-</script>
-
 <script lang="ts">
   import { getHost, type TabProps } from '@automataframework/shell/kit'
   import { createRuleManager, type Vector2D, clamp, length2D } from '@automataframework/core'
   import type { MapFile } from '../maps/schema.ts'
-  import { canTravel, placeFound, mapPins } from '../maps/maps.ts'
+  import { mapWaypoint } from '../maps/waypoint.ts'
+  import { floorAt } from '../map-geometry/floors.ts'
+  import { legendFilters, visibleLegend } from './plan/markers.ts'
+  import { canTravel, mapPins } from '../maps/maps.ts'
   import { playerUp } from './minimap/radar.ts'
   import Drawing from './drawing/Drawing.svelte'
-  import { currentMap } from './drawing/plan.ts'
+  import { currentMap } from './plan/plan.ts'
   let { tab, screen, short }: TabProps = $props()
   const host = getHost()
-  const { game, t, parts, assetUrl, drawnTick, settings, hud } = host
-  const { playerPosition } = parts
+  const { game, t, assetUrl, drawnTick, settings, hud } = host
+  const { playerPosition } = host.parts
   const { depth } = game
   const plan = $derived(currentMap(host, String(tab.map)))
   const file = $derived(plan.file!)
@@ -25,32 +24,33 @@
   const memory = () => game.memory(player)
   const kinds = $derived.by(() => {
     void $drawnTick
-    return file.legend.filter((kind) =>
-      file.places.some((one) => one.legend === kind.id && placeFound(file, memory(), one.id)),
-    )
+    return visibleLegend(file, memory())
   })
-  const saved = filters.get(game) ?? new Map<string, string[]>()
-  filters.set(game, saved)
-  let hidden = $state<string[]>([])
-  $effect(() => {
-    hidden = saved.get(file.id) ?? []
-  })
+  const saved = legendFilters(game)
+  let hidden = $derived(saved.get(file.id) ?? [])
+  let floorId = $state<string>()
+  const altitude = $derived($playerPosition && 'z' in $playerPosition ? $playerPosition.y : undefined)
+  const activeFloor = $derived(floorId ?? floorAt(plan.floors, altitude)?.id)
   let zoom = $state(1),
     center = $state<Vector2D>(),
     revision = $state(0)
   let drawing: Drawing
-  let selection = $state.raw<{
-    point: Vector2D
-    place?: MapFile['places'][number] | undefined
-    slot?: number | undefined
-  }>()
+  type Place = MapFile['places'][number]
+  let selection = $state.raw<{ point: Vector2D; place?: Place | undefined; slot?: number | undefined }>()
+  const waypoint = $derived.by(() => {
+    void $drawnTick
+    void revision
+    return mapWaypoint(file, memory())
+  })
+  const selectedWaypoint = $derived(waypoint && selection?.point.x === waypoint.x && selection.point.y === waypoint.y)
   const place = $derived(selection?.place)
   const rules = createRuleManager()
   const travel = $derived(place && canTravel(file, memory(), place.id, rules, { tick: $drawnTick, player }))
   const asking = $derived($depth > 1 && place)
-  function choose(point: Vector2D, target?: MapFile['places'][number], slot?: number) {
+  const view = $derived({ plan, floorId, player, hidden, center, zoom, waypoint, revision })
+  function choose(point: Vector2D, target?: Place, slot?: number) {
     selection = { point, place: target, slot }
-    if (target) {
+    if (target && !selectedWaypoint) {
       center = point
       zoom = Math.max(zoom, 1.5)
     }
@@ -92,13 +92,14 @@
         if (!event.detail || !moved) choose(event.detail ? local(event) : drawing.world())
       }}
     ></button>
-    <Drawing bind:this={drawing} selected={place?.id} {plan} {player} {hidden} {center} {zoom} {choose} {revision} />
+    <Drawing bind:this={drawing} selected={place?.id} {choose} {...view} />
     <nav>
       <button
         aria-label={$t('findMe')}
         onclick={() => {
           center =
             $playerPosition && 'z' in $playerPosition ? { x: $playerPosition.x, y: $playerPosition.z } : $playerPosition
+          floorId = undefined
           zoom = 2
         }}>➤</button
       >
@@ -122,13 +123,20 @@
       {#if place}
         <strong>{$t(place.name)}</strong>
         {#if place.travel}
-          <button class="primary" disabled={!travel} onclick={game.card}
+          <button data-travel disabled={!travel} onclick={game.card}
             >{!travel ? '🔒 ' : ''}{$t('travelHere')}{#if !travel}<br /><small>{$t('travelLocked')}</small>{/if}</button
           >
         {/if}
-      {:else if selection.slot !== undefined}
-        <button onclick={() => command('unpin', { slot: selection!.slot! })}>{$t('removePin')}</button>
+      {/if}
+      {#if selectedWaypoint}
+        <button class="primary" onclick={() => command('unwaypoint', {})}>{$t('clearWaypoint')}</button>
       {:else}
+        <button class="primary" onclick={() => command('waypoint', { ...selection!.point })}>{$t('setWaypoint')}</button
+        >
+      {/if}
+      {#if selection.slot !== undefined}
+        <button onclick={() => command('unpin', { slot: selection!.slot! })}>{$t('removePin')}</button>
+      {:else if !place && !selectedWaypoint}
         <button disabled={mapPins(file, memory()).length >= 8} onclick={() => command('pin', { ...selection!.point })}
           >{$t('addPin')}</button
         >
@@ -136,9 +144,15 @@
     </article>
   {:else}
     <aside>
+      {#if waypoint}<button onclick={() => command('unwaypoint', {})}>{$t('clearWaypoint')}</button>{/if}
       <button data-part="chip" aria-pressed={rotating} onclick={() => host.set('minimapHeading', rotating ? 1 : 2)}
         >{$t('rotateMinimap')}</button
       >
+      {#each plan.floors.length >= 2 ? plan.floors : [] as floor}
+        <button data-part="chip" aria-pressed={activeFloor === floor.id} onclick={() => (floorId = floor.id)}
+          >{floor.label ? $t(floor.label) : floor.id}</button
+        >
+      {/each}
       {#each kinds as kind}
         {@const on = !hidden.includes(kind.id)}
         <button
@@ -255,7 +269,6 @@
     padding: 4px;
     line-height: 1.1;
   }
-
   .primary:enabled {
     background: var(--words);
     color: var(--page);
@@ -274,7 +287,7 @@
     border: 2px solid;
   }
   [role='dialog'] strong,
-  .short article .primary {
+  .short article :is(.primary, [data-travel]) {
     grid-column: 1/-1;
   }
   .short :is(article, aside) {

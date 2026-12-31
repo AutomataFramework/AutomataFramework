@@ -2,6 +2,19 @@ import { z } from 'zod'
 import { nodeFolder } from '../lib/node-folder.ts'
 import { provenanceSchema } from './contract/contract.ts'
 
+const common = { hash: z.string(), seed: z.int() }
+export const saved = z.union([
+  z.object({ ...common, status: z.literal('pending'), taskId: z.string().min(1) }),
+  z.object({
+    ...common,
+    status: z.enum(['fetched', 'prepared']),
+    files: z.array(z.string()),
+    rawSha256: z.array(z.string()),
+    provenance: provenanceSchema,
+    at: z.iso.date(),
+  }),
+])
+
 const file = 'SOURCE.provenance.json'
 const entry = provenanceSchema.extend({
   adapter: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),

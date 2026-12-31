@@ -56,22 +56,24 @@ export function writePlaytestReport(
   outputDir: string,
   report: PlaytestReport,
   evidencePlays: ReadonlyMap<Finding, Play>,
+  section = '',
 ) {
-  const output = resolve(cwd, outputDir)
   const files = new Map<string, string>()
   const findings = report.findings.map((finding) => {
     const play = evidencePlays.get(finding)
     if (!play) return finding
     if (!/^[\w-]+$/.test(finding.id)) throw Error('Invalid evidence id.')
-    const path = `evidence/${finding.id}-${finding.seed ?? play.seed}-${finding.tick ?? play.end.tick}.json`
+    const stem = `evidence/${finding.id}-${finding.seed ?? play.seed}-${finding.tick ?? play.end.tick}`
+    let path = stem + '.json'
+    for (let index = 2; files.has(path); index++) path = stem + '-' + index + '.json'
     files.set(path, JSON.stringify(play) + '\n')
     return { ...finding, play: path }
   })
   const result = { ...report, findings }
   files.set('report.json', JSON.stringify(result, null, 2) + '\n')
-  files.set('report.md', formatReportMarkdown(result))
+  files.set('report.md', formatReportMarkdown(result) + section)
   for (const [name, text] of files) {
-    const local = relative(cwd, join(output, name))
+    const local = relative(cwd, resolve(cwd, outputDir, name))
     if (isAbsolute(local) || local.split(sep).includes('..')) throw Error('Keep reports inside the game.')
     let path = cwd
     for (const part of local.split(sep)) {
@@ -82,4 +84,5 @@ export function writePlaytestReport(
     mkdirSync(join(path, '..'), { recursive: true })
     writeFileSync(path, text)
   }
+  return result
 }

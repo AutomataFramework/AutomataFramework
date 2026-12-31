@@ -6,7 +6,11 @@ The person making this game may be new to code. Explain what changed in plain wo
 Ask before deleting a file, adding a package or running `npm run link`, which makes the whole folder public.
 
 Run `npm install` once in this folder. Run `npm run check` after each change.
-Finish when it says “All good. The game is ready to play.”
+A small change is finished when it says “All good. The game is ready to play.”
+
+That message does not say whether the game is good. Once the game first plays from start to finish, follow
+`.agents/skills/run-the-gauntlet/SKILL.md` before building the rest. Follow it again for each important piece.
+Compare the game with a bar for three rounds at most, then have the person play it and tell them what is still weak.
 
 ## Where to work
 
@@ -40,6 +44,7 @@ Start with `.agents/skills/automata-core/SKILL.md` for the command pairs, game s
 - `.agents/skills/code-or-json/SKILL.md` to decide where to keep game data.
 - `.agents/skills/use-the-tools/SKILL.md` to check a change, try a move or take a picture.
 - `.agents/skills/find-an-example/SKILL.md` to find a small game that shows one feature.
+- `.agents/skills/run-the-gauntlet/SKILL.md` to compare the game with a bar and improve it.
 - `.agents/skills/inspect-before-showing/SKILL.md` before sharing a 3D picture or link.
 
 Both skills folders belong to the framework. Run `npm run check -- --fix` to put the skills back.

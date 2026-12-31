@@ -9,6 +9,13 @@
 
 <!-- Public API: fe9ea89677aa3b188d082748f900543ab29c335d09d6360f08df55b69d9fcb1e -->
 
+### The Gauntlet loop in new games
+
+- New 2D and 3D games come with the [run-the-gauntlet](skills/run-the-gauntlet/SKILL.md) skill. An agent compares the first playable version and each important piece with a bar, fixes the biggest gap and shows a person after three rounds at most.
+- `npm run check` reports the skill as missing in games made before this release. Run `npm run check -- --fix` to add it.
+
+<!-- Public API: 422b91cd8965fd1372f7a338d29cb0a078c50f8c20d1e20ee584e01444b9f282 -->
+
 ### Painted light in Vintage
 
 - Set `vertexLight` to `painted` to replace daylight with vertex RGB and add local lights per pixel. Use `both` to add those lights at vertices or `lamps` to keep daylight with vertex lamps. Existing looks start with this setting off.

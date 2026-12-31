@@ -131,7 +131,18 @@ export function figureResult(
 }
 export const modernMesh: ShaderSource = {
   name: 'modern mesh',
-  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
+  features: [
+    'ORTHOGRAPHIC',
+    'DEBAND',
+    'DEPTH_ONLY',
+    'HDR',
+    'CONTACT',
+    'UNLIT',
+    'INSTANCES',
+    'LATE',
+    'CARD',
+    'CLOUD_SHADOW',
+  ],
   parameters: lightLimit,
   inputs: [...figureBindings, ...pictures('picture')],
   build(context) {

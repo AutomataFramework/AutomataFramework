@@ -144,6 +144,86 @@
         172
       ]
     },
+    "webgpu-clouds-layer": {
+      "status": "provisional",
+      "unit": "M4B.1e",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "f4b7b7bf9c273eb0bb024dba281cfe55f8efa12875c436c4ed4bb3243c894885",
+      "mode": "layer",
+      "passesDrawn": 6
+    },
+    "webgpu-clouds-high": {
+      "status": "provisional",
+      "unit": "M4B.1e",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "29d88bad02601de29b72893f41516c9f05bcd8c3eca0fe7585a2e1ca117c9c7a",
+      "mode": "volume",
+      "passesDrawn": 7
+    },
+    "webgpu-clouds-ultra": {
+      "status": "provisional",
+      "unit": "M4B.1e",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "3a9c3e99beb3d7b120c619c41ac458727e2dbb9973ccaec77311cb2e7afb38d5",
+      "mode": "volume",
+      "passesDrawn": 7
+    },
+    "webgpu-clouds-plane": {
+      "status": "provisional",
+      "unit": "M4B.1e",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "1f3449c3698ab6a5ccc95796b7f77fffdd61f11ef7d241c91abc2047c596ce1b",
+      "mode": "layer",
+      "passesDrawn": 3
+    },
+    "webgl2-clouds-layer": {
+      "status": "provisional",
+      "unit": "M4B.1e",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "4093ca294031fb2130c6de1f2a9ba26a62ba58657bdbc45b3e985cd94a27145b",
+      "mode": "layer",
+      "passesDrawn": 5
+    },
+    "webgl2-clouds-high": {
+      "status": "provisional",
+      "unit": "M4B.1e",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "4093ca294031fb2130c6de1f2a9ba26a62ba58657bdbc45b3e985cd94a27145b",
+      "mode": "layer",
+      "passesDrawn": 5
+    },
+    "webgl2-clouds-ultra": {
+      "status": "provisional",
+      "unit": "M4B.1e",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "4093ca294031fb2130c6de1f2a9ba26a62ba58657bdbc45b3e985cd94a27145b",
+      "mode": "layer",
+      "passesDrawn": 5
+    },
+    "webgl2-clouds-plane": {
+      "status": "provisional",
+      "unit": "M4B.1e",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "3957f1e65f693fd8ea1ff03b2d6f737a4cacba2e75a438d1ce2188e5b3d1755e",
+      "mode": "layer",
+      "passesDrawn": 3
+    },
     "webgpu-morning": {
       "status": "provisional",
       "unit": "M4B.1b",

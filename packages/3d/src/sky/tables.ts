@@ -5,6 +5,7 @@ import type { AtmosphereFields } from '../atmospheres/files.ts'
 
 type Scattering = NonNullable<AtmosphereFields['scattering']>
 export type SkyInput = {
+  look?: import('../look/adapter.ts').FrameLook3D | undefined
   scattering: Scattering | undefined
   sun: { x: number; y: number; z: number; power: number; colour: number[] }
 }

@@ -141,7 +141,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
 
 export const modernScene: ShaderSource = {
   name: 'modern scene',
-  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT', 'CLOUD_SHADOW'],
   parameters: lightLimit,
   inputs: [
     ...forwardInputs,

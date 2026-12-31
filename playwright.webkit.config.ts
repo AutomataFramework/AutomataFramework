@@ -38,13 +38,14 @@ export default defineConfig({
         '**/3d/tests/features/render-graph/painted-light.spec.ts',
         '**/3d/tests/modern/sky.spec.ts',
         '**/3d/tests/modern/clock.spec.ts',
+        '**/3d/tests/modern/clouds.spec.ts',
         '**/examples-3d/world/tests/sustained.spec.ts',
         '**/examples-3d/figure/tests/faces.spec.ts',
       ],
       grep: new RegExp(
         'sustained play|M4A\\.1o|' +
           (name === 'webkit-3d' ? 'webgpu' : 'WebGL2 without float targets|webgl2') +
-          ' (?:Vintage fills|Vintage paints|time of day|keeps all eleven|renders a non-HDR|rebuilds the scattering sky)',
+          ' (?:Vintage fills|Vintage paints|time of day|clouds|keeps all eleven|renders a non-HDR|rebuilds the scattering)',
       ),
       use: { browserName: 'webkit' as const },
     })),

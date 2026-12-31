@@ -93,8 +93,6 @@ async function start() {
   const vintage = vintageLook({ lightField, pointLights: [lamp] })
   materials.glow = { ...materials.glow, emissive: 1.35 }
   const controls = lookControls()
-  const query = new URLSearchParams(location.search)
-  const solar = query.get('time') === 'day' ? solarDay() : undefined
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
@@ -102,6 +100,10 @@ async function start() {
   const tier = () => modern.modernTier(stage.quality3D(), stage.rendererName3D() === 'webgpu')
   const moods = ['day', 'dusk', 'night', 'rain', 'fog']
   const currentSky = () => stage.look3D().atmosphere.replace(/^vintage-/, '')
+  const query = new URLSearchParams(globalThis.location?.search)
+  const solar = query.get('time') === 'day' ? solarDay() : undefined
+  const clouds = query.get('clouds')
+  const previewClouds = clouds === 'layer' || clouds === 'volume'
   function sizeLook() {
     if (!hasRenderer(stage)) return
     const limit = controls.active() !== 'plain' && stage.rendererName3D() === 'webgl2'
@@ -112,6 +114,10 @@ async function start() {
     }
     if (controls.active() === 'modern' && (solar || query.get('sky') === 'scattering'))
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
+    if (previewClouds) {
+      passes.medium.clouds = 'layer'
+      passes.high.clouds = passes.ultra.clouds = clouds
+    }
     stage.setLook({ passes })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
@@ -210,15 +216,21 @@ async function start() {
             renderer,
             box || path.phase >= 0
               ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
-              : {
-                  fieldOfView: outside ? 56 - 20 * progress : 36,
-                  position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
-                  target3D: at(
-                    centre,
-                    outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
-                    z,
-                  ),
-                },
+              : previewClouds && !outside && progress === 0
+                ? {
+                    position3D: at(centre + 1.75, 2.6, -0.25),
+                    target3D: at(centre + 1.75 + 4 * Math.sin(yaw), 5.5 + pitch * 5, -0.25 - 4 * Math.cos(yaw)),
+                    fieldOfView: 86,
+                  }
+                : {
+                    fieldOfView: outside ? 56 - 20 * progress : 36,
+                    position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
+                    target3D: at(
+                      centre,
+                      outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
+                      z,
+                    ),
+                  },
           )
           monitor?.place(renderer, simulation.state.game.station === 'Monitor', film.time, aspect)
           const id = 'watchman-figure' + (splat ? '-splat' : '')
@@ -257,7 +269,13 @@ async function start() {
         sizeLook()
         if (controls.active() === 'modern') solar?.update(stage, film)
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
-        stage.quality = (level) => quality(path.quality ?? level)
+        if (previewClouds && path.quality === undefined) {
+          // Override only the shell's initial graphics setting. Later choices belong to the player.
+          stage.quality = () => {
+            stage.quality = quality
+            quality((path.quality = clouds === 'volume' ? 3 : 2))
+          }
+        } else if (!previewClouds) stage.quality = (level) => quality(path.quality ?? level)
         const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })
         stage.hudValues = () => ({ mood: currentSky(), ...style() })
         Object.assign(tools, { look: controls.modern, points, read, renderer, film, path, stage, tier })

@@ -1,9 +1,10 @@
+import { cloudLight } from '../../shared/cloud.ts'
 import type { radialLighting } from '../../shared/radial.ts'
 import { vintageLightLength } from './layout.ts'
 import { vintageLightSlots } from './slots.ts'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
-import { rows, recordAt, type Triple } from '../../shared/records.ts'
+import { rows, recordAt, type Scalar, type Triple } from '../../shared/records.ts'
 export {
   rows,
   recordAt,
@@ -21,9 +22,11 @@ export const drawInputs: readonly ShaderInput[] = [
   { name: 'environment', type: 'texture' },
 ] as const
 export const litInputs: readonly ShaderInput[] = [...drawInputs, { name: 'shadow', type: 'depth' }] as const
-export function lightingInputs(input: ShaderContext['input']) {
+export function lightingInputs(context: ShaderContext | ShaderContext['input']) {
+  const input = typeof context === 'function' ? context : context.input
   return {
     input,
+    cloud: typeof context === 'function' ? (_point: Triple, light: Scalar) => light : cloudLight(context),
     draw: rows(input, 'draw'),
     lights: vintageLightSlots(rows(input, 'lights')),
     record: recordAt(input('environment') as TextureNode),

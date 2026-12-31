@@ -34,6 +34,9 @@ import { neutral3D } from '../../physical/baked-light/atlas.ts'
 import { fogProbes, probeBinding3D, irradianceVolume } from '../../physical/baked-light/field.ts'
 import type { Command3D } from '../../physical/vertices/vertices.ts'
 
+export { frameTiming } from '../../film/tiers/time.ts'
+export { filmFromLook } from '../../film/post/grade.ts'
+export { regionLightmaps } from '../../physical/baked-light/atlas.ts'
 export const sources = [physicalSprite, physicalScene, physicalMesh, physicalSplat, physicalPond] as const
 
 // Geometry and uploaded materials belong to the scene. A change in resolution replaces only the view targets.

@@ -6,15 +6,15 @@ export function unifyBuild(source: string, id: string) {
   }
   if (id.endsWith('/3d/src/render-graph/execution/graph.ts'))
     return replace('node: node.name,', 'node: node.name, reads: node.reads, writes: node.writes,')
-  if (id.endsWith('/3d/src/look-engine/physical/look.ts'))
+  if (id.endsWith('/3d/src/look-engine/state/state.ts'))
     return replace(
-      'look = frame',
-      'look = window.unifyScattering ? { ...frame, air: { ...frame.air, scattering: window.unifyScattering } } : frame',
+      'currentFrame = frame',
+      'currentFrame = window.unifyScattering ? { ...frame, air: { ...frame.air, scattering: window.unifyScattering } } : frame',
     )
   if (id.endsWith('/3d/src/modern.ts'))
     return replace(
-      'const state = physicalState3D(settings)',
-      'const state = physicalState3D(settings); window.unifyModern = state',
+      'ready?.({ ...view, update',
+      '((controls) => { window.unifyModern = controls; ready?.(controls) })({ ...view, update',
     )
   if (id.endsWith('/sample-3d/src/game.ts'))
     return (

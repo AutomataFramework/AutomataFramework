@@ -1,3 +1,4 @@
+import { fit as fitPasses } from '../look-engine/fit/fit.ts'
 import type { LookLamp, lampFrame } from '../light/lamps.ts'
 import type { Light } from '../materials/light.ts'
 import { attachment } from '../geometry/attachment.ts'
@@ -35,7 +36,7 @@ export type LookDefinition = {
   nodes(owner: RenderOwner, settings: LookSettings, passes: PassSettings, orthographic?: boolean): readonly RenderNode[]
   material(material: Material, owner: RenderOwner): MaterialBinding
 }
-export type PlaceLamp3D = <Lamp extends { position3D: Vector3D }>(lamp: Lamp) => Lamp
+type PlaceLamp3D = <Lamp extends { position3D: Vector3D }>(lamp: Lamp) => Lamp
 export type ViewControls = {
   targets(): FrameTargets
   resize(width: number, height: number): void
@@ -43,6 +44,7 @@ export type ViewControls = {
   bytes(): number
 }
 export type LookState = {
+  readonly lighting?: Lighting
   splatLod?(): import('../figure-draw/render/shared.ts').SplatLod3D
   sources?: readonly ShaderSource[]
   nodes: LookDefinition['nodes']
@@ -75,22 +77,38 @@ export type LookState = {
   end?(gpu?: number): void
   observe?(frame: FrameView3D): void
 }
+type Fit = (gpu: RenderType<'gpu'>, passes: PassSettings, lighting: Lighting) => ReturnType<LookDefinition['fit']>
 const definitions = attachment<
   LookDefinition,
-  { scene?: BuiltScene; load(owner: RenderOwner, view: ViewControls, scene: BuiltScene | null): Promise<LookState> }
+  {
+    lightings: readonly Lighting[]
+    fit: Fit
+    scene?: BuiltScene
+    load(owner: RenderOwner, view: ViewControls, scene: BuiltScene | null): Promise<LookState>
+  }
 >()
 export const definitionOf = (look: LookDefinition) => definitions.get(look)
+export function definePreset(
+  name: 'modern' | 'vintage',
+  scene: BuiltScene | undefined,
+  open: Parameters<typeof defineLook3D>[3],
+) {
+  return defineLook3D(name, lookPresets[name], scene, open, (gpu, passes, lighting) =>
+    fitPasses(gpu, passes, lighting === 'physical' ? 'physical' : 'retro'),
+  )
+}
+
 export function defineLook3D(
   name: string,
   start: LookSettings,
   scene: BuiltScene | undefined,
-  open: (view: ViewControls, scene: BuiltScene | null) => Promise<LookState>,
-  fit: LookDefinition['fit'] = (_, passes) => ({ passes, lowered: [] }),
+  open: (view: ViewControls, scene: BuiltScene | null, owner: RenderOwner) => Promise<LookState>,
+  fit: Fit = (_, passes) => ({ passes, lowered: [] }),
 ): LookDefinition {
   const states = new WeakMap<RenderOwner, LookState>()
   let binding: typeof import('../material-draw/bind.ts').materialBinding | undefined
   const look: LookDefinition = {
-    fit,
+    fit: (gpu, passes) => fit(gpu, passes, start.lighting),
     name,
     lighting: start.lighting,
     start,
@@ -100,14 +118,17 @@ export function defineLook3D(
       return state.nodes(owner, settings, passes, orthographic)
     },
     material(material, owner) {
-      if (!binding || !states.has(owner)) throw Error('Open ' + name + ' on this render owner first.')
-      return binding(material, start.lighting === 'physical', owner)
+      const state = states.get(owner)
+      if (!binding || !state) throw Error('Open ' + name + ' on this render owner first.')
+      return binding(material, (state.lighting ?? start.lighting) === 'physical', owner)
     },
   }
   definitions.set(look, {
+    lightings: [start.lighting],
+    fit,
     ...(scene && { scene }),
     async load(owner, view, built) {
-      const [state, materials] = await Promise.all([open(view, built), import('../material-draw/bind.ts')])
+      const [state, materials] = await Promise.all([open(view, built, owner), import('../material-draw/bind.ts')])
       binding = materials.materialBinding
       states.set(owner, state)
       return state

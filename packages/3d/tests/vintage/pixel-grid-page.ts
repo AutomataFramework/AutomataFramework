@@ -9,6 +9,8 @@ import { vintageHighPixel, vintageLook, vintageLowPixel } from '../../src/vintag
 import { manifest } from '../lib/blockout/game.ts'
 import { slab3D } from './hall.ts'
 
+export { switches } from '../features/look-engine/switches.ts'
+
 function resources(owner: RenderOwner) {
   type Resource = { _listeners?: { dispose?: unknown[] } }
   type Draw = Record<'object' | 'material' | 'geometry' | 'lightsNode', Resource>

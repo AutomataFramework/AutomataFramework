@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs'
 import { contentValue, writeContent, type QualityLevel } from '@automataframework/core'
 import { lookPresets, look as lookKind, atmospherePresets, atmosphere, qualityPresets } from '../../../src/scene.ts'
 import { adaptLook3D } from '../../../src/look/adapter.ts'
-import { adapter3D } from '../../../src/look-engine/grid/adapter.ts'
+import * as stages from '../../../src/look-engine/retro/nodes.ts'
+import { lookState } from '../../../src/look-engine/state/state.ts'
+import { lookNodes } from '../../../src/look-engine/graph/graph.ts'
 import { air3D, emission3D } from '../../../src/retro/light/atmosphere.ts'
 import { lighting3D } from '../../../src/retro/light/sun.ts'
 import { screenData3D } from '../../../src/retro/screen/screen.ts'
@@ -30,7 +32,7 @@ test('all eleven atmospheres reproduce the original frame uniforms', () => {
       expect(Array.from(filmData3D(film)), id).toEqual(uniforms[id])
       expect(film.lighting!.lux).toBe(air.meter)
     } else {
-      const adapter = adapter3D({})
+      const adapter = lookState({ stages, retro: {}, build: lookNodes })
       adapter.configure(frame)
       const { settings } = adapter
       expect(

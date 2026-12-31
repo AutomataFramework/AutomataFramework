@@ -1,0 +1,328 @@
+import type { RenderType, ScreenFilter } from '@automataframework/core'
+import { attachment } from '../../geometry/attachment.ts'
+import { lampFrame, type LookLamp } from '../../light/lamps.ts'
+import { lightColour, type Light } from '../../materials/light.ts'
+import { stockSceneFiles, overrideStockMaps } from '../../look/stock.ts'
+import { stockPalette } from '../../look/palette.ts'
+import type { BuiltScene } from '../../draw/list.ts'
+import type { LookSettings, PassSettings } from '../../appearance/types.ts'
+import type { FrameLook3D } from '../../look/adapter.ts'
+import type { LookState } from '../../look-definition/definition.ts'
+import { defaultSplatLod } from '../../figure-draw/render/shared.ts'
+import type { PhysicalSettings } from '../../physical/materials/settings.ts'
+import type { RetroSettings, Sun } from '../grid/settings.ts'
+import type { Options } from '../grid/adapter.ts'
+import type { PhysicalLookOptions } from '../physical/look.ts'
+import { lookFeatures, type LookFeatures } from '../features/features.ts'
+
+type Physical = typeof import('../physical/nodes.ts')
+type Retro = typeof import('../retro/nodes.ts')
+type Owner = RenderType<'owner'>
+type Changes = { retro?: Options; physical?: PhysicalLookOptions }
+export type GraphContext = {
+  stages: Retro | Physical
+  appearance: LookSettings
+  passes: PassSettings
+  scene: BuiltScene | null
+  retro: RetroSettings
+  physical: PhysicalSettings
+  assets: ReturnType<Physical['physicalAssets']> | undefined
+  orthographic: boolean
+  secondary: boolean
+  current(): FrameLook3D | undefined
+}
+type Open = ({ retro: Options; stages: Retro } | { physical: PhysicalLookOptions; stages: Physical }) & {
+  owner?: Owner
+  built?: BuiltScene | null
+  filter?: ScreenFilter
+  build(owner: Owner, features: LookFeatures, context: GraphContext): ReturnType<LookState['nodes']>
+}
+type Runtime = LookState & {
+  settings: RetroSettings
+  update(changes: Changes): Promise<void>
+  frameTime?: ReturnType<Physical['frameTiming']>['frameTime']
+  register(entry: Open): void
+} & Required<Pick<LookState, 'configure' | 'prepareLights' | 'stageLights'>>
+
+const pending = attachment<Owner, { state: Runtime; retro: boolean }>()
+export function lookState(entry: Open) {
+  const { owner } = entry
+  const retro = 'retro' in entry
+  const previous = owner && pending.get(owner)
+  if (owner && previous && previous.retro !== retro) {
+    pending.delete(owner)
+    previous.state.register(entry)
+    return previous.state
+  }
+  const state = createState(entry)
+  if (owner) pending.set(owner, { state, retro })
+  return state
+}
+
+function retroSun(light: Extract<Light, { type: 'sun' }>, lightKey: string): Sun {
+  return {
+    direction3D: light.direction3D,
+    colour: lightColour(light, 'vintage'),
+    strength: light.lux / 100000,
+    sunKey: light.sunKey ?? lightKey,
+    ...(light.shadowRadius !== undefined && { shadowRadius: light.shadowRadius }),
+  }
+}
+
+function createState(entry: Open): Runtime {
+  const retro: Options = {}
+  const physical: PhysicalLookOptions = {}
+  let grid: RetroSettings & { staged?: readonly LookLamp[] }
+  let screen: Retro | undefined, studio: Physical | undefined
+  const film: PhysicalSettings = { splatLod: { ...defaultSplatLod } }
+  const lamps = { retro: lampFrame('retro'), physical: lampFrame('physical') }
+  const placed: Partial<Record<keyof typeof lamps, LookLamp[]>> = {}
+  const filters: ScreenFilter[] = []
+  const sources: NonNullable<LookState['sources']>[number][] = []
+  let palette: ReturnType<typeof stockPalette>
+  let scene: BuiltScene | null = null
+  let gridScene: BuiltScene | null = null
+  let assets: ReturnType<Physical['physicalAssets']> | undefined
+  let currentFrame: FrameLook3D | undefined
+  let lighting: keyof typeof lamps = 'retro' in entry ? 'retro' : 'physical'
+  let stageShadows = 0,
+    version = 0,
+    revision = 0
+  let defaultSun: PhysicalSettings['sun']
+  let gridSun: RetroSettings['sun']
+  let textures: LookSettings['textures'] = 'source'
+  let filmTextures: LookSettings['textures'] | undefined
+  let cascades: number | undefined
+
+  async function bake() {
+    const current = ++revision
+    const { lightField, bakedMeshes } = physical
+    const maps =
+      bakedMeshes ??
+      (lightField?.lightmaps && scene ? await studio!.regionLightmaps(lightField, scene.meshes) : undefined)
+    if (current !== revision) return
+    if (maps) film.bakedMeshes = maps
+    else delete film.bakedMeshes
+    version++
+  }
+  function materialsFor(mode: LookSettings['textures'] | undefined) {
+    const source = physical.materials ?? {}
+    const result = { ...source }
+    if (mode === 'palette')
+      for (const [name, texture] of Object.entries(physical.palette ?? {})) result[name] = { ...source[name], texture }
+    return result
+  }
+  const pictures = (mode: LookSettings['textures']) =>
+    mode === 'palette' ? { ...retro.textures, ...retro.palette } : (retro.textures ?? {})
+  async function update(changes: Changes) {
+    if (changes.retro) {
+      Object.assign(retro, changes.retro)
+      Object.assign(grid, changes.retro)
+      if ('textures' in changes.retro || 'palette' in changes.retro) grid.textures = pictures(textures)
+    }
+    const next = changes.physical
+    if (!next) return
+    const toggleWater = 'water' in next && !!next.water !== !!physical.water
+    const { film: grade, ...settings } = next
+    const previous = physical.film
+    Object.assign(physical, next)
+    if (grade && previous) physical.film = { ...previous, ...grade }
+    Object.assign(film, settings)
+    if (grade) Object.assign((film.film ??= {}), grade)
+    if ('materials' in next || 'palette' in next) {
+      film.materials = materialsFor(filmTextures)
+      version++
+    }
+    if ('lightField' in next || 'bakedMeshes' in next) return bake()
+    if (toggleWater || 'lightmap' in next || 'bindProbes' in next) version++
+  }
+  function register(open: Open) {
+    if (open.filter) filters.push(open.filter)
+    sources.push(...open.stages.sources)
+    if ('retro' in open) {
+      screen = open.stages
+      grid = { ...screen.retroDefaults }
+      void update({ retro: open.retro })
+    } else {
+      studio = open.stages
+      const timing = studio.frameTiming(film, physical, () => lighting === 'physical')
+      Object.assign(state, timing, {
+        begin() {
+          timing.begin()
+          if (lighting === 'physical' && physical.film) Object.assign((film.film ??= {}), physical.film)
+        },
+      })
+      void update({ physical: open.physical })
+    }
+  }
+  function gridSettings({ air, key, grade, lessMotion, look, passes }: FrameLook3D) {
+    return {
+      atmosphere: air,
+      lightKey: key,
+      grade,
+      lessMotion,
+      sun: retro.sun ?? (air.sun && retroSun(air.sun, air.lightKey ?? '')),
+      edges: look.edges,
+      bloom: passes.bloom > 0,
+      textureFilter: look.textureFilter,
+      gridLines: look.gridLines ?? 0,
+      ditherFades: look.ditherFades ?? false,
+    }
+  }
+  function filmSettings({ air, passes, look }: FrameLook3D) {
+    return {
+      sun: physical.sun ?? (air.sun && { ...air.sun, direction: air.sun.direction3D }),
+      textureFilter: look.textureFilter,
+      splatSky: look.splatSky ?? 0,
+      gridLines: look.gridLines ?? 0,
+      passes: look.passes,
+      resolutionScale: passes.resolutionScale,
+    }
+  }
+  function configure(frame: FrameLook3D) {
+    currentFrame = frame
+    const features = lookFeatures(frame.look, frame.passes)
+    lighting = features.shading === 'physical' ? 'physical' : 'retro'
+    if (lighting === 'retro') {
+      Object.assign(grid, gridSettings(frame))
+      gridSun = grid.sun
+      if (textures !== frame.look.textures) {
+        textures = frame.look.textures
+        grid.textures = pictures(textures)
+      }
+      return
+    }
+    Object.assign(film, filmSettings(frame))
+    defaultSun = film.sun
+    film.film = { ...physical.film, ...studio!.filmFromLook(frame) }
+    if (filmTextures !== frame.look.textures) {
+      filmTextures = frame.look.textures
+      film.materials = materialsFor(filmTextures)
+      version++
+    }
+    if (cascades !== frame.passes.shadowCascades) version++
+    cascades = frame.passes.shadowCascades
+  }
+  function graph(
+    owner: Owner,
+    appearance: LookSettings,
+    passes: PassSettings,
+    orthographic: boolean,
+    secondary?: () => FrameLook3D,
+    selected = true,
+  ) {
+    const features = lookFeatures(appearance, passes, owner.gpu)
+    let view = grid
+    let effects = film
+    if (features.shading === 'physical') {
+      if (secondary) {
+        effects = Object.create(film, {
+          film: { get: () => ({ ...physical.film, ...studio!.filmFromLook(secondary()) }) },
+        })
+        if (!selected)
+          Object.assign(effects, filmSettings(secondary()), { materials: materialsFor(appearance.textures) })
+      } else assets ??= studio!.physicalAssets(owner, passes, film, scene)
+    } else if (secondary && !selected) {
+      view = {
+        ...screen!.retroDefaults,
+        ...retro,
+        ...gridSettings(secondary()),
+        textures: pictures(appearance.textures),
+      }
+    }
+    return entry.build(owner, features, {
+      stages: features.shading === 'physical' ? studio! : screen!,
+      appearance,
+      passes,
+      scene: features.shading === 'retro' ? gridScene : scene,
+      retro: view,
+      physical: effects,
+      assets: secondary ? undefined : assets,
+      orthographic,
+      secondary: !!secondary,
+      current: secondary ?? (() => currentFrame),
+    })
+  }
+  const state: Runtime = {
+    nodes: (owner, appearance, passes, orthographic = false) => graph(owner, appearance, passes, orthographic),
+    get settings() {
+      return grid
+    },
+    sources,
+    filters,
+    configure,
+    register,
+    update,
+    get lighting() {
+      return lighting
+    },
+    get lampFrame() {
+      return lamps[lighting]
+    },
+    secondaryNodes(owner, current, orthographic, selected) {
+      const { passes, look } = current()
+      return graph(owner, look, passes, orthographic, current, selected)
+    },
+    environment: (lightField) =>
+      update({ ...(screen && { retro: { lightField } }), ...(studio && { physical: { lightField } }) }),
+    async prepare(current, read, manifest) {
+      if (manifest && filters.length) {
+        palette ??= stockPalette(manifest)
+        if (palette) filters[1] = await palette
+      }
+      const shared = screen && studio
+      scene = await stockSceneFiles(current, read, shared ? undefined : retro.textures)
+      gridScene = shared ? overrideStockMaps(scene, current, retro.textures) : scene
+      await bake()
+    },
+    releaseScene() {
+      assets?.cache.destroy()
+      assets = undefined
+    },
+    splatLod: () => (lighting === 'retro' ? grid : film).splatLod,
+    revision: () => (lighting === 'retro' ? 0 : version),
+    prepareLights(place) {
+      const points = lighting === 'retro' ? retro.pointLights : physical.points
+      lamps[lighting].owned = points?.length ?? 0
+      if (!points) return
+      const next = points.map(place)
+      placed[lighting] = next
+      if (lighting === 'retro') grid.pointLights = next
+      else film.points = next
+    },
+    stageLights(lights, cards) {
+      const sun = lights.find((light) => light.type === 'sun')
+      const limit = currentFrame?.passes.lights
+      if (lighting === 'retro') {
+        grid.sun = sun ? retroSun(sun, grid.atmosphere.lightKey ?? '') : gridSun
+        grid.shadows = (currentFrame?.passes.shadowCascades ?? 1) > 0 && sun?.shadow !== false
+        grid.staged = lamps.retro.select(
+          lights,
+          cards,
+          placed.retro ?? retro.pointLights,
+          limit ?? 32,
+          grid.time?.(),
+          grid.lessMotion,
+        )
+        return
+      }
+      if (sun) film.sun = { ...sun, direction: sun.direction3D }
+      else if (defaultSun) film.sun = defaultSun
+      else delete film.sun
+      const { time, lessMotion } = film.film ?? {}
+      const next = lamps.physical.select(lights, cards, placed.physical ?? physical.points, limit, time, lessMotion)
+      const count = next.filter((item) => item.shadow).length
+      if (count !== stageShadows) version++
+      stageShadows = count
+      film.points = next
+    },
+    contacts(pools) {
+      const owned = (lighting === 'retro' ? retro : physical).contactPools
+      const settings = lighting === 'retro' ? grid : film
+      settings.contactPools = owned?.length ? [...owned, ...pools] : pools
+    },
+  }
+  register(entry)
+  scene = gridScene = entry.built ?? null
+  return state
+}

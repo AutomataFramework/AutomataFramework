@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test'
 import type { CardFrame2D } from '@automataframework/core'
 import { cardLighting } from '../../../src/stage/cards/lighting.ts'
-import { adapter3D } from '../../../src/look-engine/grid/adapter.ts'
+import * as stages from '../../../src/look-engine/retro/nodes.ts'
+import { lookState } from '../../../src/look-engine/state/state.ts'
+import { lookNodes } from '../../../src/look-engine/graph/graph.ts'
 import { lighting3D } from '../../../src/retro/light/sun.ts'
 import { retroSprite } from '../../../src/shaders/retro/figures/sprite.ts'
 import { physicalSprite } from '../../../src/shaders/physical/figures/sprite.ts'
@@ -41,7 +43,7 @@ test('Vintage places stage lamps after native lights without re-ranking by camer
   expect(radial?.filter).toEqual([16, 1, 4, 16])
   expect(Array.from(radial!.settings.slice(0, 8))).toEqual([40, 0, 4, 0, 40, -1, 4, 1])
   expect(lamps.every((item) => !item.shadow)).toBe(true)
-  const look = adapter3D({})
+  const look = lookState({ stages, retro: {}, build: lookNodes })
   look.stageLights([point], lamps)
   const data = lighting3D(look.settings, position3D)
   expect(Array.from(data.slice(14, 16))).toEqual([0, 0])
@@ -58,7 +60,7 @@ test('Vintage places stage lamps after native lights without re-ranking by camer
 test('low keeps crisp rows and preserves the Vintage spot axis and both cosines', () => {
   const beam = { ...lamp, direction3D: { x: 0, y: -1, z: 0 }, cone: { inner: 0.75, outer: 0.5 } }
   const { lamps, radial } = cardLighting({ ...stage, softSamples: 0, lamps: [beam] })
-  const look = adapter3D({})
+  const look = lookState({ stages, retro: {}, build: lookNodes })
   look.stageLights([], lamps)
   expect(Array.from(lighting3D(look.settings, position3D).slice(8, 12))).toEqual([0, -2.75, 0, 0.5])
   expect(radial?.settings[2]).toBe(0)

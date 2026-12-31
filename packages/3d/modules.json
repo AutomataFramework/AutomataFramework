@@ -43,6 +43,8 @@
   "look/weather",
   "look/later",
   "look",
+  "look-engine/features",
+  "look-engine/fit",
   "shaders/shared",
   "shaders/shared/sprite",
   "shaders/shared/deform",
@@ -134,5 +136,7 @@
   "physical/figures",
   "physical/surface",
   "physical/baked-light",
-  "look-engine/physical"
+  "look-engine/physical",
+  "look-engine/state",
+  "look-engine/graph"
 ]

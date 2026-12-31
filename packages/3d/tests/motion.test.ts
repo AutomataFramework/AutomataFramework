@@ -35,7 +35,9 @@ import { pose as poseComponent, resolveScene } from '../src/scene.ts'
 import { commands3D } from '../src/draw/commands.ts'
 import { draws } from '../src/figure-draw/submit.ts'
 import { compose } from '../src/geometry/matrix.ts'
-import { adapter3D } from '../src/look-engine/grid/adapter.ts'
+import * as stages from '../src/look-engine/retro/nodes.ts'
+import { lookState } from '../src/look-engine/state/state.ts'
+import { lookNodes } from '../src/look-engine/graph/graph.ts'
 import { lampAt, placementAt } from '../src/motion/motion.ts'
 
 const position = (x: number) => ({ x, y: 0, z: 0 })
@@ -257,20 +259,22 @@ test('two ticks without a drawing discard old camera, mesh and figure values but
 })
 
 test('Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight', async () => {
-  const vintage = adapter3D({})
+  const vintage = lookState({ stages, retro: {}, build: lookNodes })
   const shadow = { position3D: position(0), radius: 1, strength: 1 }
   let x = 0
   using scene = await stage((renderer) => {
     const direction3D = { x: -0.8, y: x ? -0.6 : 0.6, z: 0 }
-    vintage.update({
-      pointLights: [
-        {
-          ...lantern(position(x), 'none', 1000, 3, [1, 1, 1]),
-          id: 'door',
-          axis3D: direction3D,
-          cone: { inner: 0.9, outer: 0.8 },
-        },
-      ],
+    void vintage.update({
+      retro: {
+        pointLights: [
+          {
+            ...lantern(position(x), 'none', 1000, 3, [1, 1, 1]),
+            id: 'door',
+            axis3D: direction3D,
+            cone: { inner: 0.9, outer: 0.8 },
+          },
+        ],
+      },
     })
     vintage.prepareLights((lamp) => lampAt(renderer, lamp))
     drawContactPool(renderer, shadow)

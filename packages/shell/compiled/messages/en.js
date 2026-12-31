@@ -43,6 +43,7 @@
 /** @typedef {{}} Checkpointreached1Inputs */
 /** @typedef {{}} Choiceclosed1Inputs */
 /** @typedef {{}} ChosenInputs */
+/** @typedef {{}} Clearwaypoint1Inputs */
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
 /** @typedef {{}} Clickright1Inputs */
@@ -371,6 +372,7 @@
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} Selectmenu1Inputs */
 /** @typedef {{}} SellInputs */
+/** @typedef {{}} Setwaypoint1Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
@@ -650,6 +652,10 @@ export const choiceclosed1 = /** @type {(inputs: Choiceclosed1Inputs) => Localiz
 
 export const chosen = /** @type {(inputs: ChosenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`chosen`)
+};
+
+export const clearwaypoint1 = /** @type {(inputs: Clearwaypoint1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Clear waypoint`)
 };
 
 export const clickleft1 = /** @type {(inputs: Clickleft1Inputs) => LocalizedString} */ () => {
@@ -1962,6 +1968,10 @@ export const selectmenu1 = /** @type {(inputs: Selectmenu1Inputs) => LocalizedSt
 
 export const sell = /** @type {(inputs: SellInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sell`)
+};
+
+export const setwaypoint1 = /** @type {(inputs: Setwaypoint1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Set waypoint`)
 };
 
 export const settings = /** @type {(inputs: SettingsInputs) => LocalizedString} */ () => {

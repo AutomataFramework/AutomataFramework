@@ -61,7 +61,7 @@ function watchFiles(page: Page): { seen: string[] } {
   const seen: string[] = []
   page.on('request', (request: Request) => {
     const file = new URL(request.url()).pathname.split('/').at(-1) ?? ''
-    const pack = /^(pt|ja|zh|ko)-[\w-]+\.js$/.exec(file)
+    const pack = /^_automata-shell-pack_(pt|ja|zh|ko)-[\w-]+\.js$/.exec(file)
     const font = /^(noto-sans-[\w-]+?)-[\w-]{8}\.woff2$/.exec(file)
     if (pack) seen.push(`pack ${pack[1]}`)
     else if (font) seen.push(font[1] ?? file)
@@ -321,12 +321,15 @@ test('6: with the top contrast level and with the dyslexia-friendly letters, Jap
   }
 })
 
+const japanesePack = /\/_automata-shell-pack_ja-[\w-]+\.js$/
+const japaneseFiles = /\/(_automata-shell-pack_ja-[\w-]+\.js|noto-sans-ja-[\w-]+\.woff2)$/
+
 test('1, 7: a question asked before the pack comes is in Japanese once it comes, and its way back stays English', async ({
   page,
 }) => {
   const six6 = await builtWithSix()
   const held = Promise.withResolvers<void>()
-  await page.route(/\/ja-[\w-]+\.js$/, async (route) => {
+  await page.route(japanesePack, async (route) => {
     await held.promise
     await route.continue()
   })
@@ -352,7 +355,7 @@ test('1 (B2-1): a question asked before the pack comes is read aloud once, thoug
 }) => {
   const six6 = await builtWithSix()
   const held = Promise.withResolvers<void>()
-  await page.route(/\/ja-[\w-]+\.js$/, async (route) => {
+  await page.route(japanesePack, async (route) => {
     await held.promise
     await route.continue()
   })
@@ -388,7 +391,7 @@ test('7: while the pack and the letters are held back, the words show at once; o
 }) => {
   const six6 = await builtWithSix()
   const held = Promise.withResolvers<void>()
-  await page.route(/\/(ja-[\w-]+\.js|noto-sans-ja-[\w-]+\.woff2)$/, async (route) => {
+  await page.route(japaneseFiles, async (route) => {
     await held.promise
     await route.continue()
   })
@@ -421,8 +424,7 @@ test("edge: a pack and letters that fail show English and the device's letters, 
   const warned: string[] = []
   page.on('console', (message) => message.type() === 'warning' && warned.push(message.text()))
   const files = watchFiles(page)
-  const failing = /\/(ja-[\w-]+\.js|noto-sans-ja-[\w-]+\.woff2)$/
-  await page.route(failing, (route) => route.abort())
+  await page.route(japaneseFiles, (route) => route.abort())
   await open(page, six6.url)
   await toLanguage(page)
   await pickAndKeep(page, 'ja')
@@ -430,7 +432,7 @@ test("edge: a pack and letters that fail show English and the device's letters, 
   await screenIs(page, 'settings')
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await expect.poll(() => warned.filter((line) => line.includes('ja')).length).toBe(3)
-  await page.unroute(failing)
+  await page.unroute(japaneseFiles)
   await send(page, 'language')
   await pickAndKeep(page, 'en')
   await pickAndKeep(page, 'ja')

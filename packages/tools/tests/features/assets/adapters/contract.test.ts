@@ -27,6 +27,13 @@ import { imagenFixture } from './fixtures/gemini-imagen.ts'
 import { polyhaven } from '../../../../src/asset-adapters/stock/polyhaven.ts'
 import { polyhavenRoutes } from './fixtures/polyhaven.ts'
 
+import { meshy } from '../../../../src/asset-adapters/model/meshy.ts'
+import { meshyFixture } from './fixtures/meshy.ts'
+import { tripo } from '../../../../src/asset-adapters/model/tripo.ts'
+import { tripoFixture } from './fixtures/tripo.ts'
+import { rodin } from '../../../../src/asset-adapters/model/rodin.ts'
+import { rodinFixture } from './fixtures/rodin.ts'
+
 const brief: AssetBrief = {
   id: 'oak',
   capability: 'pbr',
@@ -73,6 +80,9 @@ const fixtures = new Map<AssetAdapter, Fixture>([
       waits: [],
     },
   ],
+  [meshy, meshyFixture],
+  [tripo, tripoFixture],
+  [rodin, rodinFixture],
   [
     library,
     { brief, options: { ...options, pick: 'library:oak' }, routes, read: 'files.test/oak', charges: [], waits: [] },

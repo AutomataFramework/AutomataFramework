@@ -288,6 +288,16 @@ The Map tab lists only discovered places from the legend. Drag to pan, zoom or f
 a pin, choose a pin to remove it, or choose an open gate and confirm travel. Legend filters last for the
 page session. Pins live in rule memory and follow saves. The preview's `/map/` route demonstrates both HUD items.
 
+Choose a place or point and press **Set waypoint** to follow it on both maps. **Clear waypoint**
+returns the dashed line and minimap edge arrow to the tracked goal. With `routes`, the line follows
+the shortest path between the nearest open cells or graph places. Without a path it runs straight
+to the target. Set `--map-route` and `--map-route-under` to change the line and its backing.
+
+Each map stores one waypoint in rule memory, including saves and replays. Use
+`setWaypoint(file, memory, position2D)`, `mapWaypoint(file, memory)` and `clearWaypoint(file, memory)`
+from `@automataframework/extensions/maps`. Player commands are `map.waypoint` with `{ map, x, y }`
+and `map.unwaypoint` with `{ map }`.
+
 A format 3 [map](../../docs/examples/map.json) can use a picture or name a drawing source.
 Use `routes` to link travel to a paths file independently of the drawing. Each place names a legend
 entry. Give the entry an image in `icon`, a built-in name from `glyphNames` in `glyph`, or just a label.

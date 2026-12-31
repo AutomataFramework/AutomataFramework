@@ -8,6 +8,7 @@
     "check": "automata check",
     "bake": "automata bake",
     "play": "automata play",
+    "playtest": "automata playtest",
     "record": "automata record",
     "replay": "automata replay",
     "content": "automata content",

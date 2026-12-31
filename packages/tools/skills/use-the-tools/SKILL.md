@@ -16,6 +16,7 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | `npm run bake` | `bake_figures` | Make 3D splats. Use `npm run bake -- hero` for one figure. |
 | `npm run check` | `check_game` | Find mistakes or use `--graph` to see references. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
+| `npm run playtest risk` | `playtest_risk` | Compare cautious, greedy and novice play across seeds. |
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
@@ -75,6 +76,5 @@ and `automata figure pose keeper`. To bake splats, use the figure id as in `auto
 
 ## Try a move
 At 60 ticks per second, `[[30, { "down": ["right"] }], [10, {}]]` holds right for 30 ticks, then lets go for 10.
-Use the starter's `move` stick to walk to the first yellow square with
-`npm run play -- --inputs '[[80,{"sticks":{"move":[1,0]}}]]'`.
+Walk to the starter's first yellow square with `npm run play -- --inputs '[[80,{"sticks":{"move":[1,0]}}]]'`.
 Use the same flag with `npm run record`. For MCP, send the JSON as text in the `inputs` field.

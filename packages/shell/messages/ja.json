@@ -473,6 +473,8 @@
   "findMe": "現在地",
   "fitMap": "全体表示",
   "rotateMinimap": "ミニマップを回転",
+  "setWaypoint": "目的地を設定",
+  "clearWaypoint": "目的地を解除",
   "addPin": "ピンを追加",
   "removePin": "ピンを消す",
   "travelHere": "ここへ移動",

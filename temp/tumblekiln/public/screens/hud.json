@@ -1,0 +1,33 @@
+{
+  "format": 2,
+  "id": "hud",
+  "uid": "uid://38edi9pkn1sh0",
+  "kind": "hud",
+  "items": [
+    {
+      "id": "beads",
+      "shows": "game.carried",
+      "label": "beads",
+      "where": "top-left",
+      "type": "text",
+      "as": "number"
+    },
+    {
+      "id": "time",
+      "shows": "game.seconds",
+      "label": "time",
+      "where": "top-left",
+      "type": "text",
+      "as": "number"
+    },
+    {
+      "id": "embers",
+      "icon": "heart",
+      "shows": "game.embers",
+      "label": "embers",
+      "where": "top-right",
+      "type": "count",
+      "of": 3
+    }
+  ]
+}

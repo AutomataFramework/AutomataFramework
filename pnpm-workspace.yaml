@@ -1,5 +1,6 @@
 packages:
   - packages/*
+  - temp/*
 
 overrides:
   math: 0.2.0

@@ -1,0 +1,62 @@
+{
+  "format": 2,
+  "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "move",
+      "label": "Run",
+      "kind": "stick",
+      "keys": [
+        "KeyA",
+        "KeyD",
+        "KeyW",
+        "KeyS"
+      ],
+      "pad": [
+        "stick:left"
+      ]
+    },
+    {
+      "id": "arrows",
+      "label": "Run, arrows",
+      "kind": "stick",
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [],
+      "touch": false
+    },
+    {
+      "id": "jump",
+      "label": "Jump",
+      "kind": "button",
+      "keys": [
+        "Space",
+        "KeyK"
+      ],
+      "pad": [
+        "button:0"
+      ]
+    },
+    {
+      "id": "roll",
+      "label": "Roll",
+      "kind": "button",
+      "keys": [
+        "ShiftLeft",
+        "ShiftRight",
+        "KeyJ"
+      ],
+      "pad": [
+        "button:2",
+        "button:7"
+      ]
+    }
+  ],
+  "players": []
+}

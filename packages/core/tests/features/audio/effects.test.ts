@@ -81,6 +81,7 @@ test('Doppler falls back to normal pitch and stationary motion for invalid input
 
 function recordingNode(type: string) {
   const outputs: unknown[] = []
+  const ended: (() => void)[] = []
   const node = {
     type,
     outputs,
@@ -100,7 +101,12 @@ function recordingNode(type: string) {
     disconnect() {
       outputs.length = 0
     },
-    addEventListener() {},
+    addEventListener(event: string, listener: () => void) {
+      if (event === 'ended') ended.push(listener)
+    },
+    finish() {
+      for (const listener of ended) listener()
+    },
     start() {},
     stop() {},
   }
@@ -371,7 +377,9 @@ test('clearing a wall restores the original graph on a live loop and preserves t
   expect(nodes.slice(3).map((node) => node.type)).toEqual(['source', 'gain', 'stereo'])
   const outputs = nodes.map((node) => [...node.outputs])
   const hash = hashState(simulation)
-  setSoundOcclusion(engine, () => 0)
+  setSoundOcclusion(engine, () => -0)
+  const wall = page.heard()[0]!.why.find(({ what }) => what === 'wall')!
+  expect(Object.is(wall.factor, 0)).toBe(true)
   expect(page.heard()[0]!.loudness).toBe(0)
   expect(hashState(simulation)).toBe(hash)
   setSoundOcclusion(engine, null)
@@ -411,4 +419,37 @@ test('a positioned scheduled clip uses only its own engine wall port', async () 
   expect(nodes.filter((node) => node.type === 'lowpass')).toHaveLength(1)
   audio.dispose()
   expect(nodes.find((node) => node.type === 'lowpass')!.outputs).toEqual([])
+})
+
+test('later playlist cycles use the last listener even after a tick without one', async () => {
+  const engine = createEngine()
+  setSoundOcclusion(engine, (ear) => ear.x)
+  const { plan, content } = await engine.build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 4 })
+  const host = hostOf(simulation.state)
+  const { open, nodes, context } = graph()
+  Reflect.deleteProperty(context, 'length')
+  const audio = open()
+  await audio.load('bell', new ArrayBuffer(1))
+  const sounds = [
+    { id: 'one', sound: 'bell' },
+    { id: 'two', sound: 'bell' },
+  ]
+  await audio.define({
+    kind: 'sound',
+    format: 1,
+    id: 'bells',
+    source: { type: 'playlist', order: 'sequence', sounds },
+  })
+  host.listener2D = { position2D: { x: 0.25, y: 0 }, width: 100 }
+  playSound(simulation, 'bells', { loop: true, position2D: { x: 1, y: 0 } })
+  audio.playQueued(simulation)
+  host.listener2D = { position2D: { x: 0.5, y: 0 }, width: 100 }
+  audio.playQueued(simulation)
+  audio.playQueued(simulation)
+  const before = nodes.length
+  nodes.find((node) => node.type === 'source')!.finish()
+  const filter = nodes.slice(before).find((node) => node.type === 'lowpass')!
+  expect(filter.frequency.value).toBe(6000)
+  audio.dispose()
 })

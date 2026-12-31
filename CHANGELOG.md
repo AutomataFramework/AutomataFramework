@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Sound through walls
+
+- Pass a `SoundOcclusion` callback to `setSoundOcclusion` to quiet and muffle positioned sounds between the listener and the source. Return 0 for silence or 1 for clear sound. Pass `null` to remove the effect from active voices.
+- A muffled sound includes the `'wall'` factor in `HeardSound.why`. Simulation hearing stays unchanged.
+
+<!-- Public API: 08b061cb61e56a8e6e940f18f56a4e4119e6a3363a20bf4dd8a402c3d82d4262 -->
+
 ### Detachable figure regions
 
 - Mark a figure region as gone with `detachPart3D`. Affected sockets raise `unavailable` and held items raise `lostContact` once.

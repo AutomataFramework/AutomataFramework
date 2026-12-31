@@ -21,7 +21,7 @@ function spatial(location?: Location, ear?: Place) {
         position3D,
         ear
           ? {
-              position3D: { x: ear.x, y: ear.y, z: 'z' in ear ? ear.z : 0 },
+              position3D: { z: 0, ...ear },
               forward3D: listener3D?.forward3D ?? { x: 0, y: 0, z: -1 },
               up3D: listener3D?.up3D ?? { x: 0, y: 1, z: 0 },
             }
@@ -68,7 +68,7 @@ export function listening(
       if (panner && 'pan' in panner) panner.pan.setValueAtTime(next.pan, context.currentTime)
       else if (panner && location.listener3D && location.options.position3D) {
         const listener = location.listener3D
-        const position3D = ear ? { x: ear.x, y: ear.y, z: 'z' in ear ? ear.z : 0 } : listener.position3D
+        const position3D = ear ? { z: 0, ...ear } : listener.position3D
         movePanner(panner, direction3D(location.options.position3D, { ...listener, position3D }), context.currentTime)
       }
     }

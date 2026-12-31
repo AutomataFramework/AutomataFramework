@@ -8,6 +8,7 @@ import { loadAdapterSettings } from '../../../../src/asset-adapters/settings.ts'
 import { meter } from '../../../../src/asset-adapters/spend.ts'
 import { builtinAdapters } from '../../../../src/asset-acquire/builtin.ts'
 import { context, extension } from '../../../../src/asset-acquire/outside.ts'
+import { prepareListed } from '../../../../src/assets/prepare.ts'
 import { assetCommands } from '../../../../src/asset-acquire/command.ts'
 import { runCommand } from '../../../../src/commands/builtins.ts'
 import { fakeOutside, game, image, library, raw, routes, state, studio, token } from '../../../lib/adapters.ts'
@@ -22,6 +23,8 @@ import { elevenlabsFixture } from './fixtures/elevenlabs.ts'
 import { stableAudioFixture } from './fixtures/stable-audio.ts'
 import { synthFixture } from './fixtures/synth.ts'
 import { soundfontFixture } from './fixtures/soundfont.ts'
+import { pixellab } from '../../../../src/asset-adapters/image/pixellab.ts'
+import { pixellabFixture } from './fixtures/pixellab.ts'
 import { openaiImage } from '../../../../src/asset-adapters/image/openai-image.ts'
 import { geminiImagen } from '../../../../src/asset-adapters/image/gemini-imagen.ts'
 import { openaiFixture } from './fixtures/openai-image.ts'
@@ -83,6 +86,7 @@ const fixtures = new Map<AssetAdapter, Fixture>([
   [blender, blenderFixture],
   [localSpeech, speechFixture],
   [openaiImage, openaiFixture],
+  [pixellab, pixellabFixture],
   [geminiImagen, imagenFixture],
   [fal, falFixture],
   [replicate, replicateFixture],
@@ -435,7 +439,7 @@ test('charges stop before the next billable request', async () => {
 })
 async function expectGenerationFailure(project: ReturnType<typeof game>, implementation: AssetAdapter['generate']) {
   const lines: string[] = []
-  const command = assetCommands([{ ...studio, generate: implementation }]).find(
+  const command = assetCommands([{ ...studio, generate: implementation }], prepareListed).find(
     (item) => item.tool === 'asset_generate',
   )!
   const result = await runCommand(

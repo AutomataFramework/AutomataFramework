@@ -9,7 +9,7 @@ test('Every guide links its picture, source and shot command', () => {
   const guides = readdirSync(root)
     .filter((file) => file.endsWith('.md'))
     .toSorted()
-  expect(guides.length).toBe(14)
+  expect(guides.length).toBe(17)
   expect(guides).toEqual(
     Object.keys(states)
       .map((id) => id + '.md')

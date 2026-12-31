@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { savePipelines } from './pipelines.ts'
-import { openGame, sizes } from './open.ts'
+import { openGame, sizes } from '../game-browser/open.ts'
 import { fail, ok } from '../lib/result.ts'
 import type { Io } from '../lib/command-types.ts'
 

@@ -94,7 +94,7 @@ test('a problem is red on a terminal that shows colour, and plain everywhere els
   expect(plain.some((line) => line.includes('\u001B['))).toBe(false)
 })
 
-import { sizes } from '../../../src/play-commands/open.ts'
+import { sizes } from '../../../src/game-browser/open.ts'
 import { shot } from '../../../src/play-commands/shot.ts'
 test('shot preserves the three original profiles and accepts full HD and a 390 point phone', () => {
   expect(Object.keys(sizes).toSorted()).toEqual(['computer', 'computer-1920', 'phone', 'phone-390', 'tablet'])

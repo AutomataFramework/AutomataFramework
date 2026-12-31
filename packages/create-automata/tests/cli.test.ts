@@ -13,7 +13,7 @@ import { copyFigures } from '../template-3d/figure.js'
 
 const fresh = (): string => mkdtempSync(join(tmpdir(), 'create-cli-'))
 type Shown = { question: string; options: Choice[] }
-type Setup = { mode: 'solo' | 'team' | null; answers?: string[] }
+type Setup = { mode: 'solo' | 'team' | null; answers?: (string | undefined)[] }
 const io = (cwd: string, terminal: boolean, answer?: string, picked: string | null = '2d', setup?: Setup) => {
   const env = { XDG_CONFIG_HOME: join(cwd, 'config') }
   const file = join(env.XDG_CONFIG_HOME, 'automata', 'team.json')
@@ -282,6 +282,14 @@ test('T13: cancelling setup makes the game and leaves the question for next time
   expect(existsSync(join(run.io.cwd, 'my-game', 'package.json'))).toBe(true)
   expect(existsSync(run.file)).toBe(false)
   expect(run.lines).toHaveLength(1)
+})
+
+test('T13: pressing Escape after naming one role makes the game without saving a partial team', async () => {
+  const run = firstRun({ mode: 'team', answers: ['writer', undefined] })
+  expect(await main(['my-game'], run.io)).toBe(0)
+  expect(run.asked).toHaveLength(2)
+  expect(existsSync(join(run.io.cwd, 'my-game', 'package.json'))).toBe(true)
+  expect(existsSync(run.file)).toBe(false)
 })
 
 test('T14: a failed save leaves a working game', async () => {

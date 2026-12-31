@@ -5,7 +5,7 @@ import { prepareGame } from '../stage/prepare.ts'
 import { mount } from 'svelte'
 import { type Events, createEvents } from '../events/bus.ts'
 import { questionScreen } from '../loading/error.ts'
-import { openRecorder } from '../playtest/tap.ts'
+import { openRecorder, taps } from '../playtest/tap.ts'
 import { wantsDebug } from '../debug/debug.ts'
 import { createAccess } from '../access/access.ts'
 import { firstSteps } from '../first-steps/first-steps.ts'
@@ -210,7 +210,8 @@ async function begin<GameState>(
   })
   for (const stepsMoved of [navigator.view, port.depth, parts.dialog, capture.capturing])
     stepsMoved.listen(() => back.sync())
-  if (openRecorder && new URLSearchParams(location.search).get('playtest') === '1') (await openRecorder()).record(play)
+  if (openRecorder && new URLSearchParams(location.search).get('playtest') === '1')
+    taps?.set(own, (await openRecorder()).record(play))
   const stopLoading = wirePlayback(play)
   await sound.loaded
   stopLoading()

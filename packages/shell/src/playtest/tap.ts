@@ -10,8 +10,5 @@ export type PlaytestTap = {
 }
 
 export const taps = on ? new WeakMap<SimulationHost, PlaytestTap>() : undefined
-// A named function lets the game build discard the import before Vite creates its preload chunk.
-function loadRecorder() {
-  return import('./recorder.ts')
-}
-export const openRecorder = on ? loadRecorder : undefined
+// Keep the define next to the import. The game build prunes chunks before it folds the shell's bundled 'on' variable.
+export const openRecorder = on && AUTOMATA_PLAYTEST ? () => import('./recorder.ts') : undefined

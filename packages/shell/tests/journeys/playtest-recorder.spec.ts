@@ -1,12 +1,13 @@
 import { expect, test, webkit, type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { installStarters, packedGame, runPacked, starterFolder } from '../../../tools/tests/lib/export-starters.ts'
 import type { PlaytestPack } from '../../src/playtest/pack.ts'
 import { ratio, toRgb } from '../lib/contrast.ts'
 import { frames, open, screenIs } from '../lib/fixture.ts'
-import { buildTestGame, serve } from '../lib/test-game.ts'
+import { buildTestGame, oneAtATime, serve } from '../lib/test-game.ts'
 
 const overlay = '[data-automata-playtest]'
 const query = '?playtest=1'
@@ -169,15 +170,50 @@ async function production(page: Page, path: string) {
   }
 }
 
+// Exercise the public CLIs against the packages declared by a freshly generated game.
+function run(cwd: string, command: string, args: string[], enabled = false) {
+  const env = { ...process.env, NODE_PATH: '', AUTOMATA_PLAYTEST: enabled ? '1' : '0' }
+  const pnpm = process.env['npm_execpath']
+  const options = { cwd, env, timeout: 90000, stdio: 'pipe' as const }
+  if (command === 'pnpm' && pnpm?.includes('pnpm')) execFileSync('node', [pnpm, ...args], options)
+  else if (process.platform === 'win32') execFileSync('cmd.exe', ['/d', '/c', command, ...args], options)
+  else execFileSync(command, args, options)
+}
+
+async function installGame(folder: string) {
+  const game = join(folder, 'my-game')
+  const root = process.cwd()
+  await oneAtATime(join(root, 'node_modules/.automata-export-build-lock'), async () => {
+    const starter = ['--filter', 'create-automata']
+    run(root, 'pnpm', [...starter, 'build'])
+    run(root, 'pnpm', [...starter, 'exec', 'node', 'dist/bin.js', game, '--2d', '--no-team'])
+    const manifest = join(game, 'package.json')
+    const project = JSON.parse(readFileSync(manifest, 'utf8'))
+    const filters = Object.keys(project.dependencies).flatMap((name) => ['--filter', name + '...'])
+    run(root, 'pnpm', [...filters, '--if-present', 'build'])
+    run(root, 'pnpm', [...filters, '-r', 'pack', '--pack-destination', folder])
+    const overrides = Object.fromEntries(
+      readdirSync(folder)
+        .filter((file) => file.endsWith('.tgz'))
+        .map((file) => [
+          file.replace(/-\d+\.\d+\.\d+.*$/, '').replace(/^automataframework-/, '@automataframework/'),
+          'file:../' + file,
+        ]),
+    )
+    writeFileSync(manifest, JSON.stringify({ ...project, pnpm: { overrides } }))
+  })
+  run(game, 'pnpm', ['install', '--prefer-offline', '--ignore-scripts'])
+  return game
+}
+
 test('V-7 excludes the recorder from the built and exported 2D starter', async ({ page }) => {
   test.setTimeout(300000)
-  const folder = starterFolder()
+  const folder = mkdtempSync(join(tmpdir(), 'playtest-game-'))
   try {
-    await installStarters(folder)
-    const { game, tools } = packedGame(folder, '2d')
-    runPacked(game, 'npm', ['run', 'build'], { AUTOMATA_PLAYTEST: '0' })
+    const game = await installGame(folder)
+    run(game, 'npm', ['run', 'build'])
     await production(page, join(game, 'dist'))
-    runPacked(game, 'node', [tools, 'export', 'web'], { AUTOMATA_PLAYTEST: '1' })
+    run(game, 'pnpm', ['exec', 'automata', 'export', 'web'], true)
     await production(page, join(game, 'dist/web'))
   } finally {
     rmSync(folder, { recursive: true, force: true })

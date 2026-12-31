@@ -1,10 +1,12 @@
-import { contentSet, serialize, type State } from '@automataframework/core'
+import { contentSet, serialize, type Inputs, type SimulationHost, type State } from '@automataframework/core'
 import { deliverFile } from '../platform/delivery.ts'
 import { touchFirst } from '../startup/tags.ts'
-import type { wireLoop } from '../start-wiring/wiring.ts'
+import type { ReadableAtom } from 'nanostores'
+import type { View } from '../host/host.ts'
+import type { Events } from '../events/bus.ts'
+import type { PauseHolders } from '../events/holders.ts'
 import { appendInput, compact, encodeState, type Attempt, type Checkpoint, type PlaytestPack } from './pack.ts'
 import { mountSave } from './overlay.ts'
-import { taps, type PlaytestTap } from './tap.ts'
 
 export function recorder(data: PlaytestPack, hash: () => string, now: () => number, read: () => State<unknown>) {
   let current: Attempt | undefined
@@ -22,24 +24,25 @@ export function recorder(data: PlaytestPack, hash: () => string, now: () => numb
   function checkQuit() {
     if (previous && now() - previous.time > 30000) previous.attempt.signals.quit = true
   }
-  const tap: PlaytestTap = {
+  const tap = {
     begin(state: State<unknown>) {
+      const saved = serialize(state)
       const attempt: Attempt = {
         seed: state.seed,
         players: state.places ?? state.players.length,
-        from: state.tick ? 'state' : 'start',
+        from: saved.tick ? 'state' : 'start',
         runs: [],
-        end: { tick: state.tick, hash: '', outcome: null },
+        end: { tick: saved.tick, hash: '', outcome: null },
         signals: { restartMilliseconds: null, quit: false, confusionPauses: [] },
       }
-      if (state.tick) void encodeState(attempt, serialize(state))
+      if (saved.tick) void encodeState(attempt, saved)
       checkpoint = undefined
       runBytes = 0
       data.attempts.push(attempt)
       current = attempt
-      reset(state.tick)
+      reset(saved.tick)
     },
-    step(inputs, tick) {
+    step(inputs: Inputs, tick: number) {
       if (!current?.runs || current.end.outcome) return
       if (previous) {
         checkQuit()
@@ -64,7 +67,7 @@ export function recorder(data: PlaytestPack, hash: () => string, now: () => numb
         runBytes = 0
       }
     },
-    ended(outcome) {
+    ended(outcome: 'win' | 'lose') {
       if (!current || current.end.outcome) return
       current.end.outcome = outcome
       current.end.hash = hash()
@@ -88,7 +91,18 @@ export function recorder(data: PlaytestPack, hash: () => string, now: () => numb
   }
 }
 
-export function record<GameState>(play: Parameters<typeof wireLoop<GameState>>[0]) {
+type RecorderHost = {
+  setup: { own: SimulationHost; api: { hash(): string }; events: Events }
+  manifest: { id: string }
+  navigator: { view: ReadableAtom<View>; notice: { set(message: string): void } }
+  box: HTMLElement
+  words: { word(key: 'save'): string }
+  holders: PauseHolders
+  session: { state(): State<unknown> }
+  screenFlow: { place(): { screen?: string | undefined } }
+}
+
+export function record(play: RecorderHost) {
   const {
     setup: { own, api },
     manifest,
@@ -107,7 +121,6 @@ export function record<GameState>(play: Parameters<typeof wireLoop<GameState>>[0
     attempts: [],
   }
   const { tap, pack, quit, resume, suspend } = recorder(data, api.hash, () => performance.now(), play.session.state)
-  taps?.set(own, tap)
   Object.assign(api, { playtest: { pack } })
   window.addEventListener('pagehide', quit)
   document.addEventListener('visibilitychange', () => (document.hidden ? quit() : resume()))
@@ -134,4 +147,5 @@ export function record<GameState>(play: Parameters<typeof wireLoop<GameState>>[0
       void download(file, `${snapshot.game}-${snapshot.attempts.at(-1)!.seed}.playtest.json`)
     },
   )
+  return tap
 }

@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import type { AssetAdapter, AssetBrief, GenerateOptions } from '../../../../src/index.ts'
 import { context } from '../../../../src/asset-acquire/outside.ts'
 import { geminiImagen } from '../../../../src/asset-adapters/image/gemini-imagen.ts'
+import { pixellab } from '../../../../src/asset-adapters/image/pixellab.ts'
+import { pixellabFixture } from './fixtures/pixellab.ts'
 import { openaiImage } from '../../../../src/asset-adapters/image/openai-image.ts'
 import { loadAdapterSettings } from '../../../../src/asset-adapters/settings.ts'
 import { meter } from '../../../../src/asset-adapters/spend.ts'
@@ -259,4 +261,61 @@ test('asset generate honors a zero perCallUsd override for both estimate and del
   expect(generated.code, generated.said).toBe(0)
   expect(project.requests).toHaveLength(1)
   expect(JSON.parse(project.read('intake/.acquire/oak.sign.json')).provenance.costUsd).toBe(0)
+})
+
+test.each(['decal', 'sign', 'reference'])('PixelLab refuses %s before charging or sending', async (kind) => {
+  using run = setup(pixellab, pixellabFixture)
+  const brief = { ...pixellabFixture.brief, outputs: [{ class: kind, file: 'unused' }] }
+  await expect(run.generate(brief)).rejects.toThrow('only sprite, icon and tileset')
+  expect(run.charges).toEqual([])
+  expect(run.requests).toEqual([])
+})
+
+test.each([0, 0.14])('PixelLab charges %s once for one horizontal strip across retries', async (price) => {
+  using run = setup(pixellab, pixellabFixture)
+  const { read, brief, options } = pixellabFixture
+  const success = run.network[read]!
+  const statuses = [429, 503]
+  run.network[read] = (request) => {
+    const status = statuses.shift()
+    return status ? new Response('Busy', { status }) : success(request)
+  }
+  run.host.setting = (key) => (key === 'perCallUsd' ? price : undefined)
+  expect(pixellab.estimateCost!(brief, options, run.host)).toBe(price)
+  const { files, provenance } = await run.generate()
+  expect(files).toEqual([{ class: 'sprite', name: 'oak.sprite.png', bytes: Buffer.from(image) }])
+  expect(provenance).toMatchObject({ provider: 'PixelLab', model: 'pixflux', costUsd: price })
+  expect(run.charges).toEqual([price])
+  expect(run.waits).toEqual([500, 1000])
+  expect(run.requests).toHaveLength(3)
+  const bodies = await Promise.all(run.requests.map((item) => item.json()))
+  expect(bodies).toEqual([bodies[0], bodies[0], bodies[0]])
+  expect(bodies[0]).toEqual({
+    description: brief.prompt + ' Draw 2 consecutive 16x32 frames in one horizontal strip, without gaps.',
+    image_size: { width: 32, height: 32 },
+    no_background: true,
+    seed: options.seed,
+  })
+  expect(run.requests[0]!.headers.get('authorization')).toBe('Bearer ' + token)
+})
+
+test('PixelLab rejects unknown models, invalid strip sizes and an aborted signal before spending', async () => {
+  using run = setup(pixellab, pixellabFixture)
+  const { brief, options } = pixellabFixture
+  await expect(run.generate(brief, { ...options, model: 'unknown' })).rejects.toThrow('pixflux')
+  await expect(run.generate({ ...brief, request: { frames: 40 } })).rejects.toThrow('strip')
+  run.controller.abort()
+  await expect(run.generate()).rejects.toThrow(/abort/i)
+  expect(run.requests).toEqual([])
+  expect(run.charges).toEqual([])
+})
+
+test('PixelLab rejects a PNG with the wrong strip width or a broken checksum', async () => {
+  using run = setup(pixellab, pixellabFixture)
+  const { read, brief } = pixellabFixture
+  await expect(run.generate({ ...brief, request: { frames: 3 } })).rejects.toThrow('valid PNG')
+  const corrupt = Buffer.from(image)
+  corrupt[corrupt.length - 1] = 0
+  run.network[read] = () => Response.json({ image: { type: 'base64', base64: corrupt.toString('base64') } })
+  await expect(run.generate()).rejects.toThrow('valid PNG')
 })

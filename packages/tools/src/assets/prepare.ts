@@ -14,12 +14,12 @@ import type { Command } from '../lib/command-types.ts'
 import { fail, ok } from '../lib/result.ts'
 import { assetSettings, local, readSettings, request, settingsKey } from '../lib/asset-settings.ts'
 
-const unknown = (source: Uint8Array): PixelArtSettings => ({
-  origin: 'unknown',
+const pixelArt = (source: Uint8Array, origin: PixelArtSettings['origin'] = 'unknown'): PixelArtSettings => ({
+  origin,
   rawSha256: assetDigest(source),
   maxColours: 256,
 })
-async function prepare(root: string, path: string) {
+export async function prepareListed(root: string, path: string, origin?: PixelArtSettings['origin']) {
   const file = local(root, 'automata.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   const game = coreKinds.manifest.schema.parse(manifest)
@@ -39,7 +39,7 @@ async function prepare(root: string, path: string) {
   const settings: AssetSettings = existing ?? { format: 1, id, kind: 'assetSettings', uid, sha256: assetDigest(source) }
   let output: Uint8Array = source
   if (row.kind === 'image') {
-    if (!existing) settings.pixelArt = unknown(source)
+    if (!existing) settings.pixelArt = pixelArt(source, origin)
     if (!settings.pixelArt) throw Error('Set pixelArt in ' + settingsKey(id) + '.')
     output = await preparePixelPng(source, request(root, settings.pixelArt))
   } else {
@@ -55,7 +55,7 @@ async function prepare(root: string, path: string) {
       glb.images.map(async (image) => {
         const key = String(image.index)
         const required = nearest || image.nearest
-        if (!existing && required) entries[key] = { pixelArt: unknown(image.bytes) }
+        if (!existing && required) entries[key] = { pixelArt: pixelArt(image.bytes) }
         const mark =
           (settings.images?.[image.name ?? ''] ?? settings.images?.[key] ?? entries[key])?.pixelArt ?? settings.pixelArt
         if (!mark) {
@@ -109,7 +109,7 @@ export function prepareCommand(root: string, intake?: Command): Command | undefi
         return intake.run(parsed.data as never, io)
       }
       try {
-        const path = await prepare(io.cwd, values.file.replace(/^public\//, ''))
+        const path = await prepareListed(io.cwd, values.file.replace(/^public\//, ''))
         io.say('Prepared ' + path + '.')
         return ok([path])
       } catch (error) {

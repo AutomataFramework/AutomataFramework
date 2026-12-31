@@ -5,6 +5,7 @@ import { parseEnv } from 'node:util'
 import { z } from 'zod'
 import {
   capabilities,
+  isSprite,
   provenanceSchema,
   type AssetAdapter,
   type AssetBrief,
@@ -190,7 +191,7 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
   const budgets = [user.budgetUsd, project.budgetUsd].filter((value) => value !== undefined)
   return {
     bridges,
-    orderFor(capability: AssetCapability, selected?: string) {
+    orderFor(capability: AssetCapability, selected?: string, kind = '') {
       if (selected) return [selected]
       const defaults = [
         ...adapters,
@@ -199,8 +200,9 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
         .filter((adapter) => adapter.capabilities.includes(capability))
         .map((adapter) => adapter.name)
       const preferred = [...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? [])]
+      if (isSprite(kind) && defaults.includes('pixellab')) preferred.push('pixellab')
       if (capability === 'music' && defaults.includes('stable-audio')) preferred.push('stable-audio')
-      return [...new Set([...preferred, ...defaults])]
+      return [...new Set([...preferred, ...defaults])].filter((name) => name !== 'pixellab' || isSprite(kind))
     },
     modelFor(name: string, model?: string) {
       return model ?? project.models?.[name] ?? options[name]?.model

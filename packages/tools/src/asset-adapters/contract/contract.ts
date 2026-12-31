@@ -123,6 +123,9 @@ export function defineAssetAdapter(adapter: AssetAdapter): AssetAdapter {
   return adapter
 }
 
+export const spriteClasses = ['sprite', 'icon', 'tileset'] as const
+export const isSprite = (kind: string) => spriteClasses.some((name) => name === kind)
+
 const models = modelBudgets().sides
 /**
  * Maps an asset brief class to its required capability, leaving unknown classes unsupported.
@@ -132,7 +135,7 @@ export function capabilityForClass(kind: string): AssetCapability | undefined {
   if (Object.hasOwn(models, kind)) return 'model3D'
   if (['albedo', 'normal', 'orm', 'height', 'emissive'].includes(kind)) return 'pbr'
   if (kind === 'cubemap') return 'hdri'
-  if (['reference', 'decal', 'sign'].includes(kind)) return 'image'
+  if (isSprite(kind) || ['reference', 'decal', 'sign'].includes(kind)) return 'image'
   if (['emitter', 'interface', 'ambience'].includes(kind)) return 'sound'
   if (kind === 'voice' || kind === 'music') return kind
 }

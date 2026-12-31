@@ -3,7 +3,9 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { delimiter, dirname, join } from 'node:path'
 import { z } from 'zod'
 import { readBrief } from '../asset-adapters/brief.ts'
-import { provenanceSchema, type AssetAdapter, type GenerateOptions } from '../asset-adapters/contract/contract.ts'
+import { spritePath } from '../asset-adapters/image/sprite-brief.ts'
+import { isSprite, provenanceSchema } from '../asset-adapters/contract/contract.ts'
+import type { AssetAdapter, GenerateOptions } from '../asset-adapters/contract/contract.ts'
 import { readLedger, writeLedger } from '../asset-adapters/ledger.ts'
 import { gate, meter } from '../asset-adapters/spend.ts'
 import type { Io } from '../lib/command-types.ts'
@@ -44,19 +46,22 @@ const saved = z.union([
     at: z.iso.date(),
   }),
 ])
-type Session = Io & { adapters: readonly AssetAdapter[]; settings: Settings }
+export type PrepareListed = (root: string, path: string, origin: 'ai' | 'unknown') => Promise<string>
+type Session = Io & { adapters: readonly AssetAdapter[]; settings: Settings; prepareListed: PrepareListed }
 
 export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof input>, io: Session) {
   const { cwd, settings, adapters, say } = io
   const { brief: name, pick, confirm, again, rig, input: references } = values
   const { preparation, ...brief } = readBrief(cwd, name, settings.promptSuffix)
   const { id, subject, capability, outputs } = structuredClone(brief)
+  const outputClass = outputs[0]!.class
+  const sprite = isSprite(outputClass)
   const stock = kind === 'fetch'
   const planning = values.estimate || values.dryRun
   if (pick && (!stock || !/^[a-z0-9-]+:\S+$/.test(pick) || (values.adapter && !pick.startsWith(values.adapter + ':'))))
     throw Error('Use --pick source:id with asset fetch.')
   function choices(source: AssetAdapter['source'], selected?: string) {
-    const ordered = settings.orderFor(capability, selected)
+    const ordered = settings.orderFor(capability, selected, outputClass)
     const matches = adapters.filter((item) => item.source === source && item.capabilities.includes(capability))
     return ordered.flatMap((key) => matches.filter((item) => item.name === key && !settings.off.has(key)))
   }
@@ -82,7 +87,7 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
     })
     return ok(results.flat())
   }
-  const key = id + '.' + outputs[0]!.class
+  const key = id + '.' + outputClass
   const folder = nodeFolder(cwd)
   const path = join(cwd, 'intake/.acquire', key + '.json')
   if ([dirname(path), path].some((file) => lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()))
@@ -196,17 +201,30 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
     : (values.clearance ?? io.env.CLEARANCE ?? settings.adapters[adapter.name]?.clearance)?.replaceAll('{date}', today)
   if (clearance && settings.redact(clearance) !== clearance) throw Error('Remove secrets from the clearance.')
   const summary = { adapter: adapter.name, files, prepared: !!clearance, provenance, costUsd: provenance.costUsd }
-  for (const [index, { prepare, commands }] of preparation.entries()) {
-    const file = files[index]!
-    if (!clearance) say('Saved ' + file + '. Prepare it with: ' + commands[0]!.replace(outputs[index]!.file, file))
-    else {
-      const origin = stock ? 'licensed' : 'generated'
+  if (!clearance) {
+    preparation.forEach(({ commands }, index) => {
+      const file = files[index]!
+      const next = commands[0]!.replace(outputs[index]!.file, file)
+      const repeat = sprite ? ` --adapter ${summary.adapter} --seed ${seed}` : ''
+      say('Saved ' + file + '. Prepare it with: ' + next + repeat)
+      if (sprite && (model || inputs.length)) say('Keep the same model and input files when repeating this request.')
+    })
+    return ok(summary)
+  }
+  if (sprite) {
+    const target = spritePath(cwd, id)
+    if (target !== preparation[0]!.prepare.file) throw Error('Run automata asset brief again for ' + id + '.')
+    await folder.writeWhole('public/' + target, await folder.read(files[0]!))
+    await io.prepareListed(cwd, target, stock ? 'unknown' : 'ai')
+  } else {
+    const origin = stock ? 'licensed' : 'generated'
+    for (const [index, { prepare }] of preparation.entries()) {
+      const file = files[index]!
       // oxlint-disable-next-line no-await-in-loop -- Each map updates the same source ledger.
       const prepared = await io.command!('asset prepare')!({ ...prepare, file, origin, clearance })
       if (!prepared.ok) return prepared
     }
   }
-  if (!clearance) return ok(summary)
   if (capability === 'model3D') {
     const budget = await io.command!('asset budget')!({})
     if (!budget.ok) return budget

@@ -333,6 +333,13 @@ Register other sources in a tool module's `adapters` list in `automata.config.ts
 4. Supply dated permission with `--clearance` to prepare a generated file. Otherwise it stays in intake.
    Repeat the same request to resume a task or reuse verified files. Use `--again` for a fresh request.
 
+A 2D game can use `sprite`, `icon` and `tileset` without a pack. List an image id and PNG path in
+`public/automata.json`, then run `automata asset brief sprite hero --subject "running fox" --width 32 --height 32 --cell 1 --frames 4`.
+Width and height describe each frame. The cell is the width of one drawn pixel. The default adapter uses
+`PIXELLAB_API_KEY` and requests one horizontal strip. Run `automata asset generate hero --estimate` first.
+With clearance, generation copies the PNG from `intake/sprites/` to the listed path, marks the first
+preparation as `ai` and runs `check`. The source record goes in `SOURCE.provenance.json`.
+
 For a sign, run `automata asset brief sign oak --subject "oak tree"` and then
 `automata asset generate oak --estimate`. The default image adapter uses `OPENAI_API_KEY`.
 Add `--adapter gemini-imagen` to use `GEMINI_API_KEY` instead. Image estimates cover the output image.

@@ -3,11 +3,11 @@ import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
 import { loadAdapterSettings } from '../asset-adapters/settings.ts'
 import type { Command, Io } from '../lib/command-types.ts'
 import { fail, ok } from '../lib/result.ts'
-import { acquire, readiness } from './acquire.ts'
+import { acquire, readiness, type PrepareListed } from './acquire.ts'
 import { input } from './builtin.ts'
 import { withBridges } from './outside.ts'
 const unchanged = (line: string) => line
-export function assetCommands(registered: readonly AssetAdapter[]): Command[] {
+export function assetCommands(registered: readonly AssetAdapter[], prepareListed: PrepareListed): Command[] {
   function command(kind: 'fetch' | 'generate' | 'adapters', summary: string): Command {
     return {
       name: 'asset ' + kind,
@@ -31,7 +31,7 @@ export function assetCommands(registered: readonly AssetAdapter[]): Command[] {
             rows.forEach(say)
             return ok(rows)
           }
-          const result = await acquire(kind, values, { ...io, say, settings, adapters })
+          const result = await acquire(kind, values, { ...io, say, settings, adapters, prepareListed })
           return JSON.parse(
             JSON.stringify(result, (_, value: unknown) => (typeof value === 'string' ? redact(value) : value)),
           )

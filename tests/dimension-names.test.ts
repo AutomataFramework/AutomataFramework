@@ -41,3 +41,9 @@ test('a bare 2D name cannot turn the other half of a pair into a collision', () 
 test('a public name cannot shadow a TypeScript global', () => {
   expect(problems({ game: ['Pick'] })).toEqual(['game shadows the TypeScript global Pick'])
 })
+
+test('joint names keep their spatial suffix only at their declared entries', () => {
+  expect(problems({ [framework + 'physics']: ['addJoint3D'] })).toEqual([])
+  expect(problems({ [framework + 'physics']: ['OtherJoint3D'] })).toEqual(['OtherJoint3D should be OtherJoint'])
+  expect(problems({ [framework + 'worlds']: ['addJoint3D'] })).toEqual(['addJoint3D should be addJoint'])
+})

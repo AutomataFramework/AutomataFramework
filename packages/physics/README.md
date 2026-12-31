@@ -21,6 +21,25 @@ Use metres, kilograms and seconds. Up is positive y. A box takes its full size a
 
 Import schemas from `@automataframework/physics/kinds` to validate descriptions without loading Rapier. The runtime uses deterministic Rapier 0.21.0 (Apache-2.0).
 
+## Connect two bodies
+
+After adding a post and a gate, put the anchors at the same point in their local frames. A hinge accepts a minimum and maximum angle in degrees. A ball turns freely and a fixed joint preserves the relative orientation.
+
+```ts
+import { addJoint3D, removeJoint3D } from '@automataframework/physics'
+
+const hinge = addJoint3D(simulation, {
+  type: 'hinge',
+  from: 'post',
+  to: 'gate',
+  anchorFrom3D: { x: 0, y: 0, z: 0 },
+  anchorTo3D: { x: -1, y: 0, z: 0 },
+  axis3D: { x: 0, y: 1, z: 0 },
+  limits: { min: 0, max: 90 },
+})
+removeJoint3D(simulation, hinge)
+```
+
 ## Drop a crate in 2D
 
 Load the 2D engine once before starting the game. Positions and sizes are in pixels, angles in degrees and velocities in pixels per second. Down is positive y. At the default 16 pixels per metre, gravity adds 156.96 pixels per second to the downward speed each second.

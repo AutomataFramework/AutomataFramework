@@ -179,7 +179,7 @@ for (const [name, field] of [
     expect(result.text).toContain(field === 'level' ? 'No places file named "unknown" is listed.' : 'Missing ' + field)
   })
 test('PHY-52 landing feel and world play remain independent', () => {
-  const root = resolve(import.meta.dirname, '../../../src/play')
-  expect(readFileSync(join(root, 'play.ts'), 'utf8')).not.toContain('./feel.ts')
-  expect(readFileSync(join(root, 'feel.ts'), 'utf8')).not.toContain('./play.ts')
+  const root = resolve(import.meta.dirname, '../../../src')
+  expect(readFileSync(join(root, 'play/play.ts'), 'utf8')).not.toContain('/feel.ts')
+  expect(readFileSync(join(root, 'landing/feel.ts'), 'utf8')).not.toContain('/play.ts')
 })

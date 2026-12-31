@@ -22,6 +22,27 @@ export function typescriptGlobals() {
   return names
 }
 
+// Section 12.2 of M4B fixes these spatial names before their planar counterparts exist.
+const spatialJoints = new Map([
+  [
+    '@automataframework/physics',
+    [
+      'jointSchema3D',
+      'JointDescription3D',
+      'JointHandle3D',
+      'addJoint3D',
+      'removeJoint3D',
+      'RagdollJoint3D',
+      'RagdollBone3D',
+      'startRagdoll3D',
+      'readRagdoll3D',
+      'stopRagdoll3D',
+    ],
+  ],
+  ['@automataframework/3d/scene', ['BonePose3D', 'setPhysicalPose3D']],
+  ['@automataframework/3d', ['setPhysicalPose3D']],
+])
+
 export function finalNames(api: Surface, globals: Set<string>) {
   const entries = new Map<string, string[]>()
   for (const [entry, names] of Object.entries(api)) {
@@ -43,7 +64,9 @@ export function finalNames(api: Surface, globals: Set<string>) {
           ? 'Export `' + bare + '` in ' + collision.join(', ')
           : globals.has(bare)
             ? 'TypeScript global `' + bare + '`'
-            : undefined
+            : entries.get(name)!.every((entry) => spatialJoints.get(entry)?.includes(name))
+              ? 'Spatial joint API (M4B.7c)'
+              : undefined
       return { name, target: reason ? name : bare, reason }
     })
 }

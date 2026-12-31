@@ -83,7 +83,15 @@ const character = z.object({
       .optional(),
   }),
 })
-const savedWorld = snapshot.extend({ characters: z.record(z.string(), character).optional(), movementFiles })
+const ragdoll = z.object({
+  bodies: z.array(z.object({ bone: z.string(), name: z.string(), handle: z.number() })).min(1),
+  joints: z.array(z.number()),
+})
+const savedWorld = snapshot.extend({
+  ragdolls: z.array(z.tuple([z.string(), ragdoll])).optional(),
+  characters: z.record(z.string(), character).optional(),
+  movementFiles,
+})
 /** Captures the 3D world, contacts and character state for restoration. */
 export type SavedPhysics3D = WorldSnapshot &
   TouchState & { format: 1; characters?: Record<string, Character3D>; movementFiles?: Record<string, string> }
@@ -161,7 +169,16 @@ export function physicsModule3D(
       try {
         loadSnapshot(saved, (value) => {
           const data = savedWorld.parse(value)
-          restoreWorld(own, data)
+          const live = restoreWorld(own, data)
+          for (const [id, record] of live.ragdolls) {
+            if (
+              record.bodies.some(
+                ({ bone, name, handle }) => name !== JSON.stringify([id, bone]) || live.bodies.get(name) !== handle,
+              ) ||
+              record.joints.some((handle) => !live.world.getImpulseJoint(handle))
+            )
+              throw Error('Invalid ragdoll handles.')
+          }
           loadTouches(own, data)
           loadCharacters(
             liveWorld(own),

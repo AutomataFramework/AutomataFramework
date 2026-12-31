@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 3D joints and ragdolls
+
+- Connect bodies with ball, fixed or hinge joints. Hinge limits use degrees.
+- Use `physicalBone` with `syncCapsuleFigure` to start a ragdoll from the current clip. Saves preserve its bone order and joint handles. Set its blend to zero to return to animation over six ticks.
+
+<!-- Public API: 918df2436ec64417d1c825741320c15fb54c5fca1db9013fa178a6db6a497d31 -->
+
 ### Map fog
 
 - Pass geometry as the fifth argument to `updateMap` to reveal nearby cells or whole rooms. Saved games and replays keep explored areas. Four-argument calls still perform discovery alone.

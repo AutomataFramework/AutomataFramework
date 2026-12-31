@@ -76,8 +76,13 @@ export function addMap(dir: string, always = false) {
       id: 'town',
       size: { width: 1100, height: 520 },
       paths: 'roads',
+      level: 'gate',
       places,
-      legend: ['shops', 'gates', 'landmarks'].map((id, index) => ({ id, label: id, icon: index ? 'spark' : 'loaf' })),
+      legend: [
+        { id: 'shops', label: 'shops', glyph: 'shop' },
+        { id: 'gates', label: 'gates', icon: 'spark' },
+        { id: 'landmarks', label: 'landmarks', glyph: 'star' },
+      ],
     },
   ]) {
     manifest.content.push({ id: file.id, kind: file.kind, path: file.id + '.json' })

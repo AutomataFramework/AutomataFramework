@@ -691,6 +691,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| See room labels, level places, discoveries and live markers | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "map markers share a drawing but only the Map tab has individual buttons" |
 | Fit the same vector floor to the minimap and Map screen | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the minimap and Map screen fit the same five paths" |
 | Draw holes and reuse paths between updates | `packages/extensions/tests/features/maps/drawing.test.ts` | "each floor caches at most five paths with closed subpaths for evenodd holes" |
 | Follow a goal, open the minimap, filter places, pin a spot and confirm travel | `packages/shell/tests/journeys/wayfind.spec.ts` | "B46–B50 and B71 · Wayfinding in ${language}" |

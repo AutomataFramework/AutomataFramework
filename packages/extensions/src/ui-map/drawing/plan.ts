@@ -1,5 +1,7 @@
 import { contentSet, type Content, type ContentKind, type ContentSet } from '@automataframework/core'
 import type { Host } from '@automataframework/shell/kit'
+import type { PlacesFile } from '../../levels/schema.ts'
+import { levelMarkers, placeMarkers, roomMarkers } from './markers.ts'
 import type { MapFile } from '../../maps/schema.ts'
 import { floorAt } from '../../map-geometry/floors.ts'
 import { priority, resolveMap } from '../../map-geometry/resolve.ts'
@@ -10,14 +12,15 @@ type Page = { loadingArt?: { level?: string } }
 function readMaps(content: ContentSet) {
   const files: Files = {}
   let levelPath: string | undefined
-  for (const name of ['map', ...priority, 'page']) {
+  for (const name of ['map', 'places', ...priority, 'page']) {
     for (const key of content.ids({ name } as ContentKind)) {
       const file = content.get({ name }, key)
       if (name === 'page') levelPath = (file as Page).loadingArt?.level
       else files[key] = file
     }
   }
-  const plans = new Map<string | undefined, { level: string | undefined; plan: ReturnType<typeof mapPlan> }>()
+  type Saved = { level: string | undefined; path: string | undefined; plan: ReturnType<typeof mapPlan> }
+  const plans = new Map<string | undefined, Saved>()
   return { levelPath, plans, files }
 }
 
@@ -28,7 +31,16 @@ export function currentMap(host: Host, id?: string, path?: string) {
     const map = host.game.file('map', id) as MapFile
     const files: Files = { [id]: map }
     if (map.source?.type === 'paths') files[map.source.paths] = host.game.file('paths', map.source.paths)
-    return mapPlan(files, id)
+    const level = map.level ?? (path && host.readPath(path))
+    if (level && !Object.hasOwn(files, level) && map.markers?.places !== false) {
+      try {
+        const places = host.game.file('places', level)
+        if (places) files[level] = places
+      } catch {
+        // A stub host may throw for an absent places file.
+      }
+    }
+    return mapPlan(files, id, level)
   }
   const content = contentSet(host.hints.own)
   let maps = loaded.get(content)
@@ -36,24 +48,28 @@ export function currentMap(host: Host, id?: string, path?: string) {
     maps = readMaps(content)
     loaded.set(content, maps)
   }
-  const levelPath = path ?? maps.levelPath
-  const level = levelPath ? host.readPath(levelPath) : undefined
   const saved = maps.plans.get(id)
-  if (saved && saved.level === level) return saved.plan
+  const levelPath = path ?? saved?.path ?? maps.levelPath
+  const level = levelPath ? host.readPath(levelPath) : undefined
+  if (saved && saved.level === level && saved.path === levelPath) return saved.plan
   const plan = mapPlan(maps.files, id, level)
-  maps.plans.set(id, { level, plan })
+  maps.plans.set(id, { level, path: levelPath, plan })
   return plan
 }
 
 export function mapPlan(files: Files, id?: string, level?: string) {
   const resolved = resolveMap({ files }, id ? { map: id } : {}, level)
   const file = resolved.map.id ? (resolved.map as MapFile) : undefined
-  let bounds2D = file?.bounds2D ?? (file?.size && { x: 0, y: 0, ...file.size }) ?? resolved.geometry?.bounds2D
-  if (!bounds2D && file?.picture && file.source) {
+  let geometry = resolved.geometry
+  if (file?.picture && file.source) {
     const source = { ...file, picture: undefined }
-    bounds2D = resolveMap({ files: { ...files, [file.id]: source } }, { map: file.id }).geometry?.bounds2D
+    geometry = resolveMap({ files: { ...files, [file.id]: source } }, { map: file.id }).geometry
   }
-  const floors = resolved.geometry?.floors.toSorted((one, two) => one.from - two.from) ?? []
+  const bounds2D = file?.bounds2D ?? (file?.size && { x: 0, y: 0, ...file.size }) ?? geometry?.bounds2D
+  const floors = geometry?.floors.toSorted((one, two) => one.from - two.from) ?? []
+  const rooms = new Map(floors.map((floor) => [floor, file?.markers?.rooms === false ? [] : roomMarkers(floor)]))
+  const key = file?.level ?? level
+  const places = key && file?.markers?.places !== false ? levelMarkers(files[key] as PlacesFile | undefined) : []
   const bands = file?.floors
     ?.toSorted((one, two) => one.from - two.from)
     .map((band, index) => ({
@@ -65,11 +81,13 @@ export function mapPlan(files: Files, id?: string, level?: string) {
   return {
     file,
     bounds2D,
+    places,
+    authored: file ? placeMarkers(file) : [],
     layer(height?: number) {
       const band = bands && floorAt(bands, height)
       const picture = band?.picture ?? file?.picture
-      if (picture) return { picture }
-      return { floor: band ? band.floor : floorAt(floors, height) }
+      const floor = band ? band.floor : floorAt(floors, height)
+      return { picture, floor: picture ? undefined : floor, rooms: (floor && rooms.get(floor)) ?? [] }
     },
   }
 }

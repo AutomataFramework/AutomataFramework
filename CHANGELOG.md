@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Map markers
+
+- Both map views label rooms and show doors, checkpoints and signs from the level. Set `markers.rooms` or `markers.places` to `false` to hide either layer. Discovered places can use any of the 18 legend glyphs.
+- Call `marker` with `kind: 'waypoint'` or `kind: 'entity'` to show a destination or a moving object. Markers accept an optional `id` and `glyph`. The limit stays at 16 per tick.
+
+<!-- Public API: 4fc43c45c8fdb57ef043553957b698eab178e0b6ee6d1e4c6b07bbba07f221d8 -->
+
 ### Asset acquisition
 
 - Use `asset adapters`, `asset fetch` and `asset generate` with a brief and a registered provider. Tests can supply `Io.outside` to run offline with a fixed clock.

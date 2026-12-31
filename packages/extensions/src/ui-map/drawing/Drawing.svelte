@@ -4,21 +4,21 @@
   import { floorPaths } from './paths.ts'
   import type { mapPlan } from './plan.ts'
   import type { Vector2D } from '@automataframework/core'
-  import type { MapFile } from '../../maps/schema.ts'
+  import Markers from './Markers.svelte'
+  import type { Choose } from './markers.ts'
   import { placeFound, mapPins } from '../../maps/maps.ts'
-  type Place = MapFile['places'][number]
   type Props = {
     plan: ReturnType<typeof mapPlan>
     player?: number | undefined
     zoom?: number
     center?: Vector2D | undefined
     hidden?: string[]
-    choose?: (point: Vector2D, place?: Place, slot?: number) => void
+    choose?: Choose
     selected?: string | undefined
     revision?: number
   }
   let { plan, player, zoom = 1, center, hidden = [], choose, selected, revision = 0 }: Props = $props()
-  const { game, assetUrl, parts, drawnTick, t } = getHost()
+  const { game, assetUrl, parts, drawnTick } = getHost()
   const { markers, playerPosition } = parts
   const file = $derived(plan.file)
   const altitude = $derived($playerPosition && 'z' in $playerPosition ? $playerPosition.y : undefined)
@@ -27,23 +27,26 @@
   const contents = $derived.by(() => {
     void $drawnTick
     void revision
-    if (!file) return { places: [], pins: [] }
+    if (!file) return []
     const memory = game.memory(player)
-    return {
-      places: file.places.filter((one) => !hidden.includes(one.legend) && placeFound(file, memory, one.id)),
-      pins: mapPins(file, memory),
-    }
+    const found = plan.authored.filter(
+      ({ place }) => place && !hidden.includes(place.legend) && placeFound(file, memory, place.id),
+    )
+    for (const { slot, position2D } of mapPins(file, memory))
+      found.push({ slot, position2D, kind: 'pin', glyph: 'pin', label: 'removePin' })
+    return found
   })
+  const points = $derived([...layer.rooms, ...plan.places, ...contents, ...$markers])
   let width = $state(0),
     height = $state(0)
-  const bounds2D = $derived(plan.bounds2D ?? markerBounds([...contents.places, ...contents.pins, ...$markers]))
+  const bounds2D = $derived(plan.bounds2D ?? markerBounds(points))
   const map = $derived(projection(width, height, bounds2D, choose ? 24 : 6, zoom, center))
   export function world(x?: number, y?: number) {
     return map.world(x, y)
   }
 </script>
 
-<div class="drawing" bind:clientWidth={width} bind:clientHeight={height} class:mini={!choose}>
+<div class="drawing" bind:clientWidth={width} bind:clientHeight={height}>
   <svg aria-hidden="true" width="100%" height="100%">
     <g transform={map.transform} fill="none" fill-rule="evenodd">
       {#if layer.picture}
@@ -55,48 +58,7 @@
       {/if}
     </g>
   </svg>
-  {#each contents.places as place}
-    {@const icon = file!.legend.find((one) => one.id === place.legend)!.icon}
-    {#if choose}<button
-        style={map.at(place.position2D)}
-        aria-pressed={selected === place.id}
-        aria-label={$t(place.name)}
-        onclick={() => choose?.(place.position2D, place)}
-        >{#if icon}<img width="24" height="24" alt="" src={assetUrl(icon)} />{:else}●{/if}</button
-      >
-    {:else}<i style={map.at(place.position2D)}></i>{/if}
-  {/each}
-  {#each contents.pins as pin}
-    {#if choose}<button
-        class="pin"
-        style={map.at(pin.position2D)}
-        aria-label={$t('removePin')}
-        onclick={() => choose?.(pin.position2D, undefined, pin.slot)}>♦</button
-      >
-    {:else}<i class="pin" style={map.at(pin.position2D)}></i>{/if}
-  {/each}
-  {#each $markers as marker}
-    {#if marker.kind === 'goal'}
-      {@const flag = map.flag(marker.position2D)}
-      <b class="goal" style={flag.style} aria-hidden="true"
-        ><svg
-          viewBox="-20 -20 40 40"
-          width="100%"
-          height="100%"
-          stroke="var(--map-player-line, var(--on-accent, #0c0f13))"
-          stroke-width="2"
-          fill="var(--map-goal, #f3bd6b)"
-        >
-          {#if flag.rotation !== undefined}<polygon
-              data-pointer
-              transform="rotate({flag.rotation})"
-              points="10,-8 19,0 10,8"
-            />{/if}
-          <polygon points="-6,10 -6,-9 9,-9 5,-2 9,5 -6,5" />
-        </svg></b
-      >
-    {:else}<b style={map.at(marker.position2D)}>➤</b>{/if}
-  {/each}
+  <Markers {points} {map} {choose} {selected} />
 </div>
 
 <style>
@@ -132,43 +94,10 @@
   :global(.contrast-2) .drawing {
     background: black;
   }
-  button,
-  i,
-  b {
-    position: absolute;
-    translate: -50% -50%;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--page);
-    pointer-events: auto;
-    border: 2px solid var(--words);
+  :global(.contrast-2) [data-layer='line'] {
+    stroke: var(--map-line, #ffffff99);
   }
-
-  .pin {
-    background: #ff6983;
-    color: black;
-  }
-  b {
-    pointer-events: none;
-    color: var(--map-player, var(--accent, #f4f6f9));
-    background: none;
-    border: none;
-    font-size: 28px;
-    -webkit-text-stroke: 1px var(--map-player-line, var(--on-accent, #0c0f13));
-  }
-  .goal {
-    width: 40px;
-  }
-  button[aria-pressed='true'] {
-    box-shadow: inset 0 0 0 3px #4080ff;
-  }
-  .mini :is(b, i) {
-    width: 10px;
-    font-size: 12px;
-    line-height: 1;
-    border-width: 1px;
+  .drawing :global([data-kind='goal'] svg) {
+    stroke: var(--map-goal-line, #5a3d0a);
   }
 </style>

@@ -5,14 +5,14 @@
     display: none;
   }
 
-  .outer > button,
-  .book header button {
+  .outer > button {
     display: grid;
     place-items: center;
     font-size: 1.3em;
   }
-  @container (max-width:599px) {
-    .book header h1:before {
+  /* The six-tab Journal still uses its icon-only strip on a phone. */
+  @container (max-width: 520px) and (min-height: 421px) {
+    .book:has([role='tablist'] > :nth-child(6)) [data-part='menu-title']::before {
       content: '';
       display: inline-block;
       vertical-align: middle;
@@ -24,23 +24,6 @@
         center/contain no-repeat;
     }
   }
-  .book > header.short:has(button) {
-    position: absolute;
-    top: 4px;
-    right: 0;
-    z-index: 1;
-    display: flex;
-  }
-  .book > header.short:has(button) .mark,
-  .book > header.short:has(button) h1 {
-    display: none;
-  }
-  .book > header.short:has(button) + .outer {
-    padding-right: 60px;
-  }
-  .book > header.short {
-    display: none;
-  }
   .outer,
   .inner {
     gap: 4px;
@@ -51,8 +34,7 @@
     flex-wrap: nowrap;
   }
   .outer button,
-  .inner button,
-  .book header button {
+  .inner button {
     background: color-mix(in srgb, var(--words) 8%, var(--page));
     border-radius: 9px;
   }
@@ -85,37 +67,18 @@
   .inner.narrow svg {
     height: 18px;
   }
-  .book .journal-body {
+  .book .journal-body:has(> .journal) {
     padding: 6px 10px;
     overflow: hidden;
     margin: 0;
   }
   @container (min-width: 900px) and (min-height: 600px) {
-    .book {
-      position: relative;
-      max-width: 1012px;
-      max-height: calc(100% - 30px);
-      padding: 12px 8px;
-    }
-    .book header {
-      min-height: 54px;
-    }
-    .book header h1 {
-      font-size: 1.25em;
-    }
-    .book .outer > button {
-      position: absolute;
-      right: 18px;
-      top: 16px;
-    }
-    .book .outer .tabs button,
     .book .inner button {
       min-height: 73px;
       gap: 4px;
       flex-direction: column;
       font-size: 0.75em;
     }
-    .book .outer .tabs svg,
     .book .inner svg {
       height: 26px;
       width: 26px;
@@ -128,7 +91,7 @@
       flex: none;
       width: 114px;
     }
-    .book .journal-body {
+    .book .journal-body:has(> .journal) {
       padding-top: 14px;
     }
     .book .journal .entry:not(p) {
@@ -151,9 +114,6 @@
       top: 6px;
       right: 10px;
     }
-    .book header {
-      min-height: 58px;
-    }
   }
   @container (max-width:339px) {
     .outer .tabs.compact {
@@ -164,7 +124,7 @@
     .outer {
       padding: 4px 8px;
     }
-    .book .journal-body {
+    .book .journal-body:has(> .journal) {
       padding: 3px 10px;
     }
   }

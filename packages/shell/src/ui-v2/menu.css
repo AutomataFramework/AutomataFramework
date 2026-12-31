@@ -1,0 +1,379 @@
+.automata-shell [data-part='scrim'] {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+}
+.automata-shell [data-part='menu'] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(1006px, 100% - 32px);
+  height: min(640px, 100% - 32px);
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 60px 48px minmax(0, 1fr) 40px;
+  background: var(--menu-bg);
+  color: var(--ink);
+  border-radius: var(--r-menu);
+  overflow: hidden;
+  box-shadow: var(--menu-frame);
+  outline: var(--menu-outline);
+  outline-offset: var(--menu-outline-offset);
+  -webkit-backdrop-filter: var(--menu-blur);
+  backdrop-filter: var(--menu-blur);
+}
+.automata-shell [data-part='menu-head'] {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 8px 0 24px;
+  min-width: 0;
+}
+.automata-shell [data-part='menu-title'] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 calc(20px * var(--ts))/calc(26px * var(--ts)) var(--f-main);
+  letter-spacing: -0.01em;
+}
+.automata-shell [data-part='purse'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font: 700 calc(14px * var(--ts))/calc(20px * var(--ts)) var(--f-main);
+  white-space: nowrap;
+}
+.automata-shell [data-part='purse'] svg {
+  width: 16px;
+  height: 16px;
+}
+.automata-shell [data-part='menu-close'] {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--ink-2);
+}
+.automata-shell [data-part='tabbar'] {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 0 24px;
+  min-width: 0;
+  background-image: linear-gradient(var(--hair), var(--hair));
+  background-size: 100% 1px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+
+.automata-shell [data-part='tabbar'] [role='tablist'] {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.automata-shell [data-scroller] {
+  scrollbar-width: none;
+  --fade-l: #000;
+  --fade-r: #000;
+  --fade-t: #000;
+  --fade-b: #000;
+}
+.automata-shell [data-scroller]::-webkit-scrollbar {
+  display: none;
+}
+.automata-shell [data-scroller][class~='fade-l'] {
+  --fade-l: transparent;
+}
+.automata-shell [data-scroller][class~='fade-r'] {
+  --fade-r: transparent;
+}
+.automata-shell [data-scroller][class~='fade-t'] {
+  --fade-t: transparent;
+}
+.automata-shell [data-scroller][class~='fade-b'] {
+  --fade-b: transparent;
+}
+.automata-shell [data-scroller]:is([class~='fade-l'], [class~='fade-r'], [class~='fade-t'], [class~='fade-b']) {
+  --fade-mask:
+    linear-gradient(90deg, var(--fade-l), #000 36px, #000 calc(100% - 36px), var(--fade-r)),
+    linear-gradient(var(--fade-t), #000 28px, #000 calc(100% - 28px), var(--fade-b));
+  -webkit-mask-image: var(--fade-mask);
+  mask-image: var(--fade-mask);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.automata-shell [data-part='tab'] {
+  position: relative;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  color: var(--ink-2);
+  font: 600 calc(14px * var(--ts))/calc(20px * var(--ts)) var(--f-main);
+}
+.automata-shell [data-part='tab'] svg {
+  width: 18px;
+  height: 18px;
+}
+.automata-shell [data-part='tab'][aria-selected='true'] {
+  color: var(--tab-on-ink);
+  background: var(--tab-on-bg);
+}
+.automata-shell [data-part='tab'][aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2px;
+  border-radius: min(2px, var(--r-key)) min(2px, var(--r-key)) 0 0;
+  background: var(--tab-line);
+}
+.automata-shell [data-part='menu-foot'] {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 24px;
+  min-width: 0;
+  border-top: 1px solid var(--hair);
+  color: var(--ink-2);
+  font: 500 calc(12px * var(--ts))/calc(16px * var(--ts)) var(--f-main);
+  white-space: nowrap;
+}
+.automata-shell [data-part='menu-foot'] > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.automata-shell [data-part='menu'] [data-part='keycap'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: calc(22px * var(--ts));
+  height: calc(22px * var(--ts));
+  padding: 0 6px;
+  font: 700 calc(11px * var(--ts))/1 var(--f-main);
+  color: var(--key-ink);
+  background: var(--key-bg);
+  box-shadow: var(--key-frame);
+  border-radius: var(--r-key);
+  text-shadow: none;
+}
+@container (max-inline-size: 520px) {
+  .automata-shell [data-part='menu'] {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
+    border-radius: 0;
+    box-shadow: var(--sheet-frame);
+    grid-template-rows: 48px 44px minmax(0, 1fr);
+  }
+  .automata-shell [data-part='menu-head'] {
+    padding: 0 2px 0 16px;
+    gap: 10px;
+  }
+  .automata-shell [data-part='menu-title'] {
+    font-size: calc(17px * var(--ts));
+    line-height: calc(22px * var(--ts));
+  }
+  .automata-shell [data-part='tabbar'] {
+    padding: 0 4px;
+    gap: 0;
+  }
+
+  .automata-shell [data-part='tabbar'] [role='tablist'] {
+    gap: 0;
+  }
+  .automata-shell [data-part='tab'] {
+    padding: 0 12px;
+  }
+  .automata-shell [data-part='tab'][aria-selected='true']::after {
+    left: 12px;
+    right: 12px;
+  }
+  .automata-shell [data-part='menu-foot'] {
+    display: none;
+  }
+}
+@container (max-block-size: 420px) {
+  /* The legacy Skills tree sizes its columns from the width. Stacking it under a rail
+     would apply the same calculation to the much smaller height. */
+  .automata-shell [data-menu='skills'] [data-pack].short main {
+    flex-direction: row;
+  }
+  .automata-shell [data-menu='skills'] [data-pack].short article {
+    flex: 1;
+    max-height: 100%;
+  }
+  .automata-shell .game-screen:has(> [data-part='scrim']) {
+    left: 0;
+    right: 0;
+  }
+  .automata-shell [data-part='menu'] {
+    left: var(--box-safe-l, var(--safe-left, 0px));
+    right: var(--box-safe-r, var(--safe-right, 0px));
+    top: 0;
+    width: auto;
+    height: 100%;
+    transform: none;
+    border-radius: 0;
+    box-shadow: var(--sheet-frame);
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-rows: 44px minmax(0, 1fr);
+  }
+  .automata-shell [data-part='tabbar'] {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    background: none;
+    border-inline-end: 1px solid var(--hair);
+  }
+
+  .automata-shell [data-part='tabbar'] [role='tablist'] {
+    flex-direction: column;
+    gap: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .automata-shell [data-part='tab'] {
+    width: 47px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .automata-shell [data-part='tab'] span {
+    display: none;
+  }
+  .automata-shell [data-part='tab'] svg {
+    width: 20px;
+    height: 20px;
+  }
+  .automata-shell [data-part='tab'][aria-selected='true'] {
+    background: var(--rail-on-bg);
+  }
+  .automata-shell [data-part='tab'][aria-selected='true']::after {
+    left: 0;
+    right: auto;
+    top: 9px;
+    bottom: 9px;
+    width: 2px;
+    height: auto;
+    border-radius: 0 min(2px, var(--r-key)) min(2px, var(--r-key)) 0;
+  }
+  .automata-shell [data-part='menu-head'] {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0 0 0 14px;
+    gap: 10px;
+    background-image: linear-gradient(var(--hair), var(--hair));
+    background-size: 100% 1px;
+    background-position: bottom;
+    background-repeat: no-repeat;
+  }
+  .automata-shell [data-part='menu-title'] {
+    font-size: calc(15px * var(--ts));
+    line-height: calc(20px * var(--ts));
+  }
+  .automata-shell [data-part='purse'] {
+    font-size: calc(13px * var(--ts));
+  }
+  .automata-shell [data-part='menu-foot'] {
+    display: none;
+  }
+}
+.automata-shell [data-part='tabbar'] > [data-part='keycap'] {
+  display: none;
+  align-self: center;
+}
+@container (min-inline-size: 700px) and (min-block-size: 421px) {
+  .automata-shell [data-part='tabbar'] > [data-part='keycap'] {
+    display: inline-flex;
+  }
+}
+.automata-shell [data-part='menu-head'] > button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.automata-shell [data-part='menu'] button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -4px;
+}
+/* Existing extension bodies still draw with the game's paired page and text colours. */
+.automata-shell [data-part='menu'] > div:has(> .items):not(:has([data-part='menu-body'])) {
+  color: var(--words);
+  background: var(--page);
+}
+.automata-shell [data-part='purse']:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.automata-shell [data-part='purse'] header {
+  flex-wrap: nowrap;
+}
+.automata-shell [data-part='purse'] header strong {
+  display: none;
+}
+.automata-shell [data-part='purse'] header nav {
+  flex: none;
+}
+.automata-shell [data-part='menu']:not(:has([data-part='tabbar'])) {
+  grid-template-rows: 60px minmax(0, 1fr) 40px;
+}
+@container (max-inline-size: 520px) and (min-block-size: 421px) {
+  .automata-shell [data-part='menu']:not(:has([data-part='tabbar'])) {
+    grid-template-rows: 48px minmax(0, 1fr);
+  }
+  /* Keep the current Shop's Buy and Sell controls in the first row of its pane. */
+  .automata-shell [data-part='menu']:has([data-part='purse'] nav) > div:has(> .items) {
+    margin-block-start: 48px;
+  }
+  .automata-shell [data-part='purse'] header nav {
+    position: absolute;
+    inset: 48px 8px auto;
+  }
+  .automata-shell [data-part='tabbar'] + [data-part='menu-head'] [data-part='purse'] header nav {
+    top: 92px;
+  }
+  .automata-shell [role='tablist']:has(> :nth-child(6)) [data-part='tab'] {
+    width: 44px;
+    padding: 0;
+  }
+  .automata-shell [role='tablist']:has(> :nth-child(6)) [data-part='tab'] span {
+    display: none;
+  }
+}
+@container (max-block-size: 420px) {
+  .automata-shell [data-part='menu']:not(:has([data-part='tabbar'])) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 44px minmax(0, 1fr);
+  }
+  .automata-shell [data-part='menu']:not(:has([data-part='tabbar'])) [data-part='menu-head'] {
+    grid-column: 1;
+  }
+}

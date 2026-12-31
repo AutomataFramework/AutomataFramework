@@ -153,7 +153,7 @@ for (const [language, textSize] of [
             await expect(page.locator('.game-screen h1')).toHaveText(language === 'en' ? 'Select' : 'Mochila')
           if (width < 600) {
             const widths = await page
-              .locator('.outer .tabs button')
+              .getByRole('tab')
               .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().width))
             expect(widths).toHaveLength(6)
             expect(widths).toEqual(Array(6).fill(44))
@@ -171,8 +171,8 @@ for (const [language, textSize] of [
       await expect(lines.getByRole('dialog')).toBeVisible()
       await shot('detail')
       await capture('detail')
-      const back = page.locator('.game-screen header button')
-      const close = page.locator('.game-screen .outer > button').last()
+      const back = page.locator('[data-part=menu-head] > button:not([data-part])')
+      const close = page.locator('[data-part=menu-close]').last()
       for (const [direction, button, target] of [
         ['Down', 13, back],
         ['Up', 12, close],

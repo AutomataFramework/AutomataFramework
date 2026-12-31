@@ -39,6 +39,8 @@ test('U1a locks every 3D game, preset, tier and recorded M4B view on both backen
       for (const look of ['vintage', 'modern'])
         for (const tier of ['low', 'medium', 'high', 'ultra']) keys.push([backend, game, look, tier].join('/'))
     for (const mode of ['painted', 'lamps', 'both']) keys.push(backend + '/looks/vintage/medium/0c/' + mode)
+    for (const pixel of ['low', 'high']) keys.push(backend + '/looks/vintage/medium/0d/vintage-' + pixel + '-pixel')
+    for (const sky of ['day', 'sun', 'air']) keys.push(backend + '/modern/modern/medium/1a/' + sky)
     for (const variant of [
       '1b/morning',
       '1b/noon',
@@ -57,10 +59,11 @@ test('U1a locks every 3D game, preset, tier and recorded M4B view on both backen
   compare('graphs-unify.keys', keys.toSorted(), Object.keys(graphs).toSorted())
   for (const key of keys) {
     const frame = frames[key]
+    const lowPixel = key.endsWith('/0d/vintage-low-pixel')
     expect(frame, key).toMatchObject({
       renderer: key.split('/')[0],
-      width: 640,
-      height: 360,
+      width: lowPixel ? 427 : 640,
+      height: lowPixel ? 240 : 360,
       status: 'provisional',
       unit: 'U1a',
     })

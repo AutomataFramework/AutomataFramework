@@ -47,18 +47,19 @@ the change against that copy. Reserve `--record` for creating a baseline and ins
 
 ## Unified 3D baseline (U1a)
 
-Run `node scripts/characterize-unify.ts` after the same install and build, with Playwright's
-full Chromium installed. The recorder selects the software launch options for both backends.
+Run `node scripts/characterize-unify.ts` after the same install and build. The recorder uses
+[`chromium3DLaunchOptions`](../lib/chromium-3d.ts) with Playwright's bundled Chromium headless
+shell. On Linux, full Chromium can return a blank WebGPU canvas when the driver copies it
+for readback. The driver rejects all-zero pixels before hashing the presented frame.
+
 Use `--three` to compare three fresh browsers on one private build. Only `--record` writes
 [frames-unify.snap](frames-unify.snap) and [graphs-unify.snap](graphs-unify.snap).
 Combine both flags to check three captures before writing either file.
-The provisional reference uses the Windows x64 checkout of `e6d0face`. It leaves the earlier
-Linux locks and approved pictures intact.
 
-The Linux reference supersedes that provisional capture. We recorded 278 frames in
-`frames-unify.snap` and 278 graphs in `graphs-unify.snap` on Ubuntu 24.04 x86-64 under WSL2
-with SwiftShader on both backends. The 640 × 360 viewport includes pixel grids (0d) and
-scattering skies (1a). The low pixel grid renders at 427 × 240.
+We recorded 278 frames in `frames-unify.snap` and 278 graphs in `graphs-unify.snap`
+on Ubuntu 24.04.5 LTS x86-64 under WSL2 with SwiftShader on both backends.
+The 640 × 360 viewport includes pixel grids (0d) and scattering skies (1a).
+The low pixel grid renders at 427 × 240.
 
 Keys start with backend, game, preset and requested tier. The courtyard is `looks`, the material
 gallery is `modern` and the hall is `sectors`. The 640 × 360 runs use the same tick sequence,

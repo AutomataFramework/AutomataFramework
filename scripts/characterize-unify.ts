@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { chromium, type Browser } from '@playwright/test'
 import { serve } from '../packages/shell/tests/lib/test-game.ts'
-import { renderLaunchOptions } from './chromium-3d.ts'
+import { chromium3DLaunchOptions } from '../tests/lib/chromium-3d.ts'
 import { games, withBuild } from './characterization/games.ts'
 import { compare } from './characterization/compare.ts'
 import { capture, prepare, views, type View } from './characterization/unify.ts'
@@ -17,7 +17,7 @@ async function visit(browser: Browser, url: string, backend: string, view: View)
 }
 
 async function record(url: string) {
-  const browser = await chromium.launch(renderLaunchOptions('software'))
+  const browser = await chromium.launch(chromium3DLaunchOptions(process.platform, ''))
   const frames: Record<string, unknown> = {}
   const graphs: Record<string, unknown> = {}
   try {

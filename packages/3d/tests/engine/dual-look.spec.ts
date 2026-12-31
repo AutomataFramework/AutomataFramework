@@ -4,18 +4,19 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { serve } from '../../../shell/tests/lib/test-game.ts'
 import { buildLooks, buildModern, buildSectors } from '../../../../scripts/preview.ts'
-import { renderLaunchOptions } from '../../../../scripts/chromium-3d.ts'
+import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { capture, prepare } from '../../../../scripts/characterization/unify.ts'
 
 test.use({
   viewport: { width: 640, height: 360 },
   deviceScaleFactor: 1,
-  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? renderLaunchOptions() : {}),
+  launchOptions: async ({ browserName }, use) =>
+    use(browserName === 'chromium' ? chromium3DLaunchOptions(process.platform, '') : {}),
 })
 test.setTimeout(180000)
 
 function checkMacBaseline(name: string, presented: string) {
-  const directory = process.env.AUTOMATA_MAC_BASELINE_DIR ?? '.automata/mac-baseline/dual-look'
+  const directory = process.env.AUTOMATA_MAC_BASELINE_DIR ?? 'test-results/mac-baseline/dual-look'
   const path = join(directory, name.replaceAll('/', '-') + '.sha256')
   if (process.env.AUTOMATA_RECORD_MAC_BASELINE === '1') {
     mkdirSync(directory, { recursive: true })

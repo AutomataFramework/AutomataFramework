@@ -196,6 +196,7 @@ export async function play({ name, timing, quality, ultra, look, picture, cardPa
   const context = canvas.getContext('2d')!
   context.drawImage(stage.canvas, 0, 0)
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+  if (!pixels.some(Boolean)) throw Error('Blank presented frame in ' + name)
   if (!scene.readTargets3D)
     return {
       data,

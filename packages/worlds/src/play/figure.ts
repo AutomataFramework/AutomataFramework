@@ -9,6 +9,8 @@ import {
   type FloatingCapsule3D,
 } from '@automataframework/physics'
 
+import { physicalLayer } from './ragdoll.ts'
+
 const defaultWalkSpeed = movement3D({}).movement.speed
 
 /** Tunes walk blending and the range of hip heights above the feet. */
@@ -46,13 +48,18 @@ export function syncCapsuleFigure(
   walk.weight = walkSpeed > 0 ? clamp(speed / walkSpeed) : 0
   const figure = entity.get(pose)!
   const { intent } = figure
+  const rotation3D = capsuleRotation(capsule)
+  const physical = physicalLayer(simulation, entity, {
+    position3D: { ...position3D, y: position3D.y + hipHigh },
+    rotation3D,
+  })
   position3D.y += intent?.reach ? clamp(intent.reach.target3D.y - position3D.y + 0.08, hipLow, hipHigh) : hipHigh
-  placeFigure(entity, { position3D, rotation3D: capsuleRotation(capsule) })
+  placeFigure(entity, { position3D, rotation3D })
   const query = worldQuery3D(simulation)
   const layer = poseSolverLayer(
     { ...intent, stance: speed > 0 ? 'walk' : 'stand', velocity3D },
     { ...query, ground: (from, reach) => query.ground(from, reach, { skip: [id] }) },
     (figure.solver ??= createPoseSolver()),
   )
-  stepFigures(simulation.entities, () => [layer], entity)
+  stepFigures(simulation.entities, () => [physical, layer], entity)
 }

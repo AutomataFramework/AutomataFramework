@@ -9,6 +9,7 @@ import {
 import { modifierLayer } from '../../../src/animation/modifiers.ts'
 import { path3D } from '../../../src/camera-content/path.ts'
 import { compose } from '../../../src/geometry/matrix.ts'
+import { rig } from '../../../src/rig/rig.ts'
 import { poseFigure } from '../../../src/rig/pose.ts'
 
 export const at = (x: number, y = 0, z = 0) => ({ x, y, z })
@@ -45,15 +46,16 @@ export async function fixture(route: Vector3D[] = [at(0), at(1, 2), at(4, 1, 2)]
     content: [{ id: path.id, kind: path.kind, path: 'tail.json' }],
   }
   const { plan, content } = await createEngine()
-    .traits(position)
+    .traits(position, rig)
     .kinds(path3D)
     .build({
       read: async (file) => new TextEncoder().encode(JSON.stringify(file === 'automata.json' ? manifest : path)),
     })
   const simulation = createSimulation(plan, content, { players: 1, seed: 3 })
   const subject = simulation.spawn(subjectName({ name: 'goal' }), position)
-  const actor = simulation.spawn()
+  const actor = simulation.spawn(rig({ figure: 'actor', joints: [] }))
   return {
+    simulation,
     [Symbol.dispose]() {
       simulation.destroy()
     },

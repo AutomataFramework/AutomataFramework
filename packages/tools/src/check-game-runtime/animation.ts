@@ -61,8 +61,6 @@ function notes(path: string, modifiers: readonly SkeletonModifier[], say: (messa
   for (const item of modifiers) {
     if (item.type === 'springBone')
       say('Note: ' + path + ' ' + item.id + ' (springBone) Enable the cloth extension to move this modifier.')
-    if (item.type === 'physicalBone')
-      say('Note: ' + path + ' ' + item.id + ' (physicalBone) moves no joints until M4B.7.')
     const joints =
       'joint' in item
         ? [item.joint]

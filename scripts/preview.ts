@@ -104,6 +104,7 @@ const routes = Object.entries({
   'packages/physics/tests/fixtures/capsule-ground/': '/capsule/',
   'packages/physics/tests/fixtures/crates-2d/': '/physics/',
   'packages/physics/tests/fixtures/falling-boxes/': '/physics/',
+  'packages/physics/tests/fixtures/ragdoll/': '/physics/',
   'packages/physics/tests/fixtures/wall-and-trigger/': '/physics/',
   'packages/worlds/tests/fixtures/harbour/': '/world/',
   'packages/worlds/tests/fixtures/play-room/': '/world/',

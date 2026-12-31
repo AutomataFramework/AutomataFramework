@@ -37,6 +37,7 @@ export function worldRegistry<
     return {
       ...created,
       engine,
+      owner: physicsHost(simulation),
       ...adapter.roster(),
       content: simulation.content,
       now: () => gameTick(simulation),

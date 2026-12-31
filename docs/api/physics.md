@@ -40,6 +40,18 @@ export type FloatingCapsule3D = { id: string; floating: z.output<typeof floating
 export type FloatingSettings3D = z.input<typeof floatingSchema3D>;
 ```
 
+### `JointDescription3D`
+
+```typescript
+export type JointDescription3D = z.input<typeof jointSchema3D>;
+```
+
+### `JointHandle3D`
+
+```typescript
+export type JointHandle3D = number;
+```
+
 ### `MovementSettings3D`
 
 ```typescript
@@ -70,10 +82,22 @@ export type PhysicsSource = Simulation | SimulationView | SimulationHost;
 export type PhysicsTouch = { area: string; body: string; phase: 'enter' | 'stay' | 'leave'; };
 ```
 
+### `RagdollBone3D`
+
+```typescript
+export type RagdollBone3D = { readonly bone: string; readonly parent?: string; readonly shape: ShapeDescription3D; readonly mass: number; readonly joint?: RagdollJoint3D; };
+```
+
+### `RagdollJoint3D`
+
+```typescript
+export type RagdollJoint3D = { readonly type: 'ball'; } | { readonly type: 'hinge'; readonly axis3D: Vector3D; readonly limits?: { readonly min: number; readonly max: number; }; } | { readonly type: 'fixed'; };
+```
+
 ### `SavedPhysics3D`
 
 ```typescript
-export type SavedPhysics3D = WorldSnapshot & TouchState & { format: 1; characters?: Record<string, Character3D>; movementFiles?: Record<string, string>; };
+export type SavedPhysics3D = WorldSnapshot & TouchState & { format: 1; ragdolls?: [string, Ragdoll][]; characters?: Record<string, Character3D>; movementFiles?: Record<string, string>; };
 ```
 
 ### `ShapeDescription3D`
@@ -92,6 +116,12 @@ export declare function addBody3D(source: PhysicsSource, id: string, description
 
 ```typescript
 export declare function addFloatingCapsule3D(source: PhysicsSource, id: string, position3D: Vector3D, settings?: FloatingSettings3D, movement?: MovementSettings3D): FloatingCapsule3D;
+```
+
+### `addJoint3D`
+
+```typescript
+export declare function addJoint3D(world: LiveWorld, joint: JointDescription3D): JointHandle3D;
 ```
 
 ### `addSceneBodies3D`
@@ -146,6 +176,12 @@ export declare function capsuleRotation(capsule: Capsule, into?: Quaternion): Qu
 
 ```typescript
 export declare function footsteps(simulation: Simulation, capsule: { stepPhase: number; }, walked: number, { speed, walkShare, walkStepDistance, stepDistance }: Gait, impact: Impact, stride?: number): number;
+```
+
+### `jointSchema3D`
+
+```typescript
+jointSchema3D: z.ZodDiscriminatedUnion<[z.ZodObject<{ from: z.ZodString; to: z.ZodString; anchorFrom3D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>; anchorTo3D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>; type: z.ZodLiteral<"ball">; }, z.core.$strict>, z.ZodObject<{ from: z.ZodString; to: z.ZodString; anchorFrom3D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>; anchorTo3D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>; type: z.ZodLiteral<"hinge">; axis3D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>; limits: z.ZodOptional<z.ZodObject<{ min: z.ZodNumber; max: z.ZodNumber; }, z.core.$strict>>; }, z.core.$strict>, z.ZodObject<{ from: z.ZodString; to: z.ZodString; anchorFrom3D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>; anchorTo3D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>; type: z.ZodLiteral<"fixed">; }, z.core.$strict>], "type">
 ```
 
 ### `landingMark`
@@ -232,10 +268,28 @@ physicsStats3D: (engine: PhysicsEngine3D) => { worlds: number; }
 export declare function placeBody3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion): void;
 ```
 
+### `ragdollBones`
+
+```typescript
+export declare function ragdollBones(rig: Rig, joints: readonly string[]): RagdollBone3D[];
+```
+
+### `readRagdoll3D`
+
+```typescript
+export declare function readRagdoll3D(world: LiveWorld, id: string): readonly BonePose3D[];
+```
+
 ### `removeBody3D`
 
 ```typescript
 export declare function removeBody3D(source: PhysicsSource, id: string): void;
+```
+
+### `removeJoint3D`
+
+```typescript
+export declare function removeJoint3D(world: LiveWorld, joint: JointHandle3D): void;
 ```
 
 ### `resetFloatingCapsule3D`
@@ -272,6 +326,18 @@ export declare function setShapeEnabled3D(source: PhysicsSource, id: string, sha
 
 ```typescript
 shapeSchema3D: z.ZodDiscriminatedUnion<[z.ZodObject<{ id: z.ZodType<string, string | undefined, z.core.$ZodTypeInternals<string, string | undefined>> & { _zod: { optin: 'optional'; }; }; layer: z.ZodOptional<z.ZodString>; mask: z.ZodOptional<z.ZodArray<z.ZodString>>; sensor: z.ZodOptional<z.ZodBoolean>; friction: z.ZodOptional<z.ZodNumber>; bounce: z.ZodOptional<z.ZodNumber>; ground: z.ZodOptional<z.ZodString>; position3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>>; rotation3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; w: z.ZodNumber; }, z.core.$strict>>; density: z.ZodOptional<z.ZodNumber>; shape: z.ZodLiteral<"box">; size3D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>; }, z.core.$strict>, z.ZodObject<{ id: z.ZodType<string, string | undefined, z.core.$ZodTypeInternals<string, string | undefined>> & { _zod: { optin: 'optional'; }; }; layer: z.ZodOptional<z.ZodString>; mask: z.ZodOptional<z.ZodArray<z.ZodString>>; sensor: z.ZodOptional<z.ZodBoolean>; friction: z.ZodOptional<z.ZodNumber>; bounce: z.ZodOptional<z.ZodNumber>; ground: z.ZodOptional<z.ZodString>; position3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>>; rotation3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; w: z.ZodNumber; }, z.core.$strict>>; density: z.ZodOptional<z.ZodNumber>; shape: z.ZodLiteral<"sphere">; radius: z.ZodNumber; }, z.core.$strict>, z.ZodObject<{ id: z.ZodType<string, string | undefined, z.core.$ZodTypeInternals<string, string | undefined>> & { _zod: { optin: 'optional'; }; }; layer: z.ZodOptional<z.ZodString>; mask: z.ZodOptional<z.ZodArray<z.ZodString>>; sensor: z.ZodOptional<z.ZodBoolean>; friction: z.ZodOptional<z.ZodNumber>; bounce: z.ZodOptional<z.ZodNumber>; ground: z.ZodOptional<z.ZodString>; position3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>>; rotation3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; w: z.ZodNumber; }, z.core.$strict>>; density: z.ZodOptional<z.ZodNumber>; shape: z.ZodLiteral<"capsule">; radius: z.ZodNumber; height: z.ZodNumber; }, z.core.$strict>, z.ZodObject<{ id: z.ZodType<string, string | undefined, z.core.$ZodTypeInternals<string, string | undefined>> & { _zod: { optin: 'optional'; }; }; layer: z.ZodOptional<z.ZodString>; mask: z.ZodOptional<z.ZodArray<z.ZodString>>; sensor: z.ZodOptional<z.ZodBoolean>; friction: z.ZodOptional<z.ZodNumber>; bounce: z.ZodOptional<z.ZodNumber>; ground: z.ZodOptional<z.ZodString>; position3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>>; rotation3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; w: z.ZodNumber; }, z.core.$strict>>; density: z.ZodOptional<z.ZodNumber>; shape: z.ZodLiteral<"cylinder">; radius: z.ZodNumber; height: z.ZodNumber; }, z.core.$strict>, z.ZodObject<{ id: z.ZodType<string, string | undefined, z.core.$ZodTypeInternals<string, string | undefined>> & { _zod: { optin: 'optional'; }; }; layer: z.ZodOptional<z.ZodString>; mask: z.ZodOptional<z.ZodArray<z.ZodString>>; sensor: z.ZodOptional<z.ZodBoolean>; friction: z.ZodOptional<z.ZodNumber>; bounce: z.ZodOptional<z.ZodNumber>; ground: z.ZodOptional<z.ZodString>; position3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>>; rotation3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; w: z.ZodNumber; }, z.core.$strict>>; density: z.ZodOptional<z.ZodNumber>; shape: z.ZodLiteral<"mesh">; model: z.ZodString; }, z.core.$strict>, z.ZodObject<{ id: z.ZodType<string, string | undefined, z.core.$ZodTypeInternals<string, string | undefined>> & { _zod: { optin: 'optional'; }; }; layer: z.ZodOptional<z.ZodString>; mask: z.ZodOptional<z.ZodArray<z.ZodString>>; sensor: z.ZodOptional<z.ZodBoolean>; friction: z.ZodOptional<z.ZodNumber>; bounce: z.ZodOptional<z.ZodNumber>; ground: z.ZodOptional<z.ZodString>; position3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>>; rotation3D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; w: z.ZodNumber; }, z.core.$strict>>; density: z.ZodOptional<z.ZodNumber>; shape: z.ZodLiteral<"hull">; points3D: z.ZodArray<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strict>>; }, z.core.$strict>], "shape">
+```
+
+### `startRagdoll3D`
+
+```typescript
+export declare function startRagdoll3D(world: LiveWorld, id: string, bones: readonly RagdollBone3D[], pose: readonly BonePose3D[], push3D?: Vector3D): void;
+```
+
+### `stopRagdoll3D`
+
+```typescript
+export declare function stopRagdoll3D(world: LiveWorld, id: string): void;
 ```
 
 ### `touches3D`

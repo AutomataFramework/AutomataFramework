@@ -21,6 +21,7 @@ const inputClock = [
   'shell/play/session',
   'shell/room/session',
   'shell/start/start',
+  'tools/game-browser/enter',
   'tools/play-commands/play',
   'tools/play-commands/replay',
 ] as const

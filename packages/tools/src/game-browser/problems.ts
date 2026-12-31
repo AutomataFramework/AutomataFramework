@@ -30,7 +30,7 @@ export function collectProblems(page: Page) {
   })
   page.on('pageerror', (error) => add('page', error.message))
   page.on('requestfailed', (request) => {
-    add('request', `${request.failure()?.errorText}: ${request.url()}`, request.url())
+    add('request', `${request.failure()?.errorText ?? 'Request failed'}: ${request.url()}`, request.url())
   })
   page.on('response', (response) => {
     if (response.status() >= 400) add('request', `HTTP ${response.status()}: ${response.url()}`, response.url())

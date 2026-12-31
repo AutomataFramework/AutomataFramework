@@ -261,3 +261,34 @@ test('a waypoint leads around a wall and clearing it restores the tracked goal',
     await copy.close()
   }
 })
+
+test('crossing the bridge follows player height and keeps the two fog masks separate', async ({ page, served }) => {
+  const copy = await framed(served.built, {})
+  try {
+    addMap(copy.dir, 'explore')
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await keep(page, { language: 'en' })
+    await open(page, copy.url, '?wayfind')
+    const mini = page.locator('[data-part=minimap] button')
+    await expect(mini.locator('[mask] [data-layer=floor]')).toBeVisible()
+    await page.keyboard.down('ArrowRight')
+    await expect(mini.locator('[mask] image')).toHaveAttribute('href', 'bridge.png')
+    await page.keyboard.up('ArrowRight')
+    await mini.click()
+    const screen = page.locator('.game-screen')
+    const bridge = screen.getByRole('button', { name: 'Bridge', exact: true })
+    await expect(bridge).toHaveAttribute('aria-pressed', 'true')
+    const mask = screen.locator('mask path')
+    await expect(mask).toHaveCount(1)
+    const revealed = await mask.getAttribute('d')
+    await screen.getByRole('button', { name: 'Street', exact: true }).click()
+    await expect(screen.locator('[mask] [data-layer=floor]')).toBeVisible()
+    await expect(mask).not.toHaveAttribute('d', revealed!)
+    await screen.getByRole('button', { name: 'Find me' }).click()
+    await expect(bridge).toHaveAttribute('aria-pressed', 'true')
+    await expect(screen.locator('[mask] image')).toHaveAttribute('href', 'bridge.png')
+    await expect(mask).toHaveAttribute('d', revealed!)
+  } finally {
+    await copy.close()
+  }
+})

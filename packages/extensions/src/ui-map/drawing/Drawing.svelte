@@ -10,6 +10,7 @@
   import Fog from './Fog.svelte'
   type Props = {
     plan: ReturnType<typeof mapPlan>
+    floorId?: string | undefined
     player?: number | undefined
     camera?: Camera | undefined
     zoom?: number
@@ -22,6 +23,7 @@
   }
   let {
     plan,
+    floorId,
     player,
     camera,
     zoom = 1,
@@ -48,7 +50,7 @@
     )
   })
   const altitude = $derived($playerPosition && 'z' in $playerPosition ? $playerPosition.y : undefined)
-  const layer = $derived(plan.layer(altitude))
+  const layer = $derived(plan.layer(altitude, floorId))
   const paths = $derived(layer.floor ? floorPaths(layer.floor) : [])
   const contents = $derived.by(() => {
     void $drawnTick

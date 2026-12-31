@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { withoutRecordIds } from './change-file.ts'
 import { addPack } from './pack.ts'
@@ -8,6 +8,10 @@ export function addMap(dir: string, always: boolean | 'explore' = false) {
   const read = (id: string) => JSON.parse(readFileSync(join(dir, id + '.json'), 'utf8'))
   const write = (id: string, data: unknown) => writeFileSync(join(dir, id + '.json'), JSON.stringify(data))
   const manifest = read('automata')
+  if (explore) {
+    copyFileSync(join(import.meta.dirname, '../fixtures/bridge.png'), join(dir, 'bridge.png'))
+    manifest.assets.push({ id: 'bridge-plan', kind: 'image', path: 'bridge.png' })
+  }
   manifest.extensions.push('life', 'levels', 'paths', 'maps', 'goals')
   const pack = read('pack')
   delete pack.wheel
@@ -83,6 +87,10 @@ export function addMap(dir: string, always: boolean | 'explore' = false) {
             format: 3,
             source: { type: 'geometry', geometry: 'plan' },
             routes: 'roads',
+            floors: [
+              { id: 'street', label: 'streetLevel', from: 0, to: 1 },
+              { id: 'bridge', label: 'upperBridge', from: 1, to: 2, picture: 'bridge-plan' },
+            ],
             fog: { mode: 'radius', radius: 100 },
           }
         : { size: { width: 1100, height: 520 }, paths: 'roads' }),

@@ -52,13 +52,16 @@ export function revealFog(
 ): void {
   const { id, fog } = file
   if (!fog || fog.mode === 'off') return
-  const floor = fogFloor(file, geometry.floors, from.height)
-  if (!floor) return
   if (fog.mode === 'radius') {
-    if (fog.radius)
+    const bands = file.floors?.length ? file.floors : geometry.floors
+    const ordered = bands.length > 1 ? bands.toSorted((one, two) => one.from - two.from) : bands
+    const floor = floorAt(ordered, from.height)
+    if (floor && fog.radius)
       revealRows(id, memory, floor.id, fogGrid(file.bounds2D ?? geometry.bounds2D, fog.radius), from, fog.radius)
     return
   }
+  const floor = fogFloor(file, geometry.floors, from.height)
+  if (!floor) return
   for (const { room, kind, loops2D } of floor.areas) {
     if (!room || kind !== 'floor' || !containsPoint(loops2D, from)) continue
     const key = roomKey(id, room)
@@ -82,14 +85,14 @@ export function revealedRooms(id: string, memory: RuleMemory, floor: MapFloor): 
 
 export type Explored = { rectangles: MapBounds[]; rooms: MapArea['loops2D'][] }
 
-export function fogReader(file: FogMap, bounds2D: MapBounds, floor: MapFloor) {
+export function fogReader(file: FogMap, bounds2D: MapBounds, floorId: string, floor?: MapFloor) {
   const { id, fog } = file
   const grid = fog?.mode === 'radius' && fog.radius ? fogGrid(bounds2D, fog.radius) : undefined
   const keys: string[] = []
   if (grid) {
     for (let row = 0; row < grid.rows; row++)
-      for (let word = 0; word < grid.words; word++) keys.push(rowKey(id, floor.id, row, word))
-  } else {
+      for (let word = 0; word < grid.words; word++) keys.push(rowKey(id, floorId, row, word))
+  } else if (floor) {
     for (const { room, kind } of floor.areas) if (room && kind === 'floor') keys.push(roomKey(id, room))
   }
   const values: (number | boolean)[] = []
@@ -103,8 +106,8 @@ export function fogReader(file: FogMap, bounds2D: MapBounds, floor: MapFloor) {
     }
     if (!saved || changed)
       saved = grid
-        ? { rectangles: revealedRows(id, memory, floor.id, grid), rooms: [] }
-        : { rectangles: [], rooms: revealedRooms(id, memory, floor) }
+        ? { rectangles: revealedRows(id, memory, floorId, grid), rooms: [] }
+        : { rectangles: [], rooms: floor ? revealedRooms(id, memory, floor) : [] }
     return saved
   }
 }

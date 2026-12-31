@@ -14,6 +14,20 @@ export type MapMarker = Omit<Marker, 'kind'> & {
   slot?: number
 }
 
+const filters = new WeakMap<object, Map<string, string[]>>()
+
+export function legendFilters(game: object) {
+  const saved = filters.get(game) ?? new Map<string, string[]>()
+  filters.set(game, saved)
+  return saved
+}
+
+export function visibleLegend(file: MapFile, memory: RuleMemory) {
+  return file.legend.filter((kind) =>
+    file.places.some((one) => one.legend === kind.id && placeFound(file, memory, one.id)),
+  )
+}
+
 export function levelMarkers(file: PlacesFile | undefined): MapMarker[] {
   if (file?.kind !== 'places') return []
   const markers: MapMarker[] = []
@@ -97,7 +111,7 @@ export function visibleMarkers(points: MapMarker[], fog: Explored) {
     if (!onFloor(point)) return false
     const { x, y } = point.position2D
     return (
-      fog.rectangles.some((box) => x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height) ||
+      fog.rectangles.some((box) => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height) ||
       fog.rooms.some((loops) => containsPoint(loops, point.position2D))
     )
   })

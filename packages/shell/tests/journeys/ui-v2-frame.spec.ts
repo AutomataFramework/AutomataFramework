@@ -78,7 +78,9 @@ test('keyboard and gamepad slides keep both full heights', async ({ page }) => {
     await page.keyboard.press('Shift')
     await expect(strip).toHaveAttribute('data-slide', 'desk')
     await expect(strip).toHaveCSS('height', '96px')
-    await strip.getByRole('button', { name: 'Previous' }).dispatchEvent('click')
+    // Changing input also resizes the scroller. Let it reach the keyboard slide before turning back.
+    await expect(strip.locator('.slide:not([inert])')).toBeInViewport({ ratio: 0.99 })
+    await strip.getByRole('button', { name: 'Previous' }).click()
     await expect(strip).toHaveAttribute('data-slide', 'pad')
     await page.setViewportSize({ width: 720, height: 375 })
     await expect(strip).toHaveCSS('height', '64px')

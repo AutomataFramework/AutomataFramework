@@ -1,0 +1,344 @@
+.automata-shell.replaying .layer {
+  bottom: auto;
+  height: var(--replay-height, 100%);
+  --track: #fff3;
+  --track-frame: inset 0 1px 2px #0007;
+  --track-fill: var(--accent);
+  --thumb-frame: 0 0 0 3px #080a0e8c, 0 2px 6px #0008;
+  --dot-frame: 0 0 0 1px #080a0e99;
+  --segment: #ffffff12;
+  --segment-frame: inset 0 0 0 1px #ffffff1a;
+  --selected: var(--accent);
+  --selected-frame: inset 0 -2px 0 #0c0f1324;
+  --play-frame: var(--selected-frame), 0 2px 8px #00000059;
+  --choice: #ffffff29;
+  --choice-frame: inset 0 0 0 1px #ffffff47;
+  --separator: #ffffff61;
+  --record: #ff6b6f;
+}
+.automata-shell.replaying[data-theme='modern'] .layer {
+  --track: #ffffff2e;
+  --track-frame: inset 0 1px 2px #00000059;
+  --track-fill: linear-gradient(90deg, #ffffffb3, white);
+  --thumb-frame: 0 0 0 1px #fff9, 0 0 12px #ffffff73, 0 4px 10px #0006;
+  --dot-frame: 0 0 6px #ffd27ab3;
+  --segment: #ffffff14;
+  --segment-frame: var(--glass);
+  --selected: #f6f8fbf0;
+  --selected-frame: inset 0 0 0 1px #fff9, 0 0 14px #ffffff38;
+  --play-frame: inset 0 0 0 1px #fff9, 0 6px 16px #0000004d, 0 0 16px #ffffff2e;
+  --choice: #ffffff2e;
+  --choice-frame: var(--glass);
+  --separator: #ffffff6b;
+  --record: #ff7a7e;
+}
+.automata-shell.replaying[data-theme='retro'] .layer {
+  --track: #05061a;
+  --track-frame: inset 0 0 0 1px #4b53a6;
+  --track-fill: repeating-linear-gradient(90deg, var(--gold) 0 6px, #c08f00 6px 8px);
+  --thumb-frame: inset 0 0 0 2px black, inset 3px 3px white, inset -3px -3px #a39f86, 2px 2px black;
+  --dot-frame: 0 0 0 1px black;
+  --segment: #0c0f2b;
+  --segment-frame: inset 2px 2px #05061a, inset -2px -2px #2a2f6b;
+  --selected-frame: var(--btn-frame);
+  --play-frame: var(--btn-frame);
+  --choice: var(--gold);
+  --choice-frame: inset 0 0 0 2px black;
+  --choice-ink: var(--navy);
+  --separator: var(--gold);
+  --record: #ff5a5f;
+}
+.automata-shell.replaying.contrast-2 .layer {
+  --track: #ffffff73;
+  --track-frame: none;
+  --track-fill: var(--accent);
+  --thumb-frame: 0 0 0 3px black, 0 0 0 4px white;
+  --segment: #14171c;
+  --segment-frame: inset 0 0 0 1px var(--hud-line);
+  --selected: var(--accent);
+  --selected-frame: none;
+  --play-frame: none;
+  --choice: var(--accent);
+  --choice-frame: none;
+  --choice-ink: black;
+  --on-solid: black;
+  --separator: white;
+}
+
+/* Each stat owns both sides of its gap. At a line break the pill clips the leading dot. */
+.automata-shell.replaying [data-part='stats'] {
+  flex-wrap: wrap;
+  gap: 0;
+  height: auto;
+  min-height: calc(18px * var(--ts) + 8px);
+  padding: 4px 0;
+  /* Keep the high-contrast rim outside both lines of a stacked label. */
+  border-radius: min(var(--r-pill), 18px);
+  overflow: hidden;
+}
+.automata-shell.replaying [data-part='stat'] {
+  position: relative;
+  flex: 1 0 auto;
+  padding-inline: 8px 11px;
+}
+.automata-shell.replaying [data-part='stat'] .chip {
+  flex: auto;
+  justify-content: space-between;
+}
+.automata-shell.replaying [data-part='stat'] .text > span:not(.picture) {
+  font-size: calc(12px * var(--ts));
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.automata-shell.replaying [data-part='stat'] + [data-part='stat']::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -3px;
+  width: 3px;
+  height: 3px;
+  border-radius: var(--r-round);
+  background: var(--separator);
+}
+.automata-shell.filming [data-part='system-bar'] {
+  visibility: hidden;
+}
+.automata-shell :is(.film-buttons, .save-choice) {
+  display: flex;
+}
+.automata-shell .save-choice [aria-pressed='true'] {
+  background: var(--choice);
+  color: var(--choice-ink, var(--ink));
+  box-shadow: var(--choice-frame);
+}
+.automata-shell.replaying [data-part='system-bar']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: var(--hud-frame);
+}
+.automata-shell :is(.film-buttons, .save-choice, .replay-bar) svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.automata-shell.replaying :is([data-part='system-bar'], .replay-bar) :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.automata-shell .replay-bar {
+  position: absolute;
+  top: var(--replay-top);
+  left: calc(var(--replay-gap) + var(--safe-left, 0px));
+  right: calc(var(--replay-gap) + var(--safe-right, 0px));
+  margin-inline: auto;
+  max-width: 640px;
+  pointer-events: auto;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-areas: 'line line time' 'play speeds speeds';
+  gap: 4px 12px;
+  padding: 4px 10px 10px;
+  border-radius: var(--r-card);
+  color: var(--ink);
+  font: 600 calc(13px * var(--ts))/calc(18px * var(--ts)) var(--f-main);
+  background-color: var(--hud-bg-strong);
+  background-image: var(--panel-sheen);
+  box-shadow: var(--hud-frame);
+  clip-path: var(--notch-hud);
+  -webkit-backdrop-filter: var(--hud-blur);
+  backdrop-filter: var(--hud-blur);
+}
+.automata-shell[data-theme='base']:not(.contrast-2) .replay-bar {
+  box-shadow:
+    var(--hud-frame),
+    0 6px 18px #0005;
+}
+.automata-shell[data-theme='retro'] .replay-bar {
+  background-color: var(--navy);
+}
+.automata-shell .replay-bar button {
+  height: 44px;
+  border-radius: var(--r-ctl);
+  font-size: calc(14px * var(--ts));
+  text-align: center;
+  padding: 0 10px;
+}
+.automata-shell .replay-bar .play {
+  grid-area: play;
+  display: grid;
+  place-items: center;
+  background: var(--selected);
+  color: var(--on-solid);
+  box-shadow: var(--play-frame);
+}
+.automata-shell .replay-bar .play svg {
+  stroke-width: 2.5;
+}
+.automata-shell .replay-bar .triangle {
+  border-block: 9px solid transparent;
+  border-left: 14px solid;
+}
+.automata-shell .replay-bar .line {
+  grid-area: line;
+  position: relative;
+  height: 44px;
+  min-width: 120px;
+  touch-action: none;
+}
+.automata-shell .replay-bar .dot {
+  position: absolute;
+  top: 6px;
+  margin-left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-round);
+  background: var(--hud-bg-strong);
+  box-shadow: inset 0 0 0 1.5px var(--objective-mark);
+}
+.automata-shell .replay-bar .passed {
+  background: var(--objective-mark);
+  box-shadow: var(--dot-frame);
+}
+.automata-shell .replay-bar :is(.track, .made) {
+  position: relative;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+  box-shadow: var(--track-frame);
+  overflow: hidden;
+}
+.automata-shell .replay-bar .track {
+  position: absolute;
+  inset: 27px 12px auto;
+}
+.automata-shell .replay-bar :is(.track, .made) i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% * var(--share));
+  background: var(--track-fill);
+}
+.automata-shell .replay-bar .thumb {
+  position: absolute;
+  top: 20px;
+  left: calc(2px + (100% - 24px) * var(--share));
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-round);
+  background: var(--ink);
+  box-shadow: var(--thumb-frame);
+}
+.automata-shell .replay-bar .time {
+  grid-area: time;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-width: 10ch;
+  color: var(--ink-2);
+}
+.automata-shell .replay-bar .speeds {
+  grid-area: speeds;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(64px, 1fr));
+  gap: 2px;
+  border-radius: var(--r-ctl);
+  background: var(--segment);
+  box-shadow: var(--segment-frame);
+}
+.automata-shell .speeds [aria-checked='true'] {
+  background-color: var(--selected);
+  background-image: var(--cta-sheen);
+  color: var(--on-solid);
+  box-shadow: var(--selected-frame);
+}
+.automata-shell .film-bar {
+  /* The recorded layer stays fixed while the controls banner can change height. */
+  top: calc(100cqh - var(--safe-bottom, 0px) - var(--replay-gap));
+  transform: translateY(-100%);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'rec time' 'made stop';
+  padding-top: 6px;
+}
+.automata-shell .film-bar .rec {
+  grid-area: rec;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  white-space: nowrap;
+}
+.automata-shell .film-bar .rec i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: var(--r-round);
+  background: var(--record);
+}
+.automata-shell .film-bar .made {
+  grid-area: made;
+  min-width: 60px;
+}
+.automata-shell .film-bar .stop {
+  grid-area: stop;
+  min-width: 72px;
+  padding: 0 16px;
+  background: var(--segment);
+  box-shadow: var(--quiet-frame);
+}
+@container (min-inline-size: 521px) {
+  .automata-shell .replay-bar {
+    grid-template-columns: 44px minmax(120px, 1fr) auto auto;
+    grid-template-areas: 'play line time speeds';
+    padding: 6px 8px;
+  }
+  .automata-shell .replay-bar .speeds {
+    grid-template-columns: repeat(3, minmax(64px, auto));
+  }
+  .automata-shell .film-bar {
+    grid-template-columns: auto minmax(60px, 1fr) auto auto;
+    grid-template-areas: 'rec made time stop';
+    padding-left: 14px;
+  }
+  .automata-shell .film-bar .rec {
+    height: 44px;
+  }
+}
+.automata-shell .film-saved {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 1.4em - var(--safe-left, 0px) - var(--safe-right, 0px));
+  box-sizing: border-box;
+  top: calc(64px + var(--safe-top, 0px));
+  line-height: 1.4;
+  padding: 0.6em 1em;
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--words);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.automata-shell .film-saved::before {
+  content: '✓';
+  margin-right: 0.5em;
+  color: #2f9e44;
+}
+@container (min-width:600px) and (max-height: 260px) {
+  .automata-shell .film-saved {
+    top: calc(var(--safe-top, 0px) + 56px);
+    font-size: 0.85em;
+    padding: 0.25em 0.6em;
+    line-height: 1.25;
+  }
+}

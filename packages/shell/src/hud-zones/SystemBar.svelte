@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte'
   import type { Host } from '../host/host.ts'
+  import SaveButtons from '../replay/save-buttons/SaveButtons.svelte'
   import { insetFocus } from '../theme/classes.ts'
   import type { Entry } from './zones.ts'
 
@@ -19,8 +20,14 @@
     {@render render(minimap)}
   </div>
 {/if}
-<div class="chip" data-part="system-bar" data-film="out">
-  {#if minimap && !replaying && !$held}
+<div
+  class="chip"
+  data-part="system-bar"
+  data-film="out"
+  role={replaying ? 'toolbar' : undefined}
+  aria-label={replaying ? $t('replay') : undefined}
+>
+  {#if replaying}<SaveButtons />{:else if minimap && !$held}
     <button
       data-part="hud-button"
       data-action="map"
@@ -64,8 +71,22 @@
     aria-label={$t(replaying ? 'close' : 'pause')}
     onclick={() => (replaying ? host.replay.command('close') : host.send('pause'))}
   >
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path d={replaying ? 'M2 4l2-2 6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6Z' : 'M3 2h5v16H3zM12 2h5v16h-5z'} />
-    </svg>
+    {#if replaying}
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    {:else}
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path d="M3 2h5v16H3zM12 2h5v16h-5z" />
+      </svg>
+    {/if}
   </button>
 </div>

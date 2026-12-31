@@ -4,6 +4,7 @@ export const partNames = [
   'stat',
   'objective',
   'system-bar',
+  'replay-bar',
   'hud-button',
   'minimap',
   'toast',

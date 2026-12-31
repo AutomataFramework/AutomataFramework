@@ -6,11 +6,9 @@
   import { clock, seconds, speeds } from './viewer.ts'
 
   const host = getContext<Host>('host')
-  const { t, stageWidth } = host
+  const { t } = host
   const { mode, at, speed, marks } = host.replay
   const speedWords = { slow: 'speedSlow', normal: 'speedNormal', fast: 'speedFast' } as const
-  // Two rows (the line and the time, then the buttons) on a narrow stage; one row anywhere else.
-  const wrap = $derived($stageWidth < 480)
   const share = $derived($at.last > $at.first ? ($at.now - $at.first) / ($at.last - $at.first) : 1)
   let lineWidth = $state(0)
   const dots = $derived(dotsFor($marks, $at.first, $at.last, Math.max(0, lineWidth - 24)))
@@ -39,12 +37,14 @@
   const playName = $derived($mode === 'ended' ? 'watchAgain' : $mode === 'playing' ? 'pauseReplay' : 'playReplay')
 </script>
 
-<div data-film="out" class={['replay-bar', wrap && 'wrap']}>
+<div data-film="out" data-part="replay-bar" class="replay-bar">
   <button class="play" aria-label={$t(playName)} onclick={() => host.replay.command('play-or-pause')}>
-    {#if $mode === 'ended'}<svg class="again" viewBox="0 0 24 24" aria-hidden="true"
+    {#if $mode === 'ended'}<svg viewBox="0 0 24 24" aria-hidden="true"
         ><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M3.5 3.5v5h5" /></svg
       >
-    {:else if $mode === 'playing'}<i class="bars"><b></b><b></b></i>
+    {:else if $mode === 'playing'}<svg viewBox="0 0 24 24" aria-hidden="true"
+        ><path d="M8.5 5v14M15.5 5v14" stroke-width="3.2" /></svg
+      >
     {:else}<i class="triangle"></i>{/if}
   </button>
   <div
@@ -68,14 +68,15 @@
     {#each dots as dot (dot.tick)}
       <span class={['dot', $at.now >= dot.tick && 'passed']} style:left="{12 + dot.x}px"></span>
     {/each}
-    <span class="handle"></span>
+    <span class="track"><i></i></span>
+    <span class="thumb"></span>
   </div>
   <span class="time">
-    {clock($at.now - $at.first)}{#if wrap || $stageWidth >= 600}&nbsp;/ {clock($at.last - $at.first)}{/if}
+    {clock($at.now - $at.first)}&nbsp;/ {clock($at.last - $at.first)}
   </span>
   <div data-film="out" class="speeds" role="radiogroup" aria-label={$t('hintSpeed')}>
     {#each speeds as one (one)}
-      <button role="radio" aria-checked={$speed === one} class:on={$speed === one} onclick={() => pick(one)}>
+      <button role="radio" aria-checked={$speed === one} onclick={() => pick(one)}>
         {$t(speedWords[one])}
       </button>
     {/each}

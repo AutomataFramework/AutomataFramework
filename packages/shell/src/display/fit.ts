@@ -18,7 +18,7 @@ export function fitAboveBar(
   thumbs = 0,
 ): void {
   const bar = box.querySelector<HTMLElement>('.replay-bar')
-  const gap = box.clientHeight < 300 ? 4 : 8
+  const gap = box.clientWidth >= 700 && box.clientHeight > 420 ? 16 : 8
   // With the bar, the picture ends above it, and the bar above the safe box's bottom.
   const room = bar ? safe.top + safe.height - bar.offsetHeight - gap * 2 : box.clientHeight
   const keep = { ...safe, height: Math.max(1, Math.min(safe.top + safe.height, room) - safe.top) }
@@ -28,8 +28,7 @@ export function fitAboveBar(
     stage.fit(box.clientWidth, room, { ...keep, height: keep.height - thumbs })
     if (stage.view().scale < full) stage.fit(box.clientWidth, room, keep)
   }
-  // The two rows need 48px + 44px and 1.2em of spacing at the largest text size.
-  box.style.setProperty('--save-layout', room - safe.top < 120 ? 'flex' : 'grid')
+  box.style.setProperty('--replay-gap', `${gap}px`)
   box.style.setProperty('--replay-height', `${room}px`)
   box.style.setProperty('--replay-top', `${room + gap}px`)
 }

@@ -6,9 +6,9 @@ import { compactLook, repeated } from '../../../src/ui-v2/compact-look.ts'
 
 const id = '/packages/shell/src/screens/styles/shell.css?inline'
 
-test('the inline menu styles expand byte for byte and only the shell look is packed', async () => {
-  const css = ['layout', 'menu', 'menu-content']
-    .map((name) => readFileSync(new URL('../../../src/ui-v2/' + name + '.css', import.meta.url), 'utf8'))
+test('the inline shell styles expand byte for byte and only the shell look is packed', async () => {
+  const css = ['ui-v2/layout', 'ui-v2/menu', 'ui-v2/menu-content', 'ui-v2/replay/layout']
+    .map((name) => readFileSync(new URL('../../../src/' + name + '.css', import.meta.url), 'utf8'))
     .join('\n')
   const code = 'export default ' + JSON.stringify(css)
   const plugin = compactLook()

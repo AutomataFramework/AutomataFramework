@@ -23,6 +23,10 @@ test('HUD zones preserve file indices, player filtering and the five legacy slot
   }
   const groups = zones(hud, (player) => player === 0)
   expect(groups.stats.map(({ index }) => index)).toEqual([0, 3, 5])
+  const replay = zones(hud, (player) => player === 0, true)
+  expect(replay.stats.map(({ index }) => index)).toEqual([0, 3, 5, 6])
+  expect(replay.slots['top']).toBeUndefined()
+  expect(replay.slots['top-right']?.[0]?.index).toBe(7)
   expect(groups.minimap?.index).toBe(2)
   expect(groups.objectives.map(({ index }) => index)).toEqual([4])
   expect(groups.slots['top-left']?.map((entry) => entry.index)).toEqual([11])

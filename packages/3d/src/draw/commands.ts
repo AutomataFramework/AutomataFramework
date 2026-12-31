@@ -158,11 +158,13 @@ export function drawSprite3D(renderer: Renderer, id: SpritePicture, sprite: Spri
  * @param scene - Scene to draw.
  */
 export function drawScene(renderer: Renderer, scene: ResolvedScene, { fade }: { fade?: Record<string, number> } = {}) {
+  const hidden = rendererHost(renderer).parts.get(Symbol.for('@automataframework/3d/hidden')) as
+    readonly string[] | undefined
   if (scene.sortingLayers) renderer.shared(commands3D).sortingLayers = scene.sortingLayers
   for (const [index, item] of scene.objects.entries()) {
     const card = item.components?.sprite3D as
       (Omit<Sprite, 'position3D' | 'rotation3D'> & { picture: string }) | undefined
-    if (!item.visible || (!item.model && !card)) continue
+    if (!item.visible || hidden?.includes(item.id) || (!item.model && !card)) continue
     const world = worldAt(renderer, item.id, item.world, scene.currentWorld && (() => scene.currentWorld!(item.id)))
     if (card) {
       const transform = decompose3D(world)

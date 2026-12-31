@@ -16,7 +16,7 @@ import {
 } from './shared/characters.ts'
 import { floatingSchema3D, movementKind3D, movement3D } from './world/movement.ts'
 import { loadSnapshot, snapshot } from './shared/snapshot.ts'
-import { setShapeEnabled3D } from './bodies/bodies.ts'
+import { removeBody3D, setShapeEnabled3D } from './bodies/bodies.ts'
 import {
   action,
   pickViews,
@@ -162,8 +162,13 @@ export function physicsModule3D(
         const capsule = name && live.characters.get(name)?.capsule
         return capsule ? capsuleCameraTarget(current, capsule) : undefined
       })
+      const removePiece = Symbol.for('@automataframework/physics/removePiece')
+      owner.parts.set(removePiece, (id: string) => {
+        if (live.bodies.has(id)) removeBody3D(owner, id)
+      })
       owner.parts.set(presentation, () => startPresentation(simulation, live))
       live.onStop = () => {
+        owner.parts.delete(removePiece)
         owner.parts.delete(presentation)
         release()
       }

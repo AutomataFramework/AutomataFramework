@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { envelope, field, navigation3D } from '@automataframework/core'
+import { fracture } from '../placed/fracture.ts'
 import { crosses2D, insideLoop, loopsMeet, signedArea2D } from './loops.ts'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
@@ -105,6 +106,7 @@ const opening = z.strictObject({
 const placement = z
   .strictObject({
     id: ownId,
+    components: z.strictObject({ fracture3D: fracture.optional() }).optional(),
     asset: field(id, { label: 'Asset', reference: 'model3D' }),
     moving: field(z.boolean().optional(), { label: 'Moves' }),
     sector: field(id, { label: 'Sector' }),

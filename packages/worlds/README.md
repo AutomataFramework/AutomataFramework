@@ -151,3 +151,36 @@ To start with the glove missing, call `detachPart3D(engine, 'pilot', 'glove')` i
 The first tick that finds the pilot releases each held item. Observe `Events.unavailable`
 on the figure and `Events.lostContact` on the item. Read `gameStore(simulation, 'worlds:detached')`
 for saved regions. Give independently damaged actors distinct figure IDs.
+
+## Break a panel
+
+Give the scene object, its physics body and its sector partition the same ID. Set
+`components.fracture3D` on the object or on a sector plan's asset placement. Choose
+4 to 64 cells, a seed from 0 to 2147483647 and a material for the cut faces.
+
+```json
+{
+  "fracture3D": { "cells": 24, "seed": 17, "inside": "chalk" }
+}
+```
+
+Run `automata environment build` to cut the convex model into shards. A single box collider
+supplies the cutting surface when present, so decorative trim can stay on the intact model. With one scene and one sector
+plan, the build pairs them automatically. Otherwise give them the same ID.
+
+```ts
+import { createEngine, Events, observe } from '@automataframework/core'
+import { breakPiece3D } from '@automataframework/worlds'
+
+const engine = createEngine()
+breakPiece3D(engine)
+engine.observers(observe(Events.hit, (simulation, hit) => {
+  if (hit.target === 'panel') breakPiece3D(simulation, 'panel')
+}))
+```
+
+Use `breakPiece3D(engine, 'panel')` to break it on the first tick. With the physics
+module installed, the body disappears from queries immediately. The 3D scene hides
+the panel and `world.prepareOcclusion` opens the partition using `worlds:broken`.
+Low, Medium, High and Ultra allow 8, 16, 32 and 64 loose bodies respectively.
+Overflow becomes debris. Loading the save restores the opening without spawning shards.

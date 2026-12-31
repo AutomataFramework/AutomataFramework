@@ -62,8 +62,9 @@ export function finalNames(api: Surface, globals: Set<string>) {
         ? 'Paired with `' + pair + '`'
         : collision
           ? 'Export `' + bare + '` in ' + collision.join(', ')
-          : name === 'detachPart3D' && entries.get(name)!.every((entry) => entry === '@automataframework/worlds')
-            ? 'Spatial part API (M4B.7d)'
+          : ['detachPart3D', 'breakPiece3D'].includes(name) &&
+              entries.get(name)!.every((entry) => entry === '@automataframework/worlds')
+            ? 'Spatial part API (M4B.7d and M4B.7j)'
             : globals.has(bare)
               ? 'TypeScript global `' + bare + '`'
               : entries.get(name)!.every((entry) => spatialJoints.get(entry)?.includes(name))

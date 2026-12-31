@@ -1,8 +1,9 @@
 import { add3D, cross, dot, scale3D, subtract3D, type Vector3D } from '@automataframework/core'
 
+import type { Shard } from '@automataframework/3d/scene'
+export type { Shard }
+
 type Polygon = { points: Vector3D[]; material: string; cap: boolean }
-type Triangle = { indices: [number, number, number]; material: string; cap: boolean }
-export type Shard = { vertices: Vector3D[]; faces: Triangle[]; centre: Vector3D; volume: number }
 
 function cut(polygons: Polygon[], site: Vector3D, other: Vector3D, material: string) {
   const normal = subtract3D(other, site)
@@ -81,7 +82,7 @@ export function clipCell(piece: Polygon[], site: Vector3D, sites: Vector3D[], in
     return indices.get(point)!
   }
 
-  const faces: Triangle[] = []
+  const faces: Shard['faces'] = []
   let moment = { x: 0, y: 0, z: 0 },
     volume = 0
   for (const { points, material, cap } of polygons) {

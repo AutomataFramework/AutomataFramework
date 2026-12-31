@@ -1,30 +1,16 @@
-import {
-  add3D,
-  particlesAt3D,
-  rendererHost,
-  ticksPerSecond,
-  type Emitter,
-  type Quaternion,
-  type Renderer,
-  type Vector3D,
-} from '@automataframework/core'
+import { add3D, particlesAt3D, rendererHost, ticksPerSecond } from '@automataframework/core'
+import type { Emitter, Quaternion, Renderer, Vector3D } from '@automataframework/core'
 import { compose, multiply, type detach, type Matrix4 } from '@automataframework/3d/scene'
 
 export type Pose = { position3D: Vector3D; rotation3D: Quaternion }
 export type Chunk = Omit<ReturnType<typeof detach>, 'sockets' | 'id' | 'scale3D'> & { figure: string }
 const looseDrawing = Symbol.for('@automataframework/3d/loose')
-type Drawing = {
-  drawFigure(
-    renderer: Renderer,
-    figure: string,
-    pose: { root: number[]; matrices: number[] },
-    options: { looseRegions: Uint32Array; owner: number },
-  ): void
-  drawBox(
-    renderer: Renderer,
-    placement: { position3D: Vector3D; scale3D: Vector3D; color: string; material?: string },
-  ): void
-}
+type FigurePose = { root: number[]; matrices: number[] }
+type FigureOptions = { looseRegions: Uint32Array; owner: number }
+type BoxPlacement = { position3D: Vector3D; scale3D: Vector3D; color: string; material?: string }
+type DrawFigure = (renderer: Renderer, figure: string, pose: FigurePose, options: FigureOptions) => void
+type DrawBox = (renderer: Renderer, placement: BoxPlacement) => void
+type Drawing = { drawFigure: DrawFigure; drawBox: DrawBox }
 const dust: Emitter = {
   kind: 'emitter',
   format: 1,
@@ -43,6 +29,29 @@ const dust: Emitter = {
   material: 'dust',
 }
 
+export type Fragment = { centre: Vector3D; radius: number; draw(renderer: Renderer, pose: Pose, owner: number): void }
+export function debris(start: number, position3D: Vector3D, file: Emitter = { ...dust, count: 1 }) {
+  const particles = (now: number) => {
+    const tick = ((now - start) * ticksPerSecond) / 1000
+    return tick >= file.life * ticksPerSecond ? [] : particlesAt3D(file, { tick, startTick: 0, tickProgress: 0 })
+  }
+  return {
+    particles,
+    until: start + file.life * 1000,
+    draw(renderer: Renderer) {
+      const { drawBox } = rendererHost(renderer).parts.get(looseDrawing) as Drawing
+      for (const { size, colour, position3D: offset } of particles(renderer.milliseconds)) {
+        drawBox(renderer, {
+          position3D: add3D(position3D, offset),
+          scale3D: { x: size, y: size, z: size },
+          color: colour,
+          ...(file.material !== dust.material && { material: file.material }),
+        })
+      }
+    },
+  }
+}
+
 export function looseBody(chunk: Chunk, start: number, file: Emitter = dust) {
   const { figure, index, position3D, rotation3D, matrices } = chunk
   const regions = new Uint32Array(8)
@@ -55,26 +64,15 @@ export function looseBody(chunk: Chunk, start: number, file: Emitter = dust) {
   const local: Matrix4[] = []
   for (let offset = 0; offset < matrices.length; offset += 16)
     local.push(multiply(inverse, new Float32Array(matrices.slice(offset, offset + 16))))
-  const particles = (now: number) => {
-    const tick = ((now - start) * ticksPerSecond) / 1000
-    return tick >= file.life * ticksPerSecond ? [] : particlesAt3D(file, { tick, startTick: 0, tickProgress: 0 })
-  }
+  const burst = debris(start, position3D, file)
   return {
-    particles,
+    particles: burst.particles,
     draw(renderer: Renderer, pose: Pose, owner: number) {
-      const { drawFigure, drawBox } = rendererHost(renderer).parts.get(looseDrawing) as Drawing
+      const { drawFigure } = rendererHost(renderer).parts.get(looseDrawing) as Drawing
       const root = compose(pose.position3D, pose.rotation3D)
       const moved = local.flatMap((matrix) => Array.from(multiply(root, matrix)))
       drawFigure(renderer, figure, { root: Array.from(root), matrices: moved }, { looseRegions: regions, owner })
-      for (const particle of particles(renderer.milliseconds)) {
-        const { size, colour } = particle
-        drawBox(renderer, {
-          position3D: add3D(position3D, particle.position3D),
-          scale3D: { x: size, y: size, z: size },
-          color: colour,
-          ...(file !== dust && { material: file.material }),
-        })
-      }
+      burst.draw(renderer)
     },
   }
 }

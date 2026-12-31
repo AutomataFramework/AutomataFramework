@@ -1,0 +1,15 @@
+{
+  "format": 2,
+  "id": "move-controls",
+  "uid": "uid://1e57q4v3qakog",
+  "kind": "screen",
+  "title": "moveButtons",
+  "layout": "panel",
+  "items": [
+    {
+      "type": "list",
+      "id": "list-1",
+      "from": "touch"
+    }
+  ]
+}

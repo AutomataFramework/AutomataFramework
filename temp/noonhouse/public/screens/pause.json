@@ -1,0 +1,36 @@
+{
+  "format": 2,
+  "id": "pause",
+  "uid": "uid://c0v8mi4f6itoe",
+  "kind": "screen",
+  "title": "paused",
+  "above": "gameName",
+  "items": [
+    {
+      "type": "button",
+      "id": "resume",
+      "label": "resume",
+      "does": "resume",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "start-again",
+      "label": "startAgain",
+      "does": "new-game"
+    },
+    {
+      "type": "button",
+      "id": "settings",
+      "label": "settings",
+      "does": "settings",
+      "opens": true
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
+  ]
+}

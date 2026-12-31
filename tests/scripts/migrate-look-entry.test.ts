@@ -40,3 +40,15 @@ type Finish = studio.Material`,
   expect(migrated).toContain('studio.tierBudgets.high')
   expect(migrated).toContain('type Finish = studio.PhysicalMaterial')
 })
+
+test('tier arrays and namespace types use the keys of the corresponding budgets', () => {
+  const migrated = migrateLookEntry(
+    'game.ts',
+    `import type { ModernTier } from '${entry}${physical}'
+import * as ns from '${entry}${physical}'
+type Tiers = ModernTier[]
+type Tier = ns.ModernTier`,
+  )
+  expect(migrated).toContain('type Tiers = (keyof typeof tierBudgets)[]')
+  expect(migrated).toContain('type Tier = (keyof typeof ns.tierBudgets)')
+})

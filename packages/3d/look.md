@@ -123,7 +123,7 @@ Use `createLook(modern)` for physically based lighting on a [3D stage](README.md
 Open `/modern/` on the preview to compare the same gallery under five moods.
 Press M for Mood, T for Tier, V for Splat and L for Style.
 
-## Light a built scene
+### Light a built scene
 
 Read the shell and light field from the same [environment build](../world-builder/README.md#baked-light).
 Add the module to your game definition.
@@ -146,7 +146,7 @@ Pass source materials as `materials` and decoded [palette copies](../world-build
 as `palette`, both keyed by material name. Call `stage.setLook3D({ textures: 'palette' })` to replace
 only the colour textures with available copies. Normal maps and other material settings stay in place.
 
-## Adjust quality
+### Adjust quality
 
 On WebGPU, `stage.quality(1)`, `stage.quality(2)` and `stage.quality(3)` select Low, Medium and High.
 WebGL2 uses Low. Low uses FXAA. Medium and High add temporal anti-aliasing and bloom.

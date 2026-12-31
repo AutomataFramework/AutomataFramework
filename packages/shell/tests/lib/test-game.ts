@@ -132,7 +132,7 @@ export const characterization = {
   name: 'characterization',
   enforce: 'pre',
   transform(this: void, source, id) {
-    if (id.endsWith('/3d/src/look.ts')) {
+    if (id.split('?')[0]!.endsWith('/3d/src/look.ts')) {
       const anchor = 'ready?.({'
       if (!source.includes(anchor)) throw Error('Missing look controls')
       return source.replace(anchor, 'if (physical) window.activeQuality = state.activeQuality; ' + anchor)

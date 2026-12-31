@@ -11,7 +11,7 @@ export function unifyBuild(source: string, id: string) {
       'currentFrame = frame',
       'currentFrame = window.unifyScattering ? { ...frame, air: { ...frame.air, scattering: window.unifyScattering } } : frame',
     )
-  if (id.endsWith('/3d/src/look.ts'))
+  if (id.split('?')[0]!.endsWith('/3d/src/look.ts'))
     return replace('ready?.({', '((controls) => { if (physical) window.unifyModern = controls; ready?.(controls) })({')
   if (id.endsWith('/sample-3d/src/game.ts'))
     return (

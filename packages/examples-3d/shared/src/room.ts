@@ -1,6 +1,5 @@
-import type { BuiltMesh, LinearColour } from '@automataframework/3d'
+import type { BuiltMesh, LinearColour, surfaceMaterials } from '@automataframework/3d'
 import type { PointLight } from '@automataframework/3d/look'
-import { type surfaceMaterials } from '@automataframework/3d'
 import type { Vector3D } from '@automataframework/core'
 
 export function pointLight(

@@ -69,7 +69,7 @@ export function migrateLookEntry(file: string, source: string) {
       }
       if (old === 'ModernTier') {
         imports.add('type tierBudgets')
-        identifiers.set(item.local.name, 'keyof typeof tierBudgets')
+        identifiers.set(item.local.name, '(keyof typeof tierBudgets)')
         continue
       }
       if (old === 'vintageDefaults') throw Error('Move appearance overrides to the preset in ' + file)
@@ -136,6 +136,10 @@ export function migrateLookEntry(file: string, source: string) {
     },
     TSQualifiedName(node) {
       if (node.left.type === 'Identifier' && namespaces.has(node.left.name)) {
+        if (node.right.name === 'ModernTier') {
+          replace(node, '(keyof typeof ' + node.left.name + '.tierBudgets)')
+          return
+        }
         const name = names[node.right.name]
         if (name) replace(node.right, name)
       }

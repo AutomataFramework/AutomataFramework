@@ -29,6 +29,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Open, edit and replay every example and starter | `tests/every-example-opens.test.ts` | "%s opens, moves one thing, reopens and replays" |
 | Move between recorded content revisions | `packages/core/tests/features/plays/edits.test.ts` | "seeking across edits restores the content at the memento and keeps the caller files" |
 | Download the original recording before branching | `packages/shell/tests/journeys/live-content.spec.ts` | "a development renderer rewinds the running game and downloads the previous branch" |
+| Check input variety and one-button exploits | `packages/tools/tests/features/playtest/entropy.test.ts` | "playtest entropy: command line reports exploits and returns zero for warnings" |
 | Play from a named test state | `packages/tools/tests/features/commands/test-states.test.ts` | "play --state opens a command or a play at a specific tick, then accepts more input" |
 | Detect a broken save migration | `packages/tools/tests/features/commands/test-states.test.ts` | "check migrates every old save and rejects damage, the wrong version and mismatched expectations" |
 | Reproduce a two-player match on a delayed connection | `packages/shell/tests/features/online-play/preview.test.ts` | "two previews reproduce packet loss, corrections and the same confirmed game" |

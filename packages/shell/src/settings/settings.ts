@@ -21,6 +21,8 @@ export type Settings = {
   textSize: 0 | 1 | 2
   contrast: 0 | 1 | 2
   hudMode: 0 | 1
+  /** Follow the game (0), keep north up (1) or keep the player facing up (2). */
+  minimapHeading: 0 | 1 | 2
   motion: 0 | 1 | 2
   /** The colours: Normal (0), or for eyes that find red (1), green (2) or blue (3) hard to see. */
   palette: 0 | 1 | 2 | 3
@@ -137,6 +139,7 @@ const fits: { [Key in SettingName]-?: (value: unknown) => boolean } = {
   textSize: (v) => levelOf(v, 2),
   contrast: (v) => levelOf(v, 2),
   hudMode: (v) => levelOf(v, 1),
+  minimapHeading: (v) => levelOf(v, 2),
   motion: (v) => levelOf(v, motionLevel.off),
   palette: (v) => levelOf(v, 3),
   readableFont: (v) => typeof v === 'boolean',
@@ -227,6 +230,7 @@ export function createSettings(
     textSize: asks.fontPx > 20 ? 2 : asks.fontPx > 16 ? 1 : 0,
     contrast: asks.moreContrast ? 1 : 0,
     hudMode: 0,
+    minimapHeading: 0,
     motion: asks.lessMotion ? motionLevel.off : motionLevel.normal,
     palette: 0,
     readableFont: false,

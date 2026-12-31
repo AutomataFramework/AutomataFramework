@@ -15,6 +15,18 @@ and the game's own, written as JSON Schema files in `public/content/kinds/` and 
 `public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with
 its shape, read from those files, without running the game's code.
 
+To make a menu click offline, run these commands in a game that loads the world builder.
+The first preset word in the subject selects impact, step, whoosh, click or hum. The default is click.
+Reuse the same seed and brief to reproduce the WAV.
+By default, the local adapters record `proprietary` in the asset provenance. To record another license,
+set `adapters.synth.license` or `adapters.soundfont.license` in your user `adapters.json`.
+Relative `adapters.soundfont.soundFont` paths start at the game folder.
+
+```sh
+npx automata asset brief interface menu --subject "soft click" --seconds 0.25
+npx automata asset generate menu --adapter synth --seed 123 --skip-stock
+```
+
 After building a 2D game, run `npx automata shot --pipelines` to save a screenshot and record the pipelines the
 stage built. The command writes `public/config/pipelines.json` and lists it in `public/automata.json`. Rebuild to
 include it in exports. The loading bar advances as the stage prepares each pipeline. Old shader names are skipped,
@@ -307,21 +319,84 @@ registered target and its tags, and the tags in [`public/config/export.json`](..
 
 ## Find or generate an asset
 
-With the world-builder pack installed, register adapters in a tool module's `adapters` list in
-`automata.config.ts`. Run `automata asset adapters` to check setup. No providers ship by default.
+With the world-builder pack installed, search ambientCG and Poly Haven for CC0 textures without an API key.
+Poly Haven also supplies panoramas and models.
+Register other sources in a tool module's `adapters` list in `automata.config.ts`. Run `automata asset adapters` to check setup.
 
 1. Run `automata asset brief albedo oak --subject "dry oak"` and `automata asset fetch oak`.
-2. Choose a CC0 result by repeating the search with `--pick source:id`. The runner records the licence and prepares it.
+2. Run `automata asset fetch oak --pick ambientcg:<id>` or `automata asset fetch oak --pick polyhaven:<id>`
+   with the id from the search. To fetch a full material, brief `normal`, `orm` and `height` under `oak` before
+   fetching. The command records the licence in `SOURCE.md` and prepares each map.
 3. To generate instead, run `automata asset generate oak --estimate`. Both `--estimate` and `--dry-run` work offline.
    Set `budgetUsd` in your user adapters.json and pass `--confirm <dollars>` only for an approved expense.
    Generation stops if a free match exists or the search fails. Use `--skip-stock` to opt out of the search.
 4. Supply dated permission with `--clearance` to prepare a generated file. Otherwise it stays in intake.
    Repeat the same request to resume a task or reuse verified files. Use `--again` for a fresh request.
 
+A 2D game can use `sprite`, `icon` and `tileset` without a pack. List an image id and PNG path in
+`public/automata.json`, then run `automata asset brief sprite hero --subject "running fox" --width 32 --height 32 --cell 1 --frames 4`.
+Width and height describe each frame. The cell is the width of one drawn pixel. The default adapter uses
+`PIXELLAB_API_KEY` and requests one horizontal strip. Run `automata asset generate hero --estimate` first.
+With clearance, generation copies the PNG from `intake/sprites/` to the listed path, marks the first
+preparation as `ai` and runs `check`. The source record goes in `SOURCE.provenance.json`.
+
+For a sign, run `automata asset brief sign oak --subject "oak tree"` and then
+`automata asset generate oak --estimate`. The default image adapter uses `OPENAI_API_KEY`.
+Add `--adapter gemini-imagen` to use `GEMINI_API_KEY` instead. Image estimates cover the output image.
+Input and thinking tokens can cost extra. A `perCallUsd` override of zero disables the local spending check
+for that adapter. The provider can still charge for the request.
+
+To estimate a vector sign offline, run
+`automata asset generate oak.sign --adapter replicate --model recraft --estimate`.
+A confirmed run saves `intake/vectors/oak.svg` and records provenance. SVG files skip preparation even with clearance.
+Use `REPLICATE_API_TOKEN` for Replicate or `FAL_KEY` for fal. Both offer `flux` for PNG, `recraft` for SVG and
+`hunyuan3d` for GLB. On fal, `trellis` takes a PNG with `--input`, `iris360` makes a panorama, and `sound` and
+`music` return WAV files.
+
+For a normal map, write a normal brief and run
+`automata asset generate oak.normal --adapter fal --model patina --input intake/textures/oak.albedo.png --estimate`.
+PATINA prices the requested maps by input size. An ORM map combines roughness and metalness with full visibility.
+To select a custom model with `--model mine`, set `adapters.fal.models.mine` in the user file to an object such as
+`{"fal":"owner/model","capability":"image","output":"png","priceUsd":0.05}`.
+For Replicate, use `replicate` for both the adapter and the slug field.
+By default, routers use the model price. Set `adapters.fal.perCallUsd` or `adapters.replicate.perCallUsd` in the user file
+to override it for estimates, spending checks, local charges and provenance. Even a zero override requires a valid PNG
+for PATINA and Trellis.
+
 Keep keys in the environment, a gitignored .env.local or the user file at
 `$XDG_CONFIG_HOME/automata/adapters.json` (default `~/.config/automata/adapters.json`, mode 600).
 The project file `automata.adapters.json` holds preferences and limits. Keep raw files and task state in
 `intake/` and keep `SOURCE.provenance.json` with the game's source records.
+
+### Run a local asset adapter
+
+Add the entries you need to your user file. Replace the example paths with absolute paths to your workflow and script.
+Run `automata asset adapters` to check for missing settings and programs.
+
+```json
+{
+  "format": 1,
+  "adapters": {
+    "comfyui": { "baseUrl": "http://127.0.0.1:8188", "workflow": "/path/to/workflow.json" },
+    "blender": { "program": "blender", "script": "/path/to/convert.py" },
+    "local-speech": { "command": ["speak", "--output", "{outputFolder}/voice.wav"] }
+  }
+}
+```
+
+- Run `automata asset generate oak --adapter comfyui --skip-stock` for an image or material brief.
+  Export the workflow in API format. Use `{prompt}` and `{seed}` in string values. A standalone `"{seed}"` becomes a number.
+  Use one output node per map. Name the node or file after its class, such as `normal`. Unmatched maps take the first
+  image from each remaining node in sorted node order. A remote server requires `"allowRemote": true` in the same entry.
+- For a model brief, use `--adapter blender --input source.obj --remesh 800 --skip-stock`. The script receives the
+  input path, output GLB path and triangle count after `--`. Omit `--remesh` to use the brief's triangle budget.
+- For a voice brief, use `--adapter local-speech --skip-stock`. The command reads the exact subject from standard input.
+  Write a WAV in the working directory or use `{outputFolder}` in an argument. If several WAV files exist, the first
+  filename in sorted order wins.
+
+Each program gets a temporary directory under `intake/.acquire/`. The runner removes it when the command finishes.
+Local deliveries record `local` as the provider and `proprietary` as the licence. Set `license` in the user entry
+to record a different SPDX identifier when it applies.
 
 ## Keep asset settings
 

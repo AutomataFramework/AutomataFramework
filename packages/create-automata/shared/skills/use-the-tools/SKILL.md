@@ -3,9 +3,7 @@ name: use-the-tools
 description: Use when checking a change, trying inputs, saving a play, taking a picture or sharing the game.
 ---
 <!-- Generated from skills/ by scripts/sync-skills.ts. -->
-
 # Use the tools
-
 Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
 Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
 Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
@@ -14,8 +12,12 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
 | `npm run bake` | `bake_figures` | Make 3D splats. Use `npm run bake -- hero` for one figure. |
+| `npm run map bake` | `map_bake` | Bake level geometry or navmeshes into static map files. |
 | `npm run check` | `check_game` | Find mistakes or use `--graph` to see references. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
+| `npm run playtest risk` | `playtest_risk` | Compare cautious, greedy and novice play across seeds. |
+| `npm run playtest fairness` | `playtest_fairness` | Forensics for unfair or cheap deaths across seeds. |
+| `npm run playtest entropy` | `playtest_entropy` | Check input variety, paths and one-button exploits. |
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
@@ -35,9 +37,8 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 For 2D, `npm run shot -- --pipelines` also records which shaders to prepare during loading. Build again to use it.
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.
 
-## Optional 3D command packs
-
-List @automataframework/world-builder in `automata.config.ts`. See `npx automata --help`. MCP announces changes.
+## Assets and optional 3D commands
+2D games can brief, fetch and generate assets. For 3D, list @automataframework/world-builder in `automata.config.ts`.
 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
@@ -46,7 +47,7 @@ List @automataframework/world-builder in `automata.config.ts`. See `npx automata
 | `automata environment light` | `environment_light` | Bake lighting again. |
 | `automata anatomy list` | `anatomy_list` | Find kits and their limits. |
 | `automata anatomy audit` | `anatomy_audit` | Find gaps and overlaps. |
-| `automata asset brief` | `asset_brief` | Describe a model, picture or sound to make. |
+| `automata asset brief` | `asset_brief` | Describe a sprite, icon, tileset, model, texture or sound. |
 | `automata asset adapters` | `asset_adapters` | Check provider setup and costs. |
 | `automata asset fetch` | `asset_fetch` | Search CC0 files or save one by source and id. |
 | `automata asset generate` | `asset_generate` | Estimate the cost or generate an asset from a brief. |
@@ -75,6 +76,5 @@ and `automata figure pose keeper`. To bake splats, use the figure id as in `auto
 
 ## Try a move
 At 60 ticks per second, `[[30, { "down": ["right"] }], [10, {}]]` holds right for 30 ticks, then lets go for 10.
-Use the starter's `move` stick to walk to the first yellow square with
-`npm run play -- --inputs '[[80,{"sticks":{"move":[1,0]}}]]'`.
+Walk to the starter's first yellow square with `npm run play -- --inputs '[[80,{"sticks":{"move":[1,0]}}]]'`.
 Use the same flag with `npm run record`. For MCP, send the JSON as text in the `inputs` field.

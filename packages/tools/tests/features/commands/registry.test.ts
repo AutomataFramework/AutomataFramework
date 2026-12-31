@@ -17,6 +17,7 @@ const allTests = (dir: string): string[] =>
 test('the commands and their MCP tools are the ones in the plan, in its order', () => {
   expect(commands.map((c) => [c.name, c.tool])).toEqual([
     ['bake', 'bake_figures'],
+    ['map bake', 'map_bake'],
     ['check', 'check_game'],
     ['play', 'play_game'],
     ['shot', 'take_screenshot'],
@@ -34,6 +35,9 @@ test('the commands and their MCP tools are the ones in the plan, in its order', 
     ['docs', 'search_docs'],
     ['link', 'make_link'],
     ['team', 'show_team'],
+    ['playtest risk', 'playtest_risk'],
+    ['playtest fairness', 'playtest_fairness'],
+    ['playtest entropy', 'playtest_entropy'],
   ])
 })
 

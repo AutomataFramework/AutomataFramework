@@ -66,6 +66,8 @@ const stockUrl = 'https://library.test/oak'
 const candidate = { id: 'oak', title: 'Dry oak', sourceUrl: stockUrl, license: 'CC0-1.0' }
 export function routes(): Routes {
   return {
+    'ambientcg.com/api/v2/full_json': () => Response.json({ foundAssets: [] }),
+    'api.polyhaven.com/search': () => Response.json([]),
     'library.test/search': () => Response.json([candidate, { ...candidate, id: 'other', license: 'CC-BY-4.0' }]),
     'files.test/oak': () => new Response(Buffer.from(image)),
     'studio.test/create': () => new Response('task-4'),
@@ -159,11 +161,11 @@ export const state = 'intake/.acquire/oak.albedo.json'
 export const raw = 'intake/textures/oak.albedo.png'
 export const paid = ['generate', 'oak', '--confirm', '0.25', '--skip-stock']
 export const pick = ['fetch', 'oak', '--pick', 'library:oak']
-export function game() {
+export function game({ pack = true } = {}) {
   const cwd = templateGame()
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../world-builder'), join(modules, 'world-builder'), 'junction')
+  if (pack) symlinkSync(join(import.meta.dirname, '../../../world-builder'), join(modules, 'world-builder'), 'junction')
   const path = (file: string) => join(cwd, file)
   const read = (file: string) => readFileSync(path(file), 'utf8')
   const settings = (values: object) =>
@@ -175,7 +177,9 @@ export function game() {
       path('automata.config.ts'),
       "import {library,studio} from '" +
         source +
-        "'\nexport default {modules:[{name:'@automataframework/world-builder'},{name:'test',adapters:[" +
+        "'\nexport default {modules:[" +
+        (pack ? "{name:'@automataframework/world-builder'}," : '') +
+        "{name:'test',adapters:[" +
         items +
         ']}]}\n',
     )

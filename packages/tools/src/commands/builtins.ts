@@ -1,5 +1,6 @@
 import { issuesToProblems } from '../lib/issues-to-problems.ts'
 import { exportGame } from '../targets/command.ts'
+import { mapBake } from '../map-bake/command.ts'
 import { bake } from '../export/bake.ts'
 import type { Problem, Result } from '@automataframework/core'
 import type { z } from 'zod'
@@ -16,6 +17,7 @@ import { record } from '../play-commands/record.ts'
 import { replay } from '../play-commands/replay.ts'
 import { shot } from '../play-commands/shot.ts'
 import { smooth } from '../play-commands/smooth.ts'
+import { playtestCommands } from '../playtest/commands/commands.ts'
 import { commandsFor } from './modules.ts'
 import { create, remove } from '../project/content.ts'
 import { scaffold } from './scaffold.ts'
@@ -32,6 +34,7 @@ const builtin = <Input extends z.ZodObject>(c: {
 
 const builtins: Command[] = [
   builtin({ name: 'bake', tool: 'bake_figures', ...bake }),
+  builtin({ name: 'map bake', tool: 'map_bake', ...mapBake }),
   builtin({ name: 'check', tool: 'check_game', ...check }),
   builtin({ name: 'play', tool: 'play_game', ...play }),
   builtin({ name: 'shot', tool: 'take_screenshot', ...shot }),
@@ -49,6 +52,7 @@ const builtins: Command[] = [
   builtin({ name: 'docs', tool: 'search_docs', ...docs }),
   builtin({ name: 'link', tool: 'make_link', ...link }),
   builtin({ name: 'team', tool: 'show_team', ...team }),
+  ...playtestCommands.map(builtin),
 ]
 
 export const isBuiltin = (command: Command) => builtins.some((one) => one.name === command.name)

@@ -76,9 +76,16 @@ test('T-7 a stock match or search error stops generation until explicitly skippe
   expect(match.said).toContain('Run automata asset fetch oak --pick <source:id>, or add --skip-stock.')
   project.network['library.test/search'] = () => new Response('no', { status: 503 })
   expect((await run()).said).toBe('Could not look for free files. Add --skip-stock to continue.')
-  expect(project.requests.map((item) => new URL(item.url).host)).toEqual(['library.test', 'library.test'])
+  expect(project.requests.map((item) => new URL(item.url).host)).toEqual([
+    'ambientcg.com',
+    'api.polyhaven.com',
+    'library.test',
+    'ambientcg.com',
+    'api.polyhaven.com',
+    'library.test',
+  ])
   expect((await project.run(...paid)).code).toBe(0)
-  expect(project.requests[2]?.method).toBe('POST')
+  expect(project.requests[6]?.method).toBe('POST')
 })
 test('T-8 search shows only CC0 results and refuses numeric picks', async () => {
   using project = game()
@@ -86,11 +93,13 @@ test('T-8 search shows only CC0 results and refuses numeric picks', async () => 
   const result = await project.run('fetch', 'oak', '--query', 'bark')
   expect(result).toEqual({
     code: 0,
-    said: 'Source: Library\n1. library:oak  Dry oak  CC0-1.0  https://library.test/oak',
+    said: 'Source: ambientCG\nSource: Poly Haven\nSource: Library\n1. library:oak  Dry oak  CC0-1.0  https://library.test/oak',
   })
-  expect(project.requests[0]?.url).toEndWith('?words=bark&limit=5')
+  expect(project.requests[0]?.url).toEndWith('?type=Material&q=bark&limit=5&include=downloadData')
+  expect(project.requests[1]?.url).toEndWith('?q=bark&t=textures&limit=5')
+  expect(project.requests[2]?.url).toEndWith('?words=bark&limit=5')
   expect((await project.run('fetch', 'oak', '--pick', '1')).said).toContain('source:id')
-  expect(project.requests).toHaveLength(1)
+  expect(project.requests).toHaveLength(3)
   expect(readdirSync(project.path('intake'))).toEqual(['briefs'])
   expect(existsSync(project.path('SOURCE.provenance.json'))).toBe(false)
 })

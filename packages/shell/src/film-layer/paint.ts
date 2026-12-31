@@ -1,4 +1,6 @@
 /* oxlint-disable unicorn/no-array-fill-with-reference-type -- CanvasRenderingContext2D.fill takes a Path2D. */
+import { background } from './surfaces.ts'
+
 type Pen = CanvasRenderingContext2D
 const pixels = Number.parseFloat
 
@@ -45,10 +47,10 @@ function words(pen: Pen, text: Text, style: CSSStyleDeclaration) {
   const metrics = pen.measureText('Mg')
   const lines = new Map<number, { x: number; baseline: number; start: number; end: number }>()
   function append(rect: DOMRect, start: number, end: number) {
-    if (!rect.width) return
     const previous = lines.get(rect.top)
+    // WebKit can give the last character on a clamped line zero width. It still ends that line.
     if (previous) previous.end = end
-    else
+    else if (rect.width)
       lines.set(rect.top, {
         x: rect.left,
         baseline: rect.top + (rect.height + metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2,
@@ -94,18 +96,9 @@ function box(pen: Pen, node: Element, style: CSSStyleDeclaration) {
   const radius = pixels(style.borderTopLeftRadius) || 0
   const path = new Path2D()
   path.roundRect(x, y, width, height, radius)
-  const shadow = style.boxShadow
-  const [dx = 0, dy = 0, blur = 0, spread = 0] = shadow.match(/[-.\d]+px/g)?.map(pixels) ?? []
-  const color = shadow.match(/rgba?\([^)]+\)/)?.[0]
-  if (color && !blur && !shadow.includes('inset')) {
-    pen.fillStyle = color
-    pen.fillRect(x + dx - spread, y + dy - spread, width + spread * 2, height + spread * 2)
-  }
-  pen.fillStyle = style.backgroundColor
-  pen.fill(path)
+  background(pen, rect, path, style, radius)
   const border = pixels(style.borderTopWidth)
   if (border) ring(pen, rect, 0, border, style.borderTopColor, radius)
-  if (color && !blur && shadow.includes('inset')) ring(pen, rect, border, spread, color, radius)
   if (style.backgroundImage.startsWith('repeating-linear-gradient')) {
     // At 135 degrees projection on the gradient axis is (x + y) / sqrt(2).
     const colors = style.backgroundImage.match(/rgba?\([^)]+\)/g)
@@ -213,4 +206,4 @@ export function paintLayer(root: Element, output: Pen, frame: DOMRect, density: 
   output.restore()
 }
 
-const order = (node: Element) => (node.querySelector('.signpost') ? -1 : Number(getComputedStyle(node).zIndex) || 0)
+const order = (node: Element) => Number(getComputedStyle(node).zIndex) || 0

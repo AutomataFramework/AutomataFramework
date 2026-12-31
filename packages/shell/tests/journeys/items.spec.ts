@@ -75,7 +75,7 @@ for (const play of ['slow', 'hold']) {
       await button('Drop').click()
       await expect(page.getByRole('dialog').last()).toContainText('×2')
       await button('Back').click()
-      await page.locator('[data-tab-bar]').getByRole('button', { name: 'Equipment' }).click()
+      await page.getByRole('tab', { name: 'Equipment' }).click()
       await page.getByRole('button', { name: /Nothing worn/ }).click()
       await button('Equip').first().click()
       await expect(page.getByText(/2 → 5/)).toBeVisible()
@@ -120,10 +120,10 @@ test('B37 and B78 · stick picks, centre cancels and short pads stay apart', asy
           }),
         )
         expect(pads).toEqual([
-          [52, 56, 80],
+          [36, 36, 56],
           [130, 38, 60],
-          [186, 81, 60],
-          [140, 141, 60],
+          [202, 81, 60],
+          height === 183 ? [274, 141, 60] : [140, 153, 60],
         ])
         await page.screenshot({ path: info.outputPath('pads-' + height + '.png') })
         await page.locator('[data-quick]').click()
@@ -194,7 +194,7 @@ test('B40 · Spanish large type keeps the grid, card and gear controls apart', a
       return file
     })
     await open(page, copy.url, '?pack&touch')
-    await page.locator('.select-pair button').first().click()
+    await page.locator('[data-action=menu]').click()
     const grid = page.locator('[data-pack]')
     const filters = await grid.locator('nav').boundingBox()
     const bread = grid.getByRole('button', { name: /Pan ×5/ })
@@ -220,7 +220,7 @@ test('B40 · Spanish large type keeps the grid, card and gear controls apart', a
     await page.keyboard.press('Escape')
     await page.setViewportSize({ width: 360, height: 640 })
     await frames(page)
-    await page.locator('[data-tab-bar] .tabs button').nth(1).click()
+    await page.getByRole('tab').nth(1).click()
     await grid.locator('nav button').first().click()
     const equip = grid.getByRole('button', { name: 'Equipar', exact: true }).first()
     await expect(equip).toBeInViewport({ ratio: 1 })
@@ -324,7 +324,7 @@ for (const level of [0, 1, 2]) {
       const stick = await page.locator('.touch .pad.stick').boundingBox()
       const quick = await page.locator('[data-quick]').boundingBox()
       expect(stick!.width).toBe(104 + 26 * level)
-      expect(stick!.y - quick!.y - quick!.height).toBeGreaterThanOrEqual(8)
+      expect(quick!.x - stick!.x - stick!.width).toBeGreaterThanOrEqual(12)
     } finally {
       await copy.close()
     }

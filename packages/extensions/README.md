@@ -207,8 +207,9 @@ const places = facing
   : []
 ```
 
-In the shell, `host.facing()` consumes the latest heading once. A turning 2D view can supply
-it with `faceFrom(own, { position2D, degrees })`. Degrees run clockwise from north.
+Supply a turning view with `faceFrom(own, { position2D, degrees })`. Degrees run clockwise from north.
+The shell samples it once per drawn tick. The compass and minimap can both read that sample through
+`host.facing()` or subscribe to `host.parts.facing`.
 
 The default span is 180 degrees. Each place has a `share` from −1 (left) to 1 (right).
 A mark outside the span stays at the edge with `side` set to `left` or `right`. Marks closer
@@ -283,13 +284,39 @@ and `statCount` returns null. Call `earn(simulation, file, memory, id)` or regis
 Import `goalsUi` from `@automataframework/extensions/ui/goals` and `mapsUi` from
 `@automataframework/extensions/ui/maps`. Pass them in `ui` alongside the headless
 `extensions: [life, levels, paths, goals, maps]`. The HUD reads the player's rule memory.
-The Map tab lists only found places. Drag to pan, zoom or find the player. Choose an empty spot to add
+The Map tab lists only discovered places from the legend. Drag to pan, zoom or find the player. Choose an empty spot to add
 a pin, choose a pin to remove it, or choose an open gate and confirm travel. Legend filters last for the
 page session. Pins live in rule memory and follow saves. The preview's `/map/` route demonstrates both HUD items.
+
+Choose a place or point and press **Set waypoint** to follow it on both maps. **Clear waypoint**
+returns the dashed line and minimap edge arrow to the tracked goal. With `routes`, the line follows
+the shortest path between the nearest open cells or graph places. Without a path it runs straight
+to the target. Set `--map-route` and `--map-route-under` to change the line and its backing.
+
+Each map stores one waypoint in rule memory, including saves and replays. Use
+`setWaypoint(file, memory, position2D)`, `mapWaypoint(file, memory)` and `clearWaypoint(file, memory)`
+from `@automataframework/extensions/maps`. Player commands are `map.waypoint` with `{ map, x, y }`
+and `map.unwaypoint` with `{ map }`.
 
 A format 3 [map](../../docs/examples/map.json) can use a picture or name a drawing source.
 Use `routes` to link travel to a paths file independently of the drawing. Each place names a legend
 entry. Give the entry an image in `icon`, a built-in name from `glyphNames` in `glyph`, or just a label.
+A label alone gives the place a pin. Both views label each room at its area-weighted centre and show
+doors, checkpoints and signs from the `places` file named by `map.level` or the current level.
+Set `markers.rooms` or `markers.places` to `false` to hide either automatic layer.
+
+Call `marker(simulation, { kind: 'entity', id: 'guide', glyph: 'person', position2D })` each tick to
+track a guide. An entity without a known glyph appears as a dot. Use `kind: 'waypoint'` for a ringed
+diamond. Give a marker a translated `label` key for its Map button. The minimap opens the Map tab.
+
+The minimap keeps the player marker centred. Set `range` to the distance from the player to the side
+edge in map units. It defaults to one sixth of the map’s longer side. North stays up unless the HUD
+item sets `heading: 'player'`, which turns the map and marks north on its rim. Without `faceFrom`,
+the cone appears after the player moves at least one map unit and follows the last such move.
+
+The Map tab’s **Rotate minimap** button saves the choice across visits. The shell setting
+`minimapHeading` starts at 0 for the game’s default. Set it to 1 for north up or 2 for player up.
+
 A picture needs `bounds2D` with an origin and positive dimensions unless a source supplies its extent.
 
 Call `resolveMap(content, item, level)` with the loaded files and the current level id. It uses
@@ -299,9 +326,21 @@ A picture takes precedence over a named source. Without either, the resolver loo
 the level id or the only file. If several files remain, read `diagnostic` and set an explicit source.
 
 The [lobby plan](../../docs/examples/mapGeometry.json) stores a room in metres. Each floor has
-a lower height `from` and an exclusive upper height `to`. Bands may touch. Use `fog.mode` of
-`room` for areas with room ids, or `radius` with a positive distance. The headless resolver returns
-geometry for custom renderers. The built-in drawing still displays pictures and paths.
+a lower height `from` and an exclusive upper height `to`. Bands may touch.
+
+Set `fog` to `{ "mode": "radius", "radius": 100 }` to reveal nearby ground in map units, or
+`{ "mode": "room" }` to reveal each room when the player enters a floor area with that room id.
+Pass the geometry to `updateMap(simulation, file, memory, position2D, geometry)` each tick.
+For several floors, pass `{ ...position2D, height: position3D.y }` as the fourth argument.
+Omitting height selects the lowest floor. Omitting geometry leaves fog unchanged.
+
+Exploration lives in rule memory and survives saves and replays. Both map views mask terrain,
+pictures, room labels and places. Navigation stays visible. The [map example](../../packages/shell/tests/lib/map.ts)
+uses radius fog. Walk right to reveal the street.
+
+For a custom renderer, call `revealFog(file, memory, geometry, position2D)` to update exploration alone.
+Use `fogGrid(file.bounds2D ?? geometry.bounds2D, radius)` and `revealedRows(file.id, memory, floor.id, grid)`
+for merged rectangles, or `revealedRooms(file.id, memory, floor)` for outlines and holes grouped by area.
 
 Call `updateMap(simulation, file, memory, position2D)` each tick to discover places within reach. Use `findPlace`
 to reveal one explicitly. Read discoveries with `placeFound` and pins with `mapPins`. A map holds

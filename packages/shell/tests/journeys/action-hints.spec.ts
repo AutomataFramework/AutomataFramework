@@ -877,7 +877,7 @@ for (const language of ['en', 'es'])
             return {
               buttons,
               measure: rect('.act-measure').height,
-              pauseGap: rect('.pad.main').top - rect('.pausebtn').bottom,
+              pauseGap: rect('.pad.main').top - rect('[data-action=pause]').bottom,
             }
           })
           expect(result.pauseGap).toBeGreaterThanOrEqual(8)

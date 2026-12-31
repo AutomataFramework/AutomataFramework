@@ -1,9 +1,12 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { contentKey } from '@automataframework/core'
 import { z } from 'zod'
-import { capabilityForClass, type AssetBrief, type AssetCapability } from './contract/contract.ts'
+import { capabilityForClass, isSprite, type AssetBrief, type AssetCapability } from './contract/contract.ts'
 
 const words = z.string().trim().min(1)
+const spriteFile = words.refine((path) => !path.startsWith('intake/') && contentKey(path).ok)
+const spritePreparation = z.strictObject({ file: spriteFile })
 const briefSchema = z.object({
   format: z.literal(1),
   kind: z.literal('assetBrief'),
@@ -35,20 +38,23 @@ function readOutput(folder: string, id: string, kind: string) {
   try {
     const brief = briefSchema.parse(JSON.parse(readFileSync(path, 'utf8')))
     const { deliver, prepare } = brief
+    const sprite = isSprite(kind)
     const place =
       capability === 'model3D'
         ? 'models/' + id + '.glb'
         : capability === 'image' || capability === 'pbr' || capability === 'hdri'
-          ? 'textures/' + id + '.' + kind + '.png'
+          ? (sprite ? 'sprites/' : 'textures/') + id + '.' + kind + '.png'
           : 'sounds/' + id + '.wav'
     if (
       !capability ||
       brief.id !== id ||
       brief.class !== kind ||
       deliver.file !== 'intake/' + place ||
-      prepare.file !== deliver.file ||
-      prepare.id !== id ||
-      prepare.class !== (kind === 'reference' ? 'albedo' : kind)
+      (sprite
+        ? deliver.format !== 'png' || !spritePreparation.safeParse(prepare).success
+        : prepare.file !== deliver.file ||
+          prepare.id !== id ||
+          prepare.class !== (kind === 'reference' ? 'albedo' : kind))
     )
       throw Error()
     return { brief, capability, output: { class: kind, file: deliver.file } }

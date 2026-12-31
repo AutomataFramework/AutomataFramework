@@ -16,7 +16,13 @@ function isSwitch(field: z.ZodType): boolean {
 }
 
 const optionName = (name: string) =>
-  ({ codeReviewed: 'code-reviewed', dryRun: 'dry-run', skipStock: 'skip-stock' })[name] ?? name
+  ({
+    codeReviewed: 'code-reviewed',
+    dryRun: 'dry-run',
+    skipStock: 'skip-stock',
+    forkEvery: 'fork-every',
+    branchSeconds: 'branch-seconds',
+  })[name] ?? name
 
 /** Help in plain words: the list of what to do, or one command with its flags. */
 const help = (commands: Command[], c?: Command): string =>
@@ -71,7 +77,7 @@ export async function main(args: string[], io: Io): Promise<number> {
     .configureHelp({ formatHelp: () => help(commands, command) })
   const fields = Object.entries(command.input.shape)
   for (const [name, field] of fields)
-    program.option(isSwitch(field) ? `--${optionName(name)}` : `--${name} <value>`, field.description ?? '')
+    program.option(isSwitch(field) ? `--${optionName(name)}` : `--${optionName(name)} <value>`, field.description ?? '')
   if (group === 'export') program.argument('[target]')
   else if (['bake', 'rename', 'press', 'create', 'delete', 'new'].includes(group) || !isBuiltin(command))
     for (const [name, field] of fields) if (!isSwitch(field)) program.argument(`[${name}]`)

@@ -124,7 +124,8 @@ export type Host = {
   ui: import('./extensions.ts').ShellUi
   game: GamePort
   device: ReadableAtom<import('../devices/device.ts').Device>
-  /** Consumes the latest view facing supplied for the HUD. */
+  hud: ReadableAtom<Hud | undefined>
+  /** Returns the facing shared by all HUD readers for this drawn tick. */
   facing(): Facing | undefined
   readPath(path: string): string
   round: ReadableAtom<number>

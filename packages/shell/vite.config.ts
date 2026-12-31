@@ -2,6 +2,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { compactLook } from './src/ui-v2/compact-look.ts'
 import { compactShellMessages } from './src/words/compact-packs.ts'
 import { debugLicence } from './src/debug/licence.ts'
 
@@ -43,7 +44,7 @@ export default defineConfig({
   // The consuming game decides whether to include development tools.
   define: { 'import.meta.env.DEV': 'import.meta.env.DEV' },
   resolve: { alias: debugAliases },
-  plugins: [compactShellMessages(), tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
+  plugins: [compactLook(), compactShellMessages(), tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
   build: {
     lib: {
       entry: {

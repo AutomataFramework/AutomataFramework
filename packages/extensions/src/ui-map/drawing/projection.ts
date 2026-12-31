@@ -10,6 +10,8 @@ export function markerBounds(markers: readonly { position2D: Vector2D }[]) {
 
 const style = ({ x, y }: Vector2D) => 'left:' + x + 'px;top:' + y + 'px'
 
+export type Camera = { inverse: string; transform: string; screen(point: Vector2D): Vector2D }
+
 export function projection(
   width: number,
   height: number,
@@ -17,13 +19,10 @@ export function projection(
   inset: number,
   zoom: number,
   center?: Vector2D,
+  camera?: Camera,
 ) {
-  const inner = {
-    left: inset,
-    top: inset,
-    width: Math.max(0, width - 2 * inset),
-    height: Math.max(0, height - 2 * inset),
-  }
+  const room = (length: number) => Math.max(0, length - 2 * inset)
+  const inner = { left: inset, top: inset, width: room(width), height: room(height) }
   const fit = Math.min(
     size.width ? inner.width / size.width : Infinity,
     size.height ? inner.height / size.height : Infinity,
@@ -32,9 +31,10 @@ export function projection(
   const origin = center ?? { x: size.x + size.width / 2, y: size.y + size.height / 2 }
   const left = width / 2 - origin.x * scale,
     top = height / 2 - origin.y * scale
-  const screen = ({ x, y }: Vector2D) => ({ x: left + x * scale, y: top + y * scale })
+  const screen = camera?.screen ?? (({ x, y }: Vector2D) => ({ x: left + x * scale, y: top + y * scale }))
   return {
-    transform: `translate(${left} ${top}) scale(${scale})`,
+    inverse: camera?.inverse ?? `scale(${1 / scale}) translate(${-left} ${-top})`,
+    transform: camera?.transform ?? `translate(${left} ${top}) scale(${scale})`,
     world: (x = width / 2, y = height / 2) => ({ x: (x - left) / scale, y: (y - top) / scale }),
     at(point: Vector2D) {
       const { x, y } = screen(point)

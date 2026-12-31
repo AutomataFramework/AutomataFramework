@@ -40,11 +40,15 @@ export async function contrast(page: Page) {
         right = innerWidth,
         top = 0,
         bottom = innerHeight,
-        opacity = 1
+        opacity = 1,
+        fixed = false
       for (let element: Element | null = parent; element; element = element.parentElement) {
         const style = getComputedStyle(element)
         const box = element.getBoundingClientRect()
         opacity *= Number(style.opacity)
+        // The fixed game fills the viewport even when its overflow-hidden page has no in-flow height.
+        if (fixed && (element === document.body || element === document.documentElement)) continue
+        fixed ||= style.position === 'fixed'
         if (style.overflowX !== 'visible') {
           left = Math.max(left, box.left)
           right = Math.min(right, box.right)

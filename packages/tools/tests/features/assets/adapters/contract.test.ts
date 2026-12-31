@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { existsSync, mkdtempDisposableSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AssetAdapter, AssetBrief, AssetResult, GenerateOptions } from '../../../../src/index.ts'
@@ -8,9 +8,46 @@ import { loadAdapterSettings } from '../../../../src/asset-adapters/settings.ts'
 import { meter } from '../../../../src/asset-adapters/spend.ts'
 import { builtinAdapters } from '../../../../src/asset-acquire/builtin.ts'
 import { context, extension } from '../../../../src/asset-acquire/outside.ts'
+import { prepareListed } from '../../../../src/assets/prepare.ts'
 import { assetCommands } from '../../../../src/asset-acquire/command.ts'
 import { runCommand } from '../../../../src/commands/builtins.ts'
 import { fakeOutside, game, image, library, raw, routes, state, studio, token } from '../../../lib/adapters.ts'
+import { ambientcg } from '../../../../src/asset-adapters/stock/ambientcg.ts'
+import { ambientcgRoutes } from './fixtures/ambientcg.ts'
+import type { Outside } from '../../../../src/asset-adapters/contract/outside.ts'
+import { elevenlabs } from '../../../../src/asset-adapters/audio/elevenlabs.ts'
+import { stableAudio } from '../../../../src/asset-adapters/audio/stable-audio.ts'
+import { synth } from '../../../../src/asset-adapters/audio/synth.ts'
+import { soundfont } from '../../../../src/asset-adapters/audio/soundfont.ts'
+import { elevenlabsFixture } from './fixtures/elevenlabs.ts'
+import { stableAudioFixture } from './fixtures/stable-audio.ts'
+import { synthFixture } from './fixtures/synth.ts'
+import { soundfontFixture } from './fixtures/soundfont.ts'
+import { pixellab } from '../../../../src/asset-adapters/image/pixellab.ts'
+import { pixellabFixture } from './fixtures/pixellab.ts'
+import { openaiImage } from '../../../../src/asset-adapters/image/openai-image.ts'
+import { geminiImagen } from '../../../../src/asset-adapters/image/gemini-imagen.ts'
+import { openaiFixture } from './fixtures/openai-image.ts'
+import { imagenFixture } from './fixtures/gemini-imagen.ts'
+import { polyhaven } from '../../../../src/asset-adapters/stock/polyhaven.ts'
+import { polyhavenRoutes } from './fixtures/polyhaven.ts'
+import { fal } from '../../../../src/asset-adapters/router/fal.ts'
+import { replicate } from '../../../../src/asset-adapters/router/replicate.ts'
+import { falFixture } from './fixtures/fal.ts'
+import { replicateFixture } from './fixtures/replicate.ts'
+
+import { meshy } from '../../../../src/asset-adapters/model/meshy.ts'
+import { meshyFixture } from './fixtures/meshy.ts'
+import { tripo } from '../../../../src/asset-adapters/model/tripo.ts'
+import { tripoFixture } from './fixtures/tripo.ts'
+import { rodin } from '../../../../src/asset-adapters/model/rodin.ts'
+import { rodinFixture } from './fixtures/rodin.ts'
+import { comfyui } from '../../../../src/asset-adapters/local/comfyui.ts'
+import { blender } from '../../../../src/asset-adapters/local/blender.ts'
+import { localSpeech } from '../../../../src/asset-adapters/local/local-speech.ts'
+import { comfyuiFixture } from './fixtures/comfyui.ts'
+import { blenderFixture } from './fixtures/blender.ts'
+import { speechFixture } from './fixtures/local-speech.ts'
 
 const brief: AssetBrief = {
   id: 'oak',
@@ -33,12 +70,51 @@ type Fixture = {
   brief: AssetBrief
   options: GenerateOptions
   routes: typeof routes
-  read: string
+  read?: string
+  settings?: Record<string, unknown> | ((cwd: string) => Record<string, unknown>)
+  start?: Outside['start']
   task?: { id: string; submit: string }
   charges: number[]
   waits: number[]
 }
 const fixtures = new Map<AssetAdapter, Fixture>([
+  [elevenlabs, elevenlabsFixture],
+  [stableAudio, stableAudioFixture],
+  [synth, synthFixture],
+  [soundfont, soundfontFixture],
+  [comfyui, comfyuiFixture],
+  [blender, blenderFixture],
+  [localSpeech, speechFixture],
+  [openaiImage, openaiFixture],
+  [pixellab, pixellabFixture],
+  [geminiImagen, imagenFixture],
+  [fal, falFixture],
+  [replicate, replicateFixture],
+  [
+    ambientcg,
+    {
+      brief,
+      options: { ...options, pick: 'ambientcg:Wood001' },
+      routes: ambientcgRoutes,
+      read: 'ambientcg.com/api/v2/full_json',
+      charges: [],
+      waits: [],
+    },
+  ],
+  [
+    polyhaven,
+    {
+      brief,
+      options: { ...options, pick: 'polyhaven:oak' },
+      routes: polyhavenRoutes,
+      read: 'api.polyhaven.com/files/oak',
+      charges: [],
+      waits: [],
+    },
+  ],
+  [meshy, meshyFixture],
+  [tripo, tripoFixture],
+  [rodin, rodinFixture],
   [
     library,
     { brief, options: { ...options, pick: 'library:oak' }, routes, read: 'files.test/oak', charges: [], waits: [] },
@@ -71,12 +147,29 @@ function setup(
 ) {
   const fixture = fixtureFor(adapter)
   const fake = fakeOutside(network)
+  if (adapter === soundfont) writeFileSync(join(cwd, soundfontFixture.settings.soundFont), 'bank')
+  if (fixture.start) {
+    const record = fake.outside.start
+    const start = fixture.start
+    fake.outside.start = async (...args) => {
+      await record(...args)
+      return start(...args)
+    }
+  }
   const tasks: string[] = [],
     lines: string[] = []
   const keys = adapters.flatMap((item) => item.secrets ?? [])
   const secrets = Object.fromEntries(keys.map((key) => [key, key === 'STUDIO_KEY' ? token : token + '-' + key]))
   if (missing) delete secrets[missing]
-  const env = { PATH: 'programs', HOME: cwd, PRIVATE: 'never pass', ...secrets }
+  const entry = typeof fixture.settings === 'function' ? fixture.settings(cwd) : fixture.settings
+  if (entry) {
+    mkdirSync(join(cwd, 'automata'), { recursive: true })
+    const config = { format: 1, adapters: { [adapter.name]: entry } }
+    writeFileSync(join(cwd, 'automata/adapters.json'), JSON.stringify(config), { mode: 0o600 })
+  }
+  const hosts = [...adapter.hosts]
+  if (adapter.authMode === 'local' && typeof entry?.baseUrl === 'string') hosts.push(new URL(entry.baseUrl).host)
+  const env = { PATH: 'programs', HOME: cwd, XDG_CONFIG_HOME: cwd, PRIVATE: 'never pass', ...secrets }
   const settings = loadAdapterSettings(cwd, env, adapters)
   const io = { cwd, env, outside: fake.outside, say: (line: string) => lines.push(line) }
   const cost = settings.estimateFor(adapter, fixture.brief, fixture.options)
@@ -102,9 +195,10 @@ function setup(
       throw error
     } finally {
       expect(lines.join('\n')).not.toContain(token)
+      if (!hosts.length) expect(fake.requests).toHaveLength(0)
       for (const request of fake.requests) {
         expect(request.url).not.toContain(token)
-        expect(adapter.hosts).toContain(new URL(request.url).host)
+        expect(hosts).toContain(new URL(request.url).host)
       }
     }
   }
@@ -124,12 +218,15 @@ test('C1 adapter names are unique and every adapter has a fixture', () => {
 for (const adapter of adapters) {
   const fixture = fixtureFor(adapter)
   const { name, label } = adapter
+  const { read } = fixture
+  if (adapter.hosts.length > 0 && !read) throw Error('Add a read route for ' + name)
   test('C2-C5 and C8 ' + name + ' delivers valid files and provenance within declared access and cost', async () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
     const run = setup(root.path, adapter)
     await expect(run.host.http(new Request('https://undeclared.invalid'))).rejects.toThrow('undeclared host')
     expect(run.requests).toHaveLength(0)
     const { files, provenance } = await run.generate()
+    if (run.requests.length > 0) expect(read).toBeTruthy()
     expect(files.map((file) => file.class).toSorted()).toEqual(
       fixture.brief.outputs.map((output) => output.class).toSorted(),
     )
@@ -175,53 +272,66 @@ for (const adapter of adapters) {
       expect(run.requests).toHaveLength(0)
     })
 
-  test('C8-C9 ' + name + ' reports a redacted 401 without retrying', async () => {
-    using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
-    const network = fixture.routes()
-    const run = setup(root.path, adapter, network)
-    const key = adapter.secrets?.[0]
-    const body = key ? run.host.secret(key) : 'Unauthorized.'
-    network[fixture.read] = () => new Response(body, { status: 401 })
-    const error = await run.generate().catch(String)
-    expect(error).toBe('Error: ' + label + ' answered 401. ' + (key ? '[secret]' : body))
-    expect(run.waits).toEqual(fixture.waits)
-    expect(run.requests.filter((request) => endpoint(request) === fixture.read)).toHaveLength(1)
-  })
+  if (read) {
+    test('C8-C9 ' + name + ' reports a redacted 401 without retrying', async () => {
+      using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
+      const network = fixture.routes()
+      const run = setup(root.path, adapter, network)
+      const key = adapter.secrets?.[0]
+      const body = key ? run.host.secret(key) : 'Unauthorized.'
+      network[read] = () => new Response(body, { status: 401 })
+      const error = await run.generate().catch(String)
+      expect(error).toBe('Error: ' + label + ' answered 401. ' + (key ? '[secret]' : body))
+      expect(run.waits).toEqual(fixture.waits)
+      expect(run.requests.filter((request) => endpoint(request) === read)).toHaveLength(1)
+    })
 
-  test.each([429, 500])('C9 ' + name + ' waits between at most three attempts on %i', async (status) => {
-    using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
-    const network = fixture.routes()
-    const run = setup(root.path, adapter, network)
-    const waitsAtRequest: number[] = []
-    network[fixture.read] = () => {
-      waitsAtRequest.push(run.waits.length)
-      return new Response('Busy.', { status })
-    }
-    await expect(run.generate()).rejects.toThrow(label + ' answered ' + status + '. Busy.')
-    expect(waitsAtRequest.length).toBeGreaterThan(1)
-    expect(waitsAtRequest.length).toBeLessThanOrEqual(3)
-    for (const [index, count] of waitsAtRequest.entries())
-      if (index) expect(count).toBeGreaterThan(waitsAtRequest[index - 1]!)
-  })
+    test.each([429, 500])('C9 ' + name + ' waits between at most three attempts on %i', async (status) => {
+      using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
+      const network = fixture.routes()
+      const run = setup(root.path, adapter, network)
+      const waitsAtRequest: number[] = []
+      network[read] = () => {
+        waitsAtRequest.push(run.waits.length)
+        return new Response('Busy.', { status })
+      }
+      await expect(run.generate()).rejects.toThrow(label + ' answered ' + status + '. Busy.')
+      expect(waitsAtRequest.length).toBeGreaterThan(1)
+      expect(waitsAtRequest.length).toBeLessThanOrEqual(3)
+      for (const [index, count] of waitsAtRequest.entries())
+        if (index) expect(count).toBeGreaterThan(waitsAtRequest[index - 1]!)
+    })
+  }
 
   test('C10 ' + name + ' sends byte-identical bodies for the same brief and seed', async () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
     async function bodies() {
       const run = setup(root.path, adapter)
-      await run.generate()
-      return Promise.all(run.requests.map(async (request) => new Uint8Array(await request.arrayBuffer())))
+      const { files } = await run.generate()
+      const requests = await Promise.all(
+        run.requests.map(async (request) => new Uint8Array(await request.arrayBuffer())),
+      )
+      return {
+        requests,
+        commands: run.commands.map(([command, input, { cwd }]) => [
+          command.map((arg) => arg.replaceAll(cwd, '{cwd}')),
+          input,
+        ]),
+        local: adapter.hosts.length ? [] : files,
+      }
     }
     expect(await bodies()).toEqual(await bodies())
   })
 
   const task = fixture.task
   if (task) {
+    if (!read) throw Error('Add a polling route for ' + name)
     test('C11 ' + name + ' resumes without submitting or charging again', async () => {
       using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
       const run = setup(root.path, adapter)
       await run.generate({ ...fixture.options, resume: task.id })
       expect(run.requests.map(endpoint)).not.toContain(task.submit)
-      expect(run.requests.map(endpoint)).toContain(fixture.read)
+      expect(run.requests.map(endpoint)).toContain(read)
       expect(run.charges).toEqual([])
       expect(run.tasks).toEqual([])
     })
@@ -269,6 +379,19 @@ test('request boundaries refuse undeclared hosts and preserve only bounded redac
   expect(error).not.toContain('private')
   expect(String(error).length).toBeLessThanOrEqual(228)
 })
+test('only an explicit manual HTTP request can inspect a redirect and no request follows it automatically', async () => {
+  using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
+  const { host, requests } = setup(root.path, studio, {
+    'studio.test/task': () => Response.redirect('https://other.test/'),
+  })
+  const url = 'https://studio.test/task'
+  await expect(host.http(new Request(url))).rejects.toThrow('answered 302')
+  await expect(host.download(url)).rejects.toThrow('answered 302')
+  const response = await host.http(new Request(url, { redirect: 'manual' }))
+  expect(response.headers.get('location')).toBe('https://other.test/')
+  expect(requests.map((request) => request.url)).toEqual([url, url, url])
+})
+
 test('downloads refuse credentials, insecure links, oversize and wrong bytes', async () => {
   using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
   const { host, requests } = setup(root.path, studio, {
@@ -316,7 +439,7 @@ test('charges stop before the next billable request', async () => {
 })
 async function expectGenerationFailure(project: ReturnType<typeof game>, implementation: AssetAdapter['generate']) {
   const lines: string[] = []
-  const command = assetCommands([{ ...studio, generate: implementation }]).find(
+  const command = assetCommands([{ ...studio, generate: implementation }], prepareListed).find(
     (item) => item.tool === 'asset_generate',
   )!
   const result = await runCommand(

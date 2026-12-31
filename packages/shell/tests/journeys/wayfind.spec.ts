@@ -1,4 +1,5 @@
 import { test, expect, framed, open, frames, padStandIn, padPress } from '../lib/fixture.ts'
+import { changeFile } from '../lib/change-file.ts'
 import { addMap } from '../lib/map.ts'
 import { keep } from '../lib/notice-page.ts'
 
@@ -12,7 +13,7 @@ for (const language of ['en', 'es']) {
       await padStandIn(page)
       await open(page, copy.url, '?wayfind&touch')
       const screen = page.locator('.game-screen')
-      const mini = page.locator('.hud .slot .chip button')
+      const mini = page.locator('[data-part=minimap] button:visible, [data-action=map]:visible')
       const goal = page.locator('.hud [aria-live] b')
       const arrow = page.locator('.goal-mark .direction')
       const button = (name: string) => screen.getByRole('button', { name, exact: true })
@@ -61,7 +62,7 @@ for (const language of ['en', 'es']) {
             expect(Math.min(back.width, back.height, travel.width, travel.height)).toBeGreaterThanOrEqual(44)
           }
           if (name === 'map-zoom') {
-            const flag = screen.locator('.drawing .goal')
+            const flag = screen.locator(".drawing [data-kind='goal']")
             await expect(flag.locator('[data-pointer]')).toBeVisible()
             expect(
               await flag.evaluate((one) => {
@@ -101,15 +102,16 @@ for (const language of ['en', 'es']) {
       expect(error).toBeLessThanOrEqual(2)
       await shots('goal-line')
       await page.waitForFunction(() => window['__automata'].state().tick > 255)
-      await expect(mini.locator('..')).toHaveCSS('opacity', '0')
-      await expect(goal.locator('../..')).toHaveCSS('opacity', '0')
+      await expect(page.locator('[data-part=minimap]')).toHaveCSS('opacity', '0')
+      await expect(page.locator('[data-part=objective]')).toHaveCSS('opacity', '0')
+      if (await page.locator('[data-action=map]').isVisible()) await expect(mini).toHaveCSS('opacity', '1')
       await shots('goal-edge')
       await page.keyboard.down('ArrowRight')
-      await expect(mini.locator('..')).toHaveCSS('opacity', '1')
+      await expect(page.locator('[data-part=minimap]')).toHaveCSS('opacity', '1')
       await page.keyboard.up('ArrowRight')
       await shots('mini-goalout')
       await page.keyboard.press('h')
-      await expect(goal.locator('../..')).toHaveCSS('opacity', '1')
+      await expect(page.locator('[data-part=objective]')).toHaveCSS('opacity', '1')
       await mini.focus()
       await shots('mini-press')
       if (info.project.name === 'computer') await mini.press('Enter')
@@ -140,7 +142,7 @@ for (const language of ['en', 'es']) {
       await screen.locator('article button').last().click()
       await expect(screen.locator('.pin')).toHaveCount(0)
       await north.click()
-      await expect(screen.locator('article .primary')).toBeDisabled()
+      await expect(screen.locator('article [data-travel]')).toBeDisabled()
       await shots('map-locked')
       await fit.click()
       if (info.project.name === 'computer') await east.press('Enter')
@@ -149,7 +151,7 @@ for (const language of ['en', 'es']) {
         await padPress(page, 0)
       } else await east.tap()
       await shots('map-place')
-      const travel = screen.locator('article .primary')
+      const travel = screen.locator('article [data-travel]')
       if (info.project.name === 'computer') await travel.press('Enter')
       else if (info.project.name === 'tablet') {
         await travel.focus()
@@ -188,13 +190,15 @@ test('B48 B49 · always-on map shows a saved pin and an in-view flag', async ({ 
       path: `${process.env['WAYFIND_SHOTS'] ?? info.outputDir}/goal-inview-${width}x${height}-en.png`,
       scale: 'css',
     })
-    const mini = page.locator('.hud .slot button')
-    await expect(mini.locator('..')).toHaveCSS('opacity', '1')
+    const mini = page.locator('[data-part=minimap] button:visible, [data-action=map]:visible')
+    await expect(page.locator('[data-part=minimap]')).toHaveCSS('opacity', '1')
     await mini.click()
     const screen = page.locator('.game-screen')
+    await screen.getByRole('button', { name: 'Find me' }).click()
     await screen.locator('.surface').press('Enter')
     await screen.locator('article button').last().click()
     await screen.locator('[data-tab-bar] > button').last().click()
+    await page.setViewportSize({ width: 900, height: 600 })
     await expect(mini.locator('.pin')).toBeVisible()
     const send = (name: string) => page.evaluate((event) => window['__automata'].send(event), name)
     await send('pause')
@@ -203,6 +207,87 @@ test('B48 B49 · always-on map shows a saved pin and an in-view flag', async ({ 
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem('automata:test-game:save:2')))
       .toContain('map.town.pin.0')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('a waypoint leads around a wall and clearing it restores the tracked goal', async ({ page, served }, info) => {
+  const copy = await framed(served.built, {})
+  try {
+    addMap(copy.dir, true)
+    changeFile(copy.dir, 'roads.json', () => ({
+      kind: 'paths',
+      format: 2,
+      id: 'roads',
+      grid: {
+        cellSize: 100,
+        diagonals: false,
+        rows: ['.....#.....', '.....#.....', '.....#.....', '...........', '...........', '...........'],
+      },
+    }))
+    await keep(page, { language: 'en' })
+    await open(page, copy.url, '?wayfind&touch')
+    const mini = page.locator('[data-part=minimap] button:visible, [data-action=map]:visible')
+    await mini.click()
+    const screen = page.locator('.game-screen')
+    const route = screen.locator('[data-layer="route"]')
+    const goal = await route.getAttribute('d')
+    expect(goal).toMatch(/L450 350L550 350L650 350.*L1050 140$/)
+    await expect(route).toHaveAttribute('stroke-dasharray', '7 6')
+    await screen.getByRole('button', { name: 'East gate' }).click()
+    const set = screen.getByRole('button', { name: 'Set waypoint' })
+    await set.click()
+    await expect(route).toHaveAttribute('d', /L450 350L550 350L650 350.*L930 225$/)
+    const marker = screen.locator('[data-kind=waypoint]')
+    await expect(marker.locator('circle')).toBeVisible()
+    await page.screenshot({ path: info.outputPath('waypoint.png'), scale: 'css' })
+    await screen.locator('[data-tab-bar] > button').last().click()
+    await page.setViewportSize({ width: 1000, height: 720 })
+    await expect(mini.locator('[data-layer=route]')).toHaveAttribute('stroke-dasharray', '3 3')
+    await expect(mini.locator('[data-layer=route]')).toHaveAttribute('d', /L930 225$/)
+    await expect(mini.locator('[data-objective]')).toBeVisible()
+    await mini.click()
+    await marker.click()
+    await screen.locator('article').getByRole('button', { name: 'Clear waypoint' }).click()
+    await expect(marker).toHaveCount(0)
+    await expect(route).toHaveAttribute('d', goal!)
+    await screen.locator('.surface').press('Enter')
+    await set.click()
+    await expect(route).toHaveAttribute('d', /L550 260$/)
+    await screen.locator('aside').getByRole('button', { name: 'Clear waypoint' }).click()
+    await expect(route).toHaveAttribute('d', goal!)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('crossing the bridge follows player height and keeps the two fog masks separate', async ({ page, served }) => {
+  const copy = await framed(served.built, {})
+  try {
+    addMap(copy.dir, 'explore')
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await keep(page, { language: 'en' })
+    await open(page, copy.url, '?wayfind')
+    const mini = page.locator('[data-part=minimap] button')
+    await expect(mini.locator('[mask] [data-layer=floor]')).toBeVisible()
+    await page.keyboard.down('ArrowRight')
+    await expect(mini.locator('[mask] image')).toHaveAttribute('href', 'bridge.png')
+    await page.keyboard.up('ArrowRight')
+    await mini.click()
+    const screen = page.locator('.game-screen')
+    const bridge = screen.getByRole('button', { name: 'Bridge', exact: true })
+    await expect(bridge).toHaveAttribute('aria-pressed', 'true')
+    const mask = screen.locator('mask path')
+    await expect(mask).toHaveCount(1)
+    const revealed = await mask.getAttribute('d')
+    await screen.getByRole('button', { name: 'Street', exact: true }).click()
+    await expect(screen.locator('[mask] [data-layer=floor]')).toBeVisible()
+    await expect(mask).not.toHaveAttribute('d', revealed!)
+    await screen.getByRole('button', { name: 'Find me' }).click()
+    await expect(bridge).toHaveAttribute('aria-pressed', 'true')
+    await expect(screen.locator('[mask] image')).toHaveAttribute('href', 'bridge.png')
+    await expect(mask).toHaveAttribute('d', revealed!)
   } finally {
     await copy.close()
   }

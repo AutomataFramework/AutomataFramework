@@ -22,6 +22,7 @@ import {
 import { drainCues } from '../access/access.ts'
 import { atom } from 'nanostores'
 import type { Hud } from '../formats/screen-schemas.ts'
+import { on, taps } from '../playtest/tap.ts'
 import type { ReplayPort } from '../replay/viewer.ts'
 
 /** The inputs the step to `tick` was handed, read from the round's runs. */
@@ -75,16 +76,21 @@ export function keepRounds<GameState>(options: {
       invalidate()
       changedBars.clear()
       slow = 1
+      if (on) taps?.get(own)?.begin(state.get())
       if (!options.on) return
       round = undefined
       hasReplay.set(false)
       recording = recordRound(state.get() as State<unknown>)
     },
-    note: (inputs: Inputs): void => recording?.note(structuredClone(inputs)),
+    note(inputs: Inputs): void {
+      if (on) taps?.get(own)?.step(inputs, state.get().tick)
+      recording?.note(structuredClone(inputs))
+    },
     /** After each step of play, with whether it called `checkpoint()`; the round is kept once the game has an outcome. */
     stepped(marked: boolean): void {
       slow = takeSlowMotion(simulationOf(own))
       const now = state.get()
+      if (on && now.outcome) taps?.get(own)?.ended(now.outcome)
       if (!recording) return
       recording.stepped(now as State<unknown>, marked)
       if (now.outcome === null) return

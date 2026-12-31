@@ -231,16 +231,24 @@ test('every skill says when to use it and stays short', () => {
 })
 
 test("every command and MCP tool is in the tools skill and the game's scripts", () => {
-  const rows = read(skillPath('use-the-tools'))
-    .split('\n')
-    .filter((line) => line.startsWith('| `npm run '))
-  expect(rows).toHaveLength(commands.length)
-  for (const { name, tool } of commands) {
+  const text = read(skillPath('use-the-tools'))
+  const rows = text.split('\n').filter((line) => line.startsWith('| `npm run '))
+  const direct = commands.filter(({ name }) => name.startsWith('asset '))
+  expect(direct.map(({ tool }) => tool).toSorted()).toEqual([
+    'asset_adapters',
+    'asset_brief',
+    'asset_fetch',
+    'asset_generate',
+  ])
+  for (const { name, tool } of direct) expect(text).toContain(`| \`automata ${name}\` | \`${tool}\` |`)
+  expect(rows.length + direct.length).toBe(commands.length)
+  for (const { name, tool } of commands.filter((command) => !direct.includes(command))) {
     expect(
       rows.some((line) => line.startsWith(`| \`npm run ${name}\` | \`${tool}\` |`)),
       name,
     ).toBe(true)
-    expect(scripts[name]).toBe(`automata ${name}`)
+    const script = name.split(' ')[0]!
+    expect(scripts[script]).toBe(`automata ${script}`)
   }
 })
 
@@ -250,10 +258,6 @@ const packTools = [
   'environment_light',
   'anatomy_list',
   'anatomy_audit',
-  'asset_brief',
-  'asset_fetch',
-  'asset_generate',
-  'asset_adapters',
   'asset_prepare',
   'asset_inspect',
   'asset_place',

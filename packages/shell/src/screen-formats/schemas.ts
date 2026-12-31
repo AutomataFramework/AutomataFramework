@@ -341,7 +341,10 @@ export type Screen = z.input<typeof screenSchema>
 export type Item = Screen['items'][number]
 export type Chip = z.input<typeof chipSchema>
 type Wayfinding = Pick<Chip, 'id' | 'where' | 'player' | 'show'> &
-  ({ type: 'goal'; goals: string } | { type: 'minimap'; map: string })
+  (
+    | { type: 'goal'; goals: string }
+    | { type: 'minimap'; map?: string; level?: string; heading?: 'north' | 'player'; range?: number }
+  )
 /** Configures the heads-up display. */
 export type Hud = Pick<z.input<typeof hudSchema>, 'format' | 'id' | 'kind'> &
   Record<string, unknown> & { items: (Chip | Wayfinding)[] }

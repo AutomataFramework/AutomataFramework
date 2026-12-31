@@ -80,7 +80,12 @@ export function nextLit(lit: number, counts: readonly number[], pressed: boolean
   return lit
 }
 
-type Mark = { kind: 'goal' | 'player'; label?: string }
+type Mark = {
+  kind: 'goal' | 'player' | 'waypoint' | 'entity'
+  label?: string
+  glyph?: string
+  id?: string
+}
 /** Identifies a point of interest to present. */
 export type Marker = Mark & { position2D: Vector2D; position3D?: Vector3D }
 const markers = request<Marker>('markers', {

@@ -21,7 +21,9 @@ for (const language of ['en', 'es']) {
       }
       async function shots(name: string) {
         await expect(rows.first()).toBeVisible()
-        await expect(page.locator('.touch .pad:visible,.action-hints .act:visible')).toHaveCount(0)
+        await expect(
+          page.locator('.touch .pad:visible,.action-hints .act:visible,[data-part=interact]:visible'),
+        ).toHaveCount(0)
         const original = page.viewportSize()!
         async function shoot(width: number, height: number) {
           await page.setViewportSize({ width, height })
@@ -37,6 +39,11 @@ for (const language of ['en', 'es']) {
                 .map((button) => button.outerHTML),
             ),
           ).toEqual([])
+          if (name === 'shop') {
+            await expect(screen.locator('[data-part=menu-close]')).toBeInViewport({ ratio: 1 })
+            const actions = await screen.locator('[data-part=purse] nav button').all()
+            await Promise.all(actions.map((button) => expect(button).toBeInViewport({ ratio: 1 })))
+          }
           if (name.startsWith('skills')) {
             const tracks = await rows.first().evaluate((button) => {
               const canvas = button.closest('section')!
@@ -132,8 +139,8 @@ for (const language of ['en', 'es']) {
           }
         }
       }
-      await expect(page.locator('.action-hints .act').first()).toBeVisible()
-      await page.locator('.select-pair button').first().click()
+      await expect(page.locator('[data-part=interact]')).toBeVisible()
+      await page.locator('[data-action=menu]').click()
       await shots('skills')
       await page.keyboard.press(']')
       await expect(screen).toContainText(large ? 'Logro oculto' : 'Hidden achievement')

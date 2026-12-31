@@ -11,6 +11,7 @@
 @import './base.css' layer(base);
 @import './levels.css';
 @import './hud.css';
+@import '../../ui-v2/layout.css';
 @import './tabs.css';
 @import '../../saves/saves-screen/short.css';
 @import '../../controls/controls.css';
@@ -30,9 +31,9 @@
 @source '../../sound-marks/sound-badge/*.svelte';
 
 @source '../../overlays/extension-overlays/*.svelte';
-@source '../../selection/select-menu/*.svelte';
+@source '../../menu-shell/*.svelte';
 @source '../../dialogs/position-dots/*.svelte';
-@source '../../notices/*.svelte';
+@source '../../hud-zones/*.svelte';
 @source '../../action-hints/hint-button/*.svelte';
 @source '../../credits/*.svelte';
 @source '../../credits/resume-count/*.svelte';

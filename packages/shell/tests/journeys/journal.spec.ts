@@ -153,7 +153,7 @@ for (const [language, textSize] of [
             await expect(page.locator('.game-screen h1')).toHaveText(language === 'en' ? 'Select' : 'Mochila')
           if (width < 600) {
             const widths = await page
-              .locator('.outer .tabs button')
+              .getByRole('tab')
               .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().width))
             expect(widths).toHaveLength(6)
             expect(widths).toEqual(Array(6).fill(44))
@@ -171,8 +171,8 @@ for (const [language, textSize] of [
       await expect(lines.getByRole('dialog')).toBeVisible()
       await shot('detail')
       await capture('detail')
-      const back = page.locator('.game-screen header button')
-      const close = page.locator('.game-screen .outer > button').last()
+      const back = page.locator('[data-part=menu-head] > button:not([data-part])')
+      const close = page.locator('[data-part=menu-close]').last()
       for (const [direction, button, target] of [
         ['Down', 13, back],
         ['Up', 12, close],
@@ -235,7 +235,7 @@ for (const language of ['en', 'es']) {
       await keep(page, { language, textSize: language === 'en' ? 0 : 2, flashSeen: true })
       await page.setViewportSize({ width: 360, height: 640 })
       await open(page, copy.url, '?journal&empty')
-      const button = page.locator('.select-pair button').first()
+      const button = page.locator('[data-action=menu]')
       if (info.project.use.hasTouch) await button.tap()
       else await button.click()
       const tabs = page.locator('.journal button[aria-pressed]')
@@ -367,7 +367,7 @@ test('C62 C64 Read each tab with one input and the remapped jump button', async 
     })
     await open(page, copy.url, '?journal')
     await expect(page.locator('.tip-prompt')).toBeVisible()
-    if (touch) await page.locator('.select-pair button').first().tap()
+    if (touch) await page.locator('[data-action=menu]').tap()
     else if (pad) await padPress(page, 8)
     else await page.keyboard.press('i')
     const tabs = page.locator('.journal .inner button')

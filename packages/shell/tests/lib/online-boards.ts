@@ -98,7 +98,7 @@ export async function picture(page: Page, path: string, selector: string) {
     const size = await element.locator('p').evaluate((body) => parseFloat(getComputedStyle(body).fontSize))
     expect(size, path).toBeGreaterThanOrEqual(20)
   } else if (await element.evaluate((el) => el.matches('.popup'))) {
-    await expect(page.locator('.hud .pausebtn')).toBeVisible()
+    await expect(page.locator('.hud [data-action=pause]')).toBeVisible()
     const chips = await page
       .locator('.hud .chip:visible')
       .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON() as DOMRect))

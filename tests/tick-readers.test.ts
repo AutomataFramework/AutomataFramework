@@ -25,6 +25,8 @@ const inputClock = [
   'tools/game-browser/stations',
   'tools/play-commands/play',
   'tools/play-commands/replay',
+  'tools/playtest/observe',
+  'tools/playtest/timeline',
 ] as const
 
 test('new gameplay clocks use gameTick so a freeze cannot age them', () => {

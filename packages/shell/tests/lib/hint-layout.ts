@@ -22,8 +22,9 @@ export async function checkBoard(
     return {
       stage: shell.getBoundingClientRect().toJSON() as DOMRect,
       time: boxes('.slot.top .chip')[0]!,
-      left: boxes('.slot.top-left .chip'),
-      corners: boxes('.slot.top-left .chip, .slot.top-right .chip, .pausebtn'),
+      stats: boxes('[data-part=stats]')[0]!,
+      left: boxes('[data-part=stat] .chip'),
+      corners: boxes('.slot.top-left .chip, .slot.top-right .chip, [data-part=system-bar]'),
       stick: boxes('.touch .stick')[0],
       pads: boxes('.touch .pad'),
       markers: boxes('.marker'),
@@ -37,21 +38,27 @@ export async function checkBoard(
       }),
     }
   })
-  const { stage, time, left, corners, stick, pads, markers, hits, buttons, holds, things } = layout
+  const { stage, time, stats, left, corners, stick, pads, markers, hits, buttons, holds, things } = layout
   expect([stage.width, stage.height]).toEqual([width, height])
   expect(left).toHaveLength(2)
   expect(corners).toHaveLength(3)
   expect(time.left).toBeGreaterThanOrEqual(stage.left)
   expect(time.right).toBeLessThanOrEqual(stage.right)
-  for (const corner of corners) expect(gapBetween(time, corner)).toBeGreaterThanOrEqual(8)
-  if (height <= 260) expect(left[0]!.top).toBe(left[1]!.top)
+  for (const corner of [stats, ...corners]) expect(gapBetween(time, corner)).toBeGreaterThanOrEqual(8)
+  const rowHeight = textSize === 2 ? 31.4 : 26
+  expect(stats.height).toBeCloseTo(rowHeight, 1)
+  for (const cell of left) {
+    expect(cell.top + cell.height / 2).toBeCloseTo(stats.top + stats.height / 2, 1)
+    expect(cell.left).toBeGreaterThanOrEqual(stats.left)
+    expect(cell.right).toBeLessThanOrEqual(stats.right)
+  }
   if (touch) {
     expect(pads).toHaveLength(2)
-    for (const chip of [...left, time]) for (const pad of pads) expect(gapBetween(chip, pad)).toBeGreaterThanOrEqual(8)
+    for (const chip of [stats, ...left, time])
+      for (const pad of pads) expect(gapBetween(chip, pad)).toBeGreaterThanOrEqual(8)
     if (height <= 260) {
-      expect(stick!.top - stage.top).toBe(height - 103)
-      const stickGap = textSize === 2 ? 15.9 : 30.7
-      expect(stick!.top - left[1]!.bottom).toBeCloseTo(stickGap + height - 183, 1)
+      expect(stick!.top - stage.top).toBe(height - 86)
+      expect(stick!.top - stats.bottom).toBeCloseTo(height - 86 - 6 - rowHeight, 1)
     }
     if (height === 183 && language === 'en' && textSize === 0) {
       await expect(page.locator('.touch .pad.main')).toBeVisible()
@@ -75,10 +82,9 @@ export async function checkBoard(
     expect(buttons).toHaveLength(2)
     if (height === 183) {
       await expect(page.locator('.leader line')).toHaveCount(1)
-      if (textSize === 2) expect(holds[0]!.top).toBeGreaterThan(markers[1]!.bottom)
-      else expect(holds[0]!.bottom).toBeLessThan(markers[1]!.top)
+      expect(holds[0]!.bottom).toBeLessThan(markers[1]!.top)
     }
-    for (const other of [time, ...corners, ...markers, ...things, ...buttons])
+    for (const other of [time, stats, ...corners, ...markers, ...things, ...buttons])
       expect(gapBetween(holds[0]!, other), JSON.stringify({ hold: holds[0], other })).toBeGreaterThanOrEqual(8)
   }
 }

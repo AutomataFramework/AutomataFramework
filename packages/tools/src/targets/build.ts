@@ -47,7 +47,7 @@ export async function buildSite(target: ExportTarget, project: ExportProject, fo
     plugins: selection ? [extensionPlugin(project.folder, selection.index, selection.stripped)] : [],
     root: project.folder,
     base: './',
-    define: { AUTOMATA_EXPORT_BUILD: 'true' },
+    define: { AUTOMATA_EXPORT_BUILD: 'true', AUTOMATA_PLAYTEST: 'false' },
     logLevel: 'silent',
     build: { outDir: folder, emptyOutDir: false, copyPublicDir: false, sourcemap: false },
   })

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { setContext } from 'svelte'
+  import { setContext, type Snippet } from 'svelte'
   import type { ReadableAtom as Readable } from 'nanostores'
   import type { Hud as HudFile, Theme } from '../formats/screen-schemas.ts'
   import Turn from '../turns/Turn.svelte'
@@ -11,11 +11,16 @@
   import { enter, moves } from '../theme/moves.ts'
   import { levelStyle } from '../settings/settings.ts'
   import type { Host, View } from '../host/host.ts'
-  import TouchControls from '../touch-controls/TouchControls.svelte'
+  import Face from '../action-hints/Face.svelte'
+  import { faceOf } from '../action-hints/face.ts'
+  import Arc from '../touch-arc/Arc.svelte'
+  import type { Offer } from '../touch-arc/roles.ts'
   import ActionHints from '../action-hints/ActionHints.svelte'
   import PlayOverlays from '../overlays/play-overlays/PlayOverlays.svelte'
   import Dialog from '../parts/Dialog.svelte'
-  import NoticeLane from '../notices/NoticeLane.svelte'
+  import type { Feedback } from '@automataframework/core'
+  import ToastLane from '../hud-zones/ToastLane.svelte'
+  import Signpost from '../feedback/signpost/Signpost.svelte'
   import Popups from '../parts/Popups.svelte'
   import type { Dialog as DialogFile } from '../parts/parts.ts'
   import SavingSign from '../saves/saves-screen/SavingSign.svelte'
@@ -59,16 +64,28 @@
     },
   })
   // svelte-ignore state_referenced_locally
-  const { settings, t, turn } = host
+  const { settings, t, turn, controls, usingPad } = host
   // svelte-ignore state_referenced_locally
   const { open, talk, held } = host.game
-  const gameKeys = $derived($view.kind === 'play' && !$open && $talk === null)
+  let quick = $state<Snippet>()
+  setContext('automata-quick', (slot: Snippet) => {
+    quick = slot
+    return () => {
+      quick = undefined
+    }
+  })
+  let offer = $state<Offer>()
+  let sign = $state<Extract<Feedback, { type: 'sign' }>>()
+  const playing = $derived($view.kind === 'play' && !$open)
+  const gameKeys = $derived(playing && $talk === null)
+  const paused = $derived($view.kind === 'screen' && $view.paused)
+  const showHud = $derived(playing || paused || $view.kind === 'replay')
   const turning = turn.asking
   const look = $derived(host.lookAt($settings.palette, $settings.playerOrder))
   $effect(() => showPlayers(look))
   const signals = $derived(signalVars(look, $settings.palette, $settings.contrast))
   // svelte-ignore state_referenced_locally
-  const { dialog } = host.parts
+  const { dialog, popups } = host.parts
   // svelte-ignore state_referenced_locally
   const { asking: sideways } = host.sideways
   // svelte-ignore state_referenced_locally
@@ -81,6 +98,13 @@
   }
   /** What waits for an answer over everything: a dialog, else the turn-sideways prompt. */
   const modal = $derived($dialog ?? ($sideways ? turnIt : null))
+  const hasHud = $derived(
+    (playing && Boolean($hud || $held || $talk || host.game.select())) || ($view.kind === 'replay' && Boolean($hud)),
+  )
+  const hasToast = $derived(gameKeys && !modal && $popups.some((item) => item.count !== undefined))
+  const hudVisible = $derived(
+    showHud && Boolean(hasHud || hasToast || sign || (playing && !$held && !$touchShown && (offer || quick))),
+  )
   const returning = $derived(modal?.title === 'fullscreenLeft' && !modal.body)
   const answerModal = (id: string): void => ($dialog ? host.parts.answer(id) : host.sideways.playUpright())
   const levels = $derived(levelStyle({ ...$settings, readableFont: $settings.readableFont && host.readableFont }))
@@ -134,20 +158,47 @@
     style:--warn={signals['--warn']}
     class="layer isolate absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
   >
-    {#if $view.kind === 'play' && !$open}
-      {#key $hud}
-        {#if $hud || $held || $talk || host.game.select()}<Hud hud={$hud} values={hudValues} players={$players} />{/if}
-      {/key}
-      {#if !$held && $touchShown}<TouchControls />{/if}
-      {#if !$held}<ActionHints touch={$touchShown} />{/if}
+    {#snippet buttons()}
+      {#if playing && !$held}
+        <Arc touch={$touchShown} {quick} {offer}>
+          {#snippet keycap()}
+            <Face
+              face={faceOf(
+                $controls.find((row) => row.id === 'use'),
+                $usingPad,
+              )}
+            />
+          {/snippet}
+        </Arc>
+      {/if}
+    {/snippet}
+    <div
+      data-part="hud"
+      inert={paused || !!$open}
+      style:visibility={$open ? 'hidden' : undefined}
+      hidden={!hudVisible}
+      aria-hidden={$filming ? true : undefined}
+    >
+      {#if playing}
+        {#key $hud}
+          {#if hasHud}<Hud hud={$hud} values={hudValues} players={$players} />{/if}
+        {/key}
+      {:else if $view.kind === 'replay' && $hud}
+        <Hud hud={$hud} values={hudValues} players={$players} replaying />
+      {/if}
+      {#if hudVisible}{@render buttons()}{/if}
+      <ToastLane showing={gameKeys && !modal} />
+      <Signpost sign={showHud ? sign : undefined} dismiss={() => (sign = undefined)} />
+    </div>
+    {#if playing}
+      {#if !hudVisible}{@render buttons()}{/if}
+      {#if !$held}<ActionHints touch={$touchShown} bind:offer />{/if}
     {:else if $view.kind === 'replay'}
-      <!-- A replay: the HUD shows what it showed, with a cross where pause was, and the bar under the picture. -->
-      {#if $hud}<Hud hud={$hud} values={hudValues} players={$players} replaying />{/if}
       {#if !modal}<SaveButtons />{#if $filming}<SavingBar />{:else}<ReplayBar />{/if}{/if}
     {:else if (!modal || returning) && ($view.kind === 'screen' || $view.kind === 'ask')}
       <!-- Preserve menu position while the full-screen card hides it. -->
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}
-      {#if editing}<TouchControls editing />{/if}
+      {#if editing}<Arc editing />{/if}
       <div inert={returning} class={[screenClasses(screen.layout), returning && 'invisible']}>
         {#if screen.layout !== 'splash' && screen.layout !== 'panel'}<div
             class="scrim absolute inset-0 bg-(--scrim)"
@@ -171,10 +222,9 @@
       </div>
     {/if}
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
-    <NoticeLane showing={gameKeys && !modal} />
     <Popups parts={host.parts} {t} {look} />
     <div style="display:contents" aria-hidden={$filming ? true : undefined}>
-      <PlayOverlays under={!!modal || $turning} {stats} view={$view} />
+      <PlayOverlays bind:sign under={!!modal || $turning} {stats} view={$view} />
     </div>
     {#if $turning}
       <Turn

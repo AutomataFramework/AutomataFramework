@@ -1,6 +1,7 @@
 import { assetCommands } from '../asset-acquire/command.ts'
 import { builtinAdapters } from '../asset-acquire/builtin.ts'
-import { prepareCommand } from '../assets/prepare.ts'
+import { briefCommand } from '../asset-adapters/image/sprite-brief.ts'
+import { prepareCommand, prepareListed } from '../assets/prepare.ts'
 import { exportTools } from '../targets/targets.ts'
 import { configuration, packs } from '../extensions/configuration.ts'
 import { context, type ToolCommand } from '../lib/tool-module.ts'
@@ -51,13 +52,16 @@ export async function commandsFor(cwd: string, builtins: Command[]) {
     }),
   )
   for (const group of groups) for (const command of group.commands) add(group.owner, command)
-  if (commands.some(({ name }) => name === 'asset brief'))
-    for (const command of assetCommands(adapters)) add('automata', command)
-  const index = commands.findIndex((command) => command.name === 'asset prepare')
-  const prepare = prepareCommand(cwd, commands[index])
-  if (prepare) {
-    if (index < 0) add('automata', prepare)
-    else commands[index] = prepare
+  function wrap(name: string, create: typeof prepareCommand) {
+    const index = commands.findIndex((command) => command.name === name)
+    const command = create(cwd, commands[index])
+    if (!command) return
+    if (index < 0) add('automata', command)
+    else commands[index] = command
   }
+  wrap('asset brief', briefCommand)
+  if (commands.some(({ name }) => name === 'asset brief'))
+    for (const command of assetCommands(adapters, prepareListed)) add('automata', command)
+  wrap('asset prepare', prepareCommand)
   return commands
 }

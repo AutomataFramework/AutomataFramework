@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { prepareListed } from '../../../../src/assets/prepare.ts'
 import { assetCommands } from '../../../../src/asset-acquire/command.ts'
 import { runCommand } from '../../../../src/commands/builtins.ts'
 import { mcpServer } from '../../../../src/commands/mcp.ts'
@@ -99,7 +100,7 @@ test('the model budget precedes check and a failed check leaves the delivery rec
     problems: [{ file: 'game.json', line: 2, message: 'Missing item.', fix: 'Add it.' }],
   }
   const adapter = { ...studio, capabilities: ['model3D' as const] }
-  const command = assetCommands([adapter]).find((item) => item.name === 'asset generate')!
+  const command = assetCommands([adapter], prepareListed).find((item) => item.name === 'asset generate')!
   project.network['files.test/oak'] = () => new Response('glTF')
   const result = await runCommand(
     command,
@@ -128,7 +129,7 @@ test.each([
   await project.brief('emitter')
   const adapter = { ...studio, capabilities: ['sound' as const] }
   project.network['files.test/oak'] = () => new Response(magic)
-  const command = assetCommands([adapter]).find((item) => item.name === 'asset generate')!
+  const command = assetCommands([adapter], prepareListed).find((item) => item.name === 'asset generate')!
   const lines: string[] = []
   const result = await runCommand(
     command,

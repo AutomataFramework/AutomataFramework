@@ -43,6 +43,7 @@
 /** @typedef {{}} Checkpointreached1Inputs */
 /** @typedef {{}} Choiceclosed1Inputs */
 /** @typedef {{}} ChosenInputs */
+/** @typedef {{}} Clearwaypoint1Inputs */
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
 /** @typedef {{}} Clickright1Inputs */
@@ -334,6 +335,7 @@
 /** @typedef {{}} Roomcode1Inputs */
 /** @typedef {{}} Roomopen1Inputs */
 /** @typedef {{}} Roomsays1Inputs */
+/** @typedef {{}} Rotateminimap1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
 /** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Rowposition1Inputs */
 /** @typedef {{}} RumbleInputs */
@@ -370,6 +372,7 @@
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} Selectmenu1Inputs */
 /** @typedef {{}} SellInputs */
+/** @typedef {{}} Setwaypoint1Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
@@ -649,6 +652,10 @@ export const choiceclosed1 = /** @type {(inputs: Choiceclosed1Inputs) => Localiz
 
 export const chosen = /** @type {(inputs: ChosenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`elegido`)
+};
+
+export const clearwaypoint1 = /** @type {(inputs: Clearwaypoint1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Borrar destino`)
 };
 
 export const clickleft1 = /** @type {(inputs: Clickleft1Inputs) => LocalizedString} */ () => {
@@ -1815,6 +1822,10 @@ export const roomsays1 = /** @type {(inputs: Roomsays1Inputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Cada quien en su dispositivo, con un código`)
 };
 
+export const rotateminimap1 = /** @type {(inputs: Rotateminimap1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Girar minimapa`)
+};
+
 export const rowback1 = /** @type {(inputs: Rowback1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Dejar ${i?.action} como estaba`)
 };
@@ -1957,6 +1968,10 @@ export const selectmenu1 = /** @type {(inputs: Selectmenu1Inputs) => LocalizedSt
 
 export const sell = /** @type {(inputs: SellInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vender`)
+};
+
+export const setwaypoint1 = /** @type {(inputs: Setwaypoint1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Fijar destino`)
 };
 
 export const settings = /** @type {(inputs: SettingsInputs) => LocalizedString} */ () => {

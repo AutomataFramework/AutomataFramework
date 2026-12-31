@@ -1,10 +1,10 @@
 import { z } from 'zod'
+import { input } from '../asset-adapters/contract/acquire-input.ts'
 import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
 import { loadAdapterSettings } from '../asset-adapters/settings.ts'
 import type { Command, Io } from '../lib/command-types.ts'
 import { fail, ok } from '../lib/result.ts'
 import { acquire, readiness, type PrepareListed } from './acquire.ts'
-import { input } from './builtin.ts'
 import { withBridges } from './outside.ts'
 const unchanged = (line: string) => line
 export function assetCommands(registered: readonly AssetAdapter[], prepareListed: PrepareListed): Command[] {

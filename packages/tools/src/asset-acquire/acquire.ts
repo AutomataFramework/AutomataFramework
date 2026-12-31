@@ -3,6 +3,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { delimiter, dirname, join } from 'node:path'
 import { z } from 'zod'
 import { readBrief } from '../asset-adapters/brief.ts'
+import type { input } from '../asset-adapters/contract/acquire-input.ts'
 import { isSprite, provenanceSchema } from '../asset-adapters/contract/contract.ts'
 import type { AssetAdapter, GenerateOptions } from '../asset-adapters/contract/contract.ts'
 import { spritePath } from '../asset-adapters/image/sprite-brief.ts'
@@ -11,7 +12,6 @@ import { gate, meter } from '../asset-adapters/spend.ts'
 import type { Io } from '../lib/command-types.ts'
 import { nodeFolder } from '../lib/node-folder.ts'
 import { fail, ok } from '../lib/result.ts'
-import type { input } from './builtin.ts'
 import { context, extension, type Settings } from './outside.ts'
 
 const present = (file: string) => existsSync(file) || existsSync(file + '.exe')

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempDisposableSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempDisposableSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,6 +14,7 @@ const fixture = fileURLToPath(new URL('../', gameFile))
 function project(source?: string) {
   const folder = mkdtempDisposableSync(join(tmpdir(), 'headless-'))
   cpSync(fixture, folder.path, { recursive: true })
+  renameSync(join(folder.path, 'public/manifest.json'), join(folder.path, 'public/automata.json'))
   if (source) writeFileSync(join(folder.path, 'src/game.ts'), source)
   return folder
 }
@@ -36,7 +37,7 @@ test('Node plays, records and replays a falling ball with look3D settings and no
   expect(command('replay')).toContain('All 1 plays end the same')
 
   const play: Play = JSON.parse(readFileSync(join(cwd, 'plays/fall.json'), 'utf8'))
-  const loaded = await loadCode(fixture)
+  const loaded = await loadCode(cwd)
   if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
   using host = loaded.value.host
   expect(loaded.value.manifest.look3D).toBe('vintage')
@@ -69,13 +70,16 @@ test.each(['', 'async '])('%screateGame failures name the file and show only the
   })
 })
 
-test('missing game exports explain both ways to share a game', async () => {
-  using folder = project('export const nothing = 1')
-  const result = await cli(folder.path, ['play'])
-  expect(result.code).toBe(1)
-  expect(result.said).toContain('export const game =')
-  expect(result.said).toContain('export async function createGame()')
-})
+test.each(['export const nothing = 1', 'export const createGame = 1'])(
+  '%s explains both ways to share a game',
+  async (source) => {
+    using folder = project(source)
+    const result = await cli(folder.path, ['play'])
+    expect(result.code).toBe(1)
+    expect(result.said).toContain('export const game =')
+    expect(result.said).toContain('export async function createGame()')
+  },
+)
 
 test('the runner loads a probe separately and ignores imports in comments and strings', async () => {
   using folder = project(`// import './playtest'\nexport const game = ${game}`)

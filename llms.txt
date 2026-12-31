@@ -4,6 +4,7 @@
 
 - [Game cheatsheet](docs/cheatsheet.md)
 - [3D rules and hidden gems](docs/guides/3d-rules.md)
+- [Play a game without a screen](docs/guides/automated-play.md)
 - [Characters](docs/guides/characters.md)
 - [Content files, 2D lighting, sound and physics](docs/guides/content-and-2d-essentials.md)
 - [Cutscenes and missions](docs/guides/cutscenes-and-missions.md)

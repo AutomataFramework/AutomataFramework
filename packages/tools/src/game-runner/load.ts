@@ -74,7 +74,7 @@ async function readCode(cwd: string): Promise<Result<{ game: Exported; probe?: u
     const path = join(cwd, file)
     if (!existsSync(path)) return problem(file, 'The game code is not there.', gameFix)
     const code = await importFresh<GameModule>(path)
-    const exported = await (code.game ?? code.createGame?.())
+    const exported = await (code.game ?? (typeof code.createGame === 'function' ? code.createGame() : undefined))
     if (
       !exported ||
       typeof exported !== 'object' ||

@@ -71,6 +71,12 @@
     "size": "computer",
     "source": "packages/sample-3d/src/main.ts"
   },
+  "automated-play": {
+    "game": "physics",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/examples-3d/physics/src/game.ts"
+  },
   "testing-with-automata": {
     "game": "starter",
     "tick": 31,

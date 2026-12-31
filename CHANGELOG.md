@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Headless playtest probes
+
+- Games can export a typed `PlaytestProbe` from `src/playtest.ts` to describe progress, health, rewards and threats without adding test code to the game bundle.
+
+<!-- Public API: 31cacf69ef80730be6cb5363429f18458c9723dacdc89b76aba250195cd9f4f3 -->
+
 ### Map markers
 
 - Both map views label rooms and show doors, checkpoints and signs from the level. Set `markers.rooms` or `markers.places` to `false` to hide either layer. Discovered places can use any of the 18 legend glyphs.

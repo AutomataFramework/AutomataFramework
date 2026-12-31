@@ -24,6 +24,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'views',
     'sky',
     'volumetricFog',
+    'clouds',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',
@@ -120,6 +121,7 @@ test('only missing float targets lower scattering to the gradient', () => {
   }
   expect(traceTable.sky).toEqual({ plain: 'unread', retro: 'unread', physical: 'read' })
 })
+
 test('only compute draws froxels and the fallback preserves the height fog request', () => {
   const requested = { ...qualityPresets.medium, volumetricFog: 'froxel' } as const
   for (const look of [modernLook(), vintageLook()]) {
@@ -129,5 +131,26 @@ test('only compute draws froxels and the fallback preserves the height fog reque
     expect(fitted.lowered).toContainEqual(
       expect.objectContaining({ pass: 'volumetricFog', from: 'froxel', to: 'analytic' }),
     )
+  }
+})
+
+for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
+  test(tier + ' caps clouds and defaults to off', () => {
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].clouds).toBe('off')
+    expect(schema.parse({}).clouds).toBe('off')
+    expect(schema.safeParse({ clouds: 'layer' }).success).toBe(tier !== 'low')
+    expect(schema.safeParse({ clouds: 'volume' }).success).toBe(tier === 'high' || tier === 'ultra')
+  })
+
+test('cloud shadows reach both lights and only the march needs compute', () => {
+  expect(traceTable.clouds).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
+  for (const look of [modernLook(), vintageLook()]) {
+    const request = { ...qualityPresets.high, clouds: 'volume' } as const
+    expect(look.fit(webgpu, request).passes.clouds).toBe('volume')
+    expect(look.fit(webgl2, request).lowered.filter((row) => row.pass === 'clouds')).toMatchObject([
+      { from: 'volume', to: 'layer' },
+    ])
+    expect(look.fit(webgl2, { ...request, clouds: 'layer' }).passes.clouds).toBe('layer')
   }
 })

@@ -38,14 +38,14 @@ export default defineConfig({
         '**/3d/tests/features/render-graph/painted-light.spec.ts',
         '**/3d/tests/modern/sky.spec.ts',
         '**/3d/tests/modern/fog.spec.ts',
+        '**/3d/tests/modern/clouds.spec.ts',
         '**/examples-3d/world/tests/sustained.spec.ts',
         '**/examples-3d/figure/tests/faces.spec.ts',
       ],
       grep: new RegExp(
         'sustained play|M4A\\.1o|' +
-          (name === 'webkit-3d' ? 'webgpu' : 'webgl2') +
-          ' (?:Vintage fills|Vintage paints|froxel fog|keeps all eleven gradient presets|renders a non-HDR scattering sky|rebuilds the scattering sky)' +
-          (name === 'webkit-webgl2' ? '|WebGL2 without float targets' : ''),
+          (name === 'webkit-3d' ? 'webgpu' : 'WebGL2 without float targets|webgl2') +
+          ' (?:Vintage fills|Vintage paints|clouds|froxel fog|keeps all eleven|renders a non-HDR|rebuilds the scattering)',
       ),
       use: { browserName: 'webkit' as const },
     })),

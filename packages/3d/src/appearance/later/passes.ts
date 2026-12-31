@@ -6,12 +6,19 @@ export type LaterPasses = {
   views: number
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
+  clouds: 'off' | 'layer' | 'volume'
 }
 
-export const laterDefaults: LaterPasses = { views: 0, sky: 'gradient', volumetricFog: 'off' }
+export const laterDefaults: LaterPasses = { views: 0, sky: 'gradient', volumetricFog: 'off', clouds: 'off' }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
+  const clouds: z.ZodType<LaterPasses['clouds'], LaterPasses['clouds']> =
+    tier === 'low'
+      ? z.literal('off')
+      : tier === 'medium'
+        ? z.enum(['off', 'layer'])
+        : z.enum(['off', 'layer', 'volume'])
   return {
     views: field(z.int().min(0).max(ceilings[tier]).default(laterDefaults.views), {
       label: 'Second views',
@@ -23,12 +30,14 @@ export function laterFields(tier: QualityLevel) {
     volumetricFog: field((tier === 'low' ? z.literal('off') : z.enum(['off', 'froxel'])).default('off'), {
       label: 'Volumetric fog',
     }),
+    clouds: field(clouds.default('off'), { label: 'Clouds' }),
   }
 }
 
 type Capability = (gpu: RenderType<'gpu'>) => boolean
 const supported: Record<keyof LaterPasses, Capability> = {
   volumetricFog: (gpu) => gpu.api === 'webgpu',
+  clouds: (gpu) => gpu.api === 'webgpu',
   sky: (gpu) =>
     gpu.api === 'webgpu' ||
     gpu.features.has('EXT_color_buffer_float') ||
@@ -41,8 +50,8 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   const lowered = []
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
-      to = laterDefaults[pass]
-    if (from === to || supported[pass](gpu)) continue
+      to = pass === 'clouds' ? 'layer' : laterDefaults[pass]
+    if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {
       // Keep the opt-in distinct from the original off path on the fallback renderer.
       lowered.push({ pass, from, to: 'analytic', reason: gpu.name + ' uses analytic height fog without compute.' })

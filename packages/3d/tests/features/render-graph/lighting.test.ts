@@ -7,14 +7,14 @@ import type { NodeContext, ScenePass } from '../../../src/render-graph/types.ts'
 import { frame } from './frame.ts'
 
 test('Modern retains unchanged draws but refreshes caster membership and feature choices', () => {
-  let requests = 0
+  const requests: string[][] = []
   const material = new MeshBasicMaterial()
   const owner = {
     gpu: { api: 'webgpu', limits: { maxTextureSize: 1024 } },
     targets: { add() {}, get: () => ({}) },
     programs: {
-      program() {
-        requests++
+      program(_: unknown, choice: { features: string[] }) {
+        requests.push(choice.features)
         return { material, inputs: [{ name: 'draw' }] }
       },
     },
@@ -29,7 +29,7 @@ test('Modern retains unchanged draws but refreshes caster membership and feature
   let casts = true
   const nodes = lightingNodes(
     owner,
-    { ...qualityPresets.low, extra: false },
+    { ...qualityPresets.low, extra: false, clouds: 'layer' },
     {
       dynamic: true,
       surfaces,
@@ -54,10 +54,11 @@ test('Modern retains unchanged draws but refreshes caster membership and feature
   const update = () => {
     for (const node of nodes) node.update?.(frame(32, 32))
   }
-  expect(requests).toBe(2)
+  expect(requests).toHaveLength(2)
+  expect(requests.some((features) => features.includes('CLOUD_SHADOW'))).toBe(true)
   surfaces[0] = { ...surface, id: 9, inputs: { draw: new Float32Array(128) } }
   update()
-  expect(requests).toBe(2)
+  expect(requests).toHaveLength(2)
   expect(forward.children[0]).toBe(initial)
   casts = false
   update()
@@ -65,11 +66,13 @@ test('Modern retains unchanged draws but refreshes caster membership and feature
   expect(forward.children[0]).toBe(initial)
   surfaces[0] = { ...surface, features: ['UNLIT'] }
   update()
-  expect(requests).toBe(3)
+  expect(requests).toHaveLength(3)
+  expect(requests[2]).toContain('UNLIT')
+  expect(requests[2]).not.toContain('CLOUD_SHADOW')
   casts = true
   update()
   expect(shadow.children).toHaveLength(1)
-  expect(requests).toBe(4)
+  expect(requests).toHaveLength(4)
   for (const node of nodes) node.destroy?.()
   expect(forward.children).toHaveLength(0)
   expect(shadow.children).toHaveLength(0)

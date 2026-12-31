@@ -8,11 +8,11 @@ import { figureColour } from './figure.ts'
 
 export const vintageSprite: ShaderSource = {
   name: 'vintage sprite',
-  features: ['UNLIT', 'DEPTH_ONLY', 'LINEAR', 'ORTHOGRAPHIC', 'RADIAL'],
+  features: ['UNLIT', 'DEPTH_ONLY', 'LINEAR', 'ORTHOGRAPHIC', 'RADIAL', 'CLOUD_SHADOW'],
   parameters: [],
   inputs: [...litInputs, ...spriteInputs, ...radialInputs],
   build(context) {
-    const data = { ...lightingInputs(context.input), radial: radialLighting(context) }
+    const data = { ...lightingInputs(context), radial: radialLighting(context) }
     const { place, point, normal, texel, outputs } = spriteVertex(context)
     const finish = spriteFinish(context, point, normal, texel.rgb, data.lights.sunDirectionStrength.xyz)
     const position = clipTransform(data.draw).mul(vec4(place, 1))

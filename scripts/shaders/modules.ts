@@ -177,7 +177,7 @@ const choices = (features: readonly string[]) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
     if (
-      set.some((name) => name === 'PAINTED_LIGHT' || name === 'VERTEX_LAMPS') &&
+      set.some((name) => ['PAINTED_LIGHT', 'VERTEX_LAMPS', 'CLOUD_SHADOW'].includes(name)) &&
       set.some((name) => name === 'DEPTH_ONLY' || name === 'UNLIT')
     )
       return false

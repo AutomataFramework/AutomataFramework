@@ -7,7 +7,8 @@ const cubes = Symbol('sky cubes')
 /** Keeps CPU pixels with a look's settings across look switches. Only the active cube owns a GPU texture. */
 export function skyCubes3D(owner: { [cubes]?: Map<string, Cube> }) {
   const skies = (owner[cubes] ??= new Map())
-  return function environment(size: number, sun: Sun) {
+  return function environment(size: number, sun: Sun, sample?: Sample) {
+    if (sample) return generate(size, sun, sample)
     const key = [size, sun.x, sun.y, sun.z, sun.ambient, sun.power, ...sun.colour].join(',')
     const cube = skies.get(key) ?? generate(size, sun)
     skies.delete(key)
@@ -17,7 +18,8 @@ export function skyCubes3D(owner: { [cubes]?: Map<string, Cube> }) {
     return cube
   }
 }
-function generate(size: number, sun: Sun) {
+type Sample = (x: number, y: number, z: number) => number
+function generate(size: number, sun: Sun, sample?: Sample) {
   const levels = 1 + Math.log2(size)
   let bytes = 0
   const faces = []
@@ -40,6 +42,8 @@ function generate(size: number, sun: Sun) {
             [-u, -v, -1],
           ][face]!
           const rgb = sky3D(sun, x! / length, y! / length, z! / length, level / (levels - 1))
+          const alpha = sample?.(x! / length, y! / length, z! / length) ?? 0
+          if (alpha) for (let i = 0; i < 3; i++) rgb[i] = rgb[i]! * (1 - alpha) + alpha
           pixels.set(
             [...rgb.map((value) => Math.min(255, Math.round(Math.sqrt(value / 4) * 255))), 255],
             4 * (row * width + column),

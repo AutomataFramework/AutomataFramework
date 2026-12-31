@@ -38,7 +38,7 @@ import { footprintOf } from '../../surface/band-limit.ts'
 const inputs = [...litInputs, pixelInput, { name: 'picture', type: 'texture' }] as const
 function sceneProgram(context: ShaderContext, decal: boolean) {
   const { input, choice, globals } = context
-  const data = lightingInputs(input),
+  const data = lightingInputs(context),
     { draw } = data
   const place = attribute<'vec3'>('position', 'vec3')
   const position = clipTransform(draw).mul(vec4(place, 1))
@@ -148,7 +148,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
 }
 export const vintageScene: ShaderSource = {
   name: 'vintage scene',
-  features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY'],
+  features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'CLOUD_SHADOW'],
   parameters: [],
   inputs: [
     ...inputs,
@@ -161,7 +161,7 @@ export const vintageScene: ShaderSource = {
 }
 export const vintageDecal: ShaderSource = {
   name: 'vintage decal',
-  features: ['PIXEL_GRID', 'ORTHOGRAPHIC'],
+  features: ['PIXEL_GRID', 'ORTHOGRAPHIC', 'CLOUD_SHADOW'],
   parameters: [],
   inputs,
   build: (context) => sceneProgram(context, true),

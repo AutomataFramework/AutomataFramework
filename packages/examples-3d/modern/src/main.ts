@@ -25,6 +25,8 @@ async function start() {
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
   const preview = new URLSearchParams(globalThis.location?.search)
   const previewFog = preview.get('fog') === 'froxel'
+  const clouds = preview.get('clouds')
+  const previewClouds = clouds === 'layer' || clouds === 'volume'
   const position = previewFog ? at(5.86, 1.86, 0.38) : at(7.76, 1.45, 3.45)
   const points = [{ ...pointLight(position, 'interior', 2300, 4.2, [1, 0.36, 0.09]), shadow: true }]
   const film: modern.Film = {}
@@ -64,6 +66,10 @@ async function start() {
         passes[level].volumetricFog = 'froxel'
         if (preview.get('hdr') === 'false') passes[level].hdr = false
       }
+    if (previewClouds) {
+      passes.medium.clouds = 'layer'
+      passes.high.clouds = passes.ultra.clouds = clouds
+    }
     stage.setLook({ passes, ...(fog && { atmosphere: atmosphere('fog') }) })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
@@ -157,15 +163,21 @@ async function start() {
             renderer,
             box || path.phase >= 0
               ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
-              : {
-                  fieldOfView: outside ? 56 - 20 * progress : 36,
-                  position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
-                  target3D: at(
-                    centre,
-                    outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
-                    z,
-                  ),
-                },
+              : previewClouds && !outside && progress === 0
+                ? {
+                    position3D: at(centre + 1.75, 2.6, -0.25),
+                    target3D: at(centre + 1.75 + 4 * Math.sin(yaw), 5.5 + pitch * 5, -0.25 - 4 * Math.cos(yaw)),
+                    fieldOfView: 86,
+                  }
+                : {
+                    fieldOfView: outside ? 56 - 20 * progress : 36,
+                    position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
+                    target3D: at(
+                      centre,
+                      outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
+                      z,
+                    ),
+                  },
           )
           monitor?.place(renderer, simulation.state.game.station === 'Monitor', film.time, aspect)
           const id = 'watchman-figure' + (splat ? '-splat' : '')
@@ -193,9 +205,17 @@ async function start() {
         controls.connect(stage)
         sizeLook()
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
-        stage.quality = (level) =>
-          quality(path.quality ?? (previewFog && controls.active() === 'modern' && level === 1 ? 2 : level))
-        if (previewFog) stage.quality(stage.quality3D())
+        if (previewClouds && path.quality === undefined) {
+          // Override only the shell's initial graphics setting. Later choices belong to the player.
+          stage.quality = () => {
+            stage.quality = quality
+            quality((path.quality = clouds === 'volume' ? 3 : 2))
+          }
+        } else if (!previewClouds) {
+          stage.quality = (level) =>
+            quality(path.quality ?? (previewFog && controls.active() === 'modern' && level === 1 ? 2 : level))
+          if (previewFog) stage.quality(stage.quality3D())
+        }
         const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })
         stage.hudValues = () => ({ mood: currentSky(), ...style() })
         Object.assign(tools, { look: controls.modern, points, read, renderer, film, path, stage, tier })

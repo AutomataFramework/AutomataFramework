@@ -12,7 +12,11 @@ for (const [entry, signatures] of Object.entries(publicApi('declarations'))) {
     if (split < 0) return '\nExports `' + signature + '`.\n'
     const title = signature.slice(0, split)
     const declaration = signature.slice(split + 2).trim()
-    return '\n### `' + title + '`\n\n```typescript\n' + declaration + '\n```\n'
+    const note =
+      entry === '@automataframework/3d' && title === 'PassSettings'
+        ? '\nClouds default to `off`. Medium permits `layer`. High and Ultra also permit `volume`, which falls back to `layer` on WebGL2. Set `atmosphere3D.clouds` to control cover, base and thickness in metres, density and shadow strength. Modern draws the sky. Both Modern and Vintage shade direct sunlight.\n'
+        : ''
+    return '\n### `' + title + '`\n\n```typescript\n' + declaration + '\n```\n' + note
   })
   pages.set(name, header + '\n## `' + entry + '`\n' + rows.join(''))
 }

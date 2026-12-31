@@ -8,7 +8,7 @@ import { figureResult } from './figure.ts'
 
 export const modernSprite: ShaderSource = {
   name: 'modern sprite',
-  features: ['ORTHOGRAPHIC', 'DEBAND', 'HDR', 'CONTACT', 'UNLIT', 'DEPTH_ONLY', 'LINEAR', 'RADIAL'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'HDR', 'CONTACT', 'UNLIT', 'DEPTH_ONLY', 'LINEAR', 'RADIAL', 'CLOUD_SHADOW'],
   parameters: lightLimit,
   inputs: [...forwardInputs, ...spriteInputs, ...radialInputs],
   build(context) {

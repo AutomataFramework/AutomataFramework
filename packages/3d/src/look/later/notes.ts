@@ -14,6 +14,7 @@ export const laterNotes = {
         ? ({ omitted: { node: 'volumetricFog', reason: 'Vintage keeps its own fog.' }, unread: false } as const)
         : ('read' as const),
   },
+  clouds: { plain: 'unread', retro: 'read', physical: 'read' },
   sky: { plain: 'unread', retro: 'unread', physical: 'read' },
   vertexLight: { plain: 'unread', retro: 'read', physical: 'unread' },
 } as const satisfies Record<

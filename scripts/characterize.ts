@@ -31,6 +31,7 @@ const changedProgram = (line: string) => {
 }
 const parallelComposite = (line: string) =>
   line.includes(' | modern composite | ') && line.includes(' | ORTHOGRAPHIC | ')
+const cloud = (line: string) => line.includes(' | CLOUD_SHADOW | ')
 const pixel = (line: string) => line.includes(' | vintage pixel | ') || line.includes(' | PIXEL_GRID | ')
 const paletteVariant = (line: string) =>
   /^(webgpu|webgl2) \| (palette grid|palette snap \| (TABLE|DITHER)) \| /.test(line)
@@ -101,8 +102,10 @@ if (mode === '--times' && output) {
       }
       console.log('frames-m4a-1 matched')
       check('frames-m4a-0', { ...current, chromium })
+      const atmosphere: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-1.snap'), 'utf8'))
+      compare('cloud shadows', atmosphere.filter(cloud), shaders.filter(cloud))
       // Without a fog binding both camera projections must produce identical composite programs.
-      const earlier = shaders.filter((line) => !pixel(line) && !parallelComposite(line))
+      const earlier = shaders.filter((line) => !pixel(line) && !cloud(line) && !parallelComposite(line))
       compare(
         'orthographic composite without fog',
         earlier.filter((line) => line.includes(' | modern composite | ')),
@@ -119,7 +122,7 @@ if (mode === '--times' && output) {
       check('shaders-m4a-0', earlier)
       check(
         'shaders-m4b-0',
-        programs.filter((line) => pixel(line) || paintedProgram(line)),
+        programs.filter((line) => !cloud(line) && (pixel(line) || paintedProgram(line))),
       )
     }
   })

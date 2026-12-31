@@ -1,3 +1,4 @@
+import { cloudLight } from '../../shared/cloud.ts'
 import { radialLighting } from '../../shared/radial.ts'
 import { lightingMode } from './layout.ts'
 import { contactLimit, contactRows } from '../../shared/layout.ts'
@@ -34,6 +35,7 @@ export function modernLighting(context: ShaderContext) {
   const limit = Number(choice.parameters.lights)
   return {
     ...shadowData(input, choice.features.includes('ORTHOGRAPHIC')),
+    cloud: cloudLight(context),
     radial: radialLighting(context),
     film: frame(input),
     draw: rows(input, 'draw'),
@@ -137,7 +139,7 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
     If(s.visibility.greaterThan(0).and(dot(normal, sun).greaterThan(0)), () => {
       const direct = lights.sunRadiance
         .mul(s.visibility)
-        .mul(sunlight(data, point, normal))
+        .mul(data.cloud(point, sunlight(data, point, normal)))
         .mul(directLight(draw, s, sun, data.orthographic))
       data.direct?.assign(direct)
       result.addAssign(direct)
@@ -172,7 +174,7 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
   const cosine = dot(normal, lights.sunDirection)
   If(cosine.greaterThan(0), () => {
     const direct = lights.sunRadiance
-      .mul(sunlight(data, point, normal))
+      .mul(data.cloud(point, sunlight(data, point, normal)))
       .mul(cosine)
       .mul(base)
       .mul(0.45)

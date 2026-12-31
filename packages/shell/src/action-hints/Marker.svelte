@@ -29,8 +29,10 @@
 </script>
 
 <span
-  class={['marker', lit && 'lit']}
-  style="left:{at.x}px;top:{at.y}px;width:{lit ? 22 : size}px;height:{lit ? 22 : size}px"
+  class={['marker', lit && 'lit', touch && 'touch-marker']}
+  style="left:{at.x}px;top:{at.y}px"
+  style:width={lit ? null : `${size}px`}
+  style:height={lit ? null : `${size}px`}
 >
   {#if !lit && !touch}<Ring share={held} {size} />{/if}
 </span>
@@ -76,11 +78,17 @@
   }
   /* Drawn above a neighbour's bigger ring, so the dot that says which thing the buttons are for is never covered. */
   .lit {
+    --dot-unit: 1px;
+    width: calc(22 * var(--dot-unit));
+    height: calc(22 * var(--dot-unit));
     z-index: 2;
     border: 0;
     background: var(--page);
-    outline: 3px solid var(--words);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    outline: calc(3 * var(--dot-unit)) solid var(--words);
+    box-shadow: 0 calc(2 * var(--dot-unit)) calc(8 * var(--dot-unit)) rgba(0, 0, 0, 0.6);
+  }
+  .lit.touch-marker {
+    --dot-unit: min(1px, 100vw / 1440);
   }
   .hold-size {
     width: max-content;

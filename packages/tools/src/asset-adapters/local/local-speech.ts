@@ -14,12 +14,13 @@ export const localSpeech: AssetAdapter = {
   async generate(brief, options, context) {
     const args = command.safeParse(context.setting('command'))
     if (!args.success) throw Error('Set the local speech command in adapters.json.')
+    const record = provenance(context, options.seed, brief.subject)
     context.signal.throwIfAborted()
     const { code, output } = await context.run(args.data, brief.subject)
     if (code) throw Error('Local speech stopped with code ' + code + '. ' + output.slice(0, 200))
     return {
       files: [{ class: brief.outputs[0]!.class, name: 'voice.wav', bytes: Buffer.from(output, 'base64') }],
-      provenance: provenance(context, options.seed, brief.subject),
+      provenance: record,
     }
   },
 }

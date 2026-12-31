@@ -5,6 +5,7 @@ import { parseEnv } from 'node:util'
 import { z } from 'zod'
 import {
   capabilities,
+  provenanceSchema,
   type AssetAdapter,
   type AssetBrief,
   type AssetCapability,
@@ -48,7 +49,7 @@ const adapterSchema = z.union([
     workflow: text.optional(),
     program: text.optional(),
     script: text.optional(),
-    license: text.optional(),
+    license: provenanceSchema.shape.license.optional(),
     command: command.optional(),
     perCallUsd: dollars.optional(),
   }),

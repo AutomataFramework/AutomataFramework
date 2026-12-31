@@ -164,12 +164,15 @@ test('C1 adapter names are unique and every adapter has a fixture', () => {
 for (const adapter of adapters) {
   const fixture = fixtureFor(adapter)
   const { name, label } = adapter
+  const { read } = fixture
+  if (adapter.hosts.length > 0 && !read) throw Error('Add a read route for ' + name)
   test('C2-C5 and C8 ' + name + ' delivers valid files and provenance within declared access and cost', async () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
     const run = setup(root.path, adapter)
     await expect(run.host.http(new Request('https://undeclared.invalid'))).rejects.toThrow('undeclared host')
     expect(run.requests).toHaveLength(0)
     const { files, provenance } = await run.generate()
+    if (run.requests.length > 0) expect(read).toBeTruthy()
     expect(files.map((file) => file.class).toSorted()).toEqual(
       fixture.brief.outputs.map((output) => output.class).toSorted(),
     )
@@ -215,7 +218,6 @@ for (const adapter of adapters) {
       expect(run.requests).toHaveLength(0)
     })
 
-  const { read } = fixture
   if (read) {
     test('C8-C9 ' + name + ' reports a redacted 401 without retrying', async () => {
       using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))

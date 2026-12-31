@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from 'node:fs'
 import { z } from 'zod'
 import type { AdapterContext, AssetAdapter, AssetBrief } from '../contract/contract.ts'
-import { readAsset } from '../download.ts'
+import { readAsset } from '../contract/download.ts'
 import { provenance } from './provenance.ts'
 
 const image = z.object({
@@ -91,6 +91,7 @@ export const comfyui: AssetAdapter = {
     const path = context.setting('workflow')
     if (typeof url !== 'string' || !url) throw Error('Set the ComfyUI baseUrl in adapters.json.')
     if (typeof path !== 'string' || !path) throw Error('Set the ComfyUI workflow in adapters.json.')
+    const record = provenance(context, options.seed, brief.prompt)
     const base = url.replace(/\/+$/, '')
     let id = options.resume
     if (!id) {
@@ -114,6 +115,6 @@ export const comfyui: AssetAdapter = {
         return { class: brief.outputs[index]!.class, name: item.filename, bytes }
       }),
     )
-    return { files, provenance: provenance(context, options.seed, brief.prompt) }
+    return { files, provenance: record }
   },
 }

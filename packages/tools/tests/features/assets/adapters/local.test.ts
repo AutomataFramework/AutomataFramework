@@ -52,6 +52,29 @@ test.each(['program', 'script', 'license'])('AA-13 a project cannot set %s', asy
   expect((await project.run('adapters')).said).toContain('automata.adapters.json')
 })
 
+test('AA-13 invalid user licenses stop local speech before the program starts', async () => {
+  using project = game()
+  await project.brief('voice')
+  configure(project, { 'local-speech': { command: [process.execPath], license: 'not-valid' } })
+  const message = 'Check the format and fields in adapters.json.'
+  expect(() => loadAdapterSettings(project.cwd, project.io.env, [localSpeech])).toThrow(message)
+  expect((await project.run('adapters')).said).toContain(message)
+  const result = await project.run('generate', 'oak', '--adapter', 'local-speech', '--skip-stock')
+  expect(result.code).not.toBe(0)
+  expect(result.said).toContain(message)
+  expect(project.commands).toHaveLength(0)
+  expect(project.requests).toHaveLength(0)
+})
+
+test('AA-13 direct local speech calls validate the license before running', async () => {
+  using project = game()
+  const { settings, brief, options } = speechFixture
+  const host = setup(project, localSpeech, settings)
+  const setting = (name: string) => (name === 'license' ? 'not-valid' : host.setting(name))
+  await expect(localSpeech.generate(brief, options, { ...host, setting })).rejects.toThrow()
+  expect(project.commands).toHaveLength(0)
+})
+
 test('AA-13 asset adapters lists missing settings and programs on PATH', async () => {
   using project = game()
   const missing = await project.run('adapters')

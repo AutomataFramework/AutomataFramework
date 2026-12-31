@@ -1,0 +1,16 @@
+{
+  "format": 2,
+  "id": "colours",
+  "uid": "uid://75kt3nuqofioq",
+  "kind": "screen",
+  "title": "colours",
+  "above": "accessibility",
+  "back": true,
+  "items": [
+    {
+      "type": "list",
+      "id": "list-1",
+      "from": "palettes"
+    }
+  ]
+}

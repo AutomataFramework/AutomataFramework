@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "id": "sundown",
+  "uid": "uid://bpno29mll9muu",
+  "kind": "atmosphere3D",
+  "scattering": {
+    "rayleigh": [0.0085, 0.0125, 0.047],
+    "mie": 0.005,
+    "mieDirection": 0.8,
+    "ozone": 0,
+    "ground": [0.35, 0.22, 0.18]
+  },
+  "time": 0,
+  "sky": {
+    "top": [0.2, 0.33, 0.62],
+    "horizon": [0.98, 0.62, 0.38],
+    "ground": [0.2, 0.13, 0.1]
+  },
+  "fog": {
+    "reach": 1200,
+    "colour": [0.55, 0.3, 0.24],
+    "density": 0.0014,
+    "height": 0,
+    "falloff": 0.05
+  },
+  "rain": 0,
+  "wind": {
+    "direction": 0,
+    "speed": 0
+  },
+  "sun": {
+    "type": "sun",
+    "id": "sun",
+    "colour": "#ffd5b3",
+    "direction3D": {
+      "x": -0.56,
+      "y": 0.25,
+      "z": 0.79
+    },
+    "lux": 120000,
+    "kelvin": 4300,
+    "ambient": 0.5
+  },
+  "meter": 74000,
+  "gains": {
+    "exterior": 0.95,
+    "interior": 0.95,
+    "emission": 1,
+    "bounce": 0.09,
+    "bloom": 0.2
+  },
+  "figureRim": 0,
+  "grade": {
+    "exposure": -0.45,
+    "brilliance": 0.3,
+    "contrast": 0.12,
+    "temperature": 0.02,
+    "tint": 0.06,
+    "vibrance": 0.1
+  }
+}

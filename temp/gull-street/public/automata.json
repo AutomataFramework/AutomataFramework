@@ -1,0 +1,503 @@
+{
+  "format": 2,
+  "id": "gull-street",
+  "uid": "uid://fj0c5n4f5r2jo",
+  "name": "Gull Street",
+  "size": [640, 360],
+  "look3D": {
+    "atmosphere": "sundown",
+    "passes": {
+      "high": {
+        "sky": "scattering"
+      },
+      "medium": {
+        "sky": "scattering"
+      },
+      "ultra": {
+        "sky": "scattering"
+      }
+    },
+    "preset": "modern"
+  },
+  "languages": [
+    "en"
+  ],
+  "start": "menu",
+  "content": [
+    {
+      "id": "page",
+      "uid": "uid://3g40l1gs2vi17",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "controls",
+      "uid": "uid://eucu54b9sn2vp",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5cp4ls4m069q9",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://1vgbujf0ajomt",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://ccdh3frdfs9na",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://ada7mekq37qvt",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "win",
+      "uid": "uid://cfsv3o8au9m39",
+      "kind": "screen",
+      "path": "screens/win.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://3i6farkjm44uo",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "controls-screen",
+      "uid": "uid://b9b6g3ecgfsei",
+      "kind": "screen",
+      "path": "screens/controls-screen.json"
+    },
+    {
+      "id": "move-controls",
+      "uid": "uid://a3dclbhp7etnt",
+      "kind": "screen",
+      "path": "screens/move-controls.json"
+    },
+    {
+      "id": "sound",
+      "uid": "uid://cgunsqv8tktd4",
+      "kind": "screen",
+      "path": "screens/sound.json"
+    },
+    {
+      "id": "lose",
+      "uid": "uid://7qa2phai2fcf8",
+      "kind": "screen",
+      "path": "screens/lose.json"
+    },
+    {
+      "id": "access",
+      "uid": "uid://8mikh0mpq384r",
+      "kind": "screen",
+      "path": "screens/access.json"
+    },
+    {
+      "id": "colours",
+      "uid": "uid://75kt3nuqofioq",
+      "kind": "screen",
+      "path": "screens/colours.json"
+    },
+    {
+      "id": "theme",
+      "uid": "uid://9qnpli75r57od",
+      "kind": "theme",
+      "path": "config/theme.json"
+    },
+    {
+      "id": "sundown",
+      "uid": "uid://bpno29mll9muu",
+      "kind": "atmosphere3D",
+      "path": "content/sundown.json"
+    },
+    {
+      "id": "sky-dome",
+      "uid": "uid://ao96nmq2642dj",
+      "kind": "material3D",
+      "path": "content/sky-dome.json"
+    },
+    {
+      "id": "evening-sky",
+      "uid": "uid://6gd0p1umaalpf",
+      "kind": "shader",
+      "path": "content/evening-sky.json"
+    },
+    {
+      "id": "car",
+      "uid": "uid://9s5igjogm3jf6",
+      "kind": "material3D",
+      "path": "content/car.json"
+    },
+    {
+      "id": "car-paint",
+      "uid": "uid://06d0nohlenfd8",
+      "kind": "shader",
+      "path": "content/car-paint.json"
+    },
+    {
+      "id": "automata-boy",
+      "uid": "uid://dtpb561obaq7b",
+      "kind": "baseFigureTemplate3D",
+      "path": "base-figures/templates/automata-boy.json"
+    },
+    {
+      "id": "automata-girl",
+      "uid": "uid://fips24k7rv7jl",
+      "kind": "baseFigureTemplate3D",
+      "path": "base-figures/templates/automata-girl.json"
+    },
+    {
+      "id": "remy",
+      "uid": "uid://9h16ip23o2ori",
+      "kind": "appearance3D",
+      "path": "content/remy.json"
+    },
+    {
+      "id": "nettie",
+      "uid": "uid://10hl6g826bkse",
+      "kind": "appearance3D",
+      "path": "content/nettie.json"
+    },
+    {
+      "id": "brisk",
+      "uid": "uid://7a7679uc974ti",
+      "kind": "appearance3D",
+      "path": "content/brisk.json"
+    },
+    {
+      "id": "june",
+      "uid": "uid://e8tl716ophqvt",
+      "kind": "appearance3D",
+      "path": "content/june.json"
+    },
+    {
+      "id": "abel",
+      "uid": "uid://chqnp6f7ji7qb",
+      "kind": "appearance3D",
+      "path": "content/abel.json"
+    },
+    {
+      "id": "wren",
+      "uid": "uid://0eaoqjqbv98v7",
+      "kind": "appearance3D",
+      "path": "content/wren.json"
+    },
+    {
+      "id": "otto",
+      "uid": "uid://cla1ns02kamcr",
+      "kind": "appearance3D",
+      "path": "content/otto.json"
+    },
+    {
+      "id": "remy-figure",
+      "uid": "uid://e599q6ni85ntj",
+      "kind": "figure3D",
+      "path": "built/remy.json"
+    },
+    {
+      "id": "brisk-figure",
+      "uid": "uid://aha1h1d0plumb",
+      "kind": "figure3D",
+      "path": "built/brisk.json"
+    },
+    {
+      "id": "otto-figure",
+      "uid": "uid://b6bsgiarvfutc",
+      "kind": "figure3D",
+      "path": "built/otto.json"
+    },
+    {
+      "id": "nettie-figure",
+      "uid": "uid://0ksshs12808bv",
+      "kind": "figure3D",
+      "path": "built/nettie.json"
+    },
+    {
+      "id": "june-figure",
+      "uid": "uid://6o3qfm5bkv7lu",
+      "kind": "figure3D",
+      "path": "built/june.json"
+    },
+    {
+      "id": "abel-figure",
+      "uid": "uid://e95e6afetcq1o",
+      "kind": "figure3D",
+      "path": "built/abel.json"
+    },
+    {
+      "id": "wren-figure",
+      "uid": "uid://2ks45k1cijs1s",
+      "kind": "figure3D",
+      "path": "built/wren.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "car-patch",
+      "uid": "uid://64tb2n7b6h8f3",
+      "kind": "model3D",
+      "sha256": "8ea6145df0ff4cd18686b305412f28005884f7e184da4d4e66da4e64d236dc45",
+      "bytes": 55820,
+      "path": "built/car-patch.glb"
+    },
+    {
+      "id": "coupe-shade",
+      "uid": "uid://1c11s61nhe6ss",
+      "kind": "model3D",
+      "sha256": "87602f2331c18192483617a392aa61af66d7f458d25607345badeb8b562bdf2f",
+      "bytes": 616084,
+      "path": "built/coupe-shade.glb"
+    },
+    {
+      "id": "sedan-shade",
+      "uid": "uid://d0coq34trfttt",
+      "kind": "model3D",
+      "sha256": "cd3c23a2a2ec0da5eb9d3099938f2621c9b069759ca52bb91dddb9e049a02e62",
+      "bytes": 668788,
+      "path": "built/sedan-shade.glb"
+    },
+    {
+      "id": "automata-boy-body",
+      "uid": "uid://46aore2anosau",
+      "kind": "model3D",
+      "sha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
+      "bytes": 4995292,
+      "role": "figure",
+      "path": "base-figures/models/automata-boy.glb"
+    },
+    {
+      "id": "automata-girl-body",
+      "uid": "uid://dqsbh575qubnc",
+      "kind": "model3D",
+      "sha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
+      "bytes": 5000152,
+      "role": "figure",
+      "path": "base-figures/models/automata-girl.glb"
+    },
+    {
+      "id": "remy-body",
+      "uid": "uid://2958oqagqiplg",
+      "kind": "model3D",
+      "sha256": "e617cccf5ce1b69a1033103c334feaad018e7e6ada23b9f6f8c0d2368540a57f",
+      "bytes": 3437536,
+      "role": "figure",
+      "path": "built/remy.glb"
+    },
+    {
+      "id": "brisk-body",
+      "uid": "uid://cf6m7o8arob5q",
+      "kind": "model3D",
+      "sha256": "5ddb5dcfdc4df1c7a4138705692b43a41d4a793d9236df004db48cbad6c51ef1",
+      "bytes": 3320080,
+      "role": "figure",
+      "path": "built/brisk.glb"
+    },
+    {
+      "id": "otto-body",
+      "uid": "uid://2cagerul1b2dr",
+      "kind": "model3D",
+      "sha256": "771d1174f9cc126e2dd33a488ef4ec515811e8c0405ff2df3cebee4f4a8b769e",
+      "bytes": 3332320,
+      "role": "figure",
+      "path": "built/otto.glb"
+    },
+    {
+      "id": "nettie-body",
+      "uid": "uid://3hem6p39bbhbc",
+      "kind": "model3D",
+      "sha256": "3d5b2d98569e7a6f3e3295857a875621ef2d2a55fb4dc8716416ab6d7dc22c0b",
+      "bytes": 2454200,
+      "role": "figure",
+      "path": "built/nettie.glb"
+    },
+    {
+      "id": "june-body",
+      "uid": "uid://fttss4s3v4mp1",
+      "kind": "model3D",
+      "sha256": "0f145de132085cac94279e6c9589c3c633d89a88d2ee4bf42e9ff960c2f36c1b",
+      "bytes": 2661896,
+      "role": "figure",
+      "path": "built/june.glb"
+    },
+    {
+      "id": "abel-body",
+      "uid": "uid://4ve4fk6l6lrk3",
+      "kind": "model3D",
+      "sha256": "290c33206670d8e75a5d2204e2deb8b55695be5522743798a0e99aa139eab625",
+      "bytes": 2679056,
+      "role": "figure",
+      "path": "built/abel.glb"
+    },
+    {
+      "id": "wren-body",
+      "uid": "uid://42ft8s42qpicj",
+      "kind": "model3D",
+      "sha256": "a199168b76c4bf0ac07c40bff896345d8d5a11e7908566930f5721f167cb5661",
+      "bytes": 3410544,
+      "role": "figure",
+      "path": "built/wren.glb"
+    },
+    {
+      "id": "engine-coupe",
+      "uid": "uid://3js1m9tr9trto",
+      "kind": "sound",
+      "sha256": "bf9614e85e1edf23a802646be7e4e614937b8d69a9c23594a317f5b0442c6f97",
+      "bytes": 44144,
+      "path": "sounds/engine-coupe.wav"
+    },
+    {
+      "id": "engine-parked",
+      "uid": "uid://d99cvdop9jquv",
+      "kind": "sound",
+      "sha256": "0221b80b2ea69edd19ac9f1e1a4d77ae722722d8ab22b51fd99032c89cba81ad",
+      "bytes": 44144,
+      "path": "sounds/engine-parked.wav"
+    },
+    {
+      "id": "engine-chaser",
+      "uid": "uid://cil7b6vtgjdtu",
+      "kind": "sound",
+      "sha256": "a40c4f1f84324198de4fbd8727cfaa705b59d161bffe9b733c7490cbb6eb08e6",
+      "bytes": 44144,
+      "path": "sounds/engine-chaser.wav"
+    },
+    {
+      "id": "engine-stroller",
+      "uid": "uid://912m79nlqcti5",
+      "kind": "sound",
+      "sha256": "9243a7a9b9527ecad95d553b706929b6af4eafd70efb5e6dc9388520eb05030c",
+      "bytes": 44144,
+      "path": "sounds/engine-stroller.wav"
+    },
+    {
+      "id": "radio",
+      "uid": "uid://89d937p18jvno",
+      "kind": "sound",
+      "sha256": "3a1d21a5b567229d9981aeb8af6b5cc86f6a73632606d618a4aac5be035f3767",
+      "bytes": 882044,
+      "path": "sounds/radio.wav"
+    },
+    {
+      "id": "surf",
+      "uid": "uid://c14emoupbpojl",
+      "kind": "sound",
+      "sha256": "18c59e690c52f42f96c1688e6b402909a7936ed0ffcee0ae23c0b720b275969b",
+      "bytes": 529244,
+      "path": "sounds/surf.wav"
+    },
+    {
+      "id": "door",
+      "uid": "uid://esfj0bifvbh4d",
+      "kind": "sound",
+      "sha256": "2e710e8b433cc9e7e84aec2f18340eb07411c12e2a0760985ab22ea6d820d75c",
+      "bytes": 15478,
+      "path": "sounds/door.wav"
+    },
+    {
+      "id": "start",
+      "uid": "uid://5dma793ts4m6j",
+      "kind": "sound",
+      "sha256": "00d231a041fdf6562b2bc3fae35b4057e5d0d124cffd9e891db9e822ebd7b0cd",
+      "bytes": 48554,
+      "path": "sounds/start.wav"
+    },
+    {
+      "id": "step",
+      "uid": "uid://bb0d7oulsluvb",
+      "kind": "sound",
+      "sha256": "a0506c2dde8f5549c3a667f7a04393a0b2ca3c3b8aa751aee4bf20f0ddd3387f",
+      "bytes": 6218,
+      "path": "sounds/step.wav"
+    },
+    {
+      "id": "skid",
+      "uid": "uid://a0n7gp0ohgdoa",
+      "kind": "sound",
+      "sha256": "4250b3a298a2027467b405deb0e7338793aa9adec8bc828d2b3d4874d412e453",
+      "bytes": 18566,
+      "path": "sounds/skid.wav"
+    },
+    {
+      "id": "bump",
+      "uid": "uid://953m09b0h6n21",
+      "kind": "sound",
+      "sha256": "38ef2c27dc7160fd257cef7ee8c2d7ed20cc37dc814f9152911872ca32109b95",
+      "bytes": 13274,
+      "path": "sounds/bump.wav"
+    },
+    {
+      "id": "crash",
+      "uid": "uid://fbobtqdhc0m9s",
+      "kind": "sound",
+      "sha256": "0300981f0751ce2d26ce7793ea6f34aa3f9bce3828675c54e35c77301d2f3287",
+      "bytes": 41940,
+      "path": "sounds/crash.wav"
+    },
+    {
+      "id": "yelp",
+      "uid": "uid://a778svig81u63",
+      "kind": "sound",
+      "sha256": "a09837399ca14ef9e5829121eaae9c52ef7bc0d321475d207d710ce668d455d0",
+      "bytes": 13274,
+      "path": "sounds/yelp.wav"
+    },
+    {
+      "id": "clear",
+      "uid": "uid://94pqvfvo2a78m",
+      "kind": "sound",
+      "sha256": "47e5a44184df2dc4c07fdc393d8c459bdf690552acb87272c0b54c28edaed1a9",
+      "bytes": 57374,
+      "path": "sounds/clear.wav"
+    },
+    {
+      "id": "lost",
+      "uid": "uid://4p9qajpibrp4f",
+      "kind": "sound",
+      "sha256": "845e2edb18a4a447515d3dfd3c4f1267548906c7229f6def481951d064ec806c",
+      "bytes": 75014,
+      "path": "sounds/lost.wav"
+    },
+    {
+      "id": "paid",
+      "uid": "uid://eautgo3mqeuur",
+      "kind": "sound",
+      "sha256": "6d7fdda7c8ca6cbd240fa39a66c855a5d783130a65fbc7bf7da20fadeca671a6",
+      "bytes": 83834,
+      "path": "sounds/paid.wav"
+    },
+    {
+      "id": "soft",
+      "uid": "uid://32p1e3hp32a53",
+      "kind": "image",
+      "sha256": "9f3e56ca5de7d396e1e82daa712e39d186d94f018772f0a72cc84ae140e39cd0",
+      "bytes": 6783,
+      "path": "built/soft.png"
+    },
+    {
+      "id": "streak",
+      "uid": "uid://7ri2b0asuoju9",
+      "kind": "image",
+      "sha256": "a74ca382bcda8eb56900344b53c538ba9254dc3b701aa77a0b0062a0b2c187ed",
+      "bytes": 1504,
+      "path": "built/streak.png"
+    },
+    {
+      "id": "drop",
+      "uid": "uid://av9mohkb0nc4m",
+      "kind": "image",
+      "sha256": "4b4f2fd800403f0a301518517d8b4d6fdda681782fde58ef2596eb5c749e822c",
+      "bytes": 5844,
+      "path": "built/drop.png"
+    }
+  ]
+}

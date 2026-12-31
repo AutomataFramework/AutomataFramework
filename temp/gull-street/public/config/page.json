@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "page",
+  "uid": "uid://3g40l1gs2vi17",
+  "kind": "page",
+  "hudNames": [
+    "chased"
+  ],
+  "gpuWarning": false,
+  "turnSideways": false,
+  "flashingWarning": false,
+  "topBar": {
+    "source": "https://github.com/AutomataFramework/AutomataFramework"
+  },
+  "pressToStart": true,
+  "controlsBanner": "paged"
+}

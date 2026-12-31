@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "sky-dome",
+  "uid": "uid://ao96nmq2642dj",
+  "kind": "material3D",
+  "colour": "#808080",
+  "roughness": 0.5,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "shader": "evening-sky"
+}

@@ -1,0 +1,23 @@
+{
+  "format": 2,
+  "id": "controls-screen",
+  "uid": "uid://b9b6g3ecgfsei",
+  "kind": "screen",
+  "title": "controls",
+  "above": "gameName",
+  "back": true,
+  "items": [
+    {
+      "type": "list",
+      "id": "list-1",
+      "from": "controls"
+    },
+    {
+      "type": "button",
+      "id": "move-controls",
+      "label": "moveButtons",
+      "does": "move-controls",
+      "opens": true
+    }
+  ]
+}

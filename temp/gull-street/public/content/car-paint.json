@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "id": "car-paint",
+  "uid": "uid://06d0nohlenfd8",
+  "kind": "shader",
+  "use": "material",
+  "source": "car paint",
+  "fields": [
+    {
+      "id": "right",
+      "label": "Right",
+      "type": "vector3D",
+      "start": [1, 0, 0],
+      "per": "instance"
+    },
+    {
+      "id": "up",
+      "label": "Up",
+      "type": "vector3D",
+      "start": [0, 1, 0],
+      "per": "instance"
+    },
+    {
+      "id": "place",
+      "label": "Place",
+      "type": "vector3D",
+      "unit": "metre",
+      "start": [0, 0, 0],
+      "per": "instance"
+    },
+    {
+      "id": "hue",
+      "label": "Paint",
+      "type": "vector3D",
+      "start": [1, 1, 1],
+      "per": "instance"
+    },
+    {
+      "id": "glow",
+      "label": "Sun and lamps",
+      "type": "number",
+      "start": 1,
+      "per": "instance"
+    },
+    {
+      "id": "motion",
+      "label": "Motion",
+      "type": "vector2D",
+      "start": [0, 0],
+      "per": "instance"
+    },
+    {
+      "id": "first",
+      "label": "First point",
+      "type": "number",
+      "start": 0,
+      "per": "instance"
+    }
+  ]
+}

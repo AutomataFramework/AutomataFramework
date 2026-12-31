@@ -473,6 +473,8 @@
   "findMe": "Find me",
   "fitMap": "Fit map",
   "rotateMinimap": "Rotate minimap",
+  "setWaypoint": "Set waypoint",
+  "clearWaypoint": "Clear waypoint",
   "addPin": "Add a pin",
   "removePin": "Remove pin",
   "travelHere": "Travel here",

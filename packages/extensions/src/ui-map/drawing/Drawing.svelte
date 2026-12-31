@@ -1,11 +1,12 @@
 <script lang="ts">
   import { getHost } from '@automataframework/shell/kit'
   import { type Camera, markerBounds, projection } from './projection.ts'
+  import { createRoute, objective } from './route.ts'
   import { floorPaths } from './paths.ts'
-  import type { mapPlan } from './plan.ts'
+  import type { mapPlan } from '../plan/plan.ts'
   import type { Vector2D } from '@automataframework/core'
   import Markers from './Markers.svelte'
-  import type { Choose } from './markers.ts'
+  import type { Choose } from '../plan/markers.ts'
   import { placeFound, mapPins } from '../../maps/maps.ts'
   type Props = {
     plan: ReturnType<typeof mapPlan>
@@ -16,12 +17,36 @@
     hidden?: string[]
     choose?: Choose
     selected?: string | undefined
+    waypoint?: Vector2D | null
     revision?: number
   }
-  let { plan, player, camera, zoom = 1, center, hidden = [], choose, selected, revision = 0 }: Props = $props()
+  let {
+    plan,
+    player,
+    camera,
+    zoom = 1,
+    center,
+    hidden = [],
+    choose,
+    selected,
+    waypoint = null,
+    revision = 0,
+  }: Props = $props()
   const { game, assetUrl, parts, drawnTick } = getHost()
-  const { markers, playerPosition } = parts
+  const { markers, playerPosition, facing } = parts
   const file = $derived(plan.file)
+  const route = $derived(createRoute(plan.routes))
+  const line = $derived.by(() => {
+    const target = objective(waypoint, $markers)
+    const from = $markers.find((marker) => marker.kind === 'player')?.position2D ?? $facing?.position2D
+    if (!from || !target) return
+    return (
+      'M' +
+      route(from, target)
+        .map(({ x, y }) => x + ' ' + y)
+        .join('L')
+    )
+  })
   const altitude = $derived($playerPosition && 'z' in $playerPosition ? $playerPosition.y : undefined)
   const layer = $derived(plan.layer(altitude))
   const paths = $derived(layer.floor ? floorPaths(layer.floor) : [])
@@ -35,6 +60,19 @@
     )
     for (const { slot, position2D } of mapPins(file, memory))
       found.push({ slot, position2D, kind: 'pin', glyph: 'pin', label: 'removePin' })
+    if (waypoint) {
+      const index = found.findIndex(
+        ({ position2D }) => Math.round(position2D.x) === waypoint.x && Math.round(position2D.y) === waypoint.y,
+      )
+      const [destination] = index < 0 ? [] : found.splice(index, 1)
+      found.push({
+        ...destination,
+        position2D: waypoint,
+        kind: 'waypoint',
+        icon: undefined,
+        label: destination?.place?.name ?? 'clearWaypoint',
+      })
+    }
     return found
   })
   const points = $derived([...layer.rooms, ...plan.places, ...contents, ...$markers])
@@ -58,6 +96,18 @@
         {/each}
       {/if}
     </g>
+    {#if line}
+      <g fill="none" stroke-linejoin="round">
+        <path data-layer="route-under" transform={map.transform} d={line} vector-effect="non-scaling-stroke" />
+        <path
+          data-layer="route"
+          transform={map.transform}
+          d={line}
+          vector-effect="non-scaling-stroke"
+          stroke-dasharray={choose ? '7 6' : '3 3'}
+        />
+      </g>
+    {/if}
   </svg>
   <Markers {points} {map} {choose} {selected} />
 </div>
@@ -74,6 +124,14 @@
       linear-gradient(var(--map-grid, #ffffff09) 1px, transparent 1px),
       linear-gradient(90deg, var(--map-grid, #ffffff09) 1px, transparent 1px);
     background-size: 16px 16px;
+  }
+  [data-layer='route-under'] {
+    stroke: var(--map-route-under, #00000080);
+    stroke-width: 4;
+  }
+  [data-layer='route'] {
+    stroke: var(--map-route, var(--map-goal, #f3bd6b));
+    stroke-width: 2;
   }
   [data-layer='floor'] {
     fill: var(--map-floor, #242b34);

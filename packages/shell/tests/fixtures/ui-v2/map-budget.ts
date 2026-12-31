@@ -4,7 +4,7 @@ import { flushSync, mount, unmount } from 'svelte'
 import { fromStore, writable } from 'svelte/store'
 import Drawing from '../../../../extensions/src/ui-map/drawing/Drawing.svelte'
 import { floorPaths } from '../../../../extensions/src/ui-map/drawing/paths.ts'
-import { mapPlan } from '../../../../extensions/src/ui-map/drawing/plan.ts'
+import { mapPlan } from '../../../../extensions/src/ui-map/plan/plan.ts'
 
 export async function measureMap(geometry: MapGeometryFile) {
   const floor = geometry.floors[0]!

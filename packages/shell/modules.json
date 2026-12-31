@@ -2,6 +2,7 @@
   "lib",
   "platform",
   "screen-formats",
+  "ui-v2",
   "formats",
   "remap",
   "local-input",

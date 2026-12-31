@@ -1,13 +1,14 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { canonicalFiles, coreKinds, kindsOf } from '@automataframework/core'
+import type { MapGeometryFile } from '../../../../extensions/src/entries/maps.ts'
 import { shellKindsWith } from '../../../src/kinds.ts'
 import { extensions } from './extensions.ts'
 import { changeFile } from '../../lib/change-file.ts'
 import { addMarket } from '../../lib/market.ts'
 import { buildGame, gameDir, serve, setRoundSeconds } from '../../lib/test-game.ts'
 
-function writeContent(directory: string, bars: boolean) {
+function writeContent(directory: string, bars: boolean, geometry?: MapGeometryFile) {
   addMarket(directory)
   setRoundSeconds(directory)
   const extra = [
@@ -15,12 +16,11 @@ function writeContent(directory: string, bars: boolean) {
     {
       kind: 'map',
       id: 'town',
-      format: 2,
-      picture: 'spark',
-      size: { width: 640, height: 360 },
+      ...(geometry ? { format: 3, level: 'one' } : { format: 2, picture: 'spark', size: { width: 640, height: 360 } }),
       legend: [{ id: 'gates', label: 'gates', icon: 'boot' }],
       places: [{ id: 'east', name: 'eastGate', legend: 'gates', position2D: { x: 520, y: 90 }, found: true }],
     },
+    ...(geometry ? [geometry, { kind: 'places', id: 'one', doors: [], signs: [], checkpoints: [] }] : []),
     { kind: 'page', id: 'page', ...(bars && { topBar: {}, controlsBanner: true }) },
   ]
   const entries = extra.map((file) => {
@@ -45,7 +45,12 @@ function writeContent(directory: string, bars: boolean) {
     items: [
       ...(file['items'] as unknown[]),
       { type: 'goal', goals: 'quest', where: 'top-left', show: { when: ['always'] } },
-      { type: 'minimap', map: 'town', where: 'top-right', show: { when: ['always'] } },
+      {
+        type: 'minimap',
+        ...(geometry ? { level: 'game.episode' } : { map: 'town' }),
+        where: 'top-right',
+        show: { when: ['always'] },
+      },
     ],
   }))
   changeFile(directory, 'automata.json', (file) => ({
@@ -61,7 +66,7 @@ function writeContent(directory: string, bars: boolean) {
   for (const [path, text] of Object.entries(canonicalFiles(texts, kinds))) writeFileSync(join(directory, path), text)
 }
 
-export async function uiGame(bars = false) {
+export async function uiGame(bars = false, geometry?: MapGeometryFile) {
   const directory = mkdtempSync(join(gameDir, '../../../node_modules/.ui-v2-'))
   const remove = () => rmSync(directory, { recursive: true, force: true })
   try {
@@ -70,7 +75,7 @@ export async function uiGame(bars = false) {
     symlinkSync(import.meta.dirname, join(directory, 'src'), 'junction')
     const built = join(directory, 'dist')
     await buildGame(directory, built)
-    writeContent(built, bars)
+    writeContent(built, bars, geometry)
     const server = await serve(built)
     return {
       built,

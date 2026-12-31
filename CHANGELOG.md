@@ -1,11 +1,25 @@
 # Changelog
 
 ## Unreleased
+
 ### Asset acquisition
 
 - Use `asset adapters`, `asset fetch` and `asset generate` with a brief and a registered provider. Tests can supply `Io.outside` to run offline with a fixed clock.
 
-<!-- Public API: e9f0fd898979daaf631fdd4d777992569c378d402bf62c5871f6d866c193a4f7 -->
+<!-- Public API: 4fc43c45c8fdb57ef043553957b698eab178e0b6ee6d1e4c6b07bbba07f221d8 -->
+
+### Shell theme tokens
+
+- Format 1 theme files accept `style` and `tokens`. Choose `base`, `modern` or `retro` and override individual paint values such as `--map-floor`. The shell defaults to `base`, including for pixel art. Existing screens keep their current layout and colours.
+
+<!-- Public API: 1ec75c390618c012fc569be9167547dfeb7280b78b2963d05a273b997fdddab5 -->
+
+### Vector maps
+
+- The minimap and Map screen now draw the same floor from tilemaps, scenes, paths, sectors or baked geometry. A map picture uses the same world bounds as its markers and pins.
+- Omit `map` on a minimap to use the current level’s map or an unambiguous drawing source.
+
+<!-- Public API: 3659f94700f318dfafd40c83b0fcf9d7dbdaf65f254905665fc3e2a898f08706 -->
 
 ### Map format 3 and automatic drawing sources
 

@@ -1,7 +1,7 @@
 import { checkSound, soundSource } from './sources.ts'
 import { z } from 'zod'
 import { field } from '../fields/field.ts'
-import { envelope } from '../fields/shapes.ts'
+import { envelope, recordId, uniqueIds } from '../fields/shapes.ts'
 import { kind } from '../kinds/kind.ts'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
@@ -34,10 +34,11 @@ const tone = z.strictObject({
 })
 
 const layer = tone.partial({ hertz: true, seconds: true }).extend({
+  id: recordId,
   delay: field(z.number().nonnegative().optional(), { label: 'Delay', unit: 'second' }),
   gain: field(z.number().nonnegative().optional(), { label: 'Layer gain', unitless: 'Multiplier of the voice gain' }),
 })
-const soundVoice = tone.extend({ layers: z.array(layer).max(4).optional() })
+const soundVoice = tone.extend({ layers: z.array(layer).max(4).superRefine(uniqueIds).optional() })
 
 /** Extra layers inherit the main sweep and envelope unless they specify their own. */
 export type SoundVoice = z.infer<typeof soundVoice>

@@ -21,11 +21,16 @@ function aim(from: number, target: number, moving = false, size = 0) {
 
 export type Viewport = { width: number; height: number }
 export type Frame = Camera2D & { viewport?: Viewport }
+
+export function viewportSize(size = 0) {
+  return Number.isFinite(size) && size > 0 ? size : 0
+}
+
 export function withinLimits({ x, y }: Vector2D, limits: Cameras2D['limits'], viewport?: Viewport, zoom = 1) {
   if (!limits) return { x, y }
   const { left, top, width, height } = limits
-  const padX = Math.min(width, (viewport?.width ?? 0) / zoom) / 2
-  const padY = Math.min(height, (viewport?.height ?? 0) / zoom) / 2
+  const padX = Math.min(width, viewportSize(viewport?.width) / zoom) / 2
+  const padY = Math.min(height, viewportSize(viewport?.height) / zoom) / 2
   return { x: core.clamp(x, left + padX, left + width - padX), y: core.clamp(y, top + padY, top + height - padY) }
 }
 

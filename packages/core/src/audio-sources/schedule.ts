@@ -1,5 +1,5 @@
-import { setLoop } from '../audio/effects/source.ts'
 import { inspecting } from '../preview-ports/enabled.ts'
+import { setLoop } from './loop.ts'
 import { follow, observe, stops } from './observation.ts'
 import { connectPanner, type Pan } from './panning.ts'
 import type { SoundPlan } from './plan.ts'

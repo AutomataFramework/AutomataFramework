@@ -6,10 +6,10 @@
 
 - Pass a logical viewport such as `{ width: 320, height: 180 }` to `cameraRig2D` to keep visible edges inside level limits. Without a viewport, limits still constrain the follow centre.
 - Repeat left, right, up and down in a stick's `keys` to share one stick between WASD and the arrow keys. Single-axis sticks take repeated pairs.
-- Add up to four entries to `voice.layers`. Each chooses a wave and can override the sweep, envelope and noise seed. Use `delay` in seconds and `gain` to mix each layer. Set `gainSpread` on a sound to vary the level of each effect, for example `0.04` for up to 4% either way.
+- Add up to four entries to `voice.layers`. Each needs a unique `id`, chooses a wave and can override the sweep, envelope and noise seed. Use `delay` in seconds and `gain` to mix each layer. Set `gainSpread` on a sound to vary the level of each effect, for example `0.04` for up to 4% either way.
 - Native music and effect loops now respect the sound's loop start and end in seconds.
 
-<!-- Public API: a8e0824e086698ce68e2fae9ff9e646cfd79ee2f887080cc77619bca7bdd769f -->
+<!-- Public API: b9fe45748cca153f7740f48378e00ec3d5dc966ba3c7f446c77082e65d86f802 -->
 
 ### Map geometry
 

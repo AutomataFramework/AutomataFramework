@@ -452,6 +452,17 @@ test('the rig keeps wide and tall views inside the level and centres oversized a
   }
 })
 
+test('the rig ignores invalid viewport dimensions independently', async () => {
+  using game = await run()
+  placeSubject(game, 'runner', { x: 300, y: -100 })
+  for (const size of [-20, NaN, Infinity, -Infinity, 0]) {
+    step(game, [])
+    expect(cameraRig2D(game, 'ticks0', { width: size, height: 10 }).position2D).toEqual({ x: 100, y: 5 })
+    step(game, [])
+    expect(cameraRig2D(game, 'ticks0', { width: 10, height: size }).position2D).toEqual({ x: 95, y: 0 })
+  }
+})
+
 test('a viewport uses the shot zoom even after a centre-only resolution in the same tick', async () => {
   using game = await run()
   useCamera2D(game, { shot: { position2D: { x: 0, y: 50 }, zoom: 2 } })

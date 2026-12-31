@@ -7,16 +7,23 @@ const voice: SoundVoice = {
   hertz: { from: 300, to: 100 },
   seconds: { attack: 0, hold: 0.25, release: 0 },
 }
-const layer = { wave: 'noise', delay: 0.125, gain: 0.25, seed: 7 } as const
+const layer = { id: 'noise', wave: 'noise', delay: 0.125, gain: 0.25, seed: 7 } as const
 
 test('sound files allow up to four extra layers without nesting', () => {
   const file = { format: 1, kind: 'sound', id: 'hit', voice }
   expect(sound.schema.safeParse(file).success).toBe(true)
   const accepts = (layers: unknown[]) => sound.schema.safeParse({ ...file, voice: { ...voice, layers } }).success
-  expect(accepts(Array.from({ length: 4 }, () => ({ ...layer })))).toBe(true)
-  expect(accepts(Array.from({ length: 5 }, () => ({ ...layer })))).toBe(false)
+  const layers = Array.from({ length: 5 }, (_, index) => ({ ...layer, id: `noise-${index}` }))
+  expect(accepts(layers.slice(0, 4))).toBe(true)
+  expect(accepts(layers)).toBe(false)
   for (const invalid of [{ delay: -1 }, { gain: -1 }, { layers: [layer] }, { hertz: { from: 0, to: 8 } }])
     expect(accepts([{ ...layer, ...invalid }])).toBe(false)
+})
+
+test('sound files reject duplicate voice layer ids', () => {
+  const voiceWithLayers = { ...voice, layers: [layer, { ...layer, wave: 'sine' }] }
+  const result = sound.schema.safeParse({ format: 1, kind: 'sound', id: 'hit', voice: voiceWithLayers })
+  expect(result.error?.issues[0]?.path).toEqual(['voice', 'layers', 1, 'id'])
 })
 
 test('layers share the start clock, inherit the envelope and scale the parent gain', () => {

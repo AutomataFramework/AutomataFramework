@@ -1,7 +1,7 @@
 import type { DeepReadonly, Facing, HandBack, Simulation, SimulationView, Subject } from '@automataframework/core'
 import * as core from '@automataframework/core'
 import { type Camera2D, cameras2D } from '../scene/cameras.ts'
-import { follow, type Frame, type Tracking, type Viewport, withinLimits } from './follow.ts'
+import { follow, type Frame, type Tracking, type Viewport, viewportSize, withinLimits } from './follow.ts'
 
 /** Describes a temporary camera shot, its target and blend into view. */
 export type CameraRequest2D = {
@@ -97,7 +97,7 @@ export function between(from: Camera2D, to: Frame, share: number) {
  */
 export function cameraRig2D(simulation: Simulation, settings: string, viewport?: Viewport): DeepReadonly<Camera2D> {
   const { resolve, rig } = simulation.shared(cameraState2D)
-  if (viewport) rig.viewport = { ...viewport }
+  if (viewport) rig.viewport = { width: viewportSize(viewport.width), height: viewportSize(viewport.height) }
   else if (rig.tick !== core.gameTick(simulation)) delete rig.viewport
   const camera = resolve(simulation, settings)
   if (!viewport) return camera

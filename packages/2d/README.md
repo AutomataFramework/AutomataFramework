@@ -158,7 +158,8 @@ For maps outside the scene list, call `drawTilemap2D(renderer, 'ground')` in a d
 By default, limits constrain the camera centre. Call
 `cameraRig2D(simulation, 'trail', { width: 320, height: 180 })` each tick to keep the visible edges
 inside the level at the current zoom. Use the game's logical size so replays agree across devices.
-If the view exceeds the level on either axis, the camera centres that axis.
+If the view exceeds the level on either axis, the camera centres that axis. A nonpositive or nonfinite
+dimension constrains only the centre on that axis.
 
 To show the bridge, save the id returned by
 `useCamera2D(simulation, { shot: 'bridge', blendTicks: 20 })`. Call

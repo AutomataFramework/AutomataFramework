@@ -50,7 +50,7 @@ const builtins: Command[] = [
   builtin({ name: 'docs', tool: 'search_docs', ...docs }),
   builtin({ name: 'link', tool: 'make_link', ...link }),
   builtin({ name: 'team', tool: 'show_team', ...team }),
-  ...playtestCommands,
+  ...playtestCommands.map(builtin),
 ]
 
 export const isBuiltin = (command: Command) => builtins.some((one) => one.name === command.name)

@@ -29,6 +29,7 @@
   "playtest",
   "playtest/personas",
   "playtest/risk",
+  "playtest/entropy",
   "playtest/commands",
   "dev",
   "targets",

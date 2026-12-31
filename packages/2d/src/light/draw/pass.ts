@@ -136,7 +136,7 @@ export function lightPass(
         output?.destroy()
         output = owner.renderTexture('lit stage', { width, height, colour: 'rgba8unorm' })
       }
-      values.inputs.receivers = mask.draw(view, values.planes, { width, height })
+      const receivers = mask.draw(view, values.planes, { width, height })
       values.inputs.picture = scaled(picture, width, height)
       const features = pixelArt ? ['PIXEL_ART'] : []
       const { spot, soft, cones, filter } = effects
@@ -147,7 +147,12 @@ export function lightPass(
         { features, parameters: { lights: caps.maximumLights } },
         { depth: { test: false, write: false } },
       )
-      screen.draw(program, output.target, { ...values.inputs, ...(spot && { cones }), ...(soft && { filter }) })
+      screen.draw(program, output.target, {
+        ...values.inputs,
+        ...receivers,
+        ...(spot && { cones }),
+        ...(soft && { filter }),
+      })
       return output.texture
     },
     destroy() {

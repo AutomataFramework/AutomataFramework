@@ -43,6 +43,8 @@ export async function cards(api: Api) {
       drawSprite2D(renderer, 'white', 64, 0, { ...options, alpha: 0.4 })
       drawSprite2D(renderer, 'white', 68, 0, { ...options, alpha: 0.4 })
     })
+    drawSprite2D(renderer, 'white', 88, 0, { ...options, alpha: 0.5 })
+    drawSprite2D(renderer, 'white', 88, 0, { ...options, alpha: 0.5 })
     copyBackBuffer2D(renderer)
     drawSprite2D(renderer, 'white', 0, 32, { scale: 32, shader: 'water' })
     drawSprite2D(renderer, 'white', 32, 32, { scale: 32, shader: 'water', shading: 'unlit' })
@@ -55,7 +57,7 @@ export async function cards(api: Api) {
   const full = await draw(1)
   const dim = await draw(0.25)
   const bright = await draw(2)
-  const samples = (bytes: Uint8Array) => [4, 12, 20, 28, 36, 44, 52, 60, 65, 69, 80].map((x) => at(bytes, x, 4))
+  const samples = (bytes: Uint8Array) => [4, 12, 20, 28, 36, 44, 52, 60, 65, 69, 80, 92].map((x) => at(bytes, x, 4))
   return { full: samples(full), dim: samples(dim), bright: samples(bright), water: [at(dim, 12, 48), at(dim, 44, 48)] }
 }
 

@@ -11,16 +11,20 @@ export function receiverShader(source: ShaderSource): ShaderSource {
     build(context) {
       const card = source.build(context)
       const receiver = context.input('receiver') as Node<'vec2'>
+      const ink = card.colour as Node<'vec4'>
+      const lit = receiver.x.greaterThan(0)
       return {
         ...card,
         colour: Fn(() => {
-          Discard((card.colour as Node<'vec4'>).a.lessThan(0.5))
-          return vec4(receiver, 0, 1)
+          Discard(lit.and(ink.a.lessThan(0.5)))
+          // Translucent unlit ink leaves the receiving plane beneath it intact.
+          return lit.or(ink.a.greaterThanEqual(1)).select(vec4(receiver, 0, 1), vec4(0))
         })(),
+        outputs: { unlit: lit.select(vec4(0, 0, 0, 1), ink) },
       }
     },
   }
 }
 
-/** Write the lit flag and plane code for card pixels with at least half coverage. */
+/** Keep the receiving plane and the premultiplied unlit colour above it in separate targets. */
 export const lightReceiverShader2D: ShaderSource = receiverShader(quadCard)

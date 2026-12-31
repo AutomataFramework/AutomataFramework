@@ -1,6 +1,6 @@
 import type { Card } from './order.ts'
 import type { Rectangle } from '@automataframework/core'
-import type { Quad, RenderOwner, GpuTexture, quads } from '@automataframework/core/render'
+import type { Quad, RenderOwner, RenderTexture, GpuTexture, quads } from '@automataframework/core/render'
 import { Color } from 'three/webgpu'
 import { flatView, type PictureView } from '../camera/projection.ts'
 
@@ -58,8 +58,9 @@ export function composition(owner: RenderOwner, batch: ReturnType<typeof quads>,
   function trim(count = 0) {
     while (pool.length > count) pool.pop()!.destroy()
   }
-  function paint(target: GpuTexture, sprites: Quad[], view: PictureView, clear: boolean) {
-    renderer.setRenderTarget(owner.target([target]))
+  type Target = GpuTexture | RenderTexture
+  function paint(target: Target, sprites: Quad[], view: PictureView, clear: boolean) {
+    renderer.setRenderTarget('target' in target ? target.target : owner.target([target]))
     renderer.autoClear = clear
     batch.prepare(sprites, sprites.length, view.matrix)
     render()
@@ -76,11 +77,12 @@ export function composition(owner: RenderOwner, batch: ReturnType<typeof quads>,
     paint(result, [sheet(target, area)], flatView(crop), true)
     return result
   }
-  function draw(target: GpuTexture, cards: Card[], view: PictureView, clear: boolean, prior?: GpuTexture) {
+  function draw(output: Target, cards: Card[], view: PictureView, clear: boolean, prior?: GpuTexture) {
+    const target = 'target' in output ? output.texture : output
     const pending: Quad[] = []
     let back = prior
     function flush() {
-      if (pending.length || clear) paint(target, pending, view, clear)
+      if (pending.length || clear) paint(output, pending, view, clear)
       clear = false
       pending.length = 0
     }
@@ -114,7 +116,7 @@ export function composition(owner: RenderOwner, batch: ReturnType<typeof quads>,
   }
   return {
     trim,
-    run(target: GpuTexture, cards: Card[], view: PictureView) {
+    run(target: Target, cards: Card[], view: PictureView) {
       const before = renderer.getRenderTarget(),
         clear = renderer.autoClear
       const colour = renderer.getClearColor(new Color()),

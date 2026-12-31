@@ -33,6 +33,7 @@ export const lightShader2D: ShaderSource = {
     { name: 'lamps', type: 'vec4', length: capacity },
     { name: 'colours', type: 'vec4', length: capacity },
     { name: 'receivers', type: 'texture' },
+    { name: 'unlit', type: 'texture' },
     { name: 'cones', type: 'vec4', length: capacity, feature: 'SPOT' },
     { name: 'filter', type: 'vec2', feature: 'SOFT' },
     { name: 'radial', type: 'vec4', length: capacity },
@@ -48,13 +49,16 @@ export const lightShader2D: ShaderSource = {
     const filter = choice.features.includes('SOFT') ? (input('filter') as Node<'vec2'>) : undefined
     const pixel = screenCoordinate.xy
     const receiver = textureLoad(input('receivers') as TextureNode, ivec2(pixel))
+    const unlit = textureLoad(input('unlit') as TextureNode, ivec2(pixel)).rgb
     const picture = textureLoad(input('picture') as TextureNode, ivec2(pixel))
     return {
       colour: Fn(() => {
         const plane = receiver.g.mul(255).round().toVar()
         const sum = (input('base') as Node<'vec3'>).toVar()
         Loop(Number(choice.parameters.lights), ({ i }) => {
-          If(i.greaterThanEqual(int(count)), () => Break())
+          If(i.greaterThanEqual(int(count)), () => {
+            Break()
+          })
           const lamp = lamps.element(i).toVar()
           const { z: radius, w: row } = lamp
           const offset = pixel.sub(lamp.xy).toVar()
@@ -79,7 +83,8 @@ export const lightShader2D: ShaderSource = {
             sum.addAssign(colour.rgb.mul(attenuation).mul(visibility))
           })
         })
-        return receiver.r.greaterThan(0).select(vec4(picture.rgb.mul(sum), picture.a), picture)
+        const lit = picture.rgb.sub(unlit).max(0).mul(sum).add(unlit)
+        return receiver.r.greaterThan(0).select(vec4(lit, picture.a), picture)
       })(),
     }
   },

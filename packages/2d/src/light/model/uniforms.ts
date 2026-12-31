@@ -29,7 +29,7 @@ export function uniforms(caps: LightQuality2D, strip: GpuTexture) {
   const colours = new Float32Array(capacity * 4)
   const planes: number[] = []
   const radial = new Float32Array(capacity * 4)
-  const inputs = { base, lamps, colours, radial, faceWidth, strip, receivers: strip, picture: strip, count: 0 }
+  const inputs = { base, lamps, colours, radial, faceWidth, strip, picture: strip, count: 0 }
   return {
     inputs,
     planes,

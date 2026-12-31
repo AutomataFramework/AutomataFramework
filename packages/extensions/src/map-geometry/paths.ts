@@ -24,7 +24,7 @@ export function geometryOfPaths(paths: PathsSource): MapGeometry {
     for (const [row, text] of rows.entries()) {
       for (let column = 0; column < text.length; column++) if (text[column] === '.') cells.add(column, row)
     }
-    bounds.include(0, 0, rows[0]!.length * cellSize, rows.length * cellSize)
+    if (rows.length > 0 && rows[0]!.length > 0) bounds.include(0, 0, rows[0]!.length * cellSize, rows.length * cellSize)
     return ground(bounds.bounds(), cells.areas('floor', cellSize))
   }
   if (!paths.graph) throw Error('Paths need a grid or graph.')
@@ -34,10 +34,10 @@ export function geometryOfPaths(paths: PathsSource): MapGeometry {
     bounds.include(position2D.x, position2D.y)
   }
   const lines = paths.graph.edges.map(({ from, to }) => {
-    const from2D = positions.get(from),
-      to2D = positions.get(to)
-    if (!from2D || !to2D) throw Error('Unknown place on edge ' + from + ' to ' + to)
-    return { from2D, to2D }
+    const a2D = positions.get(from),
+      b2D = positions.get(to)
+    if (!a2D || !b2D) throw Error('Unknown place on edge ' + from + ' to ' + to)
+    return { a2D, b2D }
   })
   return ground(bounds.bounds(0.05), [], lines)
 }

@@ -47,35 +47,39 @@ function outline(shape: Shape) {
 export function geometryOfScene(scene: SceneSource, tilemaps: Readonly<Record<string, TilemapSource>>): MapGeometry {
   const bounds = extent()
   const areas: MapArea[] = []
+  function append(area: Omit<MapArea, 'id'>) {
+    areas.push({ ...area, id: `area-${areas.length + 1}` })
+  }
   for (const id of new Set(scene.tilemaps)) {
     const source = tilemaps[id]
     if (!source) throw Error('Unknown tilemap ' + id)
     const map = geometryOfTilemap(source)
     const { x, y, width, height } = map.bounds2D
     if (width || height) bounds.include(x, y, width, height)
-    for (const area of map.floors[0]!.areas2D) areas.push(area)
+    for (const area of map.floors[0]!.areas) append(area)
   }
   const objects = new Map(scene.objects.map((object) => [object.id, object]))
   for (const object of scene.objects) {
     const { body2D, area2D } = (object.components ?? {}) as Components
     if (body2D?.type !== 'static' && !area2D) continue
-    function add(area: MapArea) {
-      let points2D = area.points2D
+    function add(area: Omit<MapArea, 'id'>) {
+      let { loops2D } = area
       let current: SceneObject | undefined = object
       const seen = new Set<string>()
       while (current) {
         if (seen.has(current.id)) throw Error('Loop in scene at ' + current.id)
         seen.add(current.id)
-        points2D = points2D.map(transform(current))
+        const apply = transform(current)
+        loops2D = loops2D.map((loop) => loop.map(apply))
         current = current.parent ? objects.get(current.parent) : undefined
       }
-      for (const { x, y } of points2D) bounds.include(x, y)
-      areas.push({ ...area, points2D })
+      for (const loop of loops2D) for (const { x, y } of loop) bounds.include(x, y)
+      append({ ...area, loops2D })
     }
     if (body2D?.type === 'static') {
-      for (const shape of body2D.shapes) add({ kind: 'solid', points2D: outline(shape).map(transform(shape)) })
+      for (const shape of body2D.shapes) add({ kind: 'solid', loops2D: [outline(shape).map(transform(shape))] })
     }
-    if (area2D) add({ kind: 'floor', room: object.id, points2D: box(area2D.size2D ?? { x: 1, y: 1 }) })
+    if (area2D) add({ kind: 'floor', room: object.id, loops2D: [box(area2D.size2D ?? { x: 1, y: 1 })] })
   }
   return ground(bounds.bounds(), areas)
 }

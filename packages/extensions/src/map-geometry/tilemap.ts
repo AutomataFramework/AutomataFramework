@@ -38,9 +38,10 @@ export function cellRows() {
         }
       }
     }
-    return runs.map(({ x, y, width, height }) => ({
+    return runs.map(({ x, y, width, height }, index) => ({
+      id: `area-${index + 1}`,
       kind,
-      points2D: rectangle(x * size, y * size, width * size, height * size),
+      loops2D: [rectangle(x * size, y * size, width * size, height * size)],
     }))
   }
   return { add, areas }
@@ -64,7 +65,7 @@ export function geometryOfTilemap(tilemap: TilemapSource, layers?: readonly stri
         const x = column! * 32 + (index % 32),
           y = row! * 32 + Math.floor(index / 32)
         bounds.include(x * tileSize, y * tileSize, tileSize, tileSize)
-        if (solid?.[tile] === 'solid') cells.add(x, y)
+        if (solid && Object.hasOwn(solid, String(tile))) cells.add(x, y)
       }
     }
   }

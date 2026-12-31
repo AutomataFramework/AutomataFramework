@@ -1886,6 +1886,7 @@
   "@automataframework/extensions/maps": [
     "MapArea",
     "MapBounds",
+    "MapDoor",
     "MapFile",
     "MapFloor",
     "MapGeometry",

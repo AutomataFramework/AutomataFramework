@@ -895,13 +895,19 @@ statsSchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInternals
 ### `MapArea`
 
 ```typescript
-export type MapArea = { kind: 'floor' | 'solid'; points2D: readonly Vector2D[]; room?: string; };
+export type MapArea = { id: string; room?: string; kind: 'floor' | 'solid'; loops2D: readonly (readonly Vector2D[])[]; };
 ```
 
 ### `MapBounds`
 
 ```typescript
 export type MapBounds = { x: number; y: number; width: number; height: number; };
+```
+
+### `MapDoor`
+
+```typescript
+export type MapDoor = MapSegment & { kind: 'open' | 'step' | 'door' | 'window' | 'partition'; };
 ```
 
 ### `MapFile`
@@ -913,13 +919,13 @@ export type MapFile = z.input<typeof map>;
 ### `MapFloor`
 
 ```typescript
-export type MapFloor = { id: string; areas2D: readonly MapArea[]; walls2D: readonly MapSegment[]; lines2D: readonly MapSegment[]; };
+export type MapFloor = { id: string; from: number; to: number; areas: readonly MapArea[]; walls2D: readonly MapSegment[]; doors2D: readonly MapDoor[]; lines2D: readonly MapSegment[]; };
 ```
 
 ### `MapGeometry`
 
 ```typescript
-export type MapGeometry = { bounds2D: MapBounds; unit: 'pixel' | 'metre'; floors: readonly MapFloor[]; };
+export type MapGeometry = { unit: 'pixel' | 'metre'; bounds2D: MapBounds; floors: readonly MapFloor[]; };
 ```
 
 ### `MapPin`
@@ -937,7 +943,7 @@ export type MapReferences = { paths: readonly PathsFile[]; places: readonly Plac
 ### `MapSegment`
 
 ```typescript
-export type MapSegment = { from2D: Vector2D; to2D: Vector2D; };
+export type MapSegment = { a2D: Vector2D; b2D: Vector2D; };
 ```
 
 ### `canTravel`

@@ -44,6 +44,7 @@ test('repeated function bodies and shader definitions have a removal plan', () =
   for (const file of new Bun.Glob('packages/*/src/**/*.{ts,glsl,wgsl}').scanSync('.'))
     files.set(file.replaceAll('\\', '/'), readFileSync(file, 'utf8'))
   const allowed: Record<string, [number, string]> = {
+    '3d79aa1798880306': [2, 'GW-2 teamFile path rule shared across standalone create-automata and tools'],
     df84c2a967c63f0b: [2, 'A-14 room save validation on both sides of the protocol'],
   }
   for (const [key, copies] of duplicates(files)) {

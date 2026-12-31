@@ -994,6 +994,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare the keeper’s surfaces at the quay’s six-metre camera distance and replay the walk | `packages/sample-3d/tests/journeys/figure.spec.ts` | "G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node" |
 | Walk the quay in Lantern Yard | `packages/sample-3d/tests/journeys/walk.spec.ts` | "G3D-8 walk the quay and look around" |
 | Pick 3D at the prompt or pass `--3d` and check the game | `packages/create-automata/tests/cli.test.ts` | "3D-47 the flag skips the question and the terminal accepts 3D" |
+| Choose who builds your games once | `packages/create-automata/tests/cli.test.ts` | "T8: a first game asks who builds it and saves one agent privately" |
+| Skip team setup with `--no-team` | `packages/create-automata/tests/cli.test.ts` | "T12: --no-team skips only the team question" |
 | Copy the supplied figure and model when the starter lists only the base template. | `packages/create-automata/tests/cli.test.ts` | "a supplied base template alone selects its figure and model" |
 | Make a 2D game by default in a script | `packages/create-automata/tests/cli.test.ts` | "with no terminal it makes a 2D game and asks nothing; --2d says the same with no question" |
 | The starter's game keeps its squares in the world and what was reached in its shared yard, and wins after three | `packages/tools/tests/features/commands/starter.test.ts` | "reaching all three wins, and the square never leaves the picture" |

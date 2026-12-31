@@ -11,6 +11,7 @@
 
 ### Game team
 
+- Choose one agent or a team the first time you run `npm create automata` in a terminal. Pass `--no-team` to skip setup for this run.
 - Run `npm run team` in either new starter, or use `automata team` or `show_team`, to see who plays each role. Without a personal team file, one agent plays every role.
 - Keep `team.json` in the `automata` folder under `$XDG_CONFIG_HOME` or `$HOME/.config`. The command displays any configured arguments without running them.
 

@@ -4,14 +4,9 @@ import { problem } from './problems.ts'
 
 // oxlint-disable no-await-in-loop -- the next event or frame depends on the last one
 /** Read the current screen again after each step. Startup dialogs can change it independently. */
-export async function enterPlay(
-  opened: Opened,
-  flow: FlowFile | undefined,
-  timeoutMilliseconds = 15_000,
-  beforeFirst = false,
-) {
+export async function enterPlay(opened: Opened, flow: FlowFile | undefined, timeout = 15_000, beforeFirst = false) {
   const events: string[] = []
-  const until = Date.now() + timeoutMilliseconds
+  const until = Date.now() + timeout
   let last: string | undefined
   let screen = ''
   do {
@@ -50,14 +45,16 @@ export async function openAt(opened: Opened, { runs, tick = 1 }: { runs?: Play['
   if (runs)
     await opened.page.evaluate((inputs) => (window as unknown as GameWindow)['__automata'].feedRuns?.(inputs), runs)
   await enterPlay(opened, opened.flow, undefined, tick === 0)
-  const until = Date.now() + 60_000 + tick * 50
+  let last = { tick: -1, until: 0 }
   for (;;) {
     const state = await opened.page.evaluate(() => {
       const { tick: reached, seed } = (window as unknown as GameWindow)['__automata'].state()
       return { tick: reached, seed }
     })
     if (state.tick >= tick) return state
-    if (Date.now() > until || opened.errors().length) throw Error(`Stopped at tick ${state.tick} before tick ${tick}.`)
+    if (state.tick > last.tick) last = { tick: state.tick, until: Date.now() + 60_000 + tick * 50 }
+    if (Date.now() > last.until || opened.errors().length)
+      throw Error(`Stopped at tick ${state.tick} before tick ${tick}.`)
     // A clock frame is 16 ms, just under one simulation tick. Stop short and read back before the last frame.
     await opened.advance(Math.min(1600, (tick - state.tick) * 16))
   }
@@ -66,15 +63,14 @@ export async function openAt(opened: Opened, { runs, tick = 1 }: { runs?: Play['
 export async function reach(opened: Opened, replay?: Replay, tick = 1, runs?: Play['runs']): Promise<Problem[]> {
   if (opened.errors().length) return []
   try {
-    const actual = await openAt(opened, replay ?? { tick: tick || 1, runs })
+    const actual = await openAt(opened, replay ?? { tick, runs })
     if (replay) {
       const hash = await opened.page.evaluate(() => (window as unknown as GameWindow)['__automata'].hash())
-      if (hash !== replay.hash || actual.seed !== replay.seed || actual.tick !== replay.tick)
-        return [
-          problem(
-            `Hash mismatch at tick ${replay.tick}. Expected ${replay.hash} (seed ${replay.seed}), got ${hash} (seed ${actual.seed}, tick ${actual.tick}).`,
-          ),
-        ]
+      if (hash !== replay.hash || actual.seed !== replay.seed || actual.tick !== replay.tick) {
+        const expected = `${replay.hash} (seed ${replay.seed})`
+        const got = `${hash} (seed ${actual.seed}, tick ${actual.tick})`
+        return [problem(`Hash mismatch at tick ${replay.tick}. Expected ${expected}, got ${got}.`)]
+      }
     }
     return []
   } catch (error) {

@@ -97,7 +97,7 @@
       "type": "skill-md",
       "description": "Use when preparing to show someone a 3D picture or share a link to a 3D game.",
       "url": "/skills/inspect-before-showing/SKILL.md",
-      "digest": "sha256:f804ad9b775f61770a546d8a5023bb82d1749a31b97a9ff18d589be171652c01"
+      "digest": "sha256:d5566eae8ab44e62d656c6aa7665620f31dab6d2e7f2a17f7c8bd5cc3d6f7c21"
     },
     {
       "name": "make-pixel-art",

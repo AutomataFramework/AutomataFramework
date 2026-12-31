@@ -110,6 +110,7 @@ export type GameWindow = {
     ready: boolean
     started?: boolean
     screen?(): string
+    hud?(): unknown
     send?(event: string): void
     feedRuns(runs: Play['runs']): void
     state(): { tick: number; seed: number }

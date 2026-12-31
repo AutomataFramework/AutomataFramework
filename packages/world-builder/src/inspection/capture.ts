@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { captureFrames, type FrameRenderer } from './flicker.ts'
 import { metrics } from './metrics.ts'
-import type { Picture } from '../pictures/picture.ts'
+import { enlarge } from '../pictures/enlarge.ts'
 import { writePng } from '../pictures/png.ts'
 import { serve } from './serve.ts'
 
@@ -41,23 +41,6 @@ async function frame(page: Page, view: View) {
       background: decode(extra.background),
     },
   }
-}
-
-function enlarge(image: Picture, scale: number): Picture {
-  const width = image.width * scale,
-    height = image.height * scale
-  const pixels = new Uint32Array(width * height)
-  const bytes = image.pixels.byteOffset % 4 === 0 ? image.pixels : new Uint8Array(image.pixels)
-  const source = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4)
-  for (let row = 0; row < image.height; row++) {
-    const start = row * scale * width
-    for (let column = 0; column < image.width; column++) {
-      const offset = start + column * scale
-      pixels.fill(source[row * image.width + column]!, offset, offset + scale)
-    }
-    for (let copy = 1; copy < scale; copy++) pixels.copyWithin(start + copy * width, start, start + width)
-  }
-  return { width, height, pixels: new Uint8Array(pixels.buffer) }
 }
 
 function save(root: string, folder: string, file: string, data: string | Uint8Array) {
@@ -106,13 +89,17 @@ export async function inspect(page: Page, root: string, route: string, output: s
         const game = globalThis as Game
         for (let attempt = 0; attempt < 200; attempt++) {
           const inspection = game['__automata3D']?.inspect
-          if (inspection && game['__automata']?.ready !== false) return inspection.stations(recipe)
+          if (inspection && game['__automata']?.ready !== false) {
+            // oxlint-disable-next-line no-await-in-loop -- query the hook once it is ready
+            return (await inspection.stations(recipe)) ?? []
+          }
           // oxlint-disable-next-line no-await-in-loop -- wait for game startup
           await new Promise((done) => setTimeout(done, 50))
         }
         if (game['__automata']?.ready === false) throw new Error('The game did not draw its first frame.')
-        return []
+        return game['__automata3D']?.inspect === undefined ? undefined : []
       }, id)
+      if (views === undefined) return
       const parsed = stations.safeParse(views)
       if (!parsed.success) throw new Error('Provide inspection stations and looks with simple names in the built game.')
       const release = () => page.evaluate(() => (globalThis as Game)['__automata3D']?.inspect?.release?.(), undefined)
@@ -129,6 +116,7 @@ export async function inspect(page: Page, root: string, route: string, output: s
       }
       await release()
     })
+    if (!frames.size) return
     save(root, output, 'inspect.json', JSON.stringify({ frames: Object.fromEntries(frames) }, null, 2) + '\n')
     return [...frames.keys()]
   } finally {

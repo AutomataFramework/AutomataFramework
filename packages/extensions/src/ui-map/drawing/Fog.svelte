@@ -9,7 +9,7 @@
   )
 </script>
 
-<rect {...bounds2D} fill="var(--map-fog)" />
+<rect {...bounds2D} fill="var(--map-fog, #080a0e)" />
 <mask {id} maskUnits="userSpaceOnUse" {...bounds2D}>
   <g fill="white" fill-rule="evenodd" style="filter: var(--map-fog-edge)">
     {#if rows}<path d={rows} />{/if}

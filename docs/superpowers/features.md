@@ -699,6 +699,14 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Set a waypoint, follow the detour and return to the goal | `packages/shell/tests/journeys/wayfind.spec.ts` | "a waypoint leads around a wall and clearing it restores the tracked goal" |
 | Reveal explored ground and keep navigation visible through fog | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "a walk reveals a masked wall while the player and navigation stay visible" |
 | Switch the minimap between north up and player up | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the Map chip turns the floor and marker around the player at four headings" |
+| Validate floor pictures against world bounds | `packages/extensions/tests/features/maps/floors.test.ts` | "floor pictures need bounds or a source even without a map picture" |
+| Choose a floor by height or id and keep its room labels | `packages/extensions/tests/features/maps/floors.test.ts` | "floor selection overrides height on sectors and authored pictures retain their rooms" |
+| Save exploration separately for each pictured floor | `packages/extensions/tests/features/maps/floors.test.ts` | "picture-only floors save and read radius fog independently by authored id" |
+| Resolve the level beneath a picture | `packages/extensions/tests/features/maps/floors.test.ts` | "a map picture keeps the current level when resolving automatic geometry for fog" |
+| Keep markers visible at revealed cell edges | `packages/extensions/tests/features/maps/floors.test.ts` | "markers on the right and bottom edges of revealed cells remain visible" |
+| Align markers on offset pictures in all three views | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "pictures and vectors align markers within half a pixel on the Map and both minimap headings" |
+| Follow the player onto the bridge and back | `packages/shell/tests/journeys/wayfind.spec.ts` | "crossing the bridge follows player height and keeps the two fog masks separate" |
+| Browse floors and return to the player | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "floor chips switch paths, pictures and rooms and Find me restores the player floor" |
 | Draw holes and reuse paths between updates | `packages/extensions/tests/features/maps/drawing.test.ts` | "each floor caches at most five paths with closed subpaths for evenodd holes" |
 | Follow a goal, open the minimap, filter places, pin a spot and confirm travel | `packages/shell/tests/journeys/wayfind.spec.ts` | "B46–B50 and B71 · Wayfinding in ${language}" |
 | Unlock skills, reveal achievements, buy and craft while paused, then replay | `packages/shell/tests/journeys/market.spec.ts` | "B41–B45, B68, B77 and B80 · Skills, Stats and trading in ${language}" |

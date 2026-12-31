@@ -225,18 +225,19 @@ export function testGame(colours: () => readonly string[] = () => []) {
       }
       if (who.number === 0) {
         const center = { x: at.x + size / 2, y: at.y + size / 2 }
-        marker(simulation, { kind: 'player', position2D: center })
-        if (state.game.travel && state.game.rules) {
-          const town = simulation.content<MapFile>('map', 'town')
-          if (town.fog && town.source?.type === 'geometry')
-            updateMap(
-              simulation,
-              town,
-              state.game.rules,
-              center,
-              simulation.content('mapGeometry', town.source.geometry),
-            )
-        }
+        const town = state.game.travel && simulation.content<MapFile>('map', 'town')
+        const bridge = town?.floors?.find((floor) => floor.id === 'bridge')
+        const height = bridge && center.x >= picture.width / 2 ? bridge.from : 0
+        if (bridge) marker(simulation, { kind: 'player', position3D: { x: center.x, y: height, z: center.y } })
+        else marker(simulation, { kind: 'player', position2D: center })
+        if (state.game.rules && town?.fog && town.source?.type === 'geometry')
+          updateMap(
+            simulation,
+            town,
+            state.game.rules,
+            { ...center, height },
+            simulation.content('mapGeometry', town.source.geometry),
+          )
       }
       if (isDown(simulation, 'jump', who.number)) who.jumping += 1
     })

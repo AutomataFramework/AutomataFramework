@@ -392,3 +392,133 @@ test('a walk reveals a masked wall while the player and navigation stay visible'
     await game.close()
   }
 })
+
+async function markerCenters(drawing: Locator, picture: boolean) {
+  const surface = drawing.locator(picture ? 'image' : '[data-layer=floor]')
+  await expect(surface).toBeVisible()
+  if (picture) await expect(surface).toHaveAttribute('preserveAspectRatio', 'none')
+  await frames(drawing.page(), 4)
+  return surface.evaluate((element, bounds) => {
+    const layer = element as SVGGraphicsElement
+    const box = layer.getBBox()
+    const matrix = layer.getScreenCTM()!
+    const root = layer.closest('.drawing')!
+    function center(kind: string, x: number, y: number) {
+      const rect = root.querySelector('[data-kind="' + kind + '"]')!.getBoundingClientRect()
+      const left = rect.left + rect.width / 2
+      const top = rect.top + rect.height / 2
+      const expected = new DOMPoint(
+        box.x + ((x - bounds.x) / bounds.width) * box.width,
+        box.y + ((y - bounds.y) / bounds.height) * box.height,
+      ).matrixTransform(matrix)
+      return { left, top, error: Math.hypot(left - expected.x, top - expected.y) }
+    }
+    return [center('player', 48, 178), center('entity', 80, 162)]
+  }, bounds2D)
+}
+
+test('pictures and vectors align markers within half a pixel on the Map and both minimap headings', async ({
+  page,
+}) => {
+  await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+  async function measure(picture: boolean) {
+    const game = await uiGame(false, geometry)
+    try {
+      changeFile(game.built, 'town.json', (town) => ({
+        ...town,
+        bounds2D,
+        source: { type: 'geometry', geometry: 'plan' },
+        picture: picture ? 'spark' : undefined,
+      }))
+      await open(page, game.url + '&radar')
+      await page.evaluate(() => {
+        document.documentElement.dataset['heading'] = '90'
+      })
+      const mini = page.locator('.hud button:has(.drawing)')
+      const drawing = mini.locator('.drawing')
+      await expect(mini.locator(':scope > span')).toHaveCSS('rotate', '90deg')
+      const north = await markerCenters(drawing, picture)
+      await mini.click()
+      const screen = page.locator('.game-screen')
+      await expect(screen.locator('aside [data-part=chip]')).toHaveText(['Rotate minimap'])
+      const fitted = await markerCenters(screen.locator('.drawing'), picture)
+      await screen.getByRole('button', { name: 'Rotate minimap' }).click()
+      await screen.locator('[data-tab-bar] > button').last().click()
+      await expect(mini.getByText('N', { exact: true })).toBeVisible()
+      return [...north, ...fitted, ...(await markerCenters(drawing, picture))]
+    } finally {
+      await game.close()
+    }
+  }
+  const vectors = await measure(false)
+  const pictures = await measure(true)
+  const offsets = pictures.map(({ left, top, error }, index) => {
+    const other = vectors[index]!
+    return Math.max(error, other.error, Math.hypot(left - other.left, top - other.top))
+  })
+  console.log('Maximum marker error (px)', Math.max(...offsets))
+  expect(Math.max(...offsets)).toBeLessThanOrEqual(0.5)
+})
+
+const level = (id: string, from: number, room: string, x: number) => ({
+  ...floor,
+  id,
+  from,
+  to: from + 4,
+  areas: [{ id, room, kind: 'floor' as const, loops2D: [rectangle(x, 120, 80, 80)] }],
+})
+
+test('floor chips switch paths, pictures and rooms and Find me restores the player floor', async ({ page }, info) => {
+  const floors = [level('roof', 4, 'smith', 320), level('hall', 0, 'forge', 120)]
+  await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+  async function check(pictures: boolean) {
+    const game = await uiGame(false, { ...geometry, floors })
+    try {
+      if (pictures)
+        changeFile(game.built, 'town.json', (town) => ({
+          ...town,
+          bounds2D,
+          floors: [
+            { id: 'roof', from: 4, to: 8, picture: 'boot', label: 'shops' },
+            { id: 'hall', from: 0, to: 4, picture: 'spark' },
+          ],
+        }))
+      await open(page, game.url)
+      const mini = page.locator('.hud button:has(.drawing)')
+      await mini.click()
+      const screen = page.locator('.game-screen')
+      const chips = screen.locator('aside [data-part=chip]')
+      await expect(chips).toHaveText(['Rotate minimap', 'hall', pictures ? 'Shops' : 'roof'])
+      const lower = chips.nth(1)
+      const upper = chips.nth(2)
+      for (const size of await chips.evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const { width, height } = button.getBoundingClientRect()
+          return Math.min(width, height)
+        }),
+      ))
+        expect(size).toBeGreaterThanOrEqual(44)
+      async function checkLevel(high: boolean) {
+        await expect(lower).toHaveAttribute('aria-pressed', String(!high))
+        await expect(upper).toHaveAttribute('aria-pressed', String(high))
+        await expect(screen.locator('[data-kind=room]')).toHaveText(high ? 'Smith' : 'Forge')
+        if (pictures) {
+          await expect(screen.locator('.drawing image')).toHaveAttribute('href', high ? /boot\.png/ : /spark\.png/)
+          await expect(screen.locator('[data-layer=floor]')).toHaveCount(0)
+        } else {
+          await expect(screen.locator('[data-layer=floor]')).toHaveAttribute('d', high ? /^M320 120/ : /^M120 120/)
+        }
+      }
+      await checkLevel(false)
+      await upper.click()
+      await checkLevel(true)
+      await screen.screenshot({ path: info.outputPath(pictures ? 'pictures.png' : 'vectors.png') })
+      await screen.getByRole('button', { name: 'Find me' }).click()
+      await checkLevel(false)
+    } finally {
+      await game.close()
+    }
+  }
+  await check(false)
+  await check(true)
+})

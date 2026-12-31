@@ -1,5 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { deflateSync } from 'node:zlib'
+import { writePngChunks } from '../../../core/src/byte-formats/png.ts'
 import { withoutRecordIds } from './change-file.ts'
 import { addPack } from './pack.ts'
 export function addMap(dir: string, always: boolean | 'explore' = false) {
@@ -8,6 +10,10 @@ export function addMap(dir: string, always: boolean | 'explore' = false) {
   const read = (id: string) => JSON.parse(readFileSync(join(dir, id + '.json'), 'utf8'))
   const write = (id: string, data: unknown) => writeFileSync(join(dir, id + '.json'), JSON.stringify(data))
   const manifest = read('automata')
+  if (explore) {
+    writeFileSync(join(dir, 'bridge.png'), bridgePicture())
+    manifest.assets.push({ id: 'bridge-plan', kind: 'image', path: 'bridge.png' })
+  }
   manifest.extensions.push('life', 'levels', 'paths', 'maps', 'goals')
   const pack = read('pack')
   delete pack.wheel
@@ -83,6 +89,10 @@ export function addMap(dir: string, always: boolean | 'explore' = false) {
             format: 3,
             source: { type: 'geometry', geometry: 'plan' },
             routes: 'roads',
+            floors: [
+              { id: 'street', label: 'streetLevel', from: 0, to: 1 },
+              { id: 'bridge', label: 'upperBridge', from: 1, to: 2, picture: 'bridge-plan' },
+            ],
             fog: { mode: 'radius', radius: 100 },
           }
         : { size: { width: 1100, height: 520 }, paths: 'roads' }),
@@ -122,4 +132,33 @@ function streetPlan() {
     lines2D: [{ a2D: { x: 0, y: 180 }, b2D: { x: 640, y: 180 } }],
   }
   return { kind: 'mapGeometry', id: 'plan', bounds2D, unit: 'pixel', floors: [floor] }
+}
+
+function bridgePicture() {
+  const width = 640,
+    height = 360
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header.set([8, 2], 8)
+  const stride = 1 + width * 3
+  const rows = Buffer.alloc(height * stride)
+  for (let y = 0; y < height; y++) {
+    const distance = Math.abs(y - 180)
+    const bank = Math.max(0, distance - 60) / 6
+    for (let x = 0; x < width; x++) {
+      const deck = x >= 300 && x < 580
+      const ripple = y % 12 < 2 && (x + (y % 24 < 12 ? 0 : 24)) % 48 < 12
+      let colour = x < 320 - bank || x > 560 + bank ? 0x42584d : ripple ? 0x467381 : 0x204253
+      if (distance < 32) colour = !deck ? 0x384039 : x % 14 < 2 ? 0x544432 : 0x725b43
+      if (deck && Math.abs(distance - 32) <= ((x - 300) % 68 < 8 ? 6 : 2)) colour = 0xf6d393
+      if (distance <= 1 && x % 18 < 10) colour = 0xfff0c4
+      rows.writeUIntBE(colour, y * stride + 1 + x * 3, 3)
+    }
+  }
+  return writePngChunks([
+    { type: 'IHDR', data: header },
+    { type: 'IDAT', data: deflateSync(rows) },
+    { type: 'IEND', data: new Uint8Array() },
+  ])
 }

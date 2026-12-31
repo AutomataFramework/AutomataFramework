@@ -79,6 +79,7 @@ const sceneParts = new Set([
   'scene/sectors',
   'scene/components',
   'scene/paint',
+  'scene/placed',
   'rig',
   'rig-fit',
   'pose',

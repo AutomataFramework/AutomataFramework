@@ -4974,6 +4974,44 @@ exports[`prefab3D editor schema 1`] = `
                 ],
                 "type": "object",
               },
+              "fracture3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "cells": {
+                    "maximum": 64,
+                    "minimum": 4,
+                    "type": "integer",
+                    "x-automata": {
+                      "label": "Pieces",
+                      "unit": "count",
+                    },
+                  },
+                  "inside": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "control": "reference",
+                      "label": "Material inside",
+                      "reference": "material3D",
+                    },
+                  },
+                  "seed": {
+                    "maximum": 2147483647,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-automata": {
+                      "label": "Seed",
+                      "unitless": "Any whole number",
+                    },
+                  },
+                },
+                "required": [
+                  "cells",
+                  "seed",
+                  "inside",
+                ],
+                "type": "object",
+              },
               "interact3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -9190,6 +9228,39 @@ exports[`prefab3D editor schema 1`] = `
                           "x-automata": {
                             "label": "Strength",
                             "unit": "newton",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "fracture3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "cells": {
+                          "maximum": 64,
+                          "minimum": 4,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Pieces",
+                            "unit": "count",
+                          },
+                        },
+                        "inside": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "control": "reference",
+                            "label": "Material inside",
+                            "reference": "material3D",
+                          },
+                        },
+                        "seed": {
+                          "maximum": 2147483647,
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Seed",
+                            "unitless": "Any whole number",
                           },
                         },
                       },

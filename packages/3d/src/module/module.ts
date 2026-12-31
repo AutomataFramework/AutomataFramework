@@ -273,8 +273,8 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       const { openSurface3D } = await import('../stage/stage.ts')
       const room = options.scene ? await readScene(manifest, read, options.scene) : undefined
       if (room?.content) {
-        stage.scene = room.content
-        for (const item of stage.scene.objects) {
+        Object.assign(stage, { scene: room.content, sceneId: options.scene })
+        for (const item of room.content.objects) {
           const sprite = item.components?.sprite3D as import('@automataframework/core').QuadOptions | undefined
           if (sprite) drawing.sprites.push(sprite)
           const finish = item.components

@@ -1,4 +1,5 @@
 import type { Scene3D } from '@automataframework/3d/scene'
+import { gameStore } from '@automataframework/core'
 import type { Engine, PrepareSystem, SimulationView, SoundOcclusion, Vector3D } from '@automataframework/core'
 import { box, type Portal } from './boxes.ts'
 import { connectSoundOcclusion, soundThroughWalls } from './sound.ts'
@@ -85,8 +86,9 @@ export function sectorPresentation(scene: Scene3D, { sectors, portals }: Geometr
         runs.set(view.state, run)
       }
       const { closed, broken } = read(view)
+      const saved = gameStore(view, 'worlds:broken')?.get() as readonly string[] | undefined
       for (const { id, door } of switches) {
-        const open = door ? !(closed[id] ?? door.closed) : broken.includes(id)
+        const open = saved?.includes(id) || (door ? !(closed[id] ?? door.closed) : broken.includes(id))
         if (run.previous.get(id) === open) continue
         run.index.setBox(id, open)
         run.previous.set(id, open)

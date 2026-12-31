@@ -12,6 +12,7 @@
   "appearance",
   "prefabs",
   "scene/paint",
+  "scene/placed",
   "scene/sectors",
   "scene/components",
   "scene",

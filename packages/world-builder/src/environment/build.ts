@@ -1,8 +1,8 @@
-import { sceneStrokes } from '../light/paint/scene.ts'
+import { fractureRecords } from '../fracture/build.ts'
 import { bakeDigest } from '@automataframework/3d/bake'
 import { materialCopies, prepareMaterialFolder } from '../picture-materials/sample.ts'
 import { readPlan, type PlanSource, withSectorPlans } from '../plan-check/files.ts'
-import { validatePlacements } from '../asset-place/place.ts'
+import { preparePlacements } from '../asset-place/place.ts'
 import { scatterSplats3D } from '../surfaces/scatter.ts'
 import { kitLibrary } from '../anatomy/kits/pack.ts'
 import { checkedAnatomy3D } from '../anatomy/audit.ts'
@@ -25,7 +25,7 @@ const baseNames = ['world.json', 'shell.glb', 'colliders.json', 'light.bin']
 const json = (value: unknown) => JSON.stringify(value) + '\n'
 const folder = (id: string) => 'public/built/' + id + '/'
 type LayerPlan = Pick<PlanSource, 'plan' | 'pictures'>
-type Source = PlanSource & ReturnType<typeof layers> & Pick<LightInput, 'paintedLight'>
+type Source = PlanSource & ReturnType<typeof layers>
 function pictureSources(cwd: string, { plan, pictures }: LayerPlan) {
   const sources = []
   for (const id of new Set(plan.decals.map((item) => item.picture))) {
@@ -50,7 +50,7 @@ function pictureSources(cwd: string, { plan, pictures }: LayerPlan) {
 function layers(cwd: string, source: LayerPlan) {
   const { plan } = source
   const kits = plan.anatomy.length ? kitLibrary(cwd) : []
-  const placed = validatePlacements(cwd, plan)
+  const placed = preparePlacements(cwd, plan)
   placed.sources.push(...pictureSources(cwd, source))
   const splats = plan.splats.map(({ id, kind, on }) => ({ id, kind, on, path: id + '.splat.glb' }))
   const names = [...baseNames]
@@ -58,8 +58,10 @@ function layers(cwd: string, source: LayerPlan) {
   if (plan.anatomy.length || plan.decals.length) names.push('anatomy.glb')
   if (placed.assets.length) names.push('assets.json')
   if (splats.length) names.push('splats.json', ...splats.map((item) => item.path))
+  const { records, paintedLight } = fractureRecords(cwd, plan.id, placed)
+  names.push(...records.keys())
   const { copies, palette } = materialCopies(cwd, plan)
-  return { kits, ...placed, splats, copies, palette, names: [...names, ...copies.keys()] }
+  return { kits, records, paintedLight, ...placed, splats, copies, palette, names: [...names, ...copies.keys()] }
 }
 
 export function checkLayers3D(cwd: string, { plan, pictures }: LayerPlan, file: string): Problem[] {
@@ -234,13 +236,15 @@ function write(cwd: string, input: Source, profile: Profile) {
     const scatter = scatterSplats3D(plan, { seed: plan.seed, assets })
     files.push(json(splats), ...plan.splats.map(scatter))
   }
+  for (const bake of input.records.values()) files.push(bake())
   const directory = join(cwd, folder(plan.id))
   prepareMaterialFolder(directory, input.copies)
   for (const render of input.copies.values()) files.push(render())
   for (const name of readdirSync(directory))
     if (
       (['navigation-mesh.json', 'anatomy.glb', 'assets.json', 'splats.json'].includes(name) ||
-        name.endsWith('.splat.glb')) &&
+        name.endsWith('.splat.glb') ||
+        /^shards\.[\w.-]+\.bin$/.test(name)) &&
       !names.includes(name)
     )
       rmSync(join(directory, name), { force: true })
@@ -249,7 +253,7 @@ function write(cwd: string, input: Source, profile: Profile) {
 }
 function prepare(cwd: string, source: PlanSource): Result<Source> {
   try {
-    return { ok: true, value: { ...source, ...layers(cwd, source), paintedLight: sceneStrokes(cwd, source.plan.id) } }
+    return { ok: true, value: { ...source, ...layers(cwd, source) } }
   } catch (error) {
     return { ok: false, problems: [layerProblem(source.entry.path, error)] }
   }

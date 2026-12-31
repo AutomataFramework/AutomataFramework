@@ -177,10 +177,10 @@ export function packAnatomy(
 }
 
 type Spans = Parameters<typeof writeShell>[0]
-const vertexKey = (p: Vector3D) => [p.x, p.y, p.z].map((n) => Math.round(n * 1e7)).join(',')
+const vectorKey = (p: Vector3D) => [p.x, p.y, p.z].map((n) => Math.round(n * 1e7)).join(',')
 // Keep the solid and hull intact. Only the rendered triangles can be recessed.
 function recess(spans: Spans, shell: Spans, mitres: ReturnType<typeof trimMitres>) {
-  const offsets = new Map<string, Set<Vector3D>>()
+  const offsets = new Map<string, Map<string, Vector3D>>()
   const recessed = spans.map((span) => {
     if (!span.normals) return span
     const points = span.points.slice()
@@ -194,9 +194,10 @@ function recess(spans: Spans, shell: Spans, mitres: ReturnType<typeof trimMitres
       if (parent)
         for (const [index, p] of triangle.entries()) {
           if (mitres.has(span.id)) {
-            const vertex = vertexKey(p)
-            const normals = offsets.get(vertex) ?? new Set<Vector3D>()
-            offsets.set(vertex, normals.add(parent.normal))
+            const vertex = vectorKey(p)
+            const normals = offsets.get(vertex) ?? new Map<string, Vector3D>()
+            normals.set(vectorKey(parent.normal), parent.normal)
+            offsets.set(vertex, normals)
             continue
           }
           const { x, y, z } = parent.normal
@@ -210,7 +211,7 @@ function recess(spans: Spans, shell: Spans, mitres: ReturnType<typeof trimMitres
     if (!mitres.has(span.id)) continue
     for (const [index, point] of span.points.entries()) {
       const moved = { ...point }
-      for (const normal of offsets.get(vertexKey(point)) ?? []) {
+      for (const normal of offsets.get(vectorKey(point))?.values() ?? []) {
         moved.x -= 0.004 * normal.x
         moved.y -= 0.004 * normal.y
         moved.z -= 0.004 * normal.z

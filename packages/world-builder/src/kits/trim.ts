@@ -1,3 +1,4 @@
+import { length2D } from '@automataframework/core'
 import type { CompiledSectors } from '../plan-compile/compile.ts'
 
 export type Mitres = { start?: number; end?: number }
@@ -22,7 +23,8 @@ export function trimMitres(plan: CompiledSectors) {
     if (!previous) continue
     const { x, z } = previous
     // The angle bisector moves each end along its wall by depth times tan(turn / 2).
-    const inset = (x * next.z - z * next.x) / (Math.hypot(x, z) * Math.hypot(next.x, next.z) + x * next.x + z * next.z)
+    const lengthProduct = length2D({ x, y: z }) * length2D({ x: next.x, y: next.z })
+    const inset = (x * next.z - z * next.x) / (lengthProduct + x * next.x + z * next.z)
     cuts.set(previous.id, { ...cuts.get(previous.id), end: inset })
     cuts.set(next.id, { ...cuts.get(next.id), start: inset })
   }

@@ -155,7 +155,12 @@ The empty ground map starts with no blocks. To paint its first tile, set `blocks
 Tile 0 is empty. Tile 1 starts at the top left of the sheet. Read across, then down.
 For maps outside the scene list, call `drawTilemap2D(renderer, 'ground')` in a draw system.
 
-The camera's limits constrain its centre. To show the bridge, save the id returned by
+By default, limits constrain the camera centre. Call
+`cameraRig2D(simulation, 'trail', { width: 320, height: 180 })` each tick to keep the visible edges
+inside the level at the current zoom. Use the game's logical size so replays agree across devices.
+If the view exceeds the level on either axis, the camera centres that axis.
+
+To show the bridge, save the id returned by
 `useCamera2D(simulation, { shot: 'bridge', blendTicks: 20 })`. Call
 `releaseCamera2D(simulation, id, { blendTicks: 12 })` to follow the runner again.
 The highest priority wins. The latest request wins a tie.

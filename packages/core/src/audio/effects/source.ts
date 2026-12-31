@@ -1,3 +1,4 @@
+import type { SoundFile } from '../../audio-content/sound.ts'
 import { connectPanner, movePanner, type Pan } from '../../audio-sources/panning.ts'
 import type { SoundOptions } from '../../requests/position.ts'
 import { doppler } from './doppler.ts'
@@ -11,6 +12,14 @@ export function source(context: BaseAudioContext, buffer: AudioBuffer, volume: n
   node.connect(gain)
   const panner = connectPanner(context, gain, output, pan)
   return { node, gain, panner, output, time: context.currentTime, distance: undefined as number | undefined }
+}
+
+export function setLoop(node: AudioBufferSourceNode, loop?: SoundFile['loop']) {
+  node.loop = true
+  if (loop && node.buffer && loop.end <= node.buffer.duration) {
+    node.loopStart = loop.start
+    node.loopEnd = loop.end
+  }
 }
 
 export function updateLoop(

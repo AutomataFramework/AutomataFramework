@@ -1,7 +1,7 @@
 import type { DeepReadonly, Facing, HandBack, Simulation, SimulationView, Subject } from '@automataframework/core'
 import * as core from '@automataframework/core'
 import { type Camera2D, cameras2D } from '../scene/cameras.ts'
-import { follow, type Follow } from './follow.ts'
+import { follow, type Frame, type Tracking, type Viewport, withinLimits } from './follow.ts'
 
 /** Describes a temporary camera shot, its target and blend into view. */
 export type CameraRequest2D = {
@@ -12,7 +12,7 @@ export type CameraRequest2D = {
   priority?: number
 }
 
-type Rig = core.CameraRig<CameraRequest2D, Camera2D>['state'] & { follow?: Follow }
+type Rig = core.CameraRig<CameraRequest2D, Camera2D>['state'] & Tracking
 type Blend = NonNullable<Rig['blend']>
 
 // A missing entity must not fall back to the default follow target after loading.
@@ -43,16 +43,17 @@ export const cameraState2D = core.createCameraRigState<CameraRequest2D, Camera2D
   },
 })
 
+const rigOf = (simulation: Simulation) => simulation.shared(cameraState2D).rig
 /** Request a 2D camera shot and return the id used to release it.
  * @param simulation - Running game.
  * @param request - Target, framing and transition settings.
  * @example `useCamera2D(simulation, { target: actor })`
  */
 export function useCamera2D(simulation: Simulation, request: CameraRequest2D): string {
-  const shot = request.shot
+  const { shot } = request
   if (typeof shot === 'object' && (!(shot.zoom > 0) || !Number.isFinite(shot.zoom)))
     throw RangeError('Give a shot a positive zoom.')
-  return core.shotStack(simulation.shared(cameraState2D).rig).take(request)
+  return core.shotStack(rigOf(simulation)).take(request)
 }
 
 /**
@@ -62,16 +63,11 @@ export function useCamera2D(simulation: Simulation, request: CameraRequest2D): s
  * @param back - Transition back to the previous shot.
  */
 export function releaseCamera2D(simulation: Simulation, id: string, back?: Omit<HandBack, 'release'>): void {
-  core.shotStack(simulation.shared(cameraState2D).rig).release(id, back)
+  core.shotStack(rigOf(simulation)).release(id, back)
 }
 
-function destination(
-  simulation: SimulationView | Simulation,
-  id: string,
-  request?: CameraRequest2D,
-  rig?: Rig,
-  previous?: Camera2D,
-) {
+type Run = SimulationView | Simulation
+function destination(simulation: Run, id: string, request?: CameraRequest2D, rig?: Rig, previous?: Camera2D) {
   const settings = simulation.content(cameras2D, id)
   const shot = request?.shot
   if (shot !== undefined) {
@@ -88,17 +84,26 @@ function destination(
 }
 
 /** @internal */
-export function between(from: Camera2D, to: Camera2D, share: number) {
-  return { position2D: core.lerp2D(from.position2D, to.position2D, share), zoom: core.lerp(from.zoom, to.zoom, share) }
+export function between(from: Camera2D, to: Frame, share: number) {
+  const position2D = core.lerp2D(from.position2D, to.position2D, share)
+  return { ...to, position2D, zoom: core.lerp(from.zoom, to.zoom, share) }
 }
 
 /** Resolve the active 2D camera shot once per game tick.
  * @param simulation - Running game.
  * @param settings - Camera settings content id.
+ * @param viewport - Logical width and height before zoom. Omit to constrain only the follow centre.
  * @example `cameraRig2D(simulation, 'follow')`
  */
-export function cameraRig2D(simulation: Simulation, settings: string): DeepReadonly<Camera2D> {
-  return simulation.shared(cameraState2D).resolve(simulation, settings)
+export function cameraRig2D(simulation: Simulation, settings: string, viewport?: Viewport): DeepReadonly<Camera2D> {
+  const { resolve, rig } = simulation.shared(cameraState2D)
+  if (viewport) rig.viewport = { ...viewport }
+  else if (rig.tick !== core.gameTick(simulation)) delete rig.viewport
+  const camera = resolve(simulation, settings)
+  if (!viewport) return camera
+  const { limits } = simulation.content(cameras2D, settings)
+  camera.position2D = withinLimits(camera.position2D, limits, viewport, camera.zoom)
+  return camera
 }
 
 /**
@@ -113,14 +118,10 @@ export function cameraFacing2D(simulation: Simulation | SimulationView): Facing 
 /** @internal */
 export function cameraForFrame(simulation: SimulationView, settings?: string) {
   const { rig } = simulation.shared(cameraState2D)
-  if (rig.current || !settings) return rig.current
-  return destination(simulation, settings)
+  if (rig.current && rig.viewport) return { ...rig.current, viewport: rig.viewport }
+  return rig.current ?? (settings ? destination(simulation, settings) : undefined)
 }
 
-export const cameraDirector2D = core.directShots<Simulation, CameraRequest2D>(
-  (simulation) => simulation.shared(cameraState2D).rig,
-  useCamera2D,
-  releaseCamera2D,
-)
+export const cameraDirector2D = core.directShots(rigOf, useCamera2D, releaseCamera2D)
 /** Controls temporary 2D shots by run and releases them with a transition. */
 export type CameraDirector2D = typeof cameraDirector2D

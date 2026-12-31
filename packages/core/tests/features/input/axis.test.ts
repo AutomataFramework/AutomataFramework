@@ -172,3 +172,28 @@ test('G23: a horizontal stick records only sideways pushes from every source and
   expect(replay.state.game).toEqual({ x: 3.5, y: 0 })
   expect(replay.hash).toBe(play.end.hash)
 })
+
+test('WASD and arrows share one stick without stacking or losing opposing keys', () => {
+  const keys = [...move.keys, 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
+  const { reader, key } = setup({ ...move, keys })
+  const read = () => reader.read()[0]?.sticks.move
+  key('KeyD')
+  key('ArrowRight')
+  key('ArrowUp')
+  expect(read()).toEqual([1, -1])
+  key('KeyD', 'keyup')
+  expect(read()).toEqual([1, -1])
+  key('KeyA')
+  expect(read()).toEqual([0, -1])
+  key('KeyS')
+  expect(read()).toBeUndefined()
+})
+
+test('an axis layout accepts a quick press in the second pair', () => {
+  const keys = [...horizontal.keys, 'ArrowLeft', 'ArrowRight']
+  const { reader, key } = setup(horizontal, { layouts: [{ id: 'arrows', keys: { move: keys } }] })
+  key('ArrowLeft')
+  key('ArrowLeft', 'keyup')
+  expect(reader.read()[0]?.sticks.move).toEqual([-1, 0])
+  expect(reader.read()[0]?.sticks.move).toBeUndefined()
+})

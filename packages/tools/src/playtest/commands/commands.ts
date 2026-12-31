@@ -7,6 +7,7 @@ import { commandRuns, through } from '../../game-browser/open.ts'
 import { startInput } from '../../game-runner/runs.ts'
 import type { Command, Io } from '../../lib/command-types.ts'
 import { fail, ok } from '../../lib/result.ts'
+import type { Window } from '../pacing/heartbeat.ts'
 import { runPacing, type PacingResult } from '../pacing/pacing.ts'
 import { actionsOf } from '../personas/actions.ts'
 import { writePlaytestReport } from '../report.ts'
@@ -117,7 +118,7 @@ async function playtest(
       output,
       report,
       evidence,
-      'risk' in result ? table(result.risk) : pacingSummary(result.pacing),
+      'risk' in result ? table(result.risk) : pacingSummary(result.pacing, result.marks),
     )
     const problems: core.Problem[] = []
     for (const finding of written.findings) {
@@ -132,7 +133,7 @@ async function playtest(
   }
 }
 
-function pacingSummary(pacing: PacingResult) {
+function pacingSummary(pacing: PacingResult, marks: ReadonlyMap<Window, string>) {
   return [
     '',
     '## Pacing',
@@ -142,6 +143,15 @@ function pacingSummary(pacing: PacingResult) {
     'Unanswered inputs: ' + pacing.unansweredInputShare,
     'Near misses: ' + pacing.nearMissRate,
     'Losses tested for recovery: ' + pacing.snowball.length,
+    '',
+    '## Heartbeat',
+    '',
+    '| Start tick | Pulse (5 seconds) | Mark |',
+    '| --- | --- | --- |',
+    ...pacing.windows.map((window) => {
+      const bar = '█'.repeat(Math.round(window.pulse * 8))
+      return `| ${window.startTick} | ${bar} | ${marks.get(window) ?? ''} |`
+    }),
     '',
   ].join('\n')
 }

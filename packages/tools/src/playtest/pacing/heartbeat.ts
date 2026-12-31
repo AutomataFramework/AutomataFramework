@@ -76,9 +76,11 @@ export function heartbeat(frames: Frame[]) {
   return { windows, responses, unanswered, inputs: samples.reduce((sum, sample) => sum + sample.count, 0) }
 }
 
-export function stretches(windows: Window[]) {
+export function stretches(windows: Window[], marks = new Map<Window, string>()) {
   const deadAir: { startTick: number; seconds: number; active: boolean }[] = []
   let quiet = 0
+  let active = 0
+  let covered = false
   let high = 0
   let low = 0
   let longest = 0
@@ -86,16 +88,28 @@ export function stretches(windows: Window[]) {
   let sinceBreak = 0
   for (const [index, window] of windows.entries()) {
     const { pulse, inputEdges } = window
-    const active = inputEdges > 0
-    const previousActive = index > 0 && windows[index - 1]!.inputEdges > 0
-    quiet = pulse === 0 ? (quiet && previousActive === active ? quiet + 1 : width) : 0
-    const threshold = active ? 10 : 15
-    if (quiet === threshold)
-      deadAir.push({ startTick: windows[index + width - quiet]!.startTick, seconds: quiet, active })
-    if (quiet > threshold) deadAir.at(-1)!.seconds = quiet
+    const next = windows[index + 1]
+    function mark(seconds: number, label: string) {
+      const start = index + width - seconds
+      for (let position = start; position <= index; position++) marks.set(windows[position]!, label)
+      return windows[start]!.startTick
+    }
+    quiet = pulse === 0 ? (quiet ? quiet + 1 : width) : 0
+    active = pulse === 0 && inputEdges > 0 ? (active ? active + 1 : width) : 0
+    if (active >= 10 && (next?.pulse !== 0 || !next.inputEdges)) {
+      deadAir.push({ startTick: mark(active, 'dead-air'), seconds: active, active: true })
+      covered = true
+    }
+    if (next?.pulse !== 0) {
+      if (quiet >= 15 && !covered) deadAir.push({ startTick: mark(quiet, 'dead-air'), seconds: quiet, active: false })
+      covered = false
+    }
     high = pulse >= 0.8 ? (high ? high + 1 : width) : 0
     low = pulse <= 0.3 ? low + 1 : 0
-    if (high >= 30) relentless = true
+    if (high >= 30 && (!next || next.pulse < 0.8)) {
+      mark(high, 'relentless')
+      relentless = true
+    }
     sinceBreak = low >= 3 ? 0 : sinceBreak ? sinceBreak + 1 : width
     if (!low) longest = Math.max(longest, sinceBreak)
   }

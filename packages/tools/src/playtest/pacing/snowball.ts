@@ -1,6 +1,6 @@
 import { ticksFromSeconds } from '@automataframework/core'
 import type { History } from '../personas/lookahead.ts'
-import { play, type PlayOptions } from '../risk/risk.ts'
+import { play, type PlayOptions } from '../personas/play.ts'
 import type { Lab } from '../timeline.ts'
 
 export type Snowball = { seed: number; deficitTick: number; recovered: number; tried: number }

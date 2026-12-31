@@ -1,7 +1,7 @@
 import { ticksFromSeconds, type Play } from '@automataframework/core'
+import { play as playPersona, type PlayOptions } from '../personas/play.ts'
 import { describeReadings } from '../probe.ts'
 import type { Finding, PlaytestReport } from '../report.ts'
-import { play as playPersona, type PlayOptions } from '../risk/risk.ts'
 import type { Lab } from '../timeline.ts'
 import { heartbeat, median, stretches, type Window } from './heartbeat.ts'
 import { nearMiss, rates } from './near-miss.ts'
@@ -44,6 +44,7 @@ export function runPacing<GameState>(lab: Lab<GameState>, options: PlayOptions) 
   }
 
   const windows: Window[] = []
+  const marks = new Map<Window, string>()
   const deadAir: PacingResult['deadAir'] = []
   const responses: number[] = []
   const runs: ReturnType<typeof nearMiss>[] = []
@@ -62,7 +63,7 @@ export function runPacing<GameState>(lab: Lab<GameState>, options: PlayOptions) 
 
   function recordRun(seed: number, persona: Example['persona']) {
     const trunk = playPersona(lab, options, seed, persona)
-    const example = { persona, play: trunk.result.play! }
+    const example = { persona, play: trunk.whole! }
     first ??= example
     coverage.ticksPlayed += trunk.frames.length
     if (trunk.incidentCount >= 3) proven = true
@@ -76,7 +77,7 @@ export function runPacing<GameState>(lab: Lab<GameState>, options: PlayOptions) 
     unanswered += pulse.unanswered
     if (pulse.unanswered) ignored ??= example
     if (pulse.responses.some((delay) => delay > 12)) slow ??= example
-    const stretchesOfPlay = stretches(pulse.windows)
+    const stretchesOfPlay = stretches(pulse.windows, marks)
     longestWithoutBreatherSeconds = Math.max(longestWithoutBreatherSeconds, stretchesOfPlay.longest)
     for (const { startTick, seconds, active } of stretchesOfPlay.deadAir) {
       deadAir.push({ startTick, seconds })
@@ -97,7 +98,7 @@ export function runPacing<GameState>(lab: Lab<GameState>, options: PlayOptions) 
         { seconds: stretchesOfPlay.longest },
         'Give players three quiet seconds between intense stretches.',
       )
-    if (trunk.result.outcome !== 'lose') return
+    if (trunk.outcome !== 'lose') return
     losses++
     const branch = snowball(lab, options, trunk, seed)
     if (!branch) return
@@ -173,5 +174,5 @@ export function runPacing<GameState>(lab: Lab<GameState>, options: PlayOptions) 
     findings,
     coverage,
   }
-  return { report, pacing, evidence }
+  return { report, pacing, evidence, marks }
 }

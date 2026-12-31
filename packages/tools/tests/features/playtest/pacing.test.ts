@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import * as core from '@automataframework/core'
 import { playtestCommands } from '../../../src/playtest/commands/commands.ts'
 import { heartbeat, stretches } from '../../../src/playtest/pacing/heartbeat.ts'
+import { nearMiss, rates } from '../../../src/playtest/pacing/near-miss.ts'
 import { runPacing } from '../../../src/playtest/pacing/pacing.ts'
 import { secondsPerMinute } from '../../../src/playtest/risk/frontier.ts'
 import { createLab, openLab, runTimeline } from '../../../src/playtest/timeline.ts'
@@ -113,6 +114,20 @@ const pulse = (value: number, count: number) =>
     pulse: value,
   }))
 
+test('intermittent input still warns after fifteen quiet seconds unless active dead air already failed', () => {
+  const quiet = pulse(0, 11)
+  for (const window of quiet.slice(3, 8)) window.inputEdges = 1
+  expect(stretches(quiet.slice(0, 10)).deadAir).toEqual([])
+  expect(stretches(quiet).deadAir).toEqual([{ startTick: 1, seconds: 15, active: false }])
+  quiet[8]!.inputEdges = 1
+  expect(stretches(quiet).deadAir).toEqual([{ startTick: quiet[3]!.startTick, seconds: 10, active: true }])
+})
+
+test('empty frames and runs have no near misses and zero rates', () => {
+  expect(nearMiss([])).toEqual({ comeback: false, nearVictoryLoss: false })
+  expect(rates([])).toEqual({ nearMissRate: 0, comebackRate: 0, nearVictoryLossRate: 0 })
+})
+
 test('a three-second breather separates intense stretches', () => {
   const rest = pulse(0.3, 3)
   const intense = pulse(0.8, 25)
@@ -183,7 +198,7 @@ function hallway(mode: 'empty' | 'relentless' | 'heartbeat') {
   return folder
 }
 
-test('playtest pacing writes replayable failures and exits one for dead air', async () => {
+test('playtest pacing: command line writes replayable failures and exits one for dead air', async () => {
   using folder = hallway('empty')
   const result = await cli(folder.path, [
     'playtest',
@@ -202,7 +217,11 @@ test('playtest pacing writes replayable failures and exits one for dead air', as
   const read = (name: string) => readFileSync(join(folder.path, 'audit', name), 'utf8')
   const report = JSON.parse(read('report.json'))
   expect(report.run.players).toBe(2)
-  expect(read('report.md')).toContain('## Pacing')
+  const markdown = read('report.md')
+  expect(markdown).toContain('## Pacing')
+  expect(markdown).toContain('## Heartbeat')
+  expect(markdown.match(/dead-air \|$/gm)).toHaveLength(12)
+  expect(markdown).toContain('| 1 |  | dead-air |')
   using lab = await openLab(folder.path)
   for (const finding of report.findings) {
     expect(core.replayPlay(lab.game, JSON.parse(read(finding.play)), lab.main).same).toBe(true)
@@ -232,12 +251,14 @@ test('pacing stops between seeds and repeats both reports and evidence byte for 
       ticksPlayed: core.ticksFromSeconds(30) * 2,
     })
     const read = (file: string) => readFileSync(join(folder.path, output, file), 'utf8')
-    return [read('report.json'), read('report.md'), read(result.value.findings[0]!.play!)]
+    const markdown = read('report.md')
+    expect(markdown).toContain('| 1 | ████████ | relentless |')
+    return [read('report.json'), markdown, read(result.value.findings[0]!.play!)]
   }
   expect(await run('first')).toEqual(await run('second'))
 }, 60000)
 
-test('pacing exits zero and MCP returns the report for a named start', async () => {
+test('playtest pacing: MCP returns the report for a named start', async () => {
   using folder = hallway('relentless')
   expect((await cli(folder.path, ['playtest', 'pacing', '--seeds', '1', '--seconds', '1'])).code).toBe(0)
   const states = join(folder.path, 'tests/states')

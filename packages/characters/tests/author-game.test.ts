@@ -45,3 +45,17 @@ test('a stopped write never lists a figure before both files exist', { timeout: 
     ['built/keeper.glb'],
   )
 })
+
+const names = (rows: { id: string }[]) => rows.map((row) => row.id).toSorted()
+
+test('concurrent authors keep both figures and models in the game file list', { timeout: 120000 }, async () => {
+  const project = memoryFolder(projectBytes)
+  const ids = ['keeper', 'watchman']
+  const results = await Promise.all(
+    ids.map((id) => authorGame3D({ files: { ...files, project: { ...project } }, say() {} }, id)),
+  )
+  for (const result of results) assert.deepEqual(result, { ok: true, value: null })
+  const manifest = JSON.parse(new TextDecoder().decode(await project.read('automata.json')))
+  assert.deepEqual(names(manifest.content), ['keeper', 'keeper-figure', 'watchman', 'watchman-figure'])
+  assert.deepEqual(names(manifest.assets), ['keeper-body', 'watchman-body'])
+})

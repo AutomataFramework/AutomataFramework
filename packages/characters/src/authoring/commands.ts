@@ -5,7 +5,8 @@ import { checkTemplate } from '../template-validation/command.ts'
 import { samplePose } from './pose.ts'
 import { bakeFigure3D, authorRecord } from './author.ts'
 import { type FigureFiles, listing, readText } from '../recipe-files/files.ts'
-import { canonicalFiles, parseJson, type Manifest, type Problem, type Result } from '@automataframework/core'
+import { registerFigure, saveFigures } from '../recipe-files/manifest.ts'
+import { parseJson, type Manifest, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { baseSchema3D, controlLimits } from '../recipe/controls.ts'
 import { validateAppearance } from '../recipe-files/palette.ts'
@@ -139,34 +140,25 @@ export async function authorGame3D(io: Io, id?: string): Promise<Result<null>> {
     const entries = manifest.content.filter((entry) => entry.kind === 'appearance3D' && (!id || id === entry.id))
     if (!entries.length) return { ok: false, problems: [failure(file, 'No matching appearance is listed.')] }
     let changed = false
-    manifest.assets ??= []
     const fittings = new Map<string, Fitting3D>()
     for (const entry of entries) {
       const result = await compile(io.files, entry, fittings)
       if (!result.ok) return result
       const name = entry.id
-      const figure = { kind: 'figure3D', id: name + '-figure', path: 'built/' + name + '.json' }
-      const asset = { kind: 'model3D', id: name + '-body', path: 'built/' + name + '.glb', role: 'figure' } as const
-      function register<Row extends { id: string; path: string; kind: string }>(list: Row[], item: Row) {
-        const prior = list.find((row) => row.id === item.id || row.path === item.path)
-        if (prior && (prior.id !== item.id || prior.path !== item.path || prior.kind !== item.kind)) throw Error()
-        if (!prior) {
-          list.push(item)
-          changed = true
-        }
-      }
-      register(manifest.content, figure)
-      register(manifest.assets, asset)
+      const registration = registerFigure(manifest, name)
+      const { asset, figure } = registration
+      if (registration.changed) changed = true
       await project.writeWhole(asset.path, result.value.bytes)
       const bake = { count: 48000, interpolateBindings: true, density: { face: 6, hands: 3 } }
       const mesh = { format: 1, kind: figure.kind, id: figure.id, model: asset.id, surface: 'mesh', bake }
       await project.writeWhole(figure.path, encode.encode(JSON.stringify(mesh, null, 2) + '\n'))
       io.say('Authored ' + name + '.')
     }
-    if (changed) {
-      const text = JSON.stringify(manifest, null, 2) + '\n'
-      await project.writeWhole(file, encode.encode(canonicalFiles({ [file]: text }, {})[file] ?? text))
-    }
+    if (changed)
+      await saveFigures(
+        project,
+        entries.map((entry) => entry.id),
+      )
     return { ok: true, value: null }
   } catch {
     return { ok: false, problems: [failure(file, 'Check the recipe ids and writable output paths in public.')] }

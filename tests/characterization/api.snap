@@ -2319,7 +2319,6 @@
     "ToolModule",
     "ToolResult",
     "assetSettings",
-    "capabilityForClass",
     "check",
     "defineAssetAdapter",
     "defineTools",
@@ -2333,7 +2332,6 @@
     "loadCommands",
     "main",
     "nodeFolder",
-    "provenanceSchema",
     "scanFolder",
     "socketPort"
   ],

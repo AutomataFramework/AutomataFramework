@@ -79,7 +79,7 @@ export async function configuration(cwd: string, installed: readonly ToolModule[
   for (const module of modules) for (const step of module.builds ?? []) claim('Build step', step.name, module.name)
   const all = [...installed, ...modules]
   const adapters = all.flatMap((module) => {
-    for (const adapter of module.adapters ?? []) claim('Asset adapter', adapter.id, module.name)
+    for (const adapter of module.adapters ?? []) claim('Asset adapter', adapter.name, module.name)
     return module.adapters ?? []
   })
   const targets = all.flatMap((module) => {

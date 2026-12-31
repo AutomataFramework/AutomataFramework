@@ -1,7 +1,5 @@
 export {
   defineAssetAdapter,
-  capabilityForClass,
-  provenanceSchema,
   type AssetCapability,
   type AuthMode,
   type AssetOutput,

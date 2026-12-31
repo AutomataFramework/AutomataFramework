@@ -1,33 +1,30 @@
 import type { Problem } from '@automataframework/core'
 
 type Spend = {
-  estimateUsd?: number
-  perCallUsd?: number
-  confirmUsd?: number
-  budgetUsd?: number
-  dryRun?: boolean
+  estimateUsd: number
+  budgetUsd: number | undefined
+  confirmUsd: number | undefined
+  label: string
 }
 
 const valid = (amount: number) => Number.isFinite(amount) && amount >= 0
 
-const refuse = (message: string, fix: string) => [{ file: '', line: 0, message, fix }]
+const refuse = (message: string): Problem => ({ file: '', line: 0, message, fix: '' })
 
-export function gate({ estimateUsd, perCallUsd, confirmUsd, budgetUsd, dryRun }: Spend): Problem[] {
-  if ([estimateUsd, perCallUsd, confirmUsd, budgetUsd].some((amount) => amount !== undefined && !valid(amount)))
-    return refuse('Use finite, non-negative dollar amounts.', 'Check the price, budget and confirmation.')
-  if (dryRun) return []
-  const cost = estimateUsd ?? perCallUsd
-  if (cost === undefined) return refuse('The cost of this call is unknown.', 'Set perCallUsd in adapters.json.')
-  if (cost === 0) return []
-  if (budgetUsd !== undefined && cost > budgetUsd)
-    return refuse('This call exceeds the $' + budgetUsd + ' budget.', 'Choose a cheaper adapter.')
-  if (confirmUsd === undefined)
-    return refuse('This call could cost $' + cost + '.', 'Run again with --confirm-usd ' + cost + '.')
-  if (confirmUsd < cost)
-    return refuse('This call exceeds the confirmed $' + confirmUsd + '.', 'Confirm at least $' + cost + '.')
-  if (budgetUsd !== undefined && confirmUsd > budgetUsd)
-    return refuse('The confirmation exceeds the $' + budgetUsd + ' budget.', 'Lower --confirm-usd to the budget.')
-  return []
+export function gate({ estimateUsd, budgetUsd, confirmUsd, label }: Spend): Problem | undefined {
+  if (
+    !valid(estimateUsd) ||
+    (budgetUsd !== undefined && !valid(budgetUsd)) ||
+    (confirmUsd !== undefined && !valid(confirmUsd))
+  )
+    return refuse('Use finite, non-negative dollar amounts.')
+  if (estimateUsd === 0) return
+  if (budgetUsd === undefined) return refuse('Set budgetUsd in adapters.json before paying for assets.')
+  const estimate = label + ' would cost about $' + estimateUsd + '. '
+  if (estimateUsd > budgetUsd) return refuse(estimate + 'The limit for one run is $' + budgetUsd + '.')
+  if (confirmUsd === undefined || confirmUsd < estimateUsd)
+    return refuse(estimate + 'Add --confirm ' + estimateUsd + ' to pay.')
+  if (confirmUsd > budgetUsd) return refuse('--confirm is above the limit of $' + budgetUsd + ' for one run.')
 }
 
 // Number.MIN_VALUE is 5e-324. Count units of 1e-324 so decimal sums such as 0.1 + 0.2 hit the cap exactly.
@@ -40,11 +37,17 @@ function units(amount: number) {
 export function meter(confirmUsd: number) {
   const stop = Error('Stopped before spending more than $' + confirmUsd + '.')
   if (!valid(confirmUsd)) throw stop
-  let remaining = units(confirmUsd)
-  return (costUsd: number) => {
-    if (!valid(costUsd)) throw stop
-    const charge = units(costUsd)
-    if (charge > remaining) throw stop
-    remaining -= charge
+  const limit = units(confirmUsd)
+  let total = 0n
+  return {
+    charge(usd: number) {
+      if (!valid(usd)) throw stop
+      const next = total + units(usd)
+      if (next > limit) throw stop
+      total = next
+    },
+    spent() {
+      return Number(total + 'e-324')
+    },
   }
 }

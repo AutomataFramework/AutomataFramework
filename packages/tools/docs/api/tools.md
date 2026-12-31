@@ -7,25 +7,25 @@ Generated from the public declarations by `node scripts/api-docs.ts` after `pnpm
 ### `AdapterContext`
 
 ```typescript
-export type AdapterContext = { readonly secrets: Readonly<Record<string, string>>; readonly settings: Readonly<Record<string, Json>>; readonly signal: AbortSignal; readonly fetch: typeof globalThis.fetch; spend(costUsd: number): void; say(line: string): void; };
+export type AdapterContext = { http(request: Request): Promise<Response>; download(url: string): Promise<Uint8Array>; run(command: readonly string[], standardInput: string): Promise<{ code: number; output: string; }>; wait(milliseconds: number): Promise<void>; now(): Date; secret(name: string): string; setting(name: string): Json | undefined; charge(usd: number): void; checkpoint(taskId: string): void; say(line: string): void; readonly signal: AbortSignal; };
 ```
 
 ### `AssetAdapter`
 
 ```typescript
-export type AssetAdapter = { readonly id: string; readonly label: string; readonly capabilities: readonly AssetCapability[]; readonly authMode: AuthMode; readonly secrets?: readonly string[]; estimate?(brief: AssetBrief, options: GenerateOptions): number | undefined; generate?(brief: AssetBrief, options: GenerateOptions, context: AdapterContext): Promise<AssetResult>; search?(brief: AssetBrief, context: AdapterContext): Promise<readonly AssetCandidate[]>; download?(candidate: AssetCandidate, context: AdapterContext): Promise<AssetResult>; };
+export type AssetAdapter = { readonly name: string; readonly label: string; readonly capabilities: readonly AssetCapability[]; readonly authMode: AuthMode; readonly source: 'stock' | 'generated'; readonly hosts: readonly string[]; readonly secrets?: readonly string[]; estimateCost?(brief: AssetBrief, options: GenerateOptions, context: Pick<AdapterContext, 'setting'>): number; search?(brief: AssetBrief, query: { words: string; limit: number; }, context: AdapterContext): Promise<readonly AssetCandidate[]>; generate(brief: AssetBrief, options: GenerateOptions, context: AdapterContext): Promise<AssetResult>; };
 ```
 
 ### `AssetBrief`
 
 ```typescript
-export type AssetBrief = { readonly id: string; readonly capability: AssetCapability; readonly subject: string; readonly prompt: string; readonly request: Readonly<Record<string, Json>>; readonly outputs: readonly AssetOutput[]; };
+export type AssetBrief = { readonly id: string; readonly capability: AssetCapability; readonly subject: string; readonly prompt: string; readonly outputs: readonly AssetOutput[]; readonly must: readonly string[]; readonly mustNot: readonly string[]; readonly size: Readonly<Record<string, number | string>>; readonly budget: Readonly<Record<string, number>>; readonly request: { readonly language?: string; readonly manner?: string; readonly loop?: boolean; readonly tiling?: boolean; readonly seconds?: number; readonly longest?: number; readonly frames?: number; }; };
 ```
 
 ### `AssetCandidate`
 
 ```typescript
-export type AssetCandidate = { readonly id: string; readonly title: string; readonly previewUrl?: string; readonly provenance: Provenance; };
+export type AssetCandidate = { readonly id: string; readonly title: string; readonly sourceUrl: string; readonly license: string; readonly detail?: string; };
 ```
 
 ### `AssetCapability`
@@ -37,19 +37,19 @@ export type AssetCapability = (typeof capabilities)[number];
 ### `AssetFile`
 
 ```typescript
-export type AssetFile = { readonly class: string; readonly bytes: Uint8Array; readonly mime: string; };
+export type AssetFile = { readonly class: string; readonly name: string; readonly bytes: Uint8Array; };
 ```
 
 ### `AssetInput`
 
 ```typescript
-export type AssetInput = { readonly name: string; readonly bytes: Uint8Array; readonly mime: string; };
+export type AssetInput = { readonly path: string; readonly bytes: Uint8Array; };
 ```
 
 ### `AssetOutput`
 
 ```typescript
-export type AssetOutput = { readonly class: string; readonly file: string; readonly format: string; readonly size: Readonly<Record<string, Json>>; readonly prepare: Readonly<Record<string, Json>>; };
+export type AssetOutput = { readonly class: string; readonly file: string; };
 ```
 
 ### `AssetResult`
@@ -67,7 +67,7 @@ export type AssetSettings = z.output<ReturnType<typeof assetSettingsKind>['schem
 ### `AuthMode`
 
 ```typescript
-export type AuthMode = 'none' | 'key' | 'local' | 'command' | 'mcp';
+export type AuthMode = 'none' | 'api-key' | 'subscription-cli' | 'mcp' | 'local' | 'custom';
 ```
 
 ### `BuildStep`
@@ -139,7 +139,7 @@ export type ExtensionManifest = DeepReadonly<Omit<Description, 'inspectorActions
 ### `GenerateOptions`
 
 ```typescript
-export type GenerateOptions = { readonly model?: string; readonly seed?: number; readonly inputs?: readonly AssetInput[]; };
+export type GenerateOptions = { readonly model?: string; readonly seed: number; readonly inputs: readonly AssetInput[]; readonly rig?: boolean; readonly remesh?: number; readonly pick?: string; readonly resume?: string; };
 ```
 
 ### `InspectorAction`
@@ -163,7 +163,7 @@ export type PixelArtSettings = NonNullable<AssetSettings['pixelArt']>;
 ### `Provenance`
 
 ```typescript
-export type Provenance = z.output<typeof provenanceSchema>;
+export type Provenance = { readonly provider: string; readonly model: string | null; readonly sourceUrl: string | null; readonly license: string; readonly prompt: string | null; readonly seed: number | null; readonly costUsd: number; };
 ```
 
 ### `ToolCommand`
@@ -196,12 +196,6 @@ export type ToolResult = { ok: boolean; data?: Json; files?: readonly string[]; 
 assetSettings: import("@automataframework/core").ContentKind<{ format: 1; id: string; uid?: import("@automataframework/core").ResourceUID | undefined; kind: "assetSettings"; sha256?: string | undefined; class?: string | undefined; pixelArt?: { maxColours: number; palette?: string | undefined; cell?: number | undefined; origin: "ai" | "hand" | "photo" | "unknown"; rawSha256?: string | undefined; originSign?: string | undefined; } | undefined; images?: Record<string, { pixelArt?: { maxColours: number; palette?: string | undefined; cell?: number | undefined; origin: "ai" | "hand" | "photo" | "unknown"; rawSha256?: string | undefined; originSign?: string | undefined; } | undefined; }> | undefined; up?: "y" | "z" | undefined; units?: "cm" | "m" | undefined; height?: number | undefined; longest?: number | undefined; scale?: number | undefined; pivot3D?: { x: number; y: number; z: number; } | undefined; camera?: "props" | "world" | undefined; materials?: Record<string, { material: string; }> | undefined; meshes?: Record<string, { hidden?: boolean | undefined; collider?: "box" | "hull" | "mesh" | "none" | undefined; tags?: string[] | undefined; }> | undefined; clips?: Record<string, { clip: string; }> | undefined; boneMap?: Record<string, string> | undefined; levels?: { near?: number | undefined; middle?: number | undefined; } | undefined; budget?: { triangles?: number | undefined; splats?: number | undefined; textureMegabytes?: number | undefined; gpuMegabytes?: number | undefined; bytes?: number | undefined; } | undefined; import?: Record<string, import("zod").JSONType> | undefined; }>
 ```
 
-### `capabilityForClass`
-
-```typescript
-export declare function capabilityForClass(kind: string): AssetCapability | undefined;
-```
-
 ### `check`
 
 ```typescript
@@ -211,7 +205,7 @@ checkProject: typeof check
 ### `defineAssetAdapter`
 
 ```typescript
-export declare function defineAssetAdapter<Adapter extends AssetAdapter>(adapter: Adapter): Adapter;
+export declare function defineAssetAdapter(adapter: AssetAdapter): AssetAdapter;
 ```
 
 ### `defineTools`
@@ -278,12 +272,6 @@ export declare function main(args: string[], io: Io): Promise<number>;
 
 ```typescript
 export declare function nodeFolder(path: string): FolderFiles;
-```
-
-### `provenanceSchema`
-
-```typescript
-provenanceSchema: z.ZodObject<{ adapter: z.ZodString; model: z.ZodOptional<z.ZodString>; sourceUrl: z.ZodOptional<z.ZodURL>; author: z.ZodOptional<z.ZodString>; licence: z.ZodString; licenceUrl: z.ZodOptional<z.ZodURL>; attribution: z.ZodOptional<z.ZodString>; seed: z.ZodOptional<z.ZodInt>; costUsd: z.ZodNumber; }, z.core.$strict>
 ```
 
 ### `scanFolder`

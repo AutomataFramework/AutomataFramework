@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { capabilityForClass, type AssetBrief, type AssetCapability } from './contract/contract.ts'
 
 const words = z.string().trim().min(1)
-const fields = z.record(z.string(), z.json())
 const briefSchema = z.object({
   format: z.literal(1),
   kind: z.literal('assetBrief'),
@@ -12,11 +11,22 @@ const briefSchema = z.object({
   class: words,
   subject: words,
   deliver: z.object({ file: words, format: words }),
-  size: fields,
+  size: z.record(words, z.union([z.number(), words])),
+  budget: z.record(words, z.number().nonnegative()),
   must: z.array(words),
   mustNot: z.array(words),
-  request: fields,
-  prepare: fields,
+  request: z.strictObject({
+    language: words.exactOptional(),
+    manner: words.exactOptional(),
+    loop: z.boolean().exactOptional(),
+    tiling: z.boolean().exactOptional(),
+    seconds: z.number().positive().exactOptional(),
+    longest: z.number().positive().exactOptional(),
+    frames: z.int().positive().exactOptional(),
+  }),
+  prepare: z.record(z.string(), z.json()),
+  // oxlint-disable-next-line unicorn/no-thenable -- Format 1 stores the next commands under this key.
+  then: z.array(words).min(1),
 })
 
 function readOutput(folder: string, id: string, kind: string) {
@@ -24,11 +34,11 @@ function readOutput(folder: string, id: string, kind: string) {
   const path = join(folder, id + '.' + kind + '.json')
   try {
     const brief = briefSchema.parse(JSON.parse(readFileSync(path, 'utf8')))
-    const { deliver, size, prepare } = brief
+    const { deliver, prepare } = brief
     const place =
       capability === 'model3D'
         ? 'models/' + id + '.glb'
-        : capability === 'image' || capability === 'pbr'
+        : capability === 'image' || capability === 'pbr' || capability === 'hdri'
           ? 'textures/' + id + '.' + kind + '.png'
           : 'sounds/' + id + '.wav'
     if (
@@ -41,17 +51,13 @@ function readOutput(folder: string, id: string, kind: string) {
       prepare.class !== (kind === 'reference' ? 'albedo' : kind)
     )
       throw Error()
-    return { brief, capability, output: { class: kind, ...deliver, size, prepare } }
+    return { brief, capability, output: { class: kind, file: deliver.file } }
   } catch {
     throw Error('Run automata asset brief again for ' + id + '.')
   }
 }
 
-export function readBrief(
-  root: string,
-  name: string,
-  promptSuffix: Partial<Record<AssetCapability, string>> = {},
-): AssetBrief {
+export function readBrief(root: string, name: string, promptSuffix: Partial<Record<AssetCapability, string>> = {}) {
   const missing = 'Write the brief first with automata asset brief.'
   if (!/^[a-zA-Z0-9_][\w-]*(?:\.[\w-]+)?$/.test(name)) throw Error(missing)
   const [id, kind] = name.split('.')
@@ -82,13 +88,23 @@ export function readBrief(
   const parts = classes.map((part) => readOutput(folder, id, part))
   const {
     capability,
-    brief: { subject, request },
+    brief: { subject, request, size, budget },
   } = parts[0]!
-  const requirements = parts.flatMap(({ brief }) => [
-    brief.subject,
-    ...brief.must,
-    ...brief.mustNot.map((rule) => 'Avoid ' + rule),
-  ])
-  const prompt = [...new Set(requirements), promptSuffix[capability]].filter(Boolean).join('\n')
-  return { id, capability, subject, request, prompt, outputs: parts.map(({ output }) => output) }
+  const must = [...new Set(parts.flatMap(({ brief }) => brief.must))]
+  const mustNot = [...new Set(parts.flatMap(({ brief }) => brief.mustNot))]
+  const prompt = subject + '. ' + must.join('; ') + '. Avoid: ' + mustNot.join('; ') + '.'
+  const suffix = promptSuffix[capability]
+  const requestBrief: AssetBrief = {
+    id,
+    capability,
+    subject,
+    request,
+    size,
+    budget,
+    must,
+    mustNot,
+    prompt: suffix ? prompt + ' ' + suffix : prompt,
+    outputs: parts.map(({ output }) => output),
+  }
+  return { ...requestBrief, preparation: parts.map(({ brief }) => ({ prepare: brief.prepare, commands: brief.then })) }
 }

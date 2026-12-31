@@ -1,33 +1,65 @@
-import type { Problem } from '@automataframework/core'
+import type { Json, Problem } from '@automataframework/core'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join, matchesGlob } from 'node:path'
 import { parseEnv } from 'node:util'
 import { z } from 'zod'
-import { capabilities, type AssetAdapter } from './contract/contract.ts'
+import {
+  capabilities,
+  type AssetAdapter,
+  type AssetBrief,
+  type AssetCapability,
+  type GenerateOptions,
+} from './contract/contract.ts'
 
 const projectFile = 'automata.adapters.json'
 const text = z.string().trim().min(1)
 const dollars = z.number().finite().nonnegative()
-const byCapability = z.partialRecord(z.enum(capabilities), text)
-const projectSchema = z.strictObject({
+const prefer = z.partialRecord(z.enum(capabilities), z.array(text))
+const shared = {
   format: z.literal(1),
-  prefer: byCapability.optional(),
+  prefer: prefer.optional(),
+  budgetUsd: dollars.optional(),
+}
+const projectSchema = z.strictObject({
+  ...shared,
   off: z.array(text).optional(),
   models: z.record(text, text).optional(),
-  promptSuffix: byCapability.optional(),
-  budgetUsd: dollars.optional(),
+  promptSuffix: z.partialRecord(z.enum(capabilities), text).optional(),
 })
-const adapterSchema = z.strictObject({
-  baseUrl: z.url({ protocol: /^https?$/ }).optional(),
-  allowRemote: z.boolean().optional(),
-  command: z.array(text).min(1).optional(),
-  server: text.optional(),
-  workflow: text.optional(),
+const command = z.array(text).min(1)
+const httpUrl = z.url({ protocol: /^https?$/ })
+const common = {
+  apiKey: text.optional(),
+  model: text.optional(),
   clearance: text.optional(),
-  perCallUsd: dollars.optional(),
-})
-const globalSchema = projectSchema.extend({
-  secrets: z.record(z.string().regex(/^[A-Za-z_]\w*$/), text).optional(),
+  acceptedTerms: z.iso.date().optional(),
+}
+const bridge = {
+  ...common,
+  capabilities: z.array(z.enum(capabilities)).min(1),
+  source: z.enum(['stock', 'generated']).default('generated'),
+  perCallUsd: dollars,
+}
+const adapterSchema = z.union([
+  z.strictObject({
+    ...common,
+    baseUrl: httpUrl.optional(),
+    allowRemote: z.boolean().optional(),
+    workflow: text.optional(),
+    command: command.optional(),
+    perCallUsd: dollars.optional(),
+  }),
+  z.strictObject({ ...bridge, kind: z.literal('cli'), command }),
+  z.strictObject({
+    ...bridge,
+    kind: z.literal('mcp'),
+    server: z.union([z.strictObject({ command }), z.strictObject({ url: httpUrl })]),
+    tool: text,
+    arguments: z.record(text, z.json()),
+  }),
+])
+const globalSchema = z.strictObject({
+  ...shared,
   adapters: z.record(text, adapterSchema).optional(),
 })
 type Environment = Readonly<Record<string, string | undefined>>
@@ -93,14 +125,13 @@ function localSecrets(root: string): Environment {
   return parseEnv(read(path) ?? '')
 }
 
-function validateServer(adapter: AssetAdapter, options: z.output<typeof adapterSchema>) {
-  if (!options.baseUrl) return
-  const url = new URL(options.baseUrl)
+function validateServer(adapter: AssetAdapter | undefined, baseUrl: string, allowRemote = false) {
+  if (adapter?.authMode !== 'local') throw Error('Only local adapters can set baseUrl in adapters.json.')
+  const url = new URL(baseUrl)
   if (url.username || url.password || url.search || url.hash)
     throw Error('Use a base URL without credentials, query or fragment.')
   const local = url.hostname === 'localhost' || url.hostname === '[::1]' || /^127(?:\.\d+){3}$/.test(url.hostname)
-  if (adapter.authMode === 'local' && !local && !options.allowRemote)
-    throw Error('Use a loopback baseUrl or set allowRemote to true in adapters.json.')
+  if (!local && !allowRemote) throw Error('Use a loopback baseUrl or set allowRemote to true in adapters.json.')
 }
 
 export function loadAdapterSettings(root: string, env: Environment, adapters: readonly AssetAdapter[]) {
@@ -108,28 +139,60 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
   const project = projectSettings(root)
   const local = localSecrets(root)
   const loaded = new Set<string>()
-  const secrets = new Map<string, string>()
+  const options = Object.fromEntries(
+    Object.entries(user.adapters ?? {}).map(([name, { apiKey, ...entry }]) => {
+      if (apiKey) loaded.add(apiKey)
+      if ('baseUrl' in entry && entry.baseUrl)
+        validateServer(
+          adapters.find((adapter) => adapter.name === name),
+          entry.baseUrl,
+          entry.allowRemote,
+        )
+      return [name, entry] as const
+    }),
+  )
+  const secrets = new Map<string, Map<string, string>>()
   for (const adapter of adapters) {
-    validateServer(adapter, user.adapters?.[adapter.id] ?? {})
+    const values = new Map<string, string>()
     for (const name of adapter.secrets ?? []) {
-      for (const source of [user.secrets, local, env]) {
-        const value = source && Object.hasOwn(source, name) && source[name]
-        if (!value) continue
-        secrets.set(name, value)
-        if (value.length >= 8) loaded.add(value)
-      }
+      const fromEnv = Object.hasOwn(env, name) && env[name]
+      const fromFile = Object.hasOwn(local, name) && local[name]
+      if (fromEnv) loaded.add(fromEnv)
+      if (fromFile) loaded.add(fromFile)
+      const value = fromEnv || fromFile || user.adapters?.[adapter.name]?.apiKey
+      if (value) values.set(name, value)
     }
+    secrets.set(adapter.name, values)
   }
-  const masks = [...loaded].toSorted((left, right) => right.length - left.length)
+  const masks = [...loaded].filter((value) => value.length >= 8).toSorted((left, right) => right.length - left.length)
   const budgets = [user.budgetUsd, project.budgetUsd].filter((value) => value !== undefined)
   return {
-    prefer: { ...user.prefer, ...project.prefer },
-    off: new Set([...(user.off ?? []), ...(project.off ?? [])]),
-    models: { ...user.models, ...project.models },
-    promptSuffix: { ...user.promptSuffix, ...project.promptSuffix },
+    orderFor(capability: AssetCapability, selected?: string) {
+      if (selected) return [selected]
+      const defaults = adapters
+        .filter((adapter) => adapter.capabilities.includes(capability))
+        .map((adapter) => adapter.name)
+      return [...new Set([...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? []), ...defaults])]
+    },
+    modelFor(name: string, model?: string) {
+      return model ?? project.models?.[name] ?? options[name]?.model
+    },
+    estimateFor(adapter: AssetAdapter, brief: AssetBrief, generation: GenerateOptions) {
+      const entry = options[adapter.name]
+      if (entry?.perCallUsd !== undefined) return entry.perCallUsd
+      if (!adapter.estimateCost) return 0
+      const fields: Record<string, Json | undefined> = entry ?? {}
+      return adapter.estimateCost(brief, generation, {
+        setting: (name) => (Object.hasOwn(fields, name) ? fields[name] : undefined),
+      })
+    },
+    secret(adapter: string, name: string) {
+      return secrets.get(adapter)?.get(name)
+    },
+    off: new Set(project.off),
+    promptSuffix: project.promptSuffix ?? {},
     budgetUsd: budgets.length ? Math.min(...budgets) : undefined,
-    adapters: user.adapters ?? {},
-    secrets: Object.fromEntries(secrets),
+    adapters: options,
     redact(value: string) {
       for (const secret of masks) value = value.replaceAll(secret, '[secret]')
       return value

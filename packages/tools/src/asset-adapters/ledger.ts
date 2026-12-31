@@ -1,9 +1,18 @@
 import { z } from 'zod'
 import { nodeFolder } from '../lib/node-folder.ts'
-import { provenanceSchema, type Provenance } from './contract/contract.ts'
+import { provenanceSchema } from './contract/contract.ts'
 
 const file = 'SOURCE.provenance.json'
-const ledger = z.record(z.string().min(1), provenanceSchema)
+const entry = provenanceSchema.extend({
+  adapter: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  at: z.iso.date(),
+  rawSha256: z.array(z.string().regex(/^[a-f0-9]{64}$/)).min(1),
+})
+const ledger = z.strictObject({
+  format: z.literal(1),
+  assets: z.record(z.string().regex(/^[\w-]+\.[\w-]+$/), entry),
+})
+type Ledger = z.output<typeof ledger>
 
 function validate(value: unknown) {
   const result = ledger.safeParse(value)
@@ -11,44 +20,38 @@ function validate(value: unknown) {
   return result.data
 }
 
-export async function readLedger(root: string): Promise<Record<string, Provenance>> {
+export async function readLedger(root: string): Promise<Ledger> {
   let bytes: Uint8Array
   try {
     bytes = await nodeFolder(root).read(file)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {}
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { format: 1, assets: {} }
     throw error
   }
-  const text = new TextDecoder().decode(bytes)
   let parsed: unknown
   try {
-    parsed = JSON.parse(text)
+    parsed = JSON.parse(new TextDecoder().decode(bytes))
   } catch {
     throw Error('Check the JSON in ' + file + '.')
   }
   return validate(parsed)
 }
 
-export async function writeLedger(
-  root: string,
-  entries: Readonly<Record<string, Provenance>>,
-  redact: (text: string) => string,
-) {
-  const checked = validate(entries)
+export async function writeLedger(root: string, records: Ledger, redact: (text: string) => string) {
   function guard(value: string) {
     if (redact(value) !== value) throw Error('Remove secrets before writing ' + file + '.')
   }
-  const ordered = Object.fromEntries(
-    Object.keys(checked)
-      .toSorted()
-      .map((key) => {
+  const text =
+    JSON.stringify(
+      validate(records),
+      (key, value: unknown) => {
         guard(key)
-        const record = checked[key]!
-        for (const value of Object.values(record)) if (typeof value === 'string') guard(value)
-        return [key, record]
-      }),
-  )
-  const text = JSON.stringify(ordered, null, 2) + '\n'
+        if (typeof value === 'string') guard(value)
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+        return Object.fromEntries(Object.entries(value).toSorted(([left], [right]) => (left < right ? -1 : 1)))
+      },
+      2,
+    ) + '\n'
   guard(text)
   await nodeFolder(root).writeWhole(file, new TextEncoder().encode(text))
 }

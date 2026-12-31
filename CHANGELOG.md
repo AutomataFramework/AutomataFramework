@@ -4,10 +4,10 @@
 
 ### Asset adapters
 
-- Register an asset provider with `defineAssetAdapter` and list it in `ToolModule.adapters`. Each adapter needs a unique id.
+- Register an asset provider with `defineAssetAdapter` and list it in `ToolModule.adapters`. Each adapter needs a unique name.
 - Keep shared preferences in `automata.adapters.json`. The `automata check` command rejects private connection settings and credentials in this file.
 
-<!-- Public API: a0318ec2f9fd3d9131bb1e3ad680f50a3e62125989ff2dd439ecfd17e928b12e -->
+<!-- Public API: 805f4de852da4d7d6b1369aa570aae31eb5670cac21517fcb51e661e910258ab -->
 
 ### Multi-storey map geometry
 

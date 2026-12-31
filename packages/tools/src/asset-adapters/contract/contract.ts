@@ -1,50 +1,145 @@
 import { modelBudgets, type Json } from '@automataframework/core'
 import { z } from 'zod'
 
-export const capabilities = ['image', 'pbr', 'model3D', 'sound', 'voice', 'music'] as const
+export const capabilities = ['image', 'model3D', 'pbr', 'hdri', 'sound', 'music', 'voice'] as const
 /** Describes the type of asset an adapter can supply. */
 export type AssetCapability = (typeof capabilities)[number]
 /** Identifies how an adapter connects to its service. */
-export type AuthMode = 'none' | 'key' | 'local' | 'command' | 'mcp'
-/** Describes one file requested by a brief and its structured preparation arguments. */
-export type AssetOutput = {
-  readonly class: string
-  readonly file: string
-  readonly format: string
-  readonly size: Readonly<Record<string, Json>>
-  readonly prepare: Readonly<Record<string, Json>>
-}
+export type AuthMode = 'none' | 'api-key' | 'subscription-cli' | 'mcp' | 'local' | 'custom'
+
+/** One deliverable of a brief. A pbr request has one output per map. Every other request has exactly one. */
+export type AssetOutput = { readonly class: string; readonly file: string }
+
 /** Combines the requirements for one asset, including every requested material map. */
 export type AssetBrief = {
   readonly id: string
   readonly capability: AssetCapability
   readonly subject: string
+  /** Combines the subject, requirements, exclusions and project suffix. */
   readonly prompt: string
-  readonly request: Readonly<Record<string, Json>>
   readonly outputs: readonly AssetOutput[]
+  readonly must: readonly string[]
+  readonly mustNot: readonly string[]
+  readonly size: Readonly<Record<string, number | string>>
+  readonly budget: Readonly<Record<string, number>>
+  readonly request: {
+    readonly language?: string
+    readonly manner?: string
+    readonly loop?: boolean
+    readonly tiling?: boolean
+    readonly seconds?: number
+    readonly longest?: number
+    readonly frames?: number
+  }
 }
-/** Supplies an optional reference file without granting access to the project folder. */
-export type AssetInput = {
-  readonly name: string
-  readonly bytes: Uint8Array
-  readonly mime: string
-}
+
+/** Supplies a reference file without granting access to the project folder. */
+export type AssetInput = { readonly path: string; readonly bytes: Uint8Array }
 /** Selects a model, repeatable seed and reference files for a generation. */
 export type GenerateOptions = {
   readonly model?: string
-  readonly seed?: number
-  readonly inputs?: readonly AssetInput[]
+  readonly seed: number
+  readonly inputs: readonly AssetInput[]
+  readonly rig?: boolean
+  /** Target triangle count. Defaults to `brief.budget.triangles`. */
+  readonly remesh?: number
+  /** Stock source id chosen with `--pick`. */
+  readonly pick?: string
+  /** Provider task id saved by `context.checkpoint`. When set, submit nothing and continue polling. */
+  readonly resume?: string
 }
-/** Pairs the returned bytes with the output class they satisfy. */
-export type AssetFile = {
-  readonly class: string
-  readonly bytes: Uint8Array
-  readonly mime: string
+
+/** Pairs returned bytes with their requested class. The runner ignores the name when writing files. */
+export type AssetFile = { readonly class: string; readonly name: string; readonly bytes: Uint8Array }
+/** Records the origin, licence and cost of one asset delivery. */
+export type Provenance = {
+  readonly provider: string
+  readonly model: string | null
+  readonly sourceUrl: string | null
+  readonly license: string
+  readonly prompt: string | null
+  readonly seed: number | null
+  readonly costUsd: number
+}
+/** Returns the delivered files together with their source record. */
+export type AssetResult = { readonly files: readonly AssetFile[]; readonly provenance: Provenance }
+/** Describes a search result before the caller chooses a file to download. */
+export type AssetCandidate = {
+  readonly id: string
+  readonly title: string
+  readonly sourceUrl: string
+  readonly license: string
+  readonly detail?: string
+}
+
+/** Mediates access to host services and declared secrets for a single adapter. */
+export type AdapterContext = {
+  /** Sends a request. Refuses any host outside the adapter's `hosts`. */
+  http(request: Request): Promise<Response>
+  /** Downloads a provider-returned URL. HTTPS only, no credentials, size capped. */
+  download(url: string): Promise<Uint8Array>
+  run(command: readonly string[], standardInput: string): Promise<{ code: number; output: string }>
+  wait(milliseconds: number): Promise<void>
+  now(): Date
+  /** Returns one of the adapter's declared `secrets`. Throws a named Problem when unset. */
+  secret(name: string): string
+  setting(name: string): Json | undefined
+  /** Call before every billable request. Throws when the run's confirmed amount would be exceeded. */
+  charge(usd: number): void
+  /** Call once, right after a provider accepts a long task. */
+  checkpoint(taskId: string): void
+  say(line: string): void
+  readonly signal: AbortSignal
+}
+
+/** Declares an asset provider and the operations it supports. */
+export type AssetAdapter = {
+  /** Kebab-case, unique. */
+  readonly name: string
+  readonly label: string
+  readonly capabilities: readonly AssetCapability[]
+  readonly authMode: AuthMode
+  /** `stock` adapters serve `asset fetch`. `generated` adapters serve `asset generate`. */
+  readonly source: 'stock' | 'generated'
+  /** Hosts `context.http` may reach. Empty for adapters that only run local programs. */
+  readonly hosts: readonly string[]
+  /** Environment names of the secrets this adapter may read. */
+  readonly secrets?: readonly string[]
+  /** Pure and offline. Returns US dollars for this exact request. Absent means free. */
+  estimateCost?(brief: AssetBrief, options: GenerateOptions, context: Pick<AdapterContext, 'setting'>): number
+  search?(
+    brief: AssetBrief,
+    query: { words: string; limit: number },
+    context: AdapterContext,
+  ): Promise<readonly AssetCandidate[]>
+  generate(brief: AssetBrief, options: GenerateOptions, context: AdapterContext): Promise<AssetResult>
+}
+
+/**
+ * Preserves the adapter's specific operations when registering it with a tool module.
+ * @param adapter - Adapter implementation to register.
+ */
+export function defineAssetAdapter(adapter: AssetAdapter): AssetAdapter {
+  return adapter
+}
+
+const models = modelBudgets().sides
+/**
+ * Maps an asset brief class to its required capability, leaving unknown classes unsupported.
+ * @param kind - Class recorded by the asset brief command.
+ */
+export function capabilityForClass(kind: string): AssetCapability | undefined {
+  if (Object.hasOwn(models, kind)) return 'model3D'
+  if (['albedo', 'normal', 'orm', 'height', 'emissive'].includes(kind)) return 'pbr'
+  if (kind === 'cubemap') return 'hdri'
+  if (['reference', 'decal', 'sign'].includes(kind)) return 'image'
+  if (['emitter', 'interface', 'ambience'].includes(kind)) return 'sound'
+  if (kind === 'voice' || kind === 'music') return kind
 }
 
 // Active identifiers from https://github.com/spdx/license-list-data/blob/v3.29.0/json/licenses.json
 const licences = new Set(
-  `0BSD 3D-Slicer-1.0 AAL ADSL AFL-1.1 AFL-1.2 AFL-2.0 AFL-2.1 AFL-3.0 AGPL-1.0-only AGPL-1.0-or-later AGPL-3.0-only AGPL-3.0-or-later ALGLIB-Documentation
+  `0BSD 3D-Slicer-1.0 AAL ADSL AFL-1.1 AFL-1.2 AFL-2.0 AFL-2.1 AFL-3.0 ALGLIB-Documentation
 AMD-newlib AMDPLPA AML AML-glslang AMPAS ANTLR-PD ANTLR-PD-fallback APAFML APL-1.0 APSL-1.0 APSL-1.1 APSL-1.2 APSL-2.0 ASWF-Digital-Assets-1.0
 ASWF-Digital-Assets-1.1 Abstyles AdaCore-doc Adobe-2006 Adobe-Display-PostScript Adobe-Glyph Adobe-Utopia Advanced-Cryptics-Dictionary Afmparse Aladdin
 Apache-1.0 Apache-1.1 Apache-2.0 App-s2p Arphic-1999 Artistic-1.0 Artistic-1.0-Perl Artistic-1.0-cl8 Artistic-2.0 Artistic-dist Aspell-RU BOLA-1.1 BSD-1-Clause
@@ -71,14 +166,13 @@ FSFUL FSFULLR FSFULLRSD FSFULLRWD FSL-1.1-ALv2 FSL-1.1-MIT FTL Fair Ferguson-Two
 GFDL-1.1-invariants-only GFDL-1.1-invariants-or-later GFDL-1.1-no-invariants-only GFDL-1.1-no-invariants-or-later GFDL-1.1-only GFDL-1.1-or-later
 GFDL-1.2-invariants-only GFDL-1.2-invariants-or-later GFDL-1.2-no-invariants-only GFDL-1.2-no-invariants-or-later GFDL-1.2-only GFDL-1.2-or-later
 GFDL-1.3-invariants-only GFDL-1.3-invariants-or-later GFDL-1.3-no-invariants-only GFDL-1.3-no-invariants-or-later GFDL-1.3-only GFDL-1.3-or-later GL2PS GLWTPL
-GPL-1.0-only GPL-1.0-or-later GPL-2.0-only GPL-2.0-or-later GPL-3.0-only GPL-3.0-or-later Game-Programming-Gems Giftware Glide Glulxe Graphics-Gems Gutmann
+Game-Programming-Gems Giftware Glide Glulxe Graphics-Gems Gutmann
 HDF5 HIDAPI HP-1986 HP-1989 HPND HPND-DEC HPND-Fenneberg-Livingston HPND-INRIA-IMAG HPND-Intel HPND-Kevlin-Henney HPND-MIT-disclaimer HPND-Markus-Kuhn
 HPND-Netrek HPND-Pbmplus HPND-SMC HPND-UC HPND-UC-export-US HPND-doc HPND-doc-sell HPND-export-US HPND-export-US-acknowledgement HPND-export-US-modify
 HPND-export2-US HPND-merchantability-variant HPND-sell-MIT-disclaimer-xserver HPND-sell-regexpr HPND-sell-variant HPND-sell-variant-MIT-disclaimer
 HPND-sell-variant-MIT-disclaimer-rev HPND-sell-variant-critical-systems HTMLTIDY HaskellReport Hippocratic-2.1 Hippocratic-3.0-core IBM-pibs ICU
 IEC-Code-Components-EULA IJG IJG-short IPA IPL-1.0 ISC ISC-Veillard ISO-permission ImageMagick Imlib2 Info-ZIP Informatica Inner-Net-2.0 InnoSetup Intel
-Intel-ACPI Interbase-1.0 JPL-image JPNIC JSON Jam JasPer-2.0 Kastrup Kazlib Knuth-CTAN LAL-1.2 LAL-1.3 LGPL-2.0-only LGPL-2.0-or-later LGPL-2.1-only
-LGPL-2.1-or-later LGPL-3.0-only LGPL-3.0-or-later LGPLLR LOOP LPD-document LPL-1.0 LPL-1.02 LPPL-1.0 LPPL-1.1 LPPL-1.2 LPPL-1.3a LPPL-1.3c
+Intel-ACPI Interbase-1.0 JPL-image JPNIC JSON Jam JasPer-2.0 Kastrup Kazlib Knuth-CTAN LAL-1.2 LAL-1.3 LGPLLR LOOP LPD-document LPL-1.0 LPL-1.02 LPPL-1.0 LPPL-1.1 LPPL-1.2 LPPL-1.3a LPPL-1.3c
 LZMA-SDK-9.11-to-9.20 LZMA-SDK-9.22 Latex2e Latex2e-translated-notice Leptonica LiLiQ-P-1.1 LiLiQ-R-1.1 LiLiQ-Rplus-1.1 Libpng Linux-OpenIB
 Linux-man-pages-1-para Linux-man-pages-copyleft Linux-man-pages-copyleft-2-para Linux-man-pages-copyleft-var Lucida-Bitmap-Fonts MIPS MIT MIT-0 MIT-CMU
 MIT-Click MIT-Festival MIT-Khronos-old MIT-Modern-Variant MIT-STK MIT-Wu MIT-advertising MIT-enna MIT-feh MIT-open-group MIT-testregex MITNFA MMIXware
@@ -103,72 +197,29 @@ hdparm hyphen-bulgarian iMatix jove libpng-1.6.35 libpng-2.0 libselinux-1.0 libt
 mpich2 mplus ngrep pkgconf pnmstitch psfrag psutils python-ldap radvd snprintf softSurfer ssh-keyscan swrule threeparttable ulem w3m wwl xinetd
 xkeyboard-config-Zinoviev xlock xpp xzoom zlib-acknowledgement`.split(/\s+/),
 )
+
+for (const [family, versions] of Object.entries({
+  GPL: ['1.0', '2.0', '3.0'],
+  AGPL: ['1.0', '3.0'],
+  LGPL: ['2.0', '2.1', '3.0'],
+})) {
+  for (const version of versions) {
+    licences.add(family + '-' + version + '-only')
+    licences.add(family + '-' + version + '-or-later')
+  }
+}
 const words = z.string().trim().min(1)
 const link = z.url({ protocol: /^https$/ }).refine((value) => {
   const url = URL.parse(value)
   return url !== null && !url.username && !url.password && /^https:\/\/[^/?#@\\]+(?:\/[^?#\\]*)?$/i.test(value)
 })
-/** Validates publishable source metadata, excluding credentials, query strings and unrecognised fields. */
-export const provenanceSchema = z.strictObject({
-  adapter: words,
-  model: words.optional(),
-  sourceUrl: link.optional(),
-  author: words.optional(),
-  licence: words.refine((value) => value === 'proprietary' || licences.has(value)),
-  licenceUrl: link.optional(),
-  attribution: words.optional(),
-  seed: z.int().optional(),
-  costUsd: z.number().finite().nonnegative(),
-})
-/** Records the origin, licence and cost of one asset delivery. */
-export type Provenance = z.output<typeof provenanceSchema>
-/** Returns the delivered files together with their source record. */
-export type AssetResult = { readonly files: readonly AssetFile[]; readonly provenance: Provenance }
-/** Describes a search result before the caller chooses a file to download. */
-export type AssetCandidate = {
-  readonly id: string
-  readonly title: string
-  readonly previewUrl?: string
-  readonly provenance: Provenance
-}
-/** Supplies only this adapter's settings, secrets and cancellable services. */
-export type AdapterContext = {
-  readonly secrets: Readonly<Record<string, string>>
-  readonly settings: Readonly<Record<string, Json>>
-  readonly signal: AbortSignal
-  readonly fetch: typeof globalThis.fetch
-  spend(costUsd: number): void
-  say(line: string): void
-}
-/** Declares an asset provider and the operations it supports. */
-export type AssetAdapter = {
-  readonly id: string
-  readonly label: string
-  readonly capabilities: readonly AssetCapability[]
-  readonly authMode: AuthMode
-  readonly secrets?: readonly string[]
-  estimate?(brief: AssetBrief, options: GenerateOptions): number | undefined
-  generate?(brief: AssetBrief, options: GenerateOptions, context: AdapterContext): Promise<AssetResult>
-  search?(brief: AssetBrief, context: AdapterContext): Promise<readonly AssetCandidate[]>
-  download?(candidate: AssetCandidate, context: AdapterContext): Promise<AssetResult>
-}
-/**
- * Preserves the adapter's specific operations when registering it with a tool module.
- * @param adapter - Adapter implementation to register.
- */
-export function defineAssetAdapter<Adapter extends AssetAdapter>(adapter: Adapter): Adapter {
-  return adapter
-}
 
-const models = modelBudgets().sides
-/**
- * Maps an asset brief class to its required capability, leaving unknown classes unsupported.
- * @param kind - Class recorded by the asset brief command.
- */
-export function capabilityForClass(kind: string): AssetCapability | undefined {
-  if (Object.hasOwn(models, kind)) return 'model3D'
-  if (['albedo', 'normal', 'orm', 'height', 'emissive'].includes(kind)) return 'pbr'
-  if (['reference', 'decal', 'sign', 'cubemap'].includes(kind)) return 'image'
-  if (['emitter', 'interface', 'ambience'].includes(kind)) return 'sound'
-  if (kind === 'voice' || kind === 'music') return kind
-}
+export const provenanceSchema = z.strictObject({
+  provider: words,
+  model: words.nullable(),
+  sourceUrl: link.nullable(),
+  license: words.refine((value) => value === 'proprietary' || licences.has(value)),
+  prompt: z.string().nullable(),
+  seed: z.int().nonnegative().nullable(),
+  costUsd: z.number().nonnegative(),
+}) satisfies z.ZodType<Provenance>

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { serve as tools } from '../packages/tools/src/play-commands/open.ts'
+import { serve as tools } from '../packages/tools/src/game-browser/open.ts'
 import { serve as inspect } from '../packages/world-builder/src/inspection/serve.ts'
 
 async function play(folder: string, visit: (origin: string) => Promise<void>) {

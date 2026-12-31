@@ -41,7 +41,7 @@ const adapters: Record<string, string> = {
   'tools/src/dev/relay.ts': 'Type the local relay request.',
   'tools/src/export/link.ts': 'Upload and verify a game when the author requests a link.',
   'art/src/make/fal.ts': 'Generate and retrieve a picture on explicit request.',
-  'tools/src/play-commands/open.ts': 'Serve a built game on loopback for a local shot.',
+  'tools/src/game-browser/open.ts': 'Serve a built game on loopback for a local shot.',
   'shell/src/live/device/page.ts': 'Reconnect the preview to its same-origin development server.',
   'art/src/bin.ts': 'Provide the requested picture command with its HTTP client.',
   'shell/src/live/plugin.ts': 'Locate content through the development server.',

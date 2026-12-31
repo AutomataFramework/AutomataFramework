@@ -9,6 +9,16 @@ test.use({ launchOptions: renderLaunchOptions() })
 const fixture = new URL('./fog.ts', import.meta.url)
 const shaders: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-1.snap', 'utf8'))
 for (const api of ['webgpu', 'webgl2'] as const) {
+  test(api + ' froxel fog preserves LDR surface brightness and motion with extra targets', async ({ page }) => {
+    const errors = await openRenderPage(page, fixture)
+    const { hdr, ldr } = await run<typeof Checks, 'movingFog'>(page, 'movingFog', api)
+    expect(errors).toEqual([])
+    const ratios = ldr.still.map((value, index) => (value / hdr.still[index]!) ** 2.2)
+    expect(Math.abs(ratios[0]! - 1)).toBeLessThan(0.1)
+    expect(Math.abs(ratios[1]! / ratios[0]! - 1)).toBeLessThan(0.1)
+    expect(Math.abs(ldr.turned[1]! - ldr.still[1]!)).toBeGreaterThan(20)
+    expect(Math.abs(ldr.turned[1]! - hdr.turned[1]!)).toBeLessThan(5)
+  })
   test(api + ' froxel fog uses parallel sky rays and preserves bloom across silhouettes', async ({ page }) => {
     const errors = await openRenderPage(page, fixture)
     const pixels = await run<typeof Checks, 'parallelSky'>(page, 'parallelSky', api)

@@ -14,6 +14,7 @@ import { modernScene, modernPond } from '../../shaders/modern/forward/scene.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, clearState, type Surface } from '../../render-graph/geometry/surfaces.ts'
+import { linearForward } from '../../render-graph/modern/lighting/lighting.ts'
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
 import type { BuiltScene, PassSettings } from '../../index.ts'
 import type { ModernSettings } from '../materials/settings.ts'
@@ -96,8 +97,7 @@ export function physicalNodes(
     mipLevels: Math.log2(skyCubeSize) + 1,
     use: ['read'],
   })
-  const extra =
-    hdr || passes.contactShadows > 0 || passes.ambientOcclusion !== 'off' || passes.antiAliasing === 'temporal'
+  const extra = linearForward(passes)
   const scattering =
     passes.sky === 'scattering'
       ? scatteringSky(sky, linearSky, extra, () => ({
@@ -219,7 +219,7 @@ export function physicalNodes(
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
       data.set([eye.x, eye.y, eye.z], drawView.x)
       data.set(previous ?? draws.projection, figureOffset.previousClip)
-      if (!after && command.rows && hdr) command.prior = remember(data, command.rows, command.batch?.geometry)
+      if (!after && command.rows && extra) command.prior = remember(data, command.rows, command.batch?.geometry)
       const surface = prepared ?? bind(command)
       const { inputs, geometry, source } = surface
       const visible = viewGeometry(command.batch, geometry)
@@ -234,13 +234,14 @@ export function physicalNodes(
         return
       }
       if (!visible) return
+      const linear = after ? hdr : extra
       for (const cull of paneSides(!after && source === modernScene)) {
         const program = owner.programs.program(
           view.fogShader?.(source) ?? source,
           {
             features: [
               ...(orthographic ? ['ORTHOGRAPHIC'] : []),
-              ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
+              ...(linear ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
               ...(surface.features ?? []),
               ...(after && source.features.includes('LATE') ? ['LATE'] : []),
             ],

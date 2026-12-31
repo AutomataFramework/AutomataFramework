@@ -92,17 +92,17 @@ export function clusters(owner: RenderOwner, lights: View['lights'], limit: numb
   }
 }
 
+// The MRT shader writes linear colour alongside normals and velocity, even on an eight-bit target.
+export function linearForward(settings: PassSettings) {
+  const { hdr, contactShadows, antiAliasing, ambientOcclusion } = settings
+  return hdr || contactShadows > 0 || antiAliasing === 'temporal' || ambientOcclusion !== 'off'
+}
+
 export function forwardChoice(settings: PassSettings, source: ShaderSource, shadow = false) {
   const features: string[] = []
   if (shadow) features.push('DEPTH_ONLY')
   else {
-    if (
-      settings.hdr ||
-      settings.contactShadows ||
-      settings.antiAliasing === 'temporal' ||
-      settings.ambientOcclusion !== 'off'
-    )
-      features.push('HDR')
+    if (linearForward(settings)) features.push('HDR')
     if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
       features.push('OCCLUSION')

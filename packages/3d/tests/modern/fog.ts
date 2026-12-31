@@ -77,6 +77,59 @@ export const staticFog = (api: Api) =>
     return { day, night, unlit }
   })
 
+export const movingFog = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const width = 160,
+      height = 90
+    owner.renderer.setSize(width, height, false)
+    const view = frame(width, height)
+    const camera = { ...view.camera, projection: { type: 'perspective' as const, fieldOfView: 70 } }
+    const meshes = [roomBox('plaster', { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 0.2 }, 1)]
+    async function capture(hdr: boolean) {
+      owner.targets.destroy()
+      owner.targets.resize(width, height)
+      const look = adaptLook3D({ ...lookPresets.modern, atmosphere: 'fog' }, 'medium', true)
+      const passes = {
+        ...qualityPresets.medium,
+        hdr,
+        ambientOcclusion: 'half',
+        contactShadows: 8,
+        antiAliasing: 'temporal',
+        volumetricFog: 'froxel',
+        bloom: 0,
+        refraction: false,
+        shadowCascades: 0,
+        clusteredLights: false,
+      } as const
+      look.passes = passes
+      const settings = {
+        splatLod: vintageDefaults.splatLod,
+        film: filmFromLook(look),
+        materials: { plaster: { albedo: [0.04, 0.04, 0.04] } },
+        sun: { direction: { x: 0, y: 1, z: 0 }, lux: 8400, ambient: 0.12 },
+      }
+      const graph = createRenderGraph3D(
+        owner,
+        physicalNodes(owner, passes, settings, { meshes }, false, undefined, false, false, () => look),
+      )
+      async function draw(x: number) {
+        camera.target3D = { x, y: 0, z: 0 }
+        view.draws.projection.set(
+          projection(camera, [width, height], { left: 0, top: 0, right: width, bottom: height }),
+        )
+        graph.run({ ...view, camera })
+        const bytes = await owner.read(owner.targets.get('screen'))
+        // The turn moves the box out of the centre, revealing the same sky as the left sample.
+        return [20, 80].map((column) => bytes[4 * (45 * width + column)]!)
+      }
+      const still = await draw(0)
+      const turned = await draw(1)
+      graph.destroy()
+      return { still, turned }
+    }
+    return { hdr: await capture(true), ldr: await capture(false) }
+  })
+
 export const skyFog = (api: Api) =>
   withOwner(api, async (owner) => {
     const view = frame(160, 90)

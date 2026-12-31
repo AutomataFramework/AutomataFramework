@@ -18,7 +18,7 @@ import {
 } from '../../shaders/modern/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
 import type { RenderNode } from '../types.ts'
-import { lightingNodes } from './lighting/lighting.ts'
+import { lightingNodes, linearForward } from './lighting/lighting.ts'
 import { screenNode, type Screen } from '../passes/screen.ts'
 import { finishScreen } from '../finish.ts'
 import { candidate } from './candidates.ts'
@@ -54,8 +54,7 @@ function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, imag
 
 type View = FogView & SkyView
 export function modernNodes(owner: RenderOwner, settings: PassSettings, view: View, library = false, shadowScale = 1) {
-  const extra =
-    settings.contactShadows > 0 || settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
+  const extra = linearForward(settings)
   const prepared = prepareFog(owner, settings, view)
   const nodes = lightingNodes(owner, { ...settings, extra }, view, shadowScale)
   atmosphere(owner, settings, view, nodes, prepared, view.scattering && skyNodes(owner, view.scattering))
@@ -233,10 +232,12 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   if (view.orthographic) features.push('ORTHOGRAPHIC')
   if (!hdr) {
     const fast = antiAliasing === 'fast'
-    if (view.fogShader) {
+    const linear = linearForward(settings)
+    if (view.fogShader || linear) {
+      const source = fogComposite(false, linear)
       const sky = {
         name: fast ? 'sky-fog' : 'present',
-        source: view.fogShader(fogComposite(false)),
+        source: view.fogShader?.(source) ?? source,
         inputs: { image, film, depth: 'depth' },
         choice: { features },
         output: fast ? 'fogged' : output,

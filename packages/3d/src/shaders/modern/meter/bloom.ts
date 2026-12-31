@@ -76,7 +76,7 @@ export const modernBloomUp: ShaderSource = {
     return { colour: vec4(mix(imageAt(input, 'detail').sample(screenUV).level(float(0)).rgb, glow, 0.84), 1) }
   },
 }
-function skyFog(context: ShaderContext, film: ReturnType<typeof frame>, detail: Triple, display = false) {
+function skyFog(context: ShaderContext, film: ReturnType<typeof frame>, detail: Triple) {
   const fog = fogReader(context)
   if (!fog) return detail
   const { input, choice } = context
@@ -84,8 +84,7 @@ function skyFog(context: ShaderContext, film: ReturnType<typeof frame>, detail: 
   const far = worldPosition(film, screenUV, float(1))
   const eye = choice.features.includes('ORTHOGRAPHIC') ? parallelEye(film, far) : film.eye
   const sky = fog(film, detail, eye, far)
-  const colour = display ? gradeFilter.tone(filmRows(input), sky, screenUV, choice.features.includes('DEBAND')) : sky
-  return depth.greaterThanEqual(1).select(colour, detail)
+  return depth.greaterThanEqual(1).select(sky, detail)
 }
 
 export const modernComposite: ShaderSource = {
@@ -116,16 +115,23 @@ export const modernComposite: ShaderSource = {
   },
 }
 
-export function fogComposite(hdr: boolean): ShaderSource {
+export function fogComposite(hdr: boolean, linear = false): ShaderSource {
   const source = hdr
     ? modernComposite
     : {
         ...modernComposite,
-        name: 'modern sky fog',
+        name: 'modern LDR composite',
         inputs: [filmInput, ...pictures('image')],
         build(context: ShaderContext) {
-          const detail = imageAt(context.input).sample(screenUV).level(float(0)).rgb
-          return { colour: vec4(skyFog(context, frame(context.input), detail, true), 1) }
+          const { input, choice } = context
+          const detail = imageAt(input).sample(screenUV).level(float(0)).rgb
+          const scene = skyFog(context, frame(input), detail)
+          const graded = gradeFilter.tone(filmRows(input), scene, screenUV, choice.features.includes('DEBAND'))
+          if (linear && fogReader(context)) return { colour: vec4(graded, 1) }
+          // Only the sky needs grading with forward LDR, only surfaces with an LDR backdrop.
+          const sky = imageAt(input, 'depth').sample(screenUV).level(float(0)).r.greaterThanEqual(1)
+          const colour = linear ? sky.select(detail, graded) : sky.select(graded, detail)
+          return { colour: vec4(colour, 1) }
         },
       }
   return { ...source, inputs: [...source.inputs, { name: 'depth', type: 'depth' }] }

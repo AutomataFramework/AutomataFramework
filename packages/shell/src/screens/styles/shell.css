@@ -11,6 +11,7 @@
 @import './base.css' layer(base);
 @import './levels.css';
 @import './hud.css';
+@import '../../ui-v2/layout.css';
 @import './tabs.css';
 @import '../../saves/saves-screen/short.css';
 @import '../../controls/controls.css';

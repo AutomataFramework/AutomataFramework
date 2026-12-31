@@ -31,7 +31,7 @@ export function debugFrame(box: HTMLElement, canvas: HTMLCanvasElement): { open(
     const em = Number.parseFloat(getComputedStyle(box.querySelector('.automata-shell .layer') ?? box).fontSize) || 17
     const slot = box.querySelector('.automata-shell .hud .slot.top-left')
     const chips = slot ? relative(slot) : { x: 0.7 * em, y: 0.7 * em, width: 0, height: 0 }
-    const pause = box.querySelector('.automata-shell .pausebtn')
+    const pause = box.querySelector('.automata-shell [data-part=system-bar]')
     const pauseBottom = pause ? relative(pause).y + relative(pause).height : 0.7 * em + 48
     const around = [...box.querySelectorAll('.automata-shell .hud .chip, .automata-shell .touch .pad')].map(relative)
     const spots: [Spot, ...Spot[]] = [

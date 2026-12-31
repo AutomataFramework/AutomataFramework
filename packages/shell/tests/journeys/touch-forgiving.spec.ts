@@ -552,7 +552,7 @@ test('14: a floating stick comes to the thumb, walks the square, and goes home w
     await ticks(page, 10)
     expect((await players(page))[0]).toMatchObject({ x: square?.x, y: square?.y })
     // A part of the page losing focus is not the page losing it: the stick is still held, still under the thumb.
-    await page.locator('.pausebtn').evaluate((pause: HTMLElement) => (pause.focus(), pause.blur()))
+    await page.locator('[data-action=pause]').evaluate((pause: HTMLElement) => (pause.focus(), pause.blur()))
     await ticks(page, 2)
     expect(await held(page, 0)).toBe(true)
     expect(Math.abs(((await circles(page))[0]?.x ?? 0) - thumb.x)).toBeLessThan(2)
@@ -636,7 +636,7 @@ test('13, never: no near miss while the layout editor is open, or for a finger o
   try {
     await play(page, copy.url)
     test.skip(!(await isTouch(page)), 'this profile has no touch screen')
-    const button = await page.locator('.pausebtn').evaluate((one) => one.getBoundingClientRect().toJSON())
+    const button = await page.locator('[data-action=pause]').evaluate((one) => one.getBoundingClientRect().toJSON())
     const touchBox = await page.locator('.automata-shell .touch').evaluate((t) => t.getBoundingClientRect().toJSON())
     // The layout editor: a finger just under Jump picks nothing and holds nothing; the stick stays the one picked.
     await page.evaluate(() => {
@@ -795,7 +795,7 @@ test('the saving sign clears Pause and every touch ring by 8 px in a short frame
     }
     await expect(sign).toBeVisible()
     const disc = (await sign.boundingBox())!
-    const pause = (await page.locator('.pausebtn').boundingBox())!
+    const pause = (await page.locator('[data-action=pause]').boundingBox())!
     expect(pause.x - disc.x - disc.width).toBeGreaterThanOrEqual(8)
     const score = (await page.locator('.slot.top-right .chip').boundingBox())!
     expect(disc.x - score.x - score.width).toBeGreaterThanOrEqual(8)

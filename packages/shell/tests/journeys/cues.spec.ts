@@ -275,7 +275,7 @@ for (const way of ['Space', 'Enter', 'pad', 'touch'] as const) {
               .talks.open[0]?.line,
         ),
       ).toBe(1)
-      await page.locator('.pausebtn').click()
+      await page.locator('[data-action=pause]').click()
       await expect(box).toHaveCount(0)
       await page.evaluate(() => window['__automata'].send('resume'))
       await expect(closed).toBeFocused()
@@ -314,7 +314,7 @@ test('C51 C86 C99: game speech reads the speaker once and subtitles survive a te
   const caption = page.locator('.caption').filter({ hasText: 'Star caught' })
   await expect(speech).toBeVisible()
   await expect(caption).toContainText('←')
-  await page.locator('.pausebtn').click()
+  await page.locator('[data-action=pause]').click()
   await expect(speech).toHaveCount(0)
   const tick = () => page.evaluate(() => window['__automata'].state().tick)
   const paused = await tick()
@@ -362,7 +362,7 @@ test('C84 C94: right stick scrolls the short dialogue without moving choices or 
     .toBeGreaterThan(0)
   await page.evaluate(() => Object.assign(navigator.getGamepads()[0]!.axes, { 3: 0 }))
   expect(await button.boundingBox()).toEqual(before)
-  await page.locator('.pausebtn').click()
+  await page.locator('[data-action=pause]').click()
   await expect(box).toHaveCount(0)
 })
 
@@ -488,12 +488,12 @@ test('C45 C46 C49 C55: remapped use advances, Select stays away and only menus s
       gpuNoted: true,
     })
     await open(page, copy.url, '?story&quiet')
-    await expect(page.locator('.select-pair')).toBeVisible()
+    await expect(page.locator('[data-action=menu]')).toBeVisible()
     await page.waitForFunction(() => window['__automata'].state().tick > 12)
     await expect(page.locator('.caption')).toHaveCount(0)
     await useKey(page, 'e')
     await expect(page.locator('.dialogue .next')).toBeFocused()
-    await expect(page.locator('.select-pair')).toHaveCount(0)
+    await expect(page.locator('[data-action=menu]')).toHaveCount(0)
     await useKey(page, 'i')
     await expect(page.locator('.game-screen')).toHaveCount(0)
     await expect(page.locator('.slide[aria-current=true]')).toContainText('Next')

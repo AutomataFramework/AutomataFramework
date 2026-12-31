@@ -73,7 +73,7 @@ async function checkFloor(container: Locator, padding: number) {
 test('the minimap and Map screen fit the same five paths', async ({ page }) => {
   const game = await uiGame(false, geometry)
   try {
-    await prepareScene(page, { frame: 'se-p', view: 'hud', context: 'talk' })
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
     await open(page, game.url)
     const errors: number[] = []
     // oxlint-disable no-await-in-loop -- both views use the same page and resize it in sequence
@@ -85,6 +85,11 @@ test('the minimap and Map screen fit the same five paths', async ({ page }) => {
         await page.setViewportSize(viewports[size])
         await setInsets(page, size, frame === 'zero')
         await frames(page, 4)
+        if (view === '.hud' && size !== 'desk') {
+          await expect(drawing).toBeHidden()
+          await expect(page.locator('[data-action=map]')).toBeVisible()
+          continue
+        }
         errors.push(await checkFloor(drawing, view === '.hud' ? 6 : 24))
       }
       if (view === '.hud') await page.locator('.hud button:has(.drawing)').click()

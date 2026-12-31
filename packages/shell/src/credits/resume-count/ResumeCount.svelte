@@ -14,7 +14,7 @@
       const box = node.getBoundingClientRect()
       const em = parseFloat(getComputedStyle(node).fontSize)
       size = Math.round(clamp(0.28 * Math.min(box.width, box.height), 64, 6.5 * em))
-      const chips = node.parentElement!.querySelectorAll('.hud .slot[class*="top"] .chip, .pausebtn')
+      const chips = node.parentElement!.querySelectorAll('.hud .slot[class*="top"] .chip, [data-part=system-bar]')
       const below = Math.max(0, ...Array.from(chips, (chip) => chip.getBoundingClientRect().bottom - box.top))
       const gap = 8
       top = Math.round(clamp((box.height - size) / 2, below + gap, box.height - gap - size))

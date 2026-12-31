@@ -1,9 +1,3 @@
-.automata-shell .hud {
-  position: absolute;
-  inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
-  pointer-events: none;
-  padding: 0.7em;
-}
 .automata-shell .hud .slot {
   position: absolute;
   display: flex;
@@ -12,8 +6,9 @@
   pointer-events: none;
 }
 @container (max-height: 260px) {
-  .automata-shell .hud:has(~ .touch) .pausebtn {
-    top: 5px;
+  .automata-shell .hud:has(~ .touch) .slot.top-right {
+    right: calc(0.7em + 56px);
+    padding-right: 36px;
   }
   /* In the short arc the main button reaches under Pause. Keep the save disc beside it. */
   .automata-shell .saving.by-pause {
@@ -22,27 +17,6 @@
     width: 28px;
     height: 28px;
   }
-  .automata-shell .hud:has(~ .touch) .slot.top-right {
-    /* Include the save disc in the measured slot so switching to touch also reflows the middle chip. */
-    right: calc(0.7em + 56px);
-    padding-right: calc(28px + 8px);
-  }
-  .automata-shell .hud .slot.top-left {
-    flex-direction: row;
-  }
-}
-@container (max-height: 420px) and (min-width: 520px) {
-  .automata-shell .hud:has(~ .touch):has(.top-left > .words-chip ~ .words-chip) .slot:is(.top-left, .top) {
-    flex-direction: row;
-    top: 4px;
-    gap: 4px;
-    font-size: 0.82em;
-  }
-}
-.automata-shell .slot.top-left {
-  left: 0.7em;
-  top: 0.7em;
-  align-items: flex-start;
 }
 .automata-shell .slot.top {
   left: 50%;
@@ -51,8 +25,8 @@
   align-items: center;
 }
 .automata-shell .slot.top-right {
-  right: calc(0.7em + 48px + 0.5em);
-  top: 0.7em;
+  right: var(--pad);
+  top: calc(var(--pt) + 52px);
   align-items: flex-end;
 }
 .automata-shell .slot.bottom-left {
@@ -119,34 +93,6 @@
   display: block;
   height: 100%;
   background: var(--primary);
-}
-.automata-shell .chip.pausebtn {
-  position: absolute;
-  right: 0.7em;
-  top: 0.7em;
-  width: 48px;
-  height: 48px;
-  justify-content: center;
-  padding: 0;
-  pointer-events: auto;
-}
-.automata-shell .pausebtn i {
-  display: block;
-  width: 5px;
-  height: 16px;
-  background: currentColor;
-  margin: 0 2.5px;
-}
-/* In a replay the pause button is a cross that closes it. */
-.automata-shell .pausebtn.cross i {
-  position: absolute;
-  margin: 0;
-  height: 20px;
-  width: 4px;
-  transform: rotate(45deg);
-}
-.automata-shell .pausebtn.cross i + i {
-  transform: rotate(-45deg);
 }
 /* On a narrow stage with big words, the middle chip goes under the corner ones, so no two chips overlap. */
 @container (max-width: 599px) {

@@ -1,0 +1,182 @@
+.automata-shell [data-part='hud'] {
+  --pad: 8px;
+  --pt: var(--pad);
+  position: absolute;
+  inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: var(--pt) var(--pad) var(--pad);
+  color: var(--ink);
+  pointer-events: none;
+}
+.automata-shell [data-part='hud'] .slot.top-left {
+  position: static;
+  align-items: flex-start;
+  min-width: 0;
+  margin-right: auto;
+  gap: 2px;
+}
+.automata-shell :is([data-part='stats'], [data-part='objective'], [data-part='system-bar'], [data-part='minimap']) {
+  -webkit-backdrop-filter: var(--hud-blur);
+  backdrop-filter: var(--hud-blur);
+}
+.automata-shell [data-part='stats'] {
+  display: flex;
+  align-items: center;
+  gap: calc(12px * var(--ts));
+  height: calc(18px * var(--ts) + 8px);
+  max-width: 100%;
+  padding: 0 11px 0 9px;
+  border-radius: var(--r-pill);
+  background: var(--hud-bg);
+  box-shadow: var(--hud-frame);
+}
+.automata-shell :is([data-part='stat'], [data-part='stats']):not(:has(.chip)),
+.automata-shell [data-part='objective']:has([aria-live]:empty) {
+  display: none;
+}
+.automata-shell [data-part='stat'] {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  height: calc(18px * var(--ts));
+  font: 700 calc(13px * var(--ts))/calc(18px * var(--ts)) var(--f-main);
+  text-shadow: var(--hud-text-shadow);
+  white-space: nowrap;
+}
+.automata-shell [data-part='stat'] .chip {
+  gap: 5px;
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+.automata-shell [data-part='stat'] .shape {
+  display: none;
+}
+.automata-shell [data-part='stat'] .words-chip {
+  max-width: 54cqw;
+}
+.automata-shell [data-stat-label] {
+  display: none;
+  font-weight: 500;
+  font-size: calc(12px * var(--ts));
+  color: var(--ink-2);
+}
+.automata-shell [data-part='stat'] .picture {
+  width: 14px;
+  height: 14px;
+}
+.automata-shell [data-part='objective'] {
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 12px 2px 9px;
+  font: 600 calc(13px * var(--ts))/calc(18px * var(--ts)) var(--f-main);
+  text-shadow: var(--hud-text-shadow);
+  background: var(--objective-bg);
+  box-shadow: var(--objective-frame);
+  border-radius: var(--r-ctl);
+}
+.automata-shell [data-part='objective'] :is(.chip, [aria-live]) {
+  display: block;
+  color: inherit;
+}
+.automata-shell [data-part='objective'] .chip b {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+.automata-shell [data-part='objective'] svg {
+  width: 14px;
+  height: 14px;
+  margin-top: calc(2px * var(--ts));
+}
+.automata-shell [data-part='system-bar'] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  min-height: 0;
+  border-radius: var(--r-card);
+  background: var(--hud-bg);
+  box-shadow: var(--hud-frame);
+}
+.automata-shell [data-part='hud-button'] {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-card);
+  color: var(--ink);
+}
+.automata-shell [data-part='system-bar'] > i {
+  width: 1px;
+  height: 18px;
+  background: var(--hud-line);
+}
+.automata-shell [data-part='minimap'] {
+  display: none;
+  flex: none;
+  width: 168px;
+  height: 108px;
+  border-radius: var(--r-card);
+  background: var(--hud-bg-strong);
+  box-shadow: var(--slot-frame);
+  overflow: hidden;
+}
+.automata-shell [data-part='minimap'] :is(.chip, button) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+}
+@container (max-inline-size: 520px) {
+  .automata-shell [data-part='objective'] {
+    overflow-wrap: anywhere;
+  }
+}
+@container (min-inline-size: 521px) {
+  .automata-shell [data-part='objective'] {
+    text-wrap: balance;
+  }
+}
+@container (max-block-size: 420px) {
+  .automata-shell [data-part='hud'] {
+    --pt: 6px;
+  }
+}
+@container (max-block-size: 240px) {
+  .automata-shell [data-part='hud'] .slot.top-left {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .automata-shell [data-part='stats'] {
+    flex: none;
+  }
+}
+@container (min-inline-size: 700px) and (min-block-size: 421px) {
+  .automata-shell [data-part='hud'] {
+    --pad: 16px;
+  }
+  .automata-shell [data-stat-label] {
+    display: inline;
+  }
+  .automata-shell [data-part='minimap'] {
+    display: block;
+  }
+  .automata-shell [data-part='system-bar'] :is([data-action='map'], [data-action='map'] + i) {
+    display: none;
+  }
+}

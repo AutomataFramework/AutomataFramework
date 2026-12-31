@@ -84,7 +84,7 @@ for (const size of [
       )
       const others = [
         await boxOf(page, '.automata-shell .hud .slot.top-left .chip'),
-        await boxOf(page, '.automata-shell .pausebtn'),
+        await boxOf(page, '.automata-shell [data-action=pause]'),
         ...pads.filter((pad): pad is Box => pad !== null),
       ]
       return others
@@ -98,7 +98,7 @@ for (const size of [
     await info.attach(`folded ${size.name}`, { body: await page.screenshot(), contentType: 'image/png' })
     // The chip can be read (the bar is clear of it, above) and the pause button pressed.
     await expect(page.locator('.automata-shell .hud .slot.top-left .chip')).toBeVisible()
-    await page.locator('.automata-shell .pausebtn').click()
+    await page.locator('.automata-shell [data-action=pause]').click()
     await screenIs(page, 'pause')
   })
 

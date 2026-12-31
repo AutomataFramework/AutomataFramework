@@ -343,13 +343,13 @@ test('G6: one top band stays still on the first row and moves once for a second 
   await open(page, game)
   await play(page)
   const first = await view(page)
-  const slot = page.locator('.slot.top-right')
+  const slot = page.locator('.slot.top')
   // Stand in for a words chip until G-2 supplies one. Exercise the real slot observer and CSS.
   await slot.evaluate((element) => {
     const chip = document.createElement('span')
     chip.className = 'chip text'
     chip.textContent = 'Go'
-    element.append(chip)
+    element.replaceChildren(chip)
   })
   await frames(page)
   expect((await view(page)).uncovered).toEqual(first.uncovered)
@@ -387,7 +387,7 @@ test('G6: Spanish at Bigger text 2 puts the time below Pause', async ({ page, ga
   await play(page)
   const time = page.locator('.slot.top .chip')
   await expect(time).toContainText('Tiempo')
-  const pause = (await page.locator('.pausebtn').boundingBox())!
+  const pause = (await page.locator('[data-action=pause]').boundingBox())!
   expect((await time.boundingBox())!.y).toBeGreaterThan(pause.y + pause.height)
   expect((await measured(page)).top).toBeGreaterThan(before.top)
 })
@@ -438,7 +438,7 @@ for (const change of ['a second row appears', 'a second row disappears', 'a bott
       await frames(page, 5)
       await expect(red).toBeVisible()
       const after = await measured(page)
-      const pause = (await page.locator('.pausebtn').boundingBox())!
+      const pause = (await page.locator('[data-action=pause]').boundingBox())!
       const last = (await slot.locator('.chip').last().boundingBox())!
       const band = Math.max(pause.y + pause.height, last.y + last.height)
       expect(after.top).toBeGreaterThanOrEqual(band + 8)
@@ -496,7 +496,7 @@ test('G6: a red temporary bar allows the HUD to be measured on rotation and remo
   }
 })
 
-test('G6: a temporary bar pushes a neighbour down without moving the band', async ({ page, served }) => {
+test('G6: a temporary bar pushes a neighbour along the row without moving the band', async ({ page, served }) => {
   const copy = await ownCopy(served.built)
   try {
     temporaryBar(copy.dir)
@@ -504,7 +504,7 @@ test('G6: a temporary bar pushes a neighbour down without moving the band', asyn
     await play(page)
     const first = await view(page)
     const chip = page.locator('.top-left .chip.text')
-    const start = (await chip.boundingBox())!.y
+    const start = (await chip.boundingBox())!
     // Bottom chips take no part in top-slot spacing, so each read is a measurement for the clear view.
     const bottom = page.locator('.slot.bottom .chip')
     await bottom.evaluate((element) => {
@@ -520,12 +520,14 @@ test('G6: a temporary bar pushes a neighbour down without moving the band', asyn
     })
     await expect(page.locator('.temporary')).toBeVisible()
     await frames(page)
-    expect((await chip.boundingBox())!.y).toBeGreaterThan(start + 30)
+    const moved = (await chip.boundingBox())!
+    expect(moved.x).toBeGreaterThan(start.x + 30)
+    expect(moved.y).toBe(start.y)
     expect((await view(page)).uncovered).toEqual(first.uncovered)
     expect(await bottom.getAttribute('data-reads')).toBeNull()
     await expect(page.locator('.temporary')).toHaveCount(0)
     await frames(page)
-    expect((await chip.boundingBox())!.y).toBe(start)
+    expect(await chip.boundingBox()).toEqual(start)
     expect(await bottom.getAttribute('data-reads')).toBe('1')
     await measured(page)
     const after = await view(page)

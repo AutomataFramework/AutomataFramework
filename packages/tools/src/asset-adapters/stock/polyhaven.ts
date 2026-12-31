@@ -53,7 +53,8 @@ async function download(context: AdapterContext, { url, md5 }: z.infer<typeof fi
   const bytes = map
     ? await retry(context, () => context.download(url))
     : await intermediate(await retry(context, () => context.http(new Request(link))))
-  if (createHash('md5').update(bytes).digest('hex') !== md5) throw Error('Poly Haven file checksum mismatch.')
+  if (createHash('md5').update(bytes).digest('hex') !== md5.toLowerCase())
+    throw Error('Poly Haven file checksum mismatch.')
   return bytes
 }
 

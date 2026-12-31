@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { decodePng, glbPictures } from '@automataframework/art'
 import { context } from '../../../../src/asset-acquire/outside.ts'
@@ -45,6 +46,15 @@ test.each([
     'https://api.polyhaven.com/search?q=dry%20oak&t=' + type + '&limit=1',
     'https://api.polyhaven.com/info/oak',
   ])
+})
+
+test('accept an uppercase MD5 checksum in Poly Haven metadata', async () => {
+  using project = game()
+  const { generate } = await setup(project)
+  const url = 'https://dl.polyhaven.org/diffuse.png'
+  const md5 = createHash('md5').update(image).digest('hex').toUpperCase()
+  project.network['api.polyhaven.com/files/oak'] = () => Response.json({ Diffuse: { '1k': { png: { url, md5 } } } })
+  expect((await generate()).files[0]!.bytes).toEqual(Buffer.from(image))
 })
 
 test.each([

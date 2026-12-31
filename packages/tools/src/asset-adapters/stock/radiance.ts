@@ -1,4 +1,5 @@
 import { encodePng } from '@automataframework/art'
+import { clamp } from '@automataframework/core'
 
 function invalid(): never {
   throw Error('Invalid or oversized Radiance image.')
@@ -67,7 +68,7 @@ export function radiancePng(bytes: Uint8Array): Uint8Array {
       const linear = pixels[channel]! * factor
       const mapped = linear / (1 + linear)
       const srgb = mapped <= 0.0031308 ? 12.92 * mapped : 1.055 * mapped ** (1 / 2.4) - 0.055
-      pixels[channel] = Math.round(255 * Math.max(0, Math.min(1, srgb)))
+      pixels[channel] = Math.round(255 * clamp(srgb, 0, 1))
     }
     pixels[offset + 3] = 255
   }

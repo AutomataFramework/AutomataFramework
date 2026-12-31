@@ -1,4 +1,4 @@
-import type { Vector2D } from '@automataframework/core'
+import { distance2D, type Vector2D } from '@automataframework/core'
 import { edgePoint2D } from '@automataframework/shell/kit'
 import type { MapBounds } from '../../map-geometry/geometry.ts'
 
@@ -10,13 +10,20 @@ export function trackHeading() {
   let previous: Vector2D | undefined
   let degrees: number | undefined
   return (position2D: Vector2D | undefined, facing?: number) => {
-    if (!position2D || facing !== undefined) degrees = facing
-    else if (previous) {
+    if (!position2D) {
+      previous = undefined
+      degrees = undefined
+    } else if (facing !== undefined) {
+      degrees = facing
+      previous = position2D
+    } else if (!previous) {
+      previous = position2D
+    } else if (distance2D(previous, position2D) >= 1) {
       const east = position2D.x - previous.x
       const north = previous.y - position2D.y
-      if (Math.hypot(east, north) >= 1) degrees = (Math.atan2(east, north) * 180) / Math.PI
+      degrees = (Math.atan2(east, north) * 180) / Math.PI
+      previous = position2D
     }
-    previous = position2D
     return degrees
   }
 }

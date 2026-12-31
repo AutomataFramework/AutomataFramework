@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Minimap radar
+
+- The radar follows the player and uses the shared `parts.facing` heading. Without an explicit heading, it infers direction after one unit of movement, even across several ticks.
+- Set `Settings.minimapHeading` to follow the game default (0), keep north up (1) or keep the player facing up (2). Read the active HUD from `Host.hud`.
+
+<!-- Public API: 2db7d1ba2e5e5a86ca777fdd6763c92c4b1586c46c2f1b55fedfaa43e762527b -->
+
 ### Map markers
 
 - Both map views label rooms and show doors, checkpoints and signs from the level. Set `markers.rooms` or `markers.places` to `false` to hide either layer. Discovered places can use any of the 18 legend glyphs.

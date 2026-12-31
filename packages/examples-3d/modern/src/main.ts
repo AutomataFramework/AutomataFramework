@@ -53,8 +53,6 @@ async function start() {
     if (controls.active() === 'modern' && query.get('sky') === 'scattering')
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
     if (previewClouds) {
-      path.quality ??= clouds === 'volume' ? 3 : 2
-      stage.quality(path.quality)
       passes.medium.clouds = 'layer'
       passes.high.clouds = passes.ultra.clouds = clouds
     }
@@ -193,7 +191,13 @@ async function start() {
         controls.connect(stage)
         sizeLook()
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
-        stage.quality = (level) => quality(path.quality ?? level)
+        if (previewClouds && path.quality === undefined) {
+          // Override only the shell's initial graphics setting. Later choices belong to the player.
+          stage.quality = () => {
+            stage.quality = quality
+            quality((path.quality = clouds === 'volume' ? 3 : 2))
+          }
+        } else if (!previewClouds) stage.quality = (level) => quality(path.quality ?? level)
         const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })
         stage.hudValues = () => ({ mood: currentSky(), ...style() })
         Object.assign(tools, { look: controls.modern, points, read, renderer, film, path, stage, tier })

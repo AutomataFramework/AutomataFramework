@@ -96,9 +96,15 @@ export function physicalNodes(
   })
   const extra =
     hdr || passes.contactShadows > 0 || passes.ambientOcclusion !== 'off' || passes.antiAliasing === 'temporal'
-  function upload(sun: typeof lighting.sun, sample?: Parameters<typeof cube>[2]) {
-    for (const { pixels, face, level } of cube(skyCubeSize, sun, sample).faces)
-      sky.write(pixels, { layer: face, mipLevel: level })
+  let previousGradient: ReturnType<typeof cube> | undefined
+  function upload(sun: typeof lighting.sun, target = sky, sample?: Parameters<typeof cube>[2]) {
+    const gradient = cube(skyCubeSize, sun, sample)
+    if (target !== sky) {
+      if (gradient === previousGradient) return
+      previousGradient = gradient
+    }
+    for (const { pixels, face, level } of gradient.faces)
+      if (target === sky || level === 0) target.write(pixels, { layer: face, mipLevel: level })
   }
   const clouds = passes.clouds === 'off' ? undefined : cloudLayer(owner, passes.clouds)
   const input = () => {
@@ -107,7 +113,7 @@ export function physicalNodes(
   }
   const gradient =
     passes.sky === 'gradient'
-      ? (sample?: Parameters<typeof cube>[2]) => upload(sunlight3D(settings.sun), sample)
+      ? (target: typeof sky, sample?: Parameters<typeof cube>[2]) => upload(sunlight3D(settings.sun), target, sample)
       : undefined
   const scattering = clouds || !gradient ? scatteringSky(sky, hdr, extra, input, clouds, gradient) : undefined
   const refreshSky = scattering ? undefined : upload
@@ -240,7 +246,9 @@ export function physicalNodes(
               ...(orthographic ? ['ORTHOGRAPHIC'] : []),
               ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
               ...(surface.features ?? []),
-              ...(clouds && source.features.includes('CLOUD_SHADOW') ? ['CLOUD_SHADOW'] : []),
+              ...(clouds && !surface.features?.includes('UNLIT') && source.features.includes('CLOUD_SHADOW')
+                ? ['CLOUD_SHADOW']
+                : []),
               ...(after && source.features.includes('LATE') ? ['LATE'] : []),
             ],
             parameters: { lights: passes.lights },

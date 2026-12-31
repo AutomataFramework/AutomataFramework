@@ -12,6 +12,12 @@ export const laterDefaults: LaterPasses = { views: 0, sky: 'gradient', clouds: '
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
+  const clouds: z.ZodType<LaterPasses['clouds'], LaterPasses['clouds']> =
+    tier === 'low'
+      ? z.literal('off')
+      : tier === 'medium'
+        ? z.enum(['off', 'layer'])
+        : z.enum(['off', 'layer', 'volume'])
   return {
     views: field(z.int().min(0).max(ceilings[tier]).default(laterDefaults.views), {
       label: 'Second views',
@@ -20,13 +26,7 @@ export function laterFields(tier: QualityLevel) {
     sky: field((tier === 'low' ? z.literal('gradient') : z.enum(['gradient', 'scattering'])).default('gradient'), {
       label: 'Sky',
     }),
-    clouds: field(
-      z
-        .enum(['off', 'layer', 'volume'])
-        .refine((value) => value === 'off' || (tier !== 'low' && (tier !== 'medium' || value === 'layer')))
-        .default('off'),
-      { label: 'Clouds' },
-    ),
+    clouds: field(clouds.default('off'), { label: 'Clouds' }),
   }
 }
 

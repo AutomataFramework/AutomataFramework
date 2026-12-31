@@ -5,7 +5,6 @@ import {
   float,
   instanceIndex,
   mix,
-  normalize,
   storageTexture,
   texture,
   textureStore,
@@ -54,7 +53,8 @@ export function volume({ targets }: RenderOwner, noise: TextureNode, origin: Ret
     const current = vec4(vec3(light), through.oneMinus())
     // The cube is world aligned. Reproject the mid-plane intersection into the last eye's sky.
     const distance = origin.y.add(depth.mul(0.5)).div(ray.y.max(0.02))
-    const prior = sampleView(history, normalize(ray.mul(distance).add(delta)))
+    const offset = ray.mul(distance).add(delta)
+    const prior = sampleView(history, offset.div(offset.length().max(0.0001)))
     textureStore(output, pixel, mix(current, prior, weight))
   })()
     .compute(1)

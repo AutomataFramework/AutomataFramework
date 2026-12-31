@@ -1,4 +1,5 @@
 import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
+import type { GpuTexture } from '@automataframework/core/render'
 import { memory } from '../lib/render-memory.ts'
 import { cloudNoise } from '../../src/clouds/noise.ts'
 import { setup } from './sky.ts'
@@ -9,6 +10,40 @@ async function hash(bytes: Uint8Array) {
     byte.toString(16).padStart(2, '0'),
   ).join('')
 }
+export const gradientSun = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const cubes: GpuTexture[] = []
+    const versions = () => cubes.map((picture) => picture.texture.version).join()
+    let cube: GpuTexture
+    const { texture } = owner
+    owner.texture = (name, description) => {
+      const picture = texture(name, description)
+      if (description.shape === 'cube') cubes.push(picture)
+      if (name === 'sky') cube = picture
+      return picture
+    }
+    async function compare(clouds: 'off' | 'layer' | 'volume') {
+      const { settings, look, draw, graph, passes } = setup(owner, 'day', 'gradient', false, clouds)
+      look.air = { ...look.air, clouds: { cover: 0.5, base: 40, thickness: 12, density: 0.1, shadow: 0 } }
+      async function brightness(x: number) {
+        settings.sun.direction = { x, y: 0.25, z: 0 }
+        await draw()
+        const uploaded = versions()
+        await draw()
+        if (versions() !== uploaded) throw Error(clouds + ' uploaded an unchanged sky cube')
+        // The first cube face looks along +X. Sample a quarter face radius above its centre.
+        const size = cube.description.width
+        const pixel = await owner.read(cube, { x: size / 2, y: (size * 3) / 8 })
+        return pixel[0]!
+      }
+      const right = await brightness(1)
+      const left = await brightness(-1)
+      graph.destroy()
+      return { mode: passes.clouds, right, left }
+    }
+    return [await compare('off'), await compare('layer'), await compare('volume')]
+  })
+
 export const capture = (api: Api) =>
   withOwner(api, async (owner) => {
     const shaders = new Map<string, string[]>()
@@ -22,11 +57,14 @@ export const capture = (api: Api) =>
       }
     }
     const compute = owner.renderer.compute.bind(owner.renderer)
-    let mode = 'off'
+    let mode = 'off',
+      gradientVolume = false
     owner.renderer.compute = (step, ...args) => {
       const result = compute(step, ...args)
       if (!Array.isArray(step) && mode !== 'off' && ['cloud-volume', 'sky-faces'].includes(step.name))
-        shaders.set(mode + ' ' + step.name, [_nodes.getForCompute(step).computeShader])
+        shaders.set((gradientVolume && step.name === 'sky-faces' ? 'gradient volume' : mode) + ' ' + step.name, [
+          _nodes.getForCompute(step).computeShader,
+        ])
       return result
     }
     async function picture(
@@ -45,6 +83,7 @@ export const capture = (api: Api) =>
         vintage,
       )
       mode = passes.clouds
+      gradientVolume = sky === 'gradient' && mode === 'volume'
       const deck = { cover: 0.72, base: 40, thickness: 12, density: 0.9, shadow: 0 }
       look.air = { ...look.air, clouds: deck }
       const clear = await draw()
@@ -94,6 +133,7 @@ export const capture = (api: Api) =>
     const ultra = await picture('volume', 'ultra')
     const gradient = await picture('off', 'high', 'gradient')
     const plane = await picture('layer', 'high', 'gradient')
+    if (api === 'webgpu') await picture('volume', 'high', 'gradient')
     const vintage = await picture('layer', 'high', 'gradient', true)
     const lines = await Promise.all(
       [...shaders].map(async ([name, texts]) => {

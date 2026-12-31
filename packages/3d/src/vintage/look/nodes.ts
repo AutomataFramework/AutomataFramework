@@ -186,7 +186,12 @@ export function vintageNodes(
           !surfaceFeatures.includes('ORTHOGRAPHIC')
         )
           surfaceFeatures.push('ORTHOGRAPHIC')
-        if (clouds && source.features.includes('CLOUD_SHADOW') && !surfaceFeatures.includes('CLOUD_SHADOW'))
+        if (
+          clouds &&
+          !surfaceFeatures.includes('UNLIT') &&
+          source.features.includes('CLOUD_SHADOW') &&
+          !surfaceFeatures.includes('CLOUD_SHADOW')
+        )
           surfaceFeatures.push('CLOUD_SHADOW')
         if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
         if (pixelGrid && source.features.includes('PIXEL_GRID')) surfaceFeatures.push('PIXEL_GRID')

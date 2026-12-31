@@ -15,6 +15,7 @@ export function cloudLayer(owner: RenderOwner, mode: 'layer' | 'volume') {
   const noise = texture(field.map.texture)
   const origin = cloudOrigin()
   const march = mode === 'volume' && owner.gpu.api === 'webgpu' ? volume(owner, noise, origin) : undefined
+  const position = new Vector3()
   let previous = ''
   function update(frame: FrameView3D, { look, sun }: SkyInput) {
     const { x, z, scale, base, thickness, cover, density } = field.update(
@@ -23,8 +24,8 @@ export function cloudLayer(owner: RenderOwner, mode: 'layer' | 'volume') {
       frame.photo || look?.lessMotion ? 0 : look?.seconds,
     )
     const eye = frame.camera.position3D
-    const position = new Vector3(x + eye.x * scale, (base - eye.y) * scale, z + eye.z * scale)
-    const key = [base, thickness, cover, density, frame.quality].join()
+    position.set(x + eye.x * scale, (base - eye.y) * scale, z + eye.z * scale)
+    const key = [base, thickness, cover, density, frame.quality, frame.photo].join()
     march?.update(position, thickness * scale, frame.quality === 'ultra', key)
     const dirty = previous !== key || !origin.value.equals(position)
     origin.value.copy(position)
@@ -45,10 +46,9 @@ export function cloudLayer(owner: RenderOwner, mode: 'layer' | 'volume') {
     return (field.bytes[4 * (v * tile + u) + 2]! / 255) * Math.min(1, (y - 0.02) / 0.13)
   }
   function project(cube: GpuTexture, output: StorageTextureNode) {
-    const base = cubeTexture(cube.texture as CubeTexture)
     return dispatch(output, (uv) =>
       faces(uv, (ray) => {
-        const rgb = base.sample(ray).level(float(0)).rgb
+        const rgb = cubeTexture(cube.texture as CubeTexture, vec3(ray.x.negate(), ray.yz)).level(float(0)).rgb
         return shade(ray, vec4(rgb.mul(rgb).mul(4), 1))
       }),
     )

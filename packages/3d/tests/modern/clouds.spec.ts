@@ -7,6 +7,14 @@ import type * as Checks from './clouds.ts'
 const shaders: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-1.snap', 'utf8'))
 const { frames } = JSON.parse(readFileSync('tests/characterization/frames-m4b-1.snap', 'utf8'))
 test.use({ launchOptions: renderLaunchOptions() })
+test('webgpu clouds keep the gradient sun on the same side in all three modes', async ({ page }) => {
+  const errors = await openRenderPage(page, new URL('./clouds.ts', import.meta.url))
+  const pictures = await run<typeof Checks, 'gradientSun'>(page, 'gradientSun', 'webgpu')
+  expect(errors).toEqual([])
+  expect(pictures.map(({ mode }) => mode)).toEqual(['off', 'layer', 'volume'])
+  for (const { mode, right, left } of pictures) expect(right, mode).toBeGreaterThan(left + 50)
+})
+
 for (const api of ['webgpu', 'webgl2'] as const)
   test(api + ' clouds shade sunlight and reproject over resize', async ({ page, browserName }) => {
     const errors = await openRenderPage(page, new URL('./clouds.ts', import.meta.url))

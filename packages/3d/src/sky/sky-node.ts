@@ -23,7 +23,7 @@ export function scatteringSky(
   extra: boolean,
   input: () => SkyInput,
   clouds?: Clouds,
-  gradient?: (sample?: Clouds['gradient']) => void,
+  gradient?: (target: GpuTexture, sample?: Clouds['gradient']) => void,
 ) {
   const material = Object.assign(new NodeMaterial(), backdrop(cube.texture, hdr, extra), {
     depthWrite: false,
@@ -39,6 +39,8 @@ export type SkyView = { scattering?: ReturnType<typeof scatteringSky> | undefine
 export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSky>): RenderNode[] {
   const { cube, input, clouds, gradient } = sky
   const cpu = gradient && !clouds?.step
+  const base =
+    gradient && clouds?.step ? owner.texture('sky-gradient', { ...cube.description, mipLevels: 1 }) : undefined
   const size = cube.description.width
   const { air, changed } = skyTables()
   const compute = owner.gpu.api === 'webgpu'
@@ -73,8 +75,8 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
     build(context) {
       if (cpu) return {}
       const colour = (ray: Node<'vec3'>, light: Node<'vec4'>) => (clouds ? clouds.shade(ray, light) : light)
-      if (gradient && clouds?.step) {
-        steps.push(clouds.step, clouds.project(cube, output('sky-faces')))
+      if (base && clouds?.step) {
+        steps.push(clouds.step, clouds.project(base, output('sky-faces')))
         for (const step of steps) context.compute(step)
         return {}
       }
@@ -99,7 +101,7 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
       }
     },
     update() {
-      gradient?.(cpu ? clouds?.gradient : undefined)
+      gradient?.(base ?? cube, cpu ? clouds?.gradient : undefined)
       for (const [name, node] of outputs) {
         node.value = targets.get(name).texture
         if (name === 'sky-view') node.value.wrapS = RepeatWrapping
@@ -107,6 +109,7 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
     },
     destroy() {
       for (const step of steps) step.dispose()
+      base?.destroy()
       clouds?.destroy()
       sky.material.dispose()
     },

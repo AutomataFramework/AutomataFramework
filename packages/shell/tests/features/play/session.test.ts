@@ -1,3 +1,10 @@
+import { roomSession } from '../../../src/room/session.ts'
+import { localInput } from '../../../src/local-input/local.ts'
+import { createParts } from '../../../src/parts/parts.ts'
+import { createFlow } from '../../../src/round/flow.ts'
+import { roomNavigation } from '../../../src/navigation/navigation.ts'
+import * as transport from '../../../src/online/transport.ts'
+import type { RoomListener } from '../../../src/online/protocol.ts'
 import * as core from '@automataframework/core'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { createLife, keepDeaths, kill } from '../../../../extensions/src/entries/life.ts'
@@ -103,7 +110,7 @@ function sessionFor<GameState>(
   store = memory(),
   more: Pick<
     Parameters<typeof createSession<GameState>>[0],
-    'episodes' | 'readEpisode' | 'seats' | 'keepsRounds' | 'prepareLoad' | 'flush' | 'saved'
+    'episodes' | 'readEpisode' | 'seats' | 'keepsRounds' | 'prepareLoad' | 'flush' | 'saved' | 'online'
   > & {
     own?: ReturnType<typeof createSimulationHost>
     runEnded?(): void
@@ -120,6 +127,7 @@ function sessionFor<GameState>(
   made.push(own)
   const session = createSession({
     game: playedGame,
+    online: more.online,
     ...(more.flush && { flush: more.flush }),
     ...(more.saved && { saved: more.saved }),
     prepareLoad: more.prepareLoad,
@@ -901,6 +909,110 @@ test('a file changed live on the menu drops the ready pick', async () => {
 const failed = (error: unknown): never => {
   throw error
 }
+function onlineMatch(
+  check: (
+    frame: FrameRequestCallback,
+    receive: RoomListener['receive'],
+    session: ReturnType<typeof sessionFor<Plain>>,
+    flow: ReturnType<typeof createFlow>,
+  ) => void,
+) {
+  const original = {
+    requestAnimationFrame: globalThis.requestAnimationFrame,
+    document: globalThis.document,
+    navigator: globalThis.navigator,
+  }
+  let frame: FrameRequestCallback
+  let receive: RoomListener['receive']
+  const open = spyOn(transport, 'openTransport').mockImplementation((_loaders, _address, listener) => {
+    receive = listener.receive
+    return { send() {}, close() {} }
+  })
+  Object.assign(globalThis, {
+    requestAnimationFrame(callback: FrameRequestCallback) {
+      frame = callback
+      return 1
+    },
+    document: { querySelector: () => null },
+    navigator: {},
+  })
+  const own = createSimulationHost()
+  const local = localInput(
+    { least: 2, most: 2 },
+    [],
+    [],
+    () => [],
+    () => 0,
+  )
+  const online = roomSession(game, own, 'race', local, createParts(), { sameBrowser: true }, { get: () => false })
+  try {
+    const run = sessionFor(game, memory(), { own, online })
+    const flow = createFlow({
+      kind: 'flow',
+      id: 'match',
+      format: 1,
+      start: 'menu',
+      screens: {
+        menu: { screen: 'menu', on: {} },
+        game: { play: true, on: { win: 'ending' } },
+        ending: { screen: 'ending', on: {} },
+      },
+    })
+    const rooms = roomNavigation({ online, session: run.session, flow, local }, () => {})
+    run.session.start({
+      playing: () => flow.place().play,
+      replay() {},
+      speed: () => 1,
+      drawn: rooms.sync,
+      failed,
+      ended(outcome) {
+        if (!rooms.send(outcome)) flow.send(outcome)
+      },
+    })
+    online.play.make()
+    receive!({
+      type: 'room',
+      code: 'ABCD',
+      place: 0,
+      token: 'mine',
+      count: 0,
+      places: [0, 1].map((place) => ({ place, connected: true, ready: true })),
+    })
+    frame!(0)
+    receive!({ type: 'start', seed: 42, most: 2, here: [0, 1] })
+    check((time) => frame(time), receive!, run, flow)
+  } finally {
+    online.play.leave()
+    open.mockRestore()
+    Object.assign(globalThis, original)
+  }
+}
+
+test('a frame between the room start and the first tick draws the new world', () => {
+  onlineMatch((frame, _receive, { session, drawn }) => {
+    frame(2)
+    expect(drawn.at(-1)).toMatchObject({ seed: 42, tick: 0 })
+    expect(session.online!.play.state).toBe(session.state())
+  })
+})
+
+test('an online win waits for confirmed input, leaves the room and keeps the ending screen', () => {
+  onlineMatch((frame, receive, { session }, flow) => {
+    frame(2)
+    frame(36)
+    next = 'win'
+    frame(54)
+    expect(session.state().outcome).toBe('win')
+    expect(flow.place().play).toBe(true)
+    receive({ type: 'inputs', place: 1, from: 2, at: 0, list: [{ down: [], sticks: {} }] })
+    frame(72)
+    frame(90)
+    expect(flow.place().screen).toBe('ending')
+    expect(session.online!.play.lobby).toBeUndefined()
+    expect(session.online!.play.play()?.end.tick).toBe(3)
+  })
+})
+
 test('a ready pick is never drawn: the picture behind the menu stays until the press (critic B, I1)', async () => {
   const frames: FrameRequestCallback[] = []
   const real = globalThis.requestAnimationFrame

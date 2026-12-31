@@ -303,6 +303,47 @@ function newStateForTalk() {
   return { game, players: [{ id: 1 }, { id: 0 }] } as State<typeof game>
 }
 
+test('conversation screens open on release and are discarded when leaving play', () => {
+  const own = createSimulationHost()
+  const story = storyPort()
+  const view = atom<View>({ kind: 'play' })
+  const events = createEvents()
+  const game: Game<Record<string, never>> = { init: () => ({}), update: (state) => state }
+  const state = newState(game, { players: 2, seed: 1 }, own)
+  const holders = createPauseHolders()
+  const port = wireGame({
+    own,
+    game,
+    story,
+    view,
+    events,
+    page: {},
+    feed: commandFeed(createFeed(), { own, holders }),
+    screens: createGameScreens({ holders, allowed: () => view.get().kind === 'play', tabs: () => 1 }),
+    session: { state: () => state, reader: undefined, online: undefined, playSaved: atom(true) },
+    select: () => undefined,
+  })
+  try {
+    for (const open of ['shop', 'crafting'] as const) {
+      story.held.set(true)
+      events.emit('feedback', [{ type: 'screen', open, id: 'smith', player: 1 }])
+      expect(port.open.get()).toBeNull()
+      story.held.set(false)
+      expect(port.open.get()).toEqual({ type: open, id: 'smith', player: 1 })
+      port.close()
+    }
+    story.held.set(true)
+    events.emit('feedback', [{ type: 'screen', open: 'shop', id: 'smith' }])
+    view.set({ kind: 'none' })
+    view.set({ kind: 'play' })
+    story.held.set(true)
+    story.held.set(false)
+    expect(port.open.get()).toBeNull()
+  } finally {
+    own.destroy()
+  }
+})
+
 test('C49: a story hold refuses Select by command and by key until a fresh press', () => {
   const own = createSimulationHost()
   let held = true

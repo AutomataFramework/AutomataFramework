@@ -6,7 +6,7 @@ import { type SimulationHost, type Game, type State, content, runCommandsNow } f
 import { type Events, hudSignals } from '../events/bus.ts'
 import type { PageFile } from '../formats/screen-schemas.ts'
 import type { SelectFile } from '../formats/game-formats.ts'
-import type { GamePort, View } from '../host/host.ts'
+import type { GamePort, GameScreen, View } from '../host/host.ts'
 import type { ReadableAtom } from 'nanostores'
 import type { createGameScreens } from '../selection/screens.ts'
 import type { commandFeed } from '../play-input/commands.ts'
@@ -28,6 +28,13 @@ export function wireGame<GameState>(parts: {
   const show: GamePort['show'] = (screen) => !story.held.get() && screens.show(screen)
   story.talk.listen((value) => session.reader?.inPlay(playing() && !screens.open.get() && !value))
   const playing = () => view.get().kind === 'play'
+  let pending: GameScreen | undefined
+  story.held.listen((held) => {
+    if (held || !pending) return
+    const screen = pending
+    pending = undefined
+    if (playing()) show(screen)
+  })
   const online = () => !!session.online?.play.state
   const localPlayer = () => session.online?.play.lobby?.place ?? 0
   const owner = () => screens.open.get()?.player ?? localPlayer()
@@ -38,6 +45,7 @@ export function wireGame<GameState>(parts: {
   view.listen((current, previous) => {
     if (current.kind === 'play' && previous?.kind === 'screen' && previous.paused) signal('resume', 'hud.peek')
     if (playing()) return
+    pending = undefined
     story.clear()
     screens.close()
     wheel.finish(false)
@@ -56,8 +64,11 @@ export function wireGame<GameState>(parts: {
         item.type === 'screen' &&
         (item.open === 'shop' || item.open === 'crafting') &&
         (!online() || item.player === undefined || item.player === localPlayer())
-      )
-        show({ type: item.open, id: item.id, player: item.player ?? localPlayer() })
+      ) {
+        const screen = { type: item.open, id: item.id, player: item.player ?? localPlayer() }
+        if (story.held.get() && playing()) pending = screen
+        else show(screen)
+      }
   })
   feed.watch((inputs) => {
     if (!playing()) return

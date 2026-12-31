@@ -505,8 +505,10 @@ returns a promise for an object with `activate()` and `release()`. Prepare priva
 the player sees in `activate()`. A corrected prediction can release a download without activating it.
 No input enters the recording while the host waits.
 
-Online games use [room protocol 2](../rooms/README.md#wait-for-a-load). If a connected server
+Online games use [room protocol 3](../rooms/README.md#wait-for-a-load). If a connected server
 ignores a room request for five seconds, the shell explains that one game needs an update.
+After a reload, enter the same code in the same tab to reclaim a place while the relay still holds it.
+The shell keeps the private token in session storage when available and clears it on leaving the room.
 
 ### Preview two clients
 

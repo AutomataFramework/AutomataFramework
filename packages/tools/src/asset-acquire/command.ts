@@ -5,8 +5,9 @@ import type { Command, Io } from '../lib/command-types.ts'
 import { fail, ok } from '../lib/result.ts'
 import { acquire, readiness } from './acquire.ts'
 import { input } from './builtin.ts'
+import { withBridges } from './outside.ts'
 const unchanged = (line: string) => line
-export function assetCommands(adapters: readonly AssetAdapter[]): Command[] {
+export function assetCommands(registered: readonly AssetAdapter[]): Command[] {
   function command(kind: 'fetch' | 'generate' | 'adapters', summary: string): Command {
     return {
       name: 'asset ' + kind,
@@ -16,8 +17,9 @@ export function assetCommands(adapters: readonly AssetAdapter[]): Command[] {
       async run(values: z.infer<typeof input>, io: Io) {
         let redact = unchanged
         try {
-          const settings = loadAdapterSettings(io.cwd, io.env, adapters)
+          const settings = loadAdapterSettings(io.cwd, io.env, registered)
           redact = (line) => settings.redact(line).replace(/(https?:\/\/[^\s?"]+)\?[^"\s]+/g, '$1')
+          const adapters = withBridges(io, settings, registered)
           const say = (line: string) => io.say(redact(line))
           if (kind === 'adapters') {
             const rows = adapters.map((adapter) => {

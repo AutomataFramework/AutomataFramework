@@ -46,6 +46,7 @@ Start with `.agents/skills/automata-core/SKILL.md` for the command pairs, game s
 - `.agents/skills/code-or-json/SKILL.md` to decide where to keep game data.
 - `.agents/skills/use-the-tools/SKILL.md` to check a change, try a move or take a picture.
 - `.agents/skills/find-an-example/SKILL.md` to find a small game that shows one feature.
+- `.agents/skills/reimagine-this/SKILL.md` to turn a real capture into a better-looking target.
 - `.agents/skills/run-the-gauntlet/SKILL.md` to judge play, fun and looks.
 - `.agents/skills/inspect-before-showing/SKILL.md` before sharing a 3D picture or link.
 

@@ -61,6 +61,7 @@ const skills = [
   'prepare-a-prop',
   'prepare-a-sound',
   'prepare-a-texture',
+  'reimagine-this',
   'run-the-gauntlet',
   'use-the-tools',
   'where-things-go',

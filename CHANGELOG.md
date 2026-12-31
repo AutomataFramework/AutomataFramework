@@ -6,7 +6,13 @@
 
 - Format 1 theme files accept `style` and `tokens`. Choose `base`, `modern` or `retro` and override individual paint values such as `--map-floor`. The shell defaults to `base`, including for pixel art. Existing screens keep their current layout and colours.
 
-<!-- Public API: 049f319cfe469aaa6c7b9871942c7723fb7d902194166aa731af9a86480e4172 -->
+<!-- Public API: fe1bc46f22bb74df970c7f3f02a0b3cf9647026b8cb26c848f6ac6efe74e06be -->
+
+### Multi-storey map geometry
+
+- Use `geometryOfSectors` to map rooms and openings or `geometryOfNavigation` to map the perimeter of a baked navigation mesh. `sliceFloors` groups overlapping height spans and `floorAt` selects the floor at the player’s height.
+
+<!-- Public API: adc5f7f427826392822269f295f8949bdd6f1c2445a463a1f30a9bd338396b8c -->
 
 ### Hearing, route closures and body movement
 

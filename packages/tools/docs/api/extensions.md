@@ -892,6 +892,12 @@ statsSchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInternals
 
 ## `@automataframework/extensions/maps`
 
+### `FloorBand`
+
+```typescript
+export type FloorBand<Item> = Pick<MapFloor, 'id' | 'from' | 'to'> & { items: Item[]; };
+```
+
 ### `MapArea`
 
 ```typescript
@@ -958,6 +964,18 @@ export declare function canTravel<Subject>(file: MapFile, memory: RuleMemory, pl
 export declare function findPlace(simulation: Simulation, file: MapFile, memory: RuleMemory, place: string): void;
 ```
 
+### `floorAt`
+
+```typescript
+export declare function floorAt<Floor extends Pick<MapFloor, 'from' | 'to'>>(floors: readonly Floor[], height?: number): Floor | undefined;
+```
+
+### `geometryOfNavigation`
+
+```typescript
+export declare function geometryOfNavigation(file: NavigationSource): MapGeometry;
+```
+
 ### `geometryOfPaths`
 
 ```typescript
@@ -968,6 +986,12 @@ export declare function geometryOfPaths(paths: PathsSource): MapGeometry;
 
 ```typescript
 export declare function geometryOfScene(scene: SceneSource, tilemaps: Readonly<Record<string, TilemapSource>>): MapGeometry;
+```
+
+### `geometryOfSectors`
+
+```typescript
+export declare function geometryOfSectors(file: SectorSource): MapGeometry;
 ```
 
 ### `geometryOfTilemap`
@@ -1028,6 +1052,12 @@ export declare function registerMapActions<Subject>(manager: RuleManager<Subject
 
 ```typescript
 export declare function simplify(geometry: MapGeometry): MapGeometry;
+```
+
+### `sliceFloors`
+
+```typescript
+export declare function sliceFloors<Item extends Span>(items: readonly Item[]): FloorBand<Item>[];
 ```
 
 ### `unpinMap`

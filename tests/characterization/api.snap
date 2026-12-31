@@ -1884,6 +1884,7 @@
     "statsSchema"
   ],
   "@automataframework/extensions/maps": [
+    "FloorBand",
     "MapArea",
     "MapBounds",
     "MapDoor",
@@ -1895,8 +1896,11 @@
     "MapSegment",
     "canTravel",
     "findPlace",
+    "floorAt",
+    "geometryOfNavigation",
     "geometryOfPaths",
     "geometryOfScene",
+    "geometryOfSectors",
     "geometryOfTilemap",
     "mapKind",
     "mapPins",
@@ -1907,6 +1911,7 @@
     "placeFound",
     "registerMapActions",
     "simplifyMapGeometry",
+    "sliceFloors",
     "unpinMap",
     "updateMap"
   ],

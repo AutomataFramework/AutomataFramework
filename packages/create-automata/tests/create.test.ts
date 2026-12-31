@@ -70,6 +70,7 @@ test("it makes the agent guide, the skills in both places agents look, and the t
     'find-an-example',
     'make-pixel-art',
     'inspect-before-showing',
+    'reimagine-this',
     'run-the-gauntlet',
   ]) {
     for (const folderName of ['.agents', '.claude'])

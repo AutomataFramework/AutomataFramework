@@ -2,10 +2,10 @@ import { screenCoordinate, vec3, vec4 } from 'three/tsl'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
 import { drawScreen } from '../../../../core/tests/lib/shader-fixture.ts'
 import { lantern, packLamps } from '../../../src/light/lamps.ts'
-import { lightingInputs, litInputs } from '../../../src/shaders/vintage/light/inputs.ts'
-import { atmosphereRows, vintageLightLength } from '../../../src/shaders/vintage/light/layout.ts'
-import { pointLights } from '../../../src/shaders/vintage/light/light.ts'
-import { vertexLamps } from '../../../src/shaders/vintage/painted/light.ts'
+import { lightingInputs, litInputs } from '../../../src/shaders/retro/light/inputs.ts'
+import { atmosphereRows, vintageLightLength } from '../../../src/shaders/retro/light/layout.ts'
+import { pointLights } from '../../../src/shaders/retro/light/light.ts'
+import { vertexLamps } from '../../../src/shaders/painted/light.ts'
 
 const sums: ShaderSource = {
   name: 'lamp sums at a shared vertex',

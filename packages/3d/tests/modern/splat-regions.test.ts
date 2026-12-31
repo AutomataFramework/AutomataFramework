@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { splatScales3D } from '../../../../tests/lib/splat-regions.ts'
-import { figures3D } from '../../src/modern/figures/splats.ts'
+import { figures3D } from '../../src/physical/figures/splats.ts'
 
 test('RST-105 only baked splats use the regional footprint in Modern', () => {
   const scales = splatScales3D(figures3D({ splatLod: { nearPixels: 120, farPixels: 28 } }))
@@ -11,8 +11,8 @@ test('RST-105 only baked splats use the regional footprint in Modern', () => {
   expect(scales.bakedTagged).toBe(Math.fround(-1 / Math.sqrt(0.75)))
 })
 
-import { figures3D as vintageFigures } from '../../src/vintage/figures/splats.ts'
-import { vintageDefaults } from '../../src/vintage/settings/settings.ts'
+import { figures3D as vintageFigures } from '../../src/retro/figures/splats.ts'
+import { vintageDefaults } from '../../src/look-engine/grid/settings.ts'
 test('ditherFades selects faded blend and splatSky changes the sky term alone', () => {
   const projection = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
   const frame = { projection, solid: { background: [], draws: [], program: { pass: 'splat' as const } }, faded: [] }

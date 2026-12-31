@@ -4,9 +4,9 @@ import type { LightField } from '@automataframework/3d'
 import { nativeGrid, vintageDefaults, vintageMaterial, vintageMaterials } from '../../src/vintage.ts'
 import { mip3D } from '../../src/draw/load/mips.ts'
 import { splatLod3D } from '../../src/figure-draw/render/shared.ts'
-import { figures3D } from '../../src/vintage/figures/splats.ts'
-import { probe3D } from '../../src/vintage/figures/mesh.ts'
-import { farToNear3D } from '../../src/vintage/figures/order.ts'
+import { figures3D } from '../../src/retro/figures/splats.ts'
+import { probe3D } from '../../src/retro/figures/mesh.ts'
+import { farToNear3D } from '../../src/retro/figures/order.ts'
 test('Vintage preserves aspect on a 360 short side with natural colour and bloom', () => {
   expect(nativeGrid(1280, 720)).toEqual({ width: 640, height: 360 })
   expect(nativeGrid(360, 640)).toEqual({ width: 360, height: 640 })

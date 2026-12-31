@@ -2,7 +2,7 @@ import { atmospherePresets as air } from '../../src/scene.ts'
 import { test, expect } from 'bun:test'
 import { metrics } from '../../../world-builder/src/inspection/metrics.ts'
 import { vintageLook, vintageDefaults } from '../../src/vintage.ts'
-import { emission3D } from '../../src/vintage/light/atmosphere.ts'
+import { emission3D } from '../../src/retro/light/atmosphere.ts'
 import { resurrect64 } from '../../../world-builder/src/index.ts'
 test('RST-22 inspection still recognises all 64 art colours', () => {
   const pixels = Uint8Array.from(resurrect64.flatMap((hex) => Array.from(Buffer.from(hex.slice(1) + 'ff', 'hex'))))

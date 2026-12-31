@@ -7,8 +7,8 @@ import { nativeColour } from '../../src/render-graph/geometry/read.ts'
 import { afterSolid } from '../../src/render-graph/passes/scene.ts'
 import { graphView } from '../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../src/stage/pipeline-select/select.ts'
-import { vintageNodes } from '../../src/vintage/look/nodes.ts'
-import { vintageDefaults } from '../../src/vintage/settings/settings.ts'
+import { vintageNodes } from '../../src/look-engine/retro/nodes.ts'
+import { vintageDefaults } from '../../src/look-engine/grid/settings.ts'
 
 test('graphView restores final readback after postSolid returns or throws', async () => {
   const size = { width: 1, height: 1 }

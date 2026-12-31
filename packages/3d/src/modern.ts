@@ -1,10 +1,10 @@
 import { laterDefaults, fitLater } from './appearance/later/passes.ts'
 import { qualityPresets } from './appearance/passes.ts'
 import { lookPresets } from './look/appearance-settings.ts'
-export * from './modern/frame/graph.ts'
-export * from './modern/tiers/table.ts'
-export * from './modern/tiers/scale.ts'
-export { gpuTiming } from './modern/tiers/timing.ts'
+export * from './film/outline/graph.ts'
+export * from './film/tiers/table.ts'
+export * from './film/tiers/scale.ts'
+export { gpuTiming } from './film/tiers/timing.ts'
 export {
   modernMaterial,
   surfaceData,
@@ -12,11 +12,11 @@ export {
   type ModernSettings,
   type Material,
   type PointLight,
-} from './modern/materials/settings.ts'
-export { lightmap, regionLightmaps } from './modern/baked-light/atlas.ts'
-export { irradianceVolume, windowedIrradiance } from './modern/baked-light/field.ts'
+} from './physical/materials/settings.ts'
+export { lightmap, regionLightmaps } from './physical/baked-light/atlas.ts'
+export { irradianceVolume, windowedIrradiance } from './physical/baked-light/field.ts'
 import { defineLook3D, type LookDefinition } from './look-definition/definition.ts'
-import type { ModernLookOptions, modernState3D } from './modern/look/look.ts'
+import type { ModernLookOptions, modernState3D } from './look-engine/physical/look.ts'
 import type { BuiltScene } from './scene.ts'
 export type { ModernLookOptions }
 /** Exposes controls for modern rendering. */
@@ -35,7 +35,7 @@ export function modernLook(
     lookPresets.modern,
     scene,
     async (view) => {
-      const { modernState3D } = await import('./modern/look/look.ts')
+      const { modernState3D } = await import('./look-engine/physical/look.ts')
       const state = modernState3D(settings)
       ready?.({ ...view, update: state.update, frameTime: state.frameTime })
       return { ...state, environment: (lightField) => state.update({ lightField }) }
@@ -60,8 +60,8 @@ export function modernLook(
     },
   )
 }
-export { type Film } from './modern/post/grade.ts'
-export { ev100, referenceEV } from './modern/post/meter.ts'
-export type { Water } from './modern/water-low/pond.ts'
-export type { HeightFog } from './modern/pbr/fog.ts'
-export type { ExposureArea } from './modern/post/meter.ts'
+export { type Film } from './film/post/grade.ts'
+export { ev100, referenceEV } from './film/post/meter.ts'
+export type { Water } from './water/pond.ts'
+export type { HeightFog } from './physical/vertices/fog.ts'
+export type { ExposureArea } from './film/post/meter.ts'

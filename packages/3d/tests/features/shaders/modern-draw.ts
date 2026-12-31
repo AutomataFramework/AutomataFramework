@@ -1,5 +1,5 @@
 import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
-import { lightLength, contactStart } from '../../../src/shaders/modern/frame/layout.ts'
+import { lightLength, contactStart } from '../../../src/shaders/physical/frame/layout.ts'
 import { figureRows } from '../../../src/shaders/shared/layout.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from '../render-graph/frame.ts'
@@ -14,11 +14,11 @@ import {
   type ShaderSource,
 } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { modernScene, modernPond } from '../../../src/shaders/modern/forward/scene.ts'
-import { modernMesh } from '../../../src/shaders/modern/figures/figure.ts'
-import { vintageLightLength } from '../../../src/shaders/vintage/light/layout.ts'
-import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
-import { modernSplat } from '../../../src/shaders/modern/figures/splat.ts'
+import { modernScene, modernPond } from '../../../src/shaders/physical/forward/scene.ts'
+import { modernMesh } from '../../../src/shaders/physical/figures/figure.ts'
+import { vintageLightLength } from '../../../src/shaders/retro/light/layout.ts'
+import { vintageSplat } from '../../../src/shaders/retro/figures/splat.ts'
+import { modernSplat } from '../../../src/shaders/physical/figures/splat.ts'
 import { picture, depthPicture } from './modern-fixture.ts'
 import { filmData, identity } from './modern-screen.ts'
 

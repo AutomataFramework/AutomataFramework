@@ -1,10 +1,10 @@
-import { lightLimit } from '../../../src/shaders/modern/forward/surface.ts'
-import { lightLength, contactStart } from '../../../src/shaders/modern/frame/layout.ts'
+import { lightLimit } from '../../../src/shaders/physical/forward/surface.ts'
+import { lightLength, contactStart } from '../../../src/shaders/physical/frame/layout.ts'
 import { Fn, float, int, screenCoordinate, vec3, vec4 } from 'three/tsl'
 import type { ShaderSource } from '@automataframework/core/render'
 import { withOwner, drawScreen, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { contact } from '../../../src/shaders/modern/lighting/light.ts'
-import { shadowInputs, shadowData, sunlight, localShadow } from '../../../src/shaders/modern/shadow/filter.ts'
+import { contact } from '../../../src/shaders/physical/lighting/light.ts'
+import { shadowInputs, shadowData, sunlight, localShadow } from '../../../src/shaders/physical/shadow/filter.ts'
 import { depthPicture } from './modern-fixture.ts'
 
 const filters: ShaderSource = {

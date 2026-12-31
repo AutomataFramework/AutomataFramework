@@ -4,8 +4,8 @@ import { plainLook } from '../../src/look-definition/definition.ts'
 import { lookPresets } from '../../src/look/appearance-settings.ts'
 import { graphView } from '../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../src/stage/pipeline-select/select.ts'
-import { vintageNodes } from '../../src/vintage/look/nodes.ts'
-import { vintageDefaults } from '../../src/vintage/settings/settings.ts'
+import { vintageNodes } from '../../src/look-engine/retro/nodes.ts'
+import { vintageDefaults } from '../../src/look-engine/grid/settings.ts'
 import { slab3D } from './hall.ts'
 
 export const sweep = (api: Api) =>

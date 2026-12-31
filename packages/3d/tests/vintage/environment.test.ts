@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { environment } from '../../src/vintage/settings/grid.ts'
-import { vintageDefaults } from '../../src/vintage/settings/settings.ts'
+import { environment } from '../../src/look-engine/grid/grid.ts'
+import { vintageDefaults } from '../../src/look-engine/grid/settings.ts'
 import { slab3D } from './hall.ts'
 
 test('Shell spans occupy every crossed cell and preserve the opening above a sill', () => {

@@ -1,6 +1,6 @@
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
 import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
-import { lightLength, pointLimit } from '../../packages/3d/src/shaders/modern/frame/layout.ts'
+import { lightLength, pointLimit } from '../../packages/3d/src/shaders/physical/frame/layout.ts'
 import {
   groundShadowShader2D,
   radialShadowShader2D,
@@ -10,8 +10,8 @@ import {
 import { colourMatrix } from '../../packages/core/src/render/shaders/colour-matrix.ts'
 import { paletteGrid } from '../../packages/core/src/render/filters/palette-table.ts'
 import { paletteSnap } from '../../packages/core/src/render/filters/palette.ts'
-import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
-import { modernSprite } from '../../packages/3d/src/shaders/modern/figures/sprite.ts'
+import { vintageSprite } from '../../packages/3d/src/shaders/retro/figures/sprite.ts'
+import { modernSprite } from '../../packages/3d/src/shaders/physical/figures/sprite.ts'
 import { plainSprite } from '../../packages/3d/src/shaders/plain/sprite.ts'
 import { crtScreen, lcdScreen } from '../../packages/core/src/render/shaders/display.ts'
 import {
@@ -33,31 +33,31 @@ import { plainLook } from '../../packages/3d/src/shaders/plain/look.ts'
 import { plainMesh } from '../../packages/3d/src/shaders/plain/mesh.ts'
 import { plainScene } from '../../packages/3d/src/shaders/plain/scene.ts'
 import { plainSplat } from '../../packages/3d/src/shaders/plain/splat.ts'
-import { pixelUpscale } from '../../packages/3d/src/shaders/vintage/pixel/upscale.ts'
-import { vintageScreen } from '../../packages/3d/src/shaders/vintage/screen/screen.ts'
-import { vintageRain } from '../../packages/3d/src/shaders/vintage/scene/rain.ts'
-import { vintageMesh } from '../../packages/3d/src/shaders/vintage/figures/figure.ts'
-import { vintageSplat } from '../../packages/3d/src/shaders/vintage/figures/splat.ts'
-import { vintageScene, vintageDecal } from '../../packages/3d/src/shaders/vintage/scene/scene.ts'
+import { pixelUpscale } from '../../packages/3d/src/shaders/grid/upscale.ts'
+import { vintageScreen } from '../../packages/3d/src/shaders/retro/screen/screen.ts'
+import { vintageRain } from '../../packages/3d/src/shaders/retro/scene/rain.ts'
+import { vintageMesh } from '../../packages/3d/src/shaders/retro/figures/figure.ts'
+import { vintageSplat } from '../../packages/3d/src/shaders/retro/figures/splat.ts'
+import { vintageScene, vintageDecal } from '../../packages/3d/src/shaders/retro/scene/scene.ts'
 
-import { modernScene, modernPond } from '../../packages/3d/src/shaders/modern/forward/scene.ts'
-import { modernMesh } from '../../packages/3d/src/shaders/modern/figures/figure.ts'
-import { modernSplat } from '../../packages/3d/src/shaders/modern/figures/splat.ts'
-import { cardComposite } from '../../packages/3d/src/shaders/modern/screen/cards.ts'
+import { modernScene, modernPond } from '../../packages/3d/src/shaders/physical/forward/scene.ts'
+import { modernMesh } from '../../packages/3d/src/shaders/physical/figures/figure.ts'
+import { modernSplat } from '../../packages/3d/src/shaders/physical/figures/splat.ts'
+import { cardComposite } from '../../packages/3d/src/shaders/film/screen/cards.ts'
 import { lateState } from '../../packages/3d/src/render-graph/late.ts'
-import { modernCopy, modernPresent, modernTemporal } from '../../packages/3d/src/shaders/modern/screen/resolve.ts'
+import { modernCopy, modernPresent, modernTemporal } from '../../packages/3d/src/shaders/film/screen/resolve.ts'
 import { screenFinish, retroFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
-import { modernOcclusion, modernBlur } from '../../packages/3d/src/shaders/modern/occlusion/horizons.ts'
-import { modernWater } from '../../packages/3d/src/shaders/modern/water/surface.ts'
+import { modernOcclusion, modernBlur } from '../../packages/3d/src/shaders/occlusion/horizons.ts'
+import { modernWater } from '../../packages/3d/src/shaders/water/surface.ts'
 import {
   modernBloomDown,
   modernBloomUp,
   modernComposite,
   modernExposure,
-} from '../../packages/3d/src/shaders/modern/meter/bloom.ts'
+} from '../../packages/3d/src/shaders/film/meter/bloom.ts'
 import { litSurface } from '../../packages/3d/src/shaders/material/surface.ts'
-import { lightClusters } from '../../packages/3d/src/shaders/modern/compute/clusters.ts'
-import { countLight, resolveLight } from '../../packages/3d/src/shaders/modern/compute/histogram.ts'
+import { lightClusters } from '../../packages/3d/src/shaders/physical/compute/clusters.ts'
+import { countLight, resolveLight } from '../../packages/3d/src/shaders/physical/compute/histogram.ts'
 
 type Module = {
   source: ShaderSource

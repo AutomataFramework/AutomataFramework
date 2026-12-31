@@ -1,14 +1,14 @@
 import { atmospherePresets as air } from '../../src/scene.ts'
-import { vintageDecal as decal3D } from '../../src/shaders/vintage/scene/scene.ts'
+import { vintageDecal as decal3D } from '../../src/shaders/retro/scene/scene.ts'
 import { expect, test } from 'bun:test'
 import { vintageDefaults, type PointLight } from '../../src/vintage.ts'
 import { lantern, lampPower } from '../../src/light/lamps.ts'
-import { vintageLightRows } from '../../src/shaders/vintage/light/layout.ts'
-import { lighting3D, sunMatrix3D } from '../../src/vintage/light/sun.ts'
-import { vintageMesh } from '../../src/shaders/vintage/figures/figure.ts'
-import { vintageSplat } from '../../src/shaders/vintage/figures/splat.ts'
-import { vintageScene } from '../../src/shaders/vintage/scene/scene.ts'
-import { vintageScreen } from '../../src/shaders/vintage/screen/screen.ts'
+import { vintageLightRows } from '../../src/shaders/retro/light/layout.ts'
+import { lighting3D, sunMatrix3D } from '../../src/retro/light/sun.ts'
+import { vintageMesh } from '../../src/shaders/retro/figures/figure.ts'
+import { vintageSplat } from '../../src/shaders/retro/figures/splat.ts'
+import { vintageScene } from '../../src/shaders/retro/scene/scene.ts'
+import { vintageScreen } from '../../src/shaders/retro/screen/screen.ts'
 const origin = { x: 0, y: 0, z: 0 }
 const lamp: PointLight = lantern(origin, 'none', 1000, 2, [1, 0.5, 0])
 function packLights3D(pointLights: PointLight[], focus: typeof origin, time: number, lessMotion = false) {

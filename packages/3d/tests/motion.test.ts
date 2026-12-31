@@ -35,7 +35,7 @@ import { pose as poseComponent, resolveScene } from '../src/scene.ts'
 import { commands3D } from '../src/draw/commands.ts'
 import { draws } from '../src/figure-draw/submit.ts'
 import { compose } from '../src/geometry/matrix.ts'
-import { adapter3D } from '../src/vintage/settings/adapter.ts'
+import { adapter3D } from '../src/look-engine/grid/adapter.ts'
 import { lampAt, placementAt } from '../src/motion/motion.ts'
 
 const position = (x: number) => ({ x, y: 0, z: 0 })

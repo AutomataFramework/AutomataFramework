@@ -3,7 +3,7 @@ import { contentValue, writeContent } from '@automataframework/core'
 import { atmosphere } from '../../src/appearance/schema.ts'
 import { skies } from '../../src/atmospheres/files.ts'
 import { CubeTexture } from 'three/webgpu'
-import { backdrop } from '../../src/shaders/modern/sky/backdrop.ts'
+import { backdrop } from '../../src/shaders/sky/backdrop.ts'
 import { skyTables } from '../../src/sky/tables.ts'
 
 const scattering = {

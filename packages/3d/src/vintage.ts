@@ -1,7 +1,7 @@
 import { fitLater } from './appearance/later/passes.ts'
-import { openPixelFilter } from './vintage/pixel/filter.ts'
-export { pixelFilter, pixelSettings } from './vintage/pixel/filter.ts'
-export { vintageLowPixel, vintageHighPixel } from './vintage/pixel/presets.ts'
+import { openPixelFilter } from './pixel-grid/filter.ts'
+export { pixelFilter, pixelSettings } from './pixel-grid/filter.ts'
+export { vintageLowPixel, vintageHighPixel } from './pixel-grid/presets.ts'
 import { lookPresets } from './look/appearance-settings.ts'
 export {
   nativeGrid,
@@ -10,11 +10,11 @@ export {
   type ContactPool,
   type Sun,
   type PointLight,
-} from './vintage/settings/settings.ts'
+} from './look-engine/grid/settings.ts'
 export { surfaceMaterials as vintageMaterials, surfaceMaterial as vintageMaterial } from './materials/stock.ts'
 import { defineLook3D, type LookDefinition } from './look-definition/definition.ts'
 import type { BuiltScene } from './scene.ts'
-import type { adapter3D } from './vintage/settings/adapter.ts'
+import type { adapter3D } from './look-engine/grid/adapter.ts'
 type Options = NonNullable<Parameters<typeof adapter3D>[0]>
 /** Exposes controls for vintage rendering. */
 export type VintageControls = { update(changes: Options): void }
@@ -31,8 +31,8 @@ export function vintageLook(
     lookPresets.vintage,
     scene,
     async (_, built) => {
-      const { adapter3D } = await import('./vintage/settings/adapter.ts')
-      const { vintageNodes, sources } = await import('./vintage/look/nodes.ts')
+      const { adapter3D } = await import('./look-engine/grid/adapter.ts')
+      const { vintageNodes, sources } = await import('./look-engine/retro/nodes.ts')
       const { stockSceneFiles } = await import('./look/stock.ts')
       const { stockPalette } = await import('./look/palette.ts')
       const filters = [await openPixelFilter()]

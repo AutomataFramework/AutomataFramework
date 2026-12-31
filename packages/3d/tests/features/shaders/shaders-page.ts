@@ -1,4 +1,4 @@
-import { filmLength, filmOffset } from '../../../src/shaders/modern/frame/layout.ts'
+import { filmLength, filmOffset } from '../../../src/shaders/physical/frame/layout.ts'
 import { filteredCoverage } from '../../../src/shaders/splat/footprint.ts'
 import { shortestFirst } from '../../../src/shaders/plain/splat.ts'
 import { mat3, uvec4 } from 'three/tsl'

@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
 import { paceFrames } from '../../camera/pace.ts'
-import { renderGraph, type ModernTier } from '../../../3d/src/modern/frame/graph.ts'
+import { renderGraph, type ModernTier } from '../../../3d/src/film/outline/graph.ts'
 import type { Targets } from '@automataframework/3d'
 import type { ModernControls } from '@automataframework/3d/modern'
 type Browser = typeof globalThis & {

@@ -1,5 +1,5 @@
 import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
-import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
+import { vintageLightLength, vintageLightRows } from '../../../src/shaders/retro/light/layout.ts'
 import { Fn, screenCoordinate, float, vec2, vec3, vec4 } from 'three/tsl'
 import { drawGraphScreen } from '../render-graph/reference.ts'
 import { drawFixture, frame } from '../render-graph/frame.ts'
@@ -14,15 +14,15 @@ import {
   targetWriter,
 } from '@automataframework/core/render'
 import { screenFinish } from '../../../src/shaders/screen/outline.ts'
-import { filmOffset, filmLength } from '../../../src/shaders/modern/frame/layout.ts'
-import { vintageScreen } from '../../../src/shaders/vintage/screen/screen.ts'
+import { filmOffset, filmLength } from '../../../src/shaders/physical/frame/layout.ts'
+import { vintageScreen } from '../../../src/shaders/retro/screen/screen.ts'
 import { width, height, pixels, sky, horizon, modes } from './vintage-screen.ts'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { clothOffset } from '../../../src/shaders/shared/cloth.ts'
 import { splatEllipse } from '../../../src/shaders/splat/splat.ts'
 import { filteredCoverage, filteredRadius } from '../../../src/shaders/splat/footprint.ts'
-import { barkGrain, figureAmbient } from '../../../src/shaders/vintage/figures/figure.ts'
-import { blocked, sheltered } from '../../../src/shaders/vintage/light/environment.ts'
+import { barkGrain, figureAmbient } from '../../../src/shaders/retro/figures/figure.ts'
+import { blocked, sheltered } from '../../../src/shaders/retro/light/environment.ts'
 import {
   skyLight,
   illuminate,
@@ -31,11 +31,11 @@ import {
   shadowDepth,
   visibility,
   vintageGrade,
-} from '../../../src/shaders/vintage/light/light.ts'
-import { lightingInputs, litInputs, rows, type Triple } from '../../../src/shaders/vintage/light/inputs.ts'
-import { rainPosition, rainOpacity } from '../../../src/shaders/vintage/scene/rain.ts'
-import { vintageScene, vintageDecal } from '../../../src/shaders/vintage/scene/scene.ts'
-import { finishSurface } from '../../../src/shaders/vintage/scene/finish.ts'
+} from '../../../src/shaders/retro/light/light.ts'
+import { lightingInputs, litInputs, rows, type Triple } from '../../../src/shaders/retro/light/inputs.ts'
+import { rainPosition, rainOpacity } from '../../../src/shaders/retro/scene/rain.ts'
+import { vintageScene, vintageDecal } from '../../../src/shaders/retro/scene/scene.ts'
+import { finishSurface } from '../../../src/shaders/retro/scene/finish.ts'
 import { glassSurface } from '../../../src/shaders/surface/glass.ts'
 import { puddleMask, skyReflection } from '../../../src/shaders/surface/puddles.ts'
 import { bandLimit, hashCell, noiseAt } from '../../../src/shaders/surface/band-limit.ts'

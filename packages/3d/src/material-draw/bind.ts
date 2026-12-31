@@ -1,6 +1,6 @@
 import { floatsPerRow } from '../shaders/shared/layout.ts'
-import { materialOffset } from '../shaders/modern/lighting/layout.ts'
-import { drawView } from '../shaders/modern/frame/layout.ts'
+import { materialOffset } from '../shaders/physical/lighting/layout.ts'
+import { drawView } from '../shaders/physical/frame/layout.ts'
 import { channels } from '../materials/colour.ts'
 import { normalize3D, type ShaderFile, type Vector3D } from '@automataframework/core'
 import {

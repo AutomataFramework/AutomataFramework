@@ -2,7 +2,7 @@ import type { RenderOwner, GpuTexture } from '@automataframework/core/render'
 import { type Storage3DTexture, Matrix4, Vector3, Vector4 } from 'three/webgpu'
 import { float, instanceIndex, uint, uniform, uvec3, vec2, normalize } from 'three/tsl'
 import { worldPosition, parallelEye } from '../shaders/shared/view-position.ts'
-import { sliceDepth } from '../shaders/modern/fog/sample.ts'
+import { sliceDepth } from '../shaders/fog/sample.ts'
 import type { Scalar } from '../shaders/shared/records.ts'
 import type { QualityLevel } from '@automataframework/core'
 

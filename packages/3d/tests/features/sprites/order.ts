@@ -4,7 +4,7 @@ import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.t
 import { drawScene, drawSprite3D } from '../../../src/index.ts'
 import { compose, resolveScene, scene3D } from '../../../src/scene.ts'
 import { vintageDefaults } from '../../../src/vintage.ts'
-import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
+import { vintageNodes } from '../../../src/look-engine/retro/nodes.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'

@@ -2,11 +2,11 @@ import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.t
 import { qualityPresets } from '../../../src/appearance/passes.ts'
 import type { PassSettings } from '../../../src/appearance/types.ts'
 import { projection } from '../../../src/cameras/camera.ts'
-import { physicalNodes } from '../../../src/modern/look/nodes.ts'
+import { physicalNodes } from '../../../src/look-engine/physical/nodes.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { roomBox } from '../../fixtures/room.ts'
-import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
-import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
+import { vintageNodes } from '../../../src/look-engine/retro/nodes.ts'
+import { vintageDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { frame } from './frame.ts'
 
 const width = 320,

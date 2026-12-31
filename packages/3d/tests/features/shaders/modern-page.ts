@@ -1,4 +1,4 @@
-import { lightLength } from '../../../src/shaders/modern/frame/layout.ts'
+import { lightLength } from '../../../src/shaders/physical/frame/layout.ts'
 export { shadows } from './modern-shadows.ts'
 import { picture, depthPicture } from './modern-fixture.ts'
 export { forward } from './modern-draw.ts'
@@ -10,10 +10,10 @@ import {
   modernBloomUp,
   modernComposite,
   modernExposure,
-} from '../../../src/shaders/modern/meter/bloom.ts'
-import { modernCopy, modernPresent, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
-import { modernBlur, modernOcclusion } from '../../../src/shaders/modern/occlusion/horizons.ts'
-import { modernWater } from '../../../src/shaders/modern/water/surface.ts'
+} from '../../../src/shaders/film/meter/bloom.ts'
+import { modernCopy, modernPresent, modernTemporal } from '../../../src/shaders/film/screen/resolve.ts'
+import { modernBlur, modernOcclusion } from '../../../src/shaders/occlusion/horizons.ts'
+import { modernWater } from '../../../src/shaders/water/surface.ts'
 import { width, height, filmData, shades, depths, distances, roughness, grey } from './modern-screen.ts'
 export { numbers } from './modern-samples.ts'
 export { compute } from './modern-compute.ts'

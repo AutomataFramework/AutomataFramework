@@ -4,7 +4,7 @@ import { bufferKey } from '../../../src/figure-draw/parts/buffers.ts'
 import { dispose, own, type Lifetime } from '../../../src/geometry/lifetime.ts'
 import { paintedVertices, rememberColours, withoutTint } from '../../../src/geometry/vertex-colour.ts'
 import { surfaceCache } from '../../../src/render-graph/geometry/surfaces.ts'
-import { vintageMesh } from '../../../src/shaders/vintage/figures/figure.ts'
+import { vintageMesh } from '../../../src/shaders/retro/figures/figure.ts'
 
 function textures() {
   const uploads: number[][] = []

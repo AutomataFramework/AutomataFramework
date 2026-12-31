@@ -1,4 +1,4 @@
-import { modernState3D as modernLook } from '../../src/modern/look/look.ts'
+import { modernState3D as modernLook } from '../../src/look-engine/physical/look.ts'
 import { test, expect } from 'bun:test'
 
 test('Modern loads region maps on stage preparation unless the game supplies its own', async () => {

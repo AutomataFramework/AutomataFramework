@@ -321,6 +321,12 @@ Register other sources in a tool module's `adapters` list in `automata.config.ts
 4. Supply dated permission with `--clearance` to prepare a generated file. Otherwise it stays in intake.
    Repeat the same request to resume a task or reuse verified files. Use `--again` for a fresh request.
 
+For a sign, run `automata asset brief sign oak --subject "oak tree"` and then
+`automata asset generate oak --estimate`. The default image adapter uses `OPENAI_API_KEY`.
+Add `--adapter gemini-imagen` to use `GEMINI_API_KEY` instead. Image estimates cover the output image.
+Input and thinking tokens can cost extra. A `perCallUsd` override of zero disables the local spending check
+for that adapter. The provider can still charge for the request.
+
 Keep keys in the environment, a gitignored .env.local or the user file at
 `$XDG_CONFIG_HOME/automata/adapters.json` (default `~/.config/automata/adapters.json`, mode 600).
 The project file `automata.adapters.json` holds preferences and limits. Keep raw files and task state in

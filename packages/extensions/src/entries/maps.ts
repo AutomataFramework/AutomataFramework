@@ -17,6 +17,7 @@ export {
 export * from '../maps/glyphs.ts'
 export { resolveMap } from '../map-geometry/resolve.ts'
 export * from '../maps/maps.ts'
+export { mapWaypoint, setWaypoint, clearWaypoint } from '../maps/waypoint.ts'
 export type { MapBounds, MapArea, MapSegment, MapDoor, MapFloor, MapGeometry } from '../map-geometry/geometry.ts'
 export { simplify as simplifyMapGeometry } from '../map-geometry/geometry.ts'
 export { geometryOfTilemap } from '../map-geometry/tilemap.ts'

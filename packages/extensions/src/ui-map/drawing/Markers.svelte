@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getHost } from '@automataframework/shell/kit'
-  import type { Choose, MapMarker } from './markers.ts'
+  import type { Choose, MapMarker } from '../plan/markers.ts'
   import type { projection } from './projection.ts'
   import { glyphs } from './glyphs.ts'
   import type { GlyphName } from '../../maps/glyphs.ts'
@@ -31,7 +31,7 @@
     >
       {#if point.kind === 'goal' || point.kind === 'waypoint'}
         {#if rotation !== undefined}<path data-pointer transform="rotate({rotation} 12 12)" d="M20 9l3 3-3 3" />{/if}
-        {#if point.kind === 'waypoint'}<circle cx="12" cy="12" r="11" />{/if}
+        {#if point.kind === 'waypoint'}<circle cx="12" cy="12" r="11" fill="var(--map-solid, #0c0f13)" />{/if}
         <path d="M12 5l7 7-7 7-7-7Z" fill="var(--map-goal, #f3bd6b)" />
       {:else if point.kind === 'player'}
         <path
@@ -49,7 +49,7 @@
 {/snippet}
 
 {#each points as point}
-  {@const flag = point.kind === 'goal' ? map.flag(point.position2D) : undefined}
+  {@const flag = choose && point.kind === 'goal' ? map.flag(point.position2D) : undefined}
   {@const style = flag?.style ?? map.at(point.position2D)}
   {#if choose}
     <button

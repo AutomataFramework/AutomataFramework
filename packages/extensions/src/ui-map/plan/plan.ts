@@ -1,5 +1,6 @@
 import { contentSet, type Content, type ContentKind, type ContentSet } from '@automataframework/core'
 import type { Host } from '@automataframework/shell/kit'
+import type { PathsFile } from '../../paths/schema.ts'
 import type { PlacesFile } from '../../levels/schema.ts'
 import { levelMarkers, placeMarkers, roomMarkers } from './markers.ts'
 import type { MapFile } from '../../maps/schema.ts'
@@ -31,6 +32,7 @@ export function currentMap(host: Host, id?: string, path?: string) {
     const map = host.game.file('map', id) as MapFile
     const files: Files = { [id]: map }
     if (map.source?.type === 'paths') files[map.source.paths] = host.game.file('paths', map.source.paths)
+    if (map.routes && !files[map.routes]) files[map.routes] = host.game.file('paths', map.routes)
     const level = map.level ?? (path && host.readPath(path))
     if (level && !Object.hasOwn(files, level) && map.markers?.places !== false) {
       try {
@@ -80,6 +82,7 @@ export function mapPlan(files: Files, id?: string, level?: string) {
     }))
   return {
     file,
+    routes: file?.routes ? (files[file.routes] as PathsFile | undefined) : undefined,
     bounds2D,
     places,
     authored: file ? placeMarkers(file) : [],

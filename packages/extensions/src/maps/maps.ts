@@ -1,17 +1,7 @@
-import {
-  type Simulation,
-  hudEvent,
-  type Vector2D,
-  distanceSquared2D,
-  type RuleEvent,
-  type RuleManager,
-  type RuleOptions,
-  type RuleMemory,
-  flagOf,
-  qualityOf,
-  setFlag,
-  setQuality,
-} from '@automataframework/core'
+import type { Simulation, Vector2D, RuleEvent, RuleManager, RuleOptions, RuleMemory } from '@automataframework/core'
+import { hudEvent, distanceSquared2D, flagOf, setFlag } from '@automataframework/core'
+import { readPoint, writePoint, setWaypoint, clearWaypoint } from './waypoint.ts'
+import type { z } from 'zod'
 import { type Levels, levelBusy, requestLevel } from '../levels/levels.ts'
 import { type Life, isDead } from '../levels/life.ts'
 import { actions } from './actions.ts'
@@ -19,8 +9,7 @@ import { type MapFile, type MapReferences, mapsProblems } from './schema.ts'
 
 const foundKey = (file: MapFile, id: string) => `map.${file.id}.found.${id}`
 function discovered(file: MapFile, memory: RuleMemory, place: string) {
-  const entry = file.places.find((one) => one.id === place)
-  return entry?.found || flagOf(memory, foundKey(file, place)) ? entry : undefined
+  return file.places.find((one) => one.id === place && (one.found || flagOf(memory, foundKey(file, place))))
 }
 
 /**
@@ -76,12 +65,8 @@ const pinKey = (file: MapFile, slot: number) => `map.${file.id}.pin.${slot}`
 export function mapPins(file: MapFile, memory: RuleMemory): MapPin[] {
   const pins: MapPin[] = []
   for (let slot = 0; slot < slots; slot++) {
-    const key = pinKey(file, slot)
-    if (flagOf(memory, key))
-      pins.push({
-        slot,
-        position2D: { x: Number(qualityOf(memory, key + '.x')), y: Number(qualityOf(memory, key + '.y')) },
-      })
+    const position2D = readPoint(memory, pinKey(file, slot))
+    if (position2D) pins.push({ slot, position2D })
   }
   return pins
 }
@@ -93,17 +78,9 @@ export function mapPins(file: MapFile, memory: RuleMemory): MapPin[] {
  * @param position2D - Marker location.
  */
 export function pinMap(file: MapFile, memory: RuleMemory, position2D: Vector2D): number | null {
-  if (!Number.isFinite(position2D.x) || !Number.isFinite(position2D.y)) return null
-  const x = Math.round(position2D.x) || 0
-  const y = Math.round(position2D.y) || 0
-  if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return null
   for (let slot = 0; slot < slots; slot++) {
     const key = pinKey(file, slot)
-    if (flagOf(memory, key)) continue
-    setQuality(memory, key + '.x', x)
-    setQuality(memory, key + '.y', y)
-    setFlag(memory, key, true)
-    return slot
+    if (!flagOf(memory, key)) return writePoint(memory, key, position2D) ? slot : null
   }
   return null
 }
@@ -170,46 +147,32 @@ export function registerMapActions<Subject>(
     if (maps.has(file.id)) throw new Error(`Give each map its own id. "${file.id}" is repeated.`)
     maps.set(file.id, file)
   }
-  const player = { player: true } as const
-  manager.registerAction(
-    'map.find',
-    ({ simulation, memory }, params) => {
-      const file = maps.get(params['map'] as string)
-      if (file) findPlace(simulation, file, memory, params['place'] as string)
-    },
-    actions['map.find'],
-  )
-  manager.registerAction(
-    'map.pin',
-    ({ memory }, params) => {
-      const file = maps.get(params['map'] as string)
-      if (file) pinMap(file, memory, { x: params['x'] as number, y: params['y'] as number })
-    },
-    actions['map.pin'],
-    player,
-  )
-  manager.registerAction(
-    'map.unpin',
-    ({ memory }, params) => {
-      const file = maps.get(params['map'] as string)
-      if (file) unpinMap(file, memory, params['slot'] as number)
-    },
-    actions['map.unpin'],
-    player,
-  )
-  manager.registerAction(
-    'map.travel',
-    (event, params) => {
-      const file = maps.get(params['map'] as string)
-      const place = params['place'] as string
-      const travel = file && destination(file, event.memory, place, manager, event)
-      if (!travel) return
-      const { life, levels } = read(event)
-      if (isDead(life) || levelBusy(levels) || levels.queue.length > 0) return
-      const { to, arrive } = travel
-      requestLevel(levels, { to, arrive, reason: 'rule' })
-    },
-    actions['map.travel'],
-    player,
-  )
+  type Event = RuleEvent<Subject> & { simulation: Simulation }
+  function register<Name extends keyof typeof actions>(
+    name: Name,
+    run: (file: MapFile, event: Event, params: z.infer<(typeof actions)[Name]>) => void,
+  ) {
+    manager.registerAction(
+      name,
+      (event, params) => {
+        const file = maps.get(params['map'] as string)
+        if (file) run(file, event, params as z.infer<(typeof actions)[Name]>)
+      },
+      actions[name],
+      name === 'map.find' ? {} : { player: true },
+    )
+  }
+  register('map.find', (file, { simulation, memory }, { place }) => findPlace(simulation, file, memory, place))
+  register('map.pin', (file, { memory }, { x, y }) => pinMap(file, memory, { x, y }))
+  register('map.unpin', (file, { memory }, { slot }) => unpinMap(file, memory, slot))
+  register('map.waypoint', (file, { memory }, { x, y }) => setWaypoint(file, memory, { x, y }))
+  register('map.unwaypoint', (file, { memory }) => clearWaypoint(file, memory))
+  register('map.travel', (file, event, { place }) => {
+    const travel = destination(file, event.memory, place, manager, event)
+    if (!travel) return
+    const { life, levels } = read(event)
+    if (isDead(life) || levelBusy(levels) || levels.queue.length > 0) return
+    const { to, arrive } = travel
+    requestLevel(levels, { to, arrive, reason: 'rule' })
+  })
 }

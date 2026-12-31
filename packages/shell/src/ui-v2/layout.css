@@ -54,11 +54,21 @@
   color: inherit;
   min-width: 0;
 }
-.automata-shell [data-part='stat'] .shape {
+.automata-shell :is([data-part='stat'], .top-left > .words-chip) .shape {
   display: none;
 }
-.automata-shell [data-part='stat'] .words-chip {
-  max-width: 54cqw;
+.automata-shell .hud .slot.top-left:has(> .words-chip) {
+  max-width: 100%;
+}
+@container (block-size > 240px) {
+  .automata-shell .top-left > .words-chip:not(:first-child) {
+    margin-block-start: 6px;
+  }
+}
+.automata-shell .top-left > .words-chip {
+  color: inherit;
+  min-height: 0;
+  gap: 5px;
 }
 .automata-shell [data-stat-label] {
   display: none;
@@ -66,11 +76,11 @@
   font-size: calc(12px * var(--ts));
   color: var(--ink-2);
 }
-.automata-shell [data-part='stat'] .picture {
+.automata-shell :is([data-part='stat'], .top-left > .words-chip) .picture {
   width: 14px;
   height: 14px;
 }
-.automata-shell [data-part='objective'] {
+.automata-shell :is([data-part='objective'], .top-left > .words-chip) {
   max-width: 100%;
   min-width: 0;
   padding-block: 2px;
@@ -163,6 +173,9 @@
     flex-direction: row;
     align-items: center;
     gap: 8px;
+  }
+  .automata-shell .hud .top-left > .words-chip {
+    max-width: 54cqw;
   }
   .automata-shell [data-part='stats'] {
     flex: none;

@@ -3,9 +3,9 @@ import type { Host } from '@automataframework/shell/kit'
 import type { MapFile, MapFloor } from '../../../src/entries/maps.ts'
 import { glyphNames } from '../../../src/maps/glyphs.ts'
 import { glyphs } from '../../../src/ui-map/drawing/glyphs.ts'
-import type { MapMarker } from '../../../src/ui-map/drawing/markers.ts'
+import type { MapMarker } from '../../../src/ui-map/plan/markers.ts'
 import { floorPaths } from '../../../src/ui-map/drawing/paths.ts'
-import { currentMap, mapPlan } from '../../../src/ui-map/drawing/plan.ts'
+import { currentMap, mapPlan } from '../../../src/ui-map/plan/plan.ts'
 import { markerBounds, projection } from '../../../src/ui-map/drawing/projection.ts'
 
 const bounds2D = { x: -6, y: 2, width: 12, height: 6 }

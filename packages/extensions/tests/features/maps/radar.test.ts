@@ -61,3 +61,16 @@ test('slow movement sets and changes heading after each unit of displacement', (
   for (const y of [-0.2, -0.4, -0.6, -0.8]) expect(track({ x: 1, y })).toBe(90)
   expect(track({ x: 1, y: -1 })).toBe(0)
 })
+
+test('the objective intersects the inset box after the camera turns', () => {
+  const east = { x: player.x + 120, y: player.y }
+  const northUp = radar(120, 72, bounds2D, player, 90, false, 60)
+  expect(northUp.edge()).toBeUndefined()
+  expect(northUp.edge(player)).toBeUndefined()
+  expect(northUp.edge({ x: player.x + 50, y: player.y })).toBeUndefined()
+  expect(northUp.edge(east)).toEqual({ x: 110, y: 36, angle: 0, inside: false })
+  const turned = radar(120, 72, bounds2D, player, 90, true, 60).edge(east)!
+  expect(turned.x).toBeCloseTo(60)
+  expect(turned.y).toBeCloseTo(10)
+  expect(turned.angle).toBeCloseTo(-Math.PI / 2)
+})

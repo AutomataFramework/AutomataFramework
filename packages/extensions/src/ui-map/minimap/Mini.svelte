@@ -1,7 +1,9 @@
 <script lang="ts">
   import { getHost, type HudPieceProps } from '@automataframework/shell/kit'
+  import { mapWaypoint } from '../../maps/waypoint.ts'
+  import { objective } from '../drawing/route.ts'
   import Drawing from '../drawing/Drawing.svelte'
-  import { currentMap } from '../drawing/plan.ts'
+  import { currentMap } from '../plan/plan.ts'
   import { markerBounds } from '../drawing/projection.ts'
   import { playerUp, radar, trackHeading } from './radar.ts'
   let { item }: HudPieceProps = $props()
@@ -44,6 +46,11 @@
         )
       : undefined,
   )
+  const waypoint = $derived.by(() => {
+    void $drawnTick
+    return file ? mapWaypoint(file, game.memory(player)) : null
+  })
+  const edge = $derived(camera?.edge(objective(waypoint, $markers)))
   function open() {
     const select = game.select()
     if (!select || !file) return
@@ -61,12 +68,25 @@
   bind:clientHeight={height}
   style:--direction={(camera?.direction ?? 0) + 'deg'}
 >
-  <Drawing {plan} {player} {camera} />
+  <Drawing {plan} {player} {camera} {waypoint} />
   {#if camera?.cone}
     <span aria-hidden="true" style:width={2 * camera.cone + 'px'}></span>
   {/if}
   {#if camera?.north}
     <strong aria-hidden="true" style:left={camera.north.x + 'px'} style:top={camera.north.y + 'px'}>N</strong>
+  {/if}
+  {#if edge}
+    <svg
+      data-objective
+      aria-hidden="true"
+      width="16"
+      height="16"
+      style:left={edge.x + 'px'}
+      style:top={edge.y + 'px'}
+      style:rotate={edge.angle + 'rad'}
+    >
+      <path d="M4 2L12 8 4 14 6 8Z" fill="var(--map-goal, #f3bd6b)" stroke="var(--map-goal-line, #5a3d0a)" />
+    </svg>
   {/if}
 </button>
 
@@ -84,6 +104,7 @@
   button :global([data-kind='player'] svg) {
     rotate: calc(var(--direction) - 90deg);
   }
+  svg,
   span,
   strong {
     position: absolute;

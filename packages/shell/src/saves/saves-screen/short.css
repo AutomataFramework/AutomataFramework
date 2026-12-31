@@ -1,6 +1,14 @@
 .save-dots {
   display: none;
 }
+/* The compact touch strip leaves 274px on a 640 × 360 page. Keep the picture and give its row room above the fade. */
+@container (16em < height <= 18em) {
+  .automata-shell .save-list {
+    max-height: 100%;
+    padding-block: 5px;
+    gap: 10px;
+  }
+}
 @container (max-height: 195px) and (min-width: 520px) {
   .automata-shell .save-list {
     --save-paging: 1;

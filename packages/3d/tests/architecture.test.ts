@@ -55,6 +55,7 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
+  if (part === 'sky' && nested === 'clock') return 'sky/clock'
   if (part === 'bake' && (nested === 'stretch' || nested === 'surface')) return 'bake/' + nested
   return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
 }
@@ -69,6 +70,7 @@ const sceneParts = new Set([
   'appearance',
   'atmospheres/later',
   'atmospheres',
+  'sky/clock',
   'look-presets',
   'prefabs',
   'scene',

@@ -577,6 +577,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Move the sun across the gradient sky. Check its bright side with clouds off, layered and volumetric on WebGPU. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds keep the gradient sun on the same side in all three modes" |
 | Open /modern/?look=modern&sky=scattering&clouds=volume at High. Compare the layer and volume across viewport sizes. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds shade sunlight and reproject over resize" |
 | Open /modern/?sky=scattering at Medium or above and move the sun. | `packages/3d/tests/modern/sky.spec.ts` | "rebuilds the scattering sky only when the sun or air changes" |
+| Open /modern/?time=day at Medium or above and follow the sun for one minute. | `packages/3d/tests/modern/clock.spec.ts` | "time of day moves the scattering sky from morning to noon to sunset" |
 | Match the Modern sky to the fog and grade in all five moods while preserving Day. | `packages/3d/tests/modern/lighting.test.ts` | "sky preserves Day calibration and follows the fog and grade in every mood" |
 | Reuse the same sky mipmaps when returning to a mood. | `packages/3d/tests/modern/lighting.test.ts` | "sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight" |
 | Switch Vintage and Modern by touch and keyboard across twelve examples, including `/looks/` and `/modern/`. | `packages/examples-3d/modern/tests/switch.spec.ts` | "RST-46 and RST-47 switch a running example by touch and keyboard in ${name} on ${backend}" |

@@ -224,6 +224,150 @@
       "mode": "layer",
       "passesDrawn": 3
     },
+    "webgpu-morning": {
+      "status": "provisional",
+      "unit": "M4B.1b",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "4f9f07c79d556174db834a435ae7e947cb9dcb2ee11572ce05eafd8856190e0d",
+      "skyCubeSize": 128,
+      "zenith": [
+        20,
+        16,
+        16
+      ],
+      "halo": [
+        33,
+        24,
+        20
+      ],
+      "horizon": [
+        52,
+        11,
+        1
+      ]
+    },
+    "webgpu-noon": {
+      "status": "provisional",
+      "unit": "M4B.1b",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "47a57720b1eb1fa766af9079c5c63195612b810cc956a038fc84893f442a62d3",
+      "skyCubeSize": 128,
+      "zenith": [
+        96,
+        120,
+        150
+      ],
+      "halo": [
+        108,
+        142,
+        169
+      ],
+      "horizon": [
+        189,
+        187,
+        172
+      ]
+    },
+    "webgpu-sunset": {
+      "status": "provisional",
+      "unit": "M4B.1b",
+      "renderer": "webgpu",
+      "width": 160,
+      "height": 90,
+      "presented": "6c294075d8a68af620c174539ad8a995cc32798feb082bfa42c1d99e0fff91ed",
+      "skyCubeSize": 128,
+      "zenith": [
+        20,
+        16,
+        16
+      ],
+      "halo": [
+        33,
+        24,
+        20
+      ],
+      "horizon": [
+        55,
+        13,
+        1
+      ]
+    },
+    "webgl2-morning": {
+      "status": "provisional",
+      "unit": "M4B.1b",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "890e5716a56dd04b2ba42970acb5b18ad412123e21ba97bf22bde22f59697de0",
+      "skyCubeSize": 64,
+      "zenith": [
+        36,
+        32,
+        33
+      ],
+      "halo": [
+        49,
+        41,
+        36
+      ],
+      "horizon": [
+        64,
+        28,
+        6
+      ]
+    },
+    "webgl2-noon": {
+      "status": "provisional",
+      "unit": "M4B.1b",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "f301873e6992cb6630680bfab1948525d118f089915325627733c75e2192f8d0",
+      "skyCubeSize": 64,
+      "zenith": [
+        88,
+        101,
+        119
+      ],
+      "halo": [
+        95,
+        114,
+        132
+      ],
+      "horizon": [
+        142,
+        141,
+        131
+      ]
+    },
+    "webgl2-sunset": {
+      "status": "provisional",
+      "unit": "M4B.1b",
+      "renderer": "webgl2",
+      "width": 160,
+      "height": 90,
+      "presented": "b0d0bbeedb065c1cdf7e2aabe50e3824f78192cc60c74a93049574ab9e48fa6d",
+      "skyCubeSize": 64,
+      "zenith": [
+        36,
+        32,
+        33
+      ],
+      "halo": [
+        50,
+        41,
+        36
+      ],
+      "horizon": [
+        65,
+        28,
+        6
+      ]
+    },
     "webgpu-fog-base": {
       "status": "provisional",
       "unit": "M4B.1c",

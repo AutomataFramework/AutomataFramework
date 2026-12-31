@@ -17,6 +17,67 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 const hasRenderer = (surface: { rendererName3D(): string }) => surface.rendererName3D() !== 'none'
 
+function solarDay(atmosphere: 'day' | 'sunmist') {
+  const clock = { latitude: 42, day: 81, north: 0 }
+  const noon = studio.atmospherePresets.day!
+  const dusk = studio.atmospherePresets.dusk!
+  const dawn = {
+    ...noon,
+    sun: { ...noon.sun!, colour: '#ffd4ab', kelvin: 4300, lux: 26000, ambient: 0.42 },
+    gains: { ...noon.gains, bounce: 0.13 },
+    grade: { exposure: -0.6, temperature: -0.55, tint: -0.04, vibrance: 0.1, lift: 0 },
+  }
+  const goldenHour = {
+    ...dusk,
+    sun: { ...dusk.sun!, colour: '#ffa757', kelvin: 2700, lux: 60000, ambient: 0.4 },
+    gains: { ...dusk.gains, bounce: 0.1 },
+    grade: {
+      exposure: -0.63,
+      brilliance: 0.28,
+      temperature: 0.42,
+      tint: -0.22,
+      vibrance: 0.12,
+      saturation: 0.2,
+      lift: 0.005,
+    },
+  }
+  const sunset = {
+    ...goldenHour,
+    sun: { ...dusk.sun!, colour: '#ffe2ca', kelvin: 4900, lux: 140000, ambient: 0.34 },
+    grade: {
+      exposure: -0.23,
+      brilliance: 0.28,
+      temperature: 0.26,
+      tint: -0.46,
+      vibrance: 0.05,
+      saturation: 0.08,
+      lift: 0.004,
+    },
+  }
+  const sun = { ...dawn.sun, direction: studio.sunDirection(6, clock) }
+  let previousHour = -1
+  function update(stage: studio.Stage3D, film: modern.Film) {
+    const hour = 6 + core.clamp((film.time ?? 0) / 5, 0, 12)
+    if (hour === previousHour) return
+    previousHour = hour
+    const morning = hour <= 12
+    const share = (hour - (morning ? 6 : 12)) / 6
+    const direction = studio.sunDirection(hour, clock)
+    // Let scattering supply the warmth as the sun drops through the last two degrees.
+    const evening = studio.blendAtmosphere(goldenHour, sunset, (0.04 - direction.y) / 0.02)
+    const air = morning ? studio.blendAtmosphere(dawn, noon, share) : studio.blendAtmosphere(noon, evening, share)
+    Object.assign(sun, air.sun, { direction })
+    stage.setLook({ atmosphere, filters: [{ id: 'grade', name: 'grade', on: true, settings: air.grade }] })
+    stage.setWeather(morning ? 'night' : 'dusk', morning ? (1 - share) * 0.42 : share)
+    // Weather blends stock presets. Apply the custom bounce and meter from the solar keyframes.
+    film.lighting = { ...air.gains, lux: air.meter }
+  }
+  function reset() {
+    previousHour = -1
+  }
+  return { sun, update, reset }
+}
+
 async function start() {
   const lightField = modern.windowedIrradiance(studio.readLightField(await built('light.bin')))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
@@ -25,6 +86,7 @@ async function start() {
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
   const preview = new URLSearchParams(globalThis.location?.search)
   const previewFog = preview.get('fog') === 'froxel'
+  const solar = preview.get('time') === 'day' ? solarDay(previewFog ? 'sunmist' : 'day') : undefined
   const clouds = preview.get('clouds')
   const previewClouds = clouds === 'layer' || clouds === 'volume'
   const position = previewFog ? at(5.86, 1.86, 0.38) : at(7.76, 1.45, 3.45)
@@ -58,7 +120,7 @@ async function start() {
       if (limit) cell.pixelRatio = 1.5
       cell.views = 1
     }
-    if (controls.active() === 'modern' && preview.get('sky') === 'scattering')
+    if (controls.active() === 'modern' && (solar || preview.get('sky') === 'scattering'))
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
     const fog = controls.active() === 'modern' && previewFog
     if (fog)
@@ -107,6 +169,7 @@ async function start() {
             else if (player.station === 'Monitor') player.station = 'Bay'
           }
           if (switched || mood !== previous || (mood === 'night' && outside !== player.sun)) {
+            if (controls.active() === 'modern') solar?.reset()
             const night = player.sun ? { exposure: -4.8, lift: 0.013 } : { exposure: -1, lift: 0.02 }
             const grade =
               controls.active() === 'vintage' || mood === 'day' ? { sharpness: 0 } : mood === 'night' ? night : {}
@@ -151,6 +214,10 @@ async function start() {
           film.time = core.secondsFromTicks(tick)
           const jitter = outside || progress > 0 || currentSky() !== 'day'
           if (controls.active() === 'modern' && stage.look().jitter !== jitter) stage.setLook({ jitter })
+          if (solar && controls.active() === 'modern') {
+            solar.update(stage, film)
+            void controls.modern?.update({ film })
+          }
           const aspect = stage.canvas.width / stage.canvas.height
           const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
             centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
@@ -189,7 +256,17 @@ async function start() {
   const tools = {}
   const ready = (value: modern.ModernControls) => (controls.modern = value)
   const timing = (ms: number) => (path.ms = ms)
-  const gallery = modern.modernLook({ scene: { meshes }, ready, lightField, materials, points, film, water, timing })
+  const gallery = modern.modernLook({
+    scene: { meshes },
+    ...(solar && { sun: solar.sun }),
+    ready,
+    lightField,
+    materials,
+    points,
+    film,
+    water,
+    timing,
+  })
   startGame({
     ...game,
     modules: [
@@ -204,6 +281,7 @@ async function start() {
         stage = surface
         controls.connect(stage)
         sizeLook()
+        if (controls.active() === 'modern') solar?.update(stage, film)
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
         if (previewClouds && path.quality === undefined) {
           // Override only the shell's initial graphics setting. Later choices belong to the player.

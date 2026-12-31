@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Time of day
+
+- Use `sunDirection(time, clock)` for the direction toward the sun at a local solar hour. A clock on an atmosphere steers its live sun while the baked light keys stay in place. Try `/modern/?time=day` to watch sunrise through sunset in one minute.
+- `blendAtmosphere` now blends scattering, fog, clouds, snow, wetness and clock settings. North follows the shorter arc. Wetness follows rain when omitted.
+
+<!-- Public API: 83df499b2d9f547c879e88166d59c94964609e61cfa1007d6a764f3953b9f0b6 -->
+
 ### Volumetric fog in Modern
 
 - Set `volumetricFog` to `froxel` at Medium or above to scatter sunlight and lamps in Modern fog. WebGL2 uses analytic height fog. All presets keep the setting off.

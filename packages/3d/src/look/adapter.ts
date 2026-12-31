@@ -1,3 +1,4 @@
+import { sunDirection } from '../sky/clock/sun.ts'
 import { puddleClock } from './weather/clock.ts'
 import type { PassSettings } from '../appearance/types.ts'
 /** Records a render setting reduced from its requested value. */
@@ -16,6 +17,13 @@ import {
 } from './appearance-settings.ts'
 import type { QualityLevel } from '@automataframework/core'
 export type Appearance = { looks: Map<string, LookSettings>; atmospheres: Map<string, Atmosphere> }
+
+function liveAtmosphere(from: Atmosphere, to: Atmosphere, strength: number): Atmosphere {
+  const air = blendAtmosphere(from, to, strength)
+  if (!air.clock || !air.sun) return air
+  return { ...air, sun: { ...air.sun, direction3D: sunDirection(air.time, air.clock) } }
+}
+
 export function adaptLook3D(
   look: LookSettings,
   level: QualityLevel,
@@ -31,7 +39,7 @@ export function adaptLook3D(
   }
   const from = find(look.atmosphere)
   const to = weather ? find(weather.id) : from
-  const air = weather ? blendAtmosphere(from, to, weather.strength) : from
+  const air = liveAtmosphere(from, to, weather?.strength ?? 0)
   const key = weather
     ? { from: from.lightKey ?? '', to: to.lightKey ?? '', mix: weather.strength }
     : (from.lightKey ?? '')

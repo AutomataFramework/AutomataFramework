@@ -288,6 +288,8 @@
   "3d/tests/journeys/outfits.spec.ts / RST-103 and RST-108 a public pipeline draws only the selected layers on webgpu",
   "3d/tests/journeys/pose-leaks.spec.ts / M4A.1e check poses and layer leaks match the Node and Bun report",
   "3d/tests/journeys/pose-numbers.spec.ts / FIG-14 both runs match all 112 committed numbers",
+  "3d/tests/modern/clock.spec.ts / webgl2 time of day moves the scattering sky from morning to noon to sunset",
+  "3d/tests/modern/clock.spec.ts / webgpu time of day moves the scattering sky from morning to noon to sunset",
   "3d/tests/modern/clouds.spec.ts / webgl2 clouds shade sunlight and reproject over resize",
   "3d/tests/modern/clouds.spec.ts / webgpu clouds keep the gradient sun on the same side in all three modes",
   "3d/tests/modern/clouds.spec.ts / webgpu clouds shade sunlight and reproject over resize",

@@ -16,6 +16,7 @@ import { record } from '../play-commands/record.ts'
 import { replay } from '../play-commands/replay.ts'
 import { shot } from '../play-commands/shot.ts'
 import { smooth } from '../play-commands/smooth.ts'
+import { playtestCommands } from '../playtest/commands/commands.ts'
 import { commandsFor } from './modules.ts'
 import { create, remove } from '../project/content.ts'
 import { scaffold } from './scaffold.ts'
@@ -49,6 +50,7 @@ const builtins: Command[] = [
   builtin({ name: 'docs', tool: 'search_docs', ...docs }),
   builtin({ name: 'link', tool: 'make_link', ...link }),
   builtin({ name: 'team', tool: 'show_team', ...team }),
+  ...playtestCommands,
 ]
 
 export const isBuiltin = (command: Command) => builtins.some((one) => one.name === command.name)

@@ -5,12 +5,12 @@
 
   /** While a video is made, in the replay bar's place: how far it has got, and Stop, which saves nothing (board 4b). */
   const host = getContext<Host>('host')
-  const { t, stageWidth } = host
+  const { t } = host
   const { saving } = host.film
 </script>
 
 {#if $saving}
-  <div data-film="out" class={['replay-bar film-bar', $stageWidth < 480 && 'wrap']}>
+  <div data-film="out" data-part="replay-bar" class="replay-bar film-bar">
     <span class="rec"><i></i>{$t('savingVideo')}</span>
     <span
       class="made"

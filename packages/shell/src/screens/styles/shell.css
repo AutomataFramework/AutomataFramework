@@ -19,7 +19,7 @@
 @import '../../hud-bar/bar/temporary.css';
 @import './multiplayer.css';
 @import '../../lobby/lobby.css';
-@import './replay.css';
+@import '../../ui-v2/replay/layout.css';
 
 /* A short box: a phone held sideways, or a game in a small frame (the example's box is 212 px tall). */
 @custom-variant short-box (@container (max-height: 24em));
@@ -44,8 +44,8 @@
 @source '../../lobby/*.svelte';
 @source '../../rows/row-notes/*.svelte';
 @source '../../feedback/feel/*.svelte';
-@source '../../saves/save-buttons/*.svelte';
-@source '../../saves/save-choice/*.svelte';
+@source '../../replay/save-buttons/*.svelte';
+@source '../../replay/save-choice/*.svelte';
 @source '../../hud-bar/bar/*.svelte';
 @source '../../hud/hud-words/*.svelte';
 @source '../../rows/slider/*.svelte';

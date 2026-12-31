@@ -3,6 +3,7 @@
   "platform",
   "screen-formats",
   "ui-v2",
+  "ui-v2/replay",
   "formats",
   "remap",
   "local-input",

@@ -17,14 +17,6 @@ export function spaceSlots(hud: HTMLElement, placedHud: (element: HTMLElement) =
         observed.add(chip)
         sizes.observe(chip, { box: 'border-box' })
       }
-    const buttons = hud.closest('.layer')?.querySelector('.film-buttons')
-    if (buttons) {
-      if (!observed.has(buttons)) {
-        sizes.observe(buttons)
-        observed.add(buttons)
-      }
-      for (const button of buttons.querySelectorAll('button')) others.push(button.getBoundingClientRect())
-    }
     for (const slot of slots) {
       if (!slot.childElementCount) continue
       slot.style.translate = slotTranslation(slot.getBoundingClientRect(), picture, others)

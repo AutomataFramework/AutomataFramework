@@ -8,7 +8,7 @@ import { changeFile } from '../../lib/change-file.ts'
 import { addMarket } from '../../lib/market.ts'
 import { buildGame, gameDir, serve, setRoundSeconds } from '../../lib/test-game.ts'
 
-function writeContent(directory: string, bars: boolean, geometry?: MapGeometryFile) {
+function writeContent(directory: string, bars: boolean, geometry: MapGeometryFile | undefined, replay: boolean) {
   addMarket(directory)
   setRoundSeconds(directory)
   const extra = [
@@ -51,21 +51,22 @@ function writeContent(directory: string, bars: boolean, geometry?: MapGeometryFi
       { type: 'shop', id: 'smith' },
     ],
   }))
-  changeFile(directory, 'screens/hud.json', (file) => ({
-    ...file,
-    items: [
-      { type: 'text', shows: 'game.score', label: 'stars', icon: 'star', where: 'top-left' },
-      { type: 'count', shows: 'game.score', label: 'stars', icon: 'heart', of: 3, where: 'top-left' },
-      { type: 'text', shows: 'game.seconds', label: 'time', icon: 'circle', where: 'top-left' },
-      { type: 'goal', goals: 'quest', where: 'top-left', show: { when: ['always'] } },
-      {
-        type: 'minimap',
-        ...(geometry ? { level: 'game.episode' } : { map: 'town' }),
-        where: 'top-right',
-        show: { when: ['always'] },
-      },
-    ],
-  }))
+  if (!replay)
+    changeFile(directory, 'screens/hud.json', (file) => ({
+      ...file,
+      items: [
+        { type: 'text', shows: 'game.score', label: 'stars', icon: 'star', where: 'top-left' },
+        { type: 'count', shows: 'game.score', label: 'stars', icon: 'heart', of: 3, where: 'top-left' },
+        { type: 'text', shows: 'game.seconds', label: 'time', icon: 'circle', where: 'top-left' },
+        { type: 'goal', goals: 'quest', where: 'top-left', show: { when: ['always'] } },
+        {
+          type: 'minimap',
+          ...(geometry ? { level: 'game.episode' } : { map: 'town' }),
+          where: 'top-right',
+          show: { when: ['always'] },
+        },
+      ],
+    }))
   changeFile(directory, 'automata.json', (file) => ({
     ...file,
     extensions: extensions.map((extension) => extension.name),
@@ -79,7 +80,7 @@ function writeContent(directory: string, bars: boolean, geometry?: MapGeometryFi
   for (const [path, text] of Object.entries(canonicalFiles(texts, kinds))) writeFileSync(join(directory, path), text)
 }
 
-export async function uiGame(bars = false, geometry?: MapGeometryFile) {
+export async function uiGame(bars = false, geometry?: MapGeometryFile, replay = false) {
   const directory = mkdtempSync(join(gameDir, '../../../node_modules/.ui-v2-'))
   const remove = () => rmSync(directory, { recursive: true, force: true })
   try {
@@ -87,8 +88,9 @@ export async function uiGame(bars = false, geometry?: MapGeometryFile) {
       cpSync(join(gameDir, path), join(directory, path), { recursive: true })
     symlinkSync(import.meta.dirname, join(directory, 'src'), 'junction')
     const built = join(directory, 'dist')
-    await buildGame(directory, built)
-    writeContent(built, bars, geometry)
+    const aliases = replay ? [{ find: './encode.ts', replacement: join(import.meta.dirname, 'replay-encoder.ts') }] : []
+    await buildGame(directory, built, undefined, aliases)
+    writeContent(built, bars, geometry, replay)
     const server = await serve(built)
     return {
       built,

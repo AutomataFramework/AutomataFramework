@@ -1,14 +1,16 @@
 import type { Page } from '@playwright/test'
 
-export async function contrast(page: Page) {
+export async function contrast(page: Page, scope = 'body', glyphs = '') {
   await page.evaluate(() => document.fonts.ready.then(() => true))
   // Preserve currentColor on frames and backgrounds while removing the glyphs from the sample.
   const background = await page.screenshot({
     animations: 'disabled',
     style:
-      '* { -webkit-text-fill-color: transparent !important; text-shadow: none !important; } svg text { fill: transparent !important }',
+      '* { -webkit-text-fill-color: transparent !important; text-shadow: none !important; } svg text { fill: transparent !important }' +
+      (glyphs ? glyphs + ' { visibility: hidden !important }' : ''),
   })
-  return page.evaluate(async (source) => {
+  const sample = { source: background.toString('base64'), selector: scope, icons: glyphs }
+  return page.evaluate(async ({ source, selector, icons }) => {
     const image = new Image()
     image.src = 'data:image/png;base64,' + source
     await image.decode()
@@ -31,10 +33,15 @@ export async function contrast(page: Page) {
 
     const runs: { text: string; ratio: number }[] = []
     const range = document.createRange()
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const parent = node.parentElement
-      const text = node.textContent?.trim()
+    const root = document.querySelector(selector)!
+    const symbols: typeof runs = []
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    const nodes: Node[] = icons ? [...root.querySelectorAll(icons)] : []
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node)
+    for (const node of nodes) {
+      const icon = node instanceof SVGElement
+      const parent = icon ? node : node.parentElement
+      const text = icon ? node.closest('button')?.getAttribute('aria-label') : node.textContent?.trim()
       if (!text || !parent || !parent.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
       let left = 0,
         right = innerWidth,
@@ -60,13 +67,17 @@ export async function contrast(page: Page) {
       }
       const style = getComputedStyle(parent)
       context.clearRect(0, 0, 1, 1)
-      context.fillStyle = parent instanceof SVGElement ? style.fill : style.webkitTextFillColor || style.color
+      context.fillStyle = icon
+        ? style.color
+        : parent instanceof SVGElement
+          ? style.fill
+          : style.webkitTextFillColor || style.color
       context.fillRect(0, 0, 1, 1)
       const ink = context.getImageData(0, 0, 1, 1).data
       const alpha = (opacity * ink[3]!) / 255
       range.selectNodeContents(node)
       let ratio = Infinity
-      for (const rect of range.getClientRects()) {
+      for (const rect of icon ? node.getClientRects() : range.getClientRects()) {
         const start = Math.ceil(Math.max(left, rect.left) * scale)
         const end = Math.floor(Math.min(right, rect.right) * scale)
         const limit = Math.floor(Math.min(bottom, rect.bottom) * scale)
@@ -86,8 +97,12 @@ export async function contrast(page: Page) {
           }
         }
       }
-      if (Number.isFinite(ratio)) runs.push({ text, ratio })
+      if (Number.isFinite(ratio)) (icon ? symbols : runs).push({ text, ratio })
     }
-    return { runs, lowContrast: runs.filter((run) => run.ratio < 4.5) }
-  }, background.toString('base64'))
+    return {
+      runs,
+      symbols,
+      lowContrast: [...runs.filter((run) => run.ratio < 4.5), ...symbols.filter((run) => run.ratio < 3)],
+    }
+  }, sample)
 }

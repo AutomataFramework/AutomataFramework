@@ -26,7 +26,6 @@
   import SavingSign from '../saves/saves-screen/SavingSign.svelte'
   import Screen from '../screens/Screen.svelte'
   import ReplayBar from '../replay/ReplayBar.svelte'
-  import SaveButtons from '../saves/save-buttons/SaveButtons.svelte'
   import SavingBar from '../film/SavingBar.svelte'
   import { createRootInput } from './input.ts'
   import type { Screen as ScreenFile } from '../formats/screen-schemas.ts'
@@ -89,7 +88,9 @@
   // svelte-ignore state_referenced_locally
   const { asking: sideways } = host.sideways
   // svelte-ignore state_referenced_locally
-  const { saving: filming } = host.film
+  const { saving: filming, saved, savedGameOnly } = host.film
+  // "Video saved to this device", or to the host by its own name, never translated.
+  const said = $derived($saved && `${$saved}Saved${host.saveFiles === 'handoff' ? 'ToHost' : 'Here'}`)
   const turnIt: DialogFile = {
     title: 'turnSideways',
     body: 'turnSidewaysBody',
@@ -98,9 +99,7 @@
   }
   /** What waits for an answer over everything: a dialog, else the turn-sideways prompt. */
   const modal = $derived($dialog ?? ($sideways ? turnIt : null))
-  const hasHud = $derived(
-    (playing && Boolean($hud || $held || $talk || host.game.select())) || ($view.kind === 'replay' && Boolean($hud)),
-  )
+  const hasHud = $derived((playing && Boolean($hud || $held || $talk || host.game.select())) || $view.kind === 'replay')
   const hasToast = $derived(gameKeys && !modal && $popups.some((item) => item.count !== undefined))
   const hudVisible = $derived(
     showHud && Boolean(hasHud || hasToast || sign || (playing && !$held && !$touchShown && (offer || quick))),
@@ -183,7 +182,7 @@
         {#key $hud}
           {#if hasHud}<Hud hud={$hud} values={hudValues} players={$players} />{/if}
         {/key}
-      {:else if $view.kind === 'replay' && $hud}
+      {:else if $view.kind === 'replay'}
         <Hud hud={$hud} values={hudValues} players={$players} replaying />
       {/if}
       {#if hudVisible}{@render buttons()}{/if}
@@ -194,7 +193,11 @@
       {#if !hudVisible}{@render buttons()}{/if}
       {#if !$held}<ActionHints touch={$touchShown} bind:offer />{/if}
     {:else if $view.kind === 'replay'}
-      {#if !modal}<SaveButtons />{#if $filming}<SavingBar />{:else}<ReplayBar />{/if}{/if}
+      {#if !modal}
+        {#if said}<span data-film="out" class="film-saved" role="status"
+            >{$t(said, { host: host.destination })}: {$t($savedGameOnly ? 'saveGameOnly' : 'saveWholeScreen')}</span
+          >{/if}
+        {#if $filming}<SavingBar />{:else}<ReplayBar />{/if}{/if}
     {:else if (!modal || returning) && ($view.kind === 'screen' || $view.kind === 'ask')}
       <!-- Preserve menu position while the full-screen card hides it. -->
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}

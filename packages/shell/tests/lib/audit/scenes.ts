@@ -17,9 +17,9 @@ export const insets = {
 }
 
 const tabs = ['inventory', 'map', 'journal', 'skills', 'shop'] as const
-type Scene = { frame: Frame; stress?: boolean; zeroInsets?: boolean } & (
-  { view: 'hud'; context: 'talk' | 'forge' | 'sign' } | { view: (typeof tabs)[number]; slots?: 24 }
-)
+type SceneOptions = { frame: Frame; stress?: boolean; zeroInsets?: boolean }
+type Scene = SceneOptions &
+  ({ view: 'hud'; context: 'talk' | 'forge' | 'sign' } | { view: (typeof tabs)[number]; slots?: 24 })
 
 const phones = ['se-p', 'se-l'] as const
 const menus = (stress: boolean): Scene[] =>
@@ -36,6 +36,24 @@ export const scenes: Scene[] = [
   { frame: 'se-l', view: 'inventory', slots: 24 },
 ]
 
+export type ReplayScene = SceneOptions & {
+  view: 'replay'
+  state: 'ended' | 'playing' | 'saving'
+  contrast?: 2
+}
+
+export const replayScenes: ReplayScene[] = [
+  ...phones.flatMap((frame) =>
+    (['ended', 'saving'] as const).map((state) => ({ frame, view: 'replay', state, stress: true }) as const),
+  ),
+  ...([...phones, 'desk'] as const).flatMap((frame) =>
+    (['ended', 'saving'] as const).map((state) => ({ frame, view: 'replay', state }) as const),
+  ),
+  { frame: 'se-l', view: 'replay', state: 'ended', zeroInsets: true },
+  { frame: 'se-p', view: 'replay', state: 'playing' },
+  ...phones.map((frame) => ({ frame, view: 'replay', state: 'ended', contrast: 2 }) as const),
+]
+
 function applyInsets(sides: typeof zero) {
   function apply() {
     for (const [side, pixels] of Object.entries(sides))
@@ -49,8 +67,13 @@ export async function setInsets(page: Page, frame: Frame, zeroInsets = false) {
   await page.evaluate(applyInsets, zeroInsets ? zero : insets[frame])
 }
 
-export async function prepareScene(page: Page, scene: Scene) {
+export async function prepareScene(page: Page, scene: Scene | ReplayScene) {
   await page.setViewportSize(viewports[scene.frame])
-  await keep(page, scene.stress ? { language: 'es', textSize: 2, contrast: 2 } : { language: 'en' })
+  await keep(
+    page,
+    scene.stress
+      ? { language: 'es', textSize: 2, contrast: 2 }
+      : { language: 'en', contrast: scene.view === 'replay' ? scene.contrast : undefined },
+  )
   await page.addInitScript(applyInsets, scene.zeroInsets ? zero : insets[scene.frame])
 }

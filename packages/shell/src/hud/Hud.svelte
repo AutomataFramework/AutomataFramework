@@ -41,7 +41,7 @@
         : player < players
   const { t, settings, hudShares } = host
   const { saving: filming } = host.film
-  const groups = $derived(zones($talk?.talk.choices && height <= 260 ? undefined : hud, present))
+  const groups = $derived(zones($talk?.talk.choices && height <= 260 ? undefined : hud, present, replaying))
   const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 

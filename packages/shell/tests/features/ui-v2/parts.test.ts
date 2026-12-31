@@ -24,6 +24,7 @@ test('shell and extension markup use registered parts and exercise the HUD and m
     'stat',
     'objective',
     'system-bar',
+    'replay-bar',
     'hud-button',
     'minimap',
     'toast',

@@ -1436,6 +1436,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | A replay left when the page hides comes back paused where it was | `packages/shell/tests/journeys/replay.spec.ts` | "a page hidden 2 s into a replay comes back paused" |
 | A replay needs no network | `packages/shell/tests/journeys/replay.spec.ts` | "offline after the start, a round is played, watched with two jumps and closed" |
 | Dragging the replay's line ends where the finger last was, even let go outside or taken by the browser | `packages/shell/tests/journeys/replay.spec.ts` | "a drag let go outside the bar, or taken by the browser" |
+| Read replay marks, change speed and save inside the safe area | `packages/shell/tests/journeys/ui-v2-replay.spec.ts` | "replay controls, checkpoints and saving stay clear across themes" |
 | The replay bar never covers the picture and is whole, in every size and language | `packages/shell/tests/journeys/replay.spec.ts` | "the bar never covers the picture and is whole" |
 | Game speed slows play to the pace picked | `packages/shell/tests/journeys/game-speed.spec.ts` | "ticks per 3 s of capped frame time" |
 | Menus keep their own speed at any Game speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the pause card comes in as fast at 50% as at 100%" |

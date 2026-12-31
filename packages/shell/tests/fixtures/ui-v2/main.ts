@@ -1,4 +1,14 @@
-import { addItem, faceFrom, hint, hostOf, marker, notice, signpost, wasPressed } from '@automataframework/core'
+import {
+  addItem,
+  checkpoint,
+  faceFrom,
+  hint,
+  hostOf,
+  marker,
+  notice,
+  signpost,
+  wasPressed,
+} from '@automataframework/core'
 import { goalsUi } from '@automataframework/extensions/ui/goals'
 import { itemsUi } from '@automataframework/extensions/ui/items'
 import { journalUi } from '@automataframework/extensions/ui/journal'
@@ -17,6 +27,7 @@ const context = new URLSearchParams(location.search)
 game.systems!.onTick = [
   (simulation) => {
     const { tick, game: state } = simulation.state
+    if (context.has('replay') && [96, 144, 300].includes(tick + 1)) checkpoint(simulation)
     if (context.has('radar')) {
       faceFrom(hostOf(simulation.state), {
         position2D: { x: 48, y: 178 },

@@ -52,9 +52,7 @@ export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void
       const area = outward(picture)
       const boxes = controls.map((control) => drawnBox(control, safe))
 
-      const buttons = box.querySelector('.film-buttons')
-      const saves = buttons ? buttons.getBoundingClientRect().bottom - box.getBoundingClientRect().top - safe.top : 0
-      const bottom = Math.ceil(Math.max(hud?.band ?? 0, saves))
+      const bottom = Math.ceil(hud?.band ?? 0)
       const standing = [...(hud?.chips ?? [])]
       if (bottom > 0 && bottom + gridPx > area.top) standing.push({ ...area, top: Math.min(area.top, bottom), bottom })
       const probe = touch && box.querySelector('.act-measure')

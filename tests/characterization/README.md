@@ -45,6 +45,33 @@ the change against that copy. Reserve `--record` for creating a baseline and ins
   modules. `journeys.snap` records each Playwright title with its file and enclosing suites once
   across profiles. Listing journeys does not run them.
 
+## Unified 3D baseline (U1a)
+
+Run `node scripts/characterize-unify.ts` after the same install and build, with Playwright's
+full Chromium installed. The recorder selects the software launch options for both backends.
+Use `--three` to compare three fresh browsers on one private build. Only `--record` writes
+[frames-unify.snap](frames-unify.snap) and [graphs-unify.snap](graphs-unify.snap).
+Combine both flags to check three captures before writing either file.
+The provisional reference uses the Windows x64 checkout of `e6d0face`. It leaves the earlier
+Linux locks and approved pictures intact.
+
+Keys start with backend, game, preset and requested tier. The courtyard is `looks`, the material
+gallery is `modern` and the hall is `sectors`. The 640 × 360 runs use the same tick sequence,
+Ultra promotion and WebGL2 lowering as the original driver. Only the private build registers
+Vintage and Modern alongside the sample game's Plain look. It exposes Modern controls for
+Ultra and copies each node's declared reads and writes into its execution trace. The graph
+records follow trace order, excluding diagnostic rows without a node declaration.
+
+Extra views cover M4B vertex lighting (0c), solar time (1b), fog (1c) and clouds (1e).
+These exercise the courtyard and gallery at the wide size. The gallery's solar clock advances
+one hour per five seconds. The fog views raise and turn the camera or hold it for ten draws.
+The original small fixtures retain their own locks.
+
+Run `node scripts/shaders/rekey-check.ts <before> <after>` with files or directories to
+check a key rename. It compares the multiset of ordered shader hashes separately on each
+backend and reports removed and added keys. The original raw shader texts are hashed as
+individual entries.
+
 ## Checking the lock
 
 In a disposable copy of the 2D starter, changing the speed in `move` from 3 to 4 pixels per tick

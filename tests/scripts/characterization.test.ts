@@ -184,6 +184,50 @@ test('every M4B picture names its provisional status and recording unit', () => 
   }
 })
 
+test('unified and VC pictures name the recording unit and the hash they replace', () => {
+  const files = readdirSync('tests/characterization')
+    .filter((file) => /^frames-(unify.*|vc-.+)\.snap$/.test(file))
+    .map((file) => file.slice(0, -5))
+    .toSorted((left, right) => left.localeCompare(right, 'en', { numeric: true }))
+  expect(files).toContain('frames-unify')
+  type Picture = {
+    status: string
+    unit: string
+    replaces?: string
+    presented?: string
+    frame?: string | { presented: string }
+  }
+  const prior = new Map<string, string>()
+  for (const file of [
+    'frames',
+    'frames-a-24d',
+    'frames-m4a-0',
+    'frames-m4a-1',
+    'frames-m4b-0',
+    'frames-m4b-1',
+    ...files,
+  ]) {
+    const record = snapshot(file)
+    const check = files.includes(file)
+    if (check) expect(record.frames, file).toBeObject()
+    for (const group of ['previous', 'history', 'frames', 'goldens', 'mixes']) {
+      for (const [name, picture] of Object.entries<Picture>(record[group] ?? {})) {
+        const label = file + '/' + group + '/' + name
+        const hash = typeof picture.frame === 'string' ? picture.frame : (picture.frame?.presented ?? picture.presented)
+        if (check) {
+          expectProvisional(picture, label)
+          expect(picture.unit, label).toMatch(/\S/)
+          expect(hash, label).toMatch(/^[a-f0-9]{64}$/)
+          const previous = prior.get(name)
+          if (previous && previous !== hash) expect(picture.replaces, label).toBe(previous)
+          if ('replaces' in picture) expect(picture.replaces, label).toMatch(/^[a-f0-9]{64}$/)
+        }
+        if (hash) prior.set(name, hash)
+      }
+    }
+  }
+})
+
 test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
   const { frames, goldens, history, previous: originals } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames

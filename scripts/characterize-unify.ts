@@ -1,0 +1,67 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { chromium, type Browser } from '@playwright/test'
+import { serve } from '../packages/shell/tests/lib/test-game.ts'
+import { renderLaunchOptions } from './chromium-3d.ts'
+import { games, withBuild } from './characterization/games.ts'
+import { compare } from './characterization/compare.ts'
+import { capture, prepare, views, type View } from './characterization/unify.ts'
+
+async function visit(browser: Browser, url: string, backend: string, view: View) {
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } })
+  try {
+    await prepare(page, backend)
+    return await capture(page, url + view.game + '/', backend, view)
+  } finally {
+    await page.close()
+  }
+}
+
+async function record(url: string) {
+  const browser = await chromium.launch(renderLaunchOptions('software'))
+  const frames: Record<string, unknown> = {}
+  const graphs: Record<string, unknown> = {}
+  try {
+    const scenes = views(games().filter((name) => name !== 'starter' && name !== 'shell'))
+    for (const view of scenes) {
+      for (const backend of ['webgpu', 'webgl2']) {
+        console.log(backend, view.game, view.look, view.variant ?? '')
+        // oxlint-disable-next-line no-await-in-loop -- use one GPU at a time.
+        const results = await visit(browser, url, backend, view)
+        for (const { name, frame, graph } of results) {
+          frames[name] = { status: 'provisional', unit: 'U1a', ...frame }
+          graphs[name] = graph
+        }
+      }
+    }
+    return { frames: { chromium: browser.version(), frames }, graphs: { graphs } }
+  } finally {
+    await browser.close()
+  }
+}
+
+const flags = process.argv.slice(2)
+if (flags.some((flag) => flag !== '--record' && flag !== '--three'))
+  throw Error('Use --record, --three or no arguments')
+const write = flags.includes('--record')
+const runs = flags.includes('--three') ? 3 : 1
+await withBuild(async (directory) => {
+  const server = await serve(directory)
+  try {
+    let reference
+    for (let run = 1; run <= runs; run++) {
+      // oxlint-disable-next-line no-await-in-loop -- launch a fresh browser for each sequential comparison.
+      const results = await record(server.url)
+      if (reference) compare('unify', reference, results)
+      else reference = results
+      for (const [section, value] of Object.entries(results)) {
+        const path = 'tests/characterization/' + section + '-unify.snap'
+        if (write) {
+          if (run === runs) writeFileSync(path, JSON.stringify(value, null, 2) + '\n')
+        } else compare(section, JSON.parse(readFileSync(path, 'utf8')), value)
+        console.log(run, section, write && run === runs ? 'recorded' : 'matched')
+      }
+    }
+  } finally {
+    await server.close()
+  }
+}, true)

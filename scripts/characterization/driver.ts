@@ -17,6 +17,7 @@ declare global {
     inspectData: typeof plainData
     passes: string[]
     programs: Promise<string>[]
+    unifyModern?: Pick<ModernControls, 'update' | 'frameTime'>
     device?: GPUDevice
   }
 }
@@ -104,13 +105,16 @@ export type Run = {
   ultra?: boolean
   look?: string
   picture?: boolean
+  gallery?: { tick?: number; pitch?: number; yaw?: number; settle?: number }
   cardPasses?: number | undefined
 }
 
-export async function play({ name, timing, quality, ultra, look, picture, cardPasses }: Run) {
+export async function play({ name, timing, quality, ultra, look, picture, cardPasses, gallery }: Run) {
   const { game, stage, first, newState, step, hashState } = window.corpus
   const scene = stage as typeof stage & Stage3D
-  const modern = (Reflect.get(window, '__automata3D') as unknown as { look?: ModernControls } | undefined)?.look
+  const modern =
+    window.unifyModern ??
+    (Reflect.get(window, '__automata3D') as unknown as { look?: ModernControls } | undefined)?.look
   if (ultra && look === 'vintage') stage.looks!.setQuality('ultra')
   else if (ultra) {
     await modern!.update({ ultra: true, touch: false, adaptive: false })
@@ -154,6 +158,12 @@ export async function play({ name, timing, quality, ultra, look, picture, cardPa
     hashes.push(hashState(state))
   }
   if (look) stage.looks!.choose(look)
+  if (gallery) {
+    const { tick: time, settle = 0, ...camera } = gallery
+    if (time !== undefined) state.tick = time
+    Object.assign(state.game as object, camera)
+    for (let index = 0; index < settle; index++) draw()
+  }
   if (ultra && look === 'modern') {
     draw()
     stage.looks!.setQuality('high')

@@ -9,6 +9,13 @@
 
 <!-- Public API: 3659f94700f318dfafd40c83b0fcf9d7dbdaf65f254905665fc3e2a898f08706 -->
 
+### Game team
+
+- Run `npm run team` in either new starter, or use `automata team` or `show_team`, to see who plays each role. Without a personal team file, one agent plays every role.
+- Keep `team.json` in the `automata` folder under `$XDG_CONFIG_HOME` or `$HOME/.config`. The command displays any configured arguments without running them.
+
+<!-- Public API: 536d1509e29830df85076b60b5ea9a0dbc58db8f49a862853630618ba4133fe5 -->
+
 ### Asset adapters
 
 - Register an asset provider with `defineAssetAdapter` and list it in `ToolModule.adapters`. Each adapter needs a unique name.

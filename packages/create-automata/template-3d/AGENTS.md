@@ -11,6 +11,7 @@ Passing `npm run check` alone does not mean the game is done. Pass the Gauntlet 
 
 To make a whole game from one request, follow `.agents/skills/build-a-game/SKILL.md` from its first milestone.
 It fills `docs/wiki/README.md` and `docs/wiki/QUEUE.md` and gets a yes from the person before any game code.
+Run `npm run team` to see whether one agent or a team does the work.
 
 Follow `.agents/skills/run-the-gauntlet/SKILL.md` on one small area before building the rest, then on each
 important piece. First check that it plays well with plain shapes, then that it is fun, then that it looks good.

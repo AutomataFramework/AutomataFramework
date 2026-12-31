@@ -19,6 +19,8 @@ design. Stop and ask the person.
 
 ## Five roles
 
+Run `npm run team` (`show_team`). It says whether one agent plays every role or which agent plays each.
+
 | Role | Does | Never |
 | --- | --- | --- |
 | Lead | Keeps the order, hands out rows, writes each Director Brief | Marks a row done alone |
@@ -30,6 +32,7 @@ design. Stop and ask the person.
 With one agent, play each role in turn. Start the critic and the reviewer fresh. Use a second agent if you can
 start one. Otherwise judge the captures and the play before you open the code. With several agents, write each
 task to `.automata/briefs/<role>.md` and hand over that page and nothing else.
+If the team command reports a problem, tell the person and carry on with one agent.
 
 ## Three habits
 

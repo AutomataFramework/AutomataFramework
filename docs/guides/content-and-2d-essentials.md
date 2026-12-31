@@ -171,6 +171,11 @@ In `chime.json`, choose exactly one of `voice`, `file` or `source`. This voice s
 
 ## Light a 2D sprite
 
+![Light from the lighthouse reflected in the water at Lantern Bay](pictures/content-and-2d-essentials.png)
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`content-and-2d-essentials`](states.json) from [`lit2d`](../../examples/lit2d/src/main.ts)
+with `automata shot --tick 0 --size computer --file content-and-2d-essentials.png`.
+
 Register the lighting module alongside the sprite stage in the game's `modules` array.
 
 ```ts

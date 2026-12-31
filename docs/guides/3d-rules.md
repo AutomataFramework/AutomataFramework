@@ -1,5 +1,7 @@
 # 3D rules and hidden gems
 
+![Two characters standing in front of a doorway in Lantern Hall](pictures/3d-rules.png)
+
 ## Place a character on the floor
 
 - Use metres. Up is +Y, east is +X and north is −Z. Camera yaw starts at north and turns clockwise in degrees. At yaw 0, `moveDirection({ x: 0, y: -1 }, 0)` points north. Pass the current yaw to turn stick input into a horizontal world vector.
@@ -28,3 +30,6 @@ Import `followTarget`, `moveDirection` and the rig helpers below from `@automata
 - **Lights.** In `light3D`, use `lux` for the sun, `lumens` and a `range` in metres for local lights. A spot uses a `direction3D` vector and half-angle cosines for `cone.inner` and `cone.outer`. The inner cosine must be at least the outer one.
 
 Next, [test the route and replay it](testing-with-automata.md).
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`3d-rules`](states.json) from [`sectors`](../../packages/examples-3d/sectors/src/main.ts)
+with `automata shot --tick 31 --size computer --file 3d-rules.png`.

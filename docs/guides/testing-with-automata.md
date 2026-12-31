@@ -2,6 +2,8 @@
 
 The shell installs `window.__automata` during `startGame`. You can use it in the game frame's console or in a browser test. The examples below run in an async test with a `page` that has opened the [2D starter](first-2d.md).
 
+![The white player square and yellow coin before the first move](pictures/testing-with-automata.png)
+
 ## Wait for play
 
 `ready` means the first frame has appeared. If `waiting` is true, click **Click to try**. Handle language and flashing-light questions between the two waits below. For a repeatable test, start with fresh browser storage and make the same choices each time.
@@ -72,3 +74,6 @@ For a network match, use two independent browser contexts and a test room server
 3. Take one context offline. Wait for the disconnect notice and check the other player's progress. Reconnect, wait for recovery and compare a new common confirmed tick after reconnection. An old matching hash cannot prove recovery.
 
 See the [two-player test](../../packages/shell/tests/journeys/online.spec.ts) for room setup and cleanup, and [saves and replays](saves-and-replays.md) for checkpoint checks. For a second test, [run a cutscene](content-and-2d-essentials.md#a-cutscene-with-movement-camera-and-dialogue) and verify that control returns to the player.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`testing-with-automata`](states.json) from [`starter`](../../packages/create-automata/template/src/game.ts)
+with `automata shot --tick 31 --size computer --file testing-with-automata.png`.

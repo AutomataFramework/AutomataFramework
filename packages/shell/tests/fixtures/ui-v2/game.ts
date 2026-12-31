@@ -20,7 +20,18 @@ function writeContent(directory: string, bars: boolean, geometry?: MapGeometryFi
       legend: [{ id: 'gates', label: 'gates', icon: 'boot' }],
       places: [{ id: 'east', name: 'eastGate', legend: 'gates', position2D: { x: 520, y: 90 }, found: true }],
     },
-    ...(geometry ? [geometry, { kind: 'places', id: 'one', doors: [], signs: [], checkpoints: [] }] : []),
+    ...(geometry
+      ? [
+          geometry,
+          {
+            kind: 'places',
+            id: 'one',
+            doors: [],
+            signs: [],
+            checkpoints: [{ id: 'forge', position2D: { x: 160, y: 270 } }],
+          },
+        ]
+      : []),
     { kind: 'page', id: 'page', ...(bars && { topBar: {}, controlsBanner: true }) },
   ]
   const entries = extra.map((file) => {
@@ -43,7 +54,9 @@ function writeContent(directory: string, bars: boolean, geometry?: MapGeometryFi
   changeFile(directory, 'screens/hud.json', (file) => ({
     ...file,
     items: [
-      ...(file['items'] as unknown[]),
+      { type: 'text', shows: 'game.score', label: 'stars', icon: 'star', where: 'top-left' },
+      { type: 'count', shows: 'game.score', label: 'stars', icon: 'heart', of: 3, where: 'top-left' },
+      { type: 'text', shows: 'game.seconds', label: 'time', icon: 'circle', where: 'top-left' },
       { type: 'goal', goals: 'quest', where: 'top-left', show: { when: ['always'] } },
       {
         type: 'minimap',
@@ -80,6 +93,7 @@ export async function uiGame(bars = false, geometry?: MapGeometryFile) {
     return {
       built,
       url: server.url + '?market&wayfind',
+      hudUrl: server.url + '?pack',
       async close() {
         await server.close()
         remove()

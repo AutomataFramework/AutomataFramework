@@ -133,7 +133,7 @@ for (const language of ['en', 'es']) {
         }
       }
       await expect(page.locator('.action-hints .act').first()).toBeVisible()
-      await page.locator('.select-pair button').first().click()
+      await page.locator('[data-action=menu]').click()
       await shots('skills')
       await page.keyboard.press(']')
       await expect(screen).toContainText(large ? 'Logro oculto' : 'Hidden achievement')

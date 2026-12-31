@@ -73,7 +73,7 @@ async function checkFloor(container: Locator, padding: number) {
 test('the minimap and Map screen fit the same five paths', async ({ page }) => {
   const game = await uiGame(false, geometry)
   try {
-    await prepareScene(page, { frame: 'se-p', view: 'hud', context: 'talk' })
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
     await open(page, game.url)
     const errors: number[] = []
     // oxlint-disable no-await-in-loop -- both views use the same page and resize it in sequence
@@ -85,6 +85,11 @@ test('the minimap and Map screen fit the same five paths', async ({ page }) => {
         await page.setViewportSize(viewports[size])
         await setInsets(page, size, frame === 'zero')
         await frames(page, 4)
+        if (view === '.hud' && size !== 'desk') {
+          await expect(drawing).toBeHidden()
+          await expect(page.locator('[data-action=map]')).toBeVisible()
+          continue
+        }
         errors.push(await checkFloor(drawing, view === '.hud' ? 6 : 24))
       }
       if (view === '.hud') await page.locator('.hud button:has(.drawing)').click()
@@ -127,6 +132,51 @@ test('8192 points stay within the build and tick budgets', async ({ page }) => {
     })
     expect(build).toBeLessThan(8)
     expect(update).toBeLessThan(1)
+  } finally {
+    await game.close()
+  }
+})
+
+test('map markers share a drawing but only the Map tab has individual buttons', async ({ page }) => {
+  const hall = { ...floor, areas: [{ ...floor.areas[0]!, room: 'smith' }] }
+  const game = await uiGame(false, { ...geometry, floors: [hall] })
+  try {
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+    await open(page, game.url + '&markers')
+    const mini = page.locator('.hud button:has(.drawing)')
+    await expect(mini.locator('button')).toHaveCount(0)
+    await expect(mini.locator('.drawing > b')).toHaveCount(8)
+    await expect(mini.locator("[data-kind='room']")).toHaveText('Smith')
+    await expect(mini.locator("[data-kind='waypoint']")).toHaveCSS('width', '10px')
+    await expect(mini.locator("[data-kind='waypoint']")).toHaveCSS('pointer-events', 'none')
+    await mini.click()
+    const drawing = page.locator('.game-screen .drawing')
+    const button = (name: string) => drawing.getByRole('button', { name, exact: true })
+    await expect(drawing.locator('button')).toHaveCount(8)
+    await expect(drawing.locator("[data-kind='player']")).toHaveAccessibleName('You')
+    await expect(button('Smith')).toHaveText('Smith')
+    await expect(button('Forge').locator('svg path')).toHaveCount(1)
+    const offset = await button('Forge').evaluate((element) => {
+      const group = element.parentElement!.querySelector('g')!
+      const checkpoint = new DOMPoint(160, 270).matrixTransform(group.getScreenCTM()!)
+      const box = element.getBoundingClientRect()
+      return Math.hypot(box.left + box.width / 2 - checkpoint.x, box.top + box.height / 2 - checkpoint.y)
+    })
+    expect(offset).toBeLessThanOrEqual(0.5)
+    await expect(button('East gate').locator('img')).toHaveCount(1)
+    await expect(button('North gate').locator('circle')).toHaveCount(1)
+    await expect(button('Ore').locator('svg')).toHaveAttribute('stroke', 'currentColor')
+    await expect(button('Ore').locator('path')).toHaveCount(1)
+    await expect(button('Coins').locator('circle')).toHaveCount(1)
+    await expect(drawing.locator("[data-kind='goal'] svg")).toHaveCSS('stroke', 'rgb(90, 61, 10)')
+    const sizes = await drawing
+      .locator('button')
+      .evaluateAll((buttons) =>
+        buttons.map((one) => [one.getBoundingClientRect().width, one.getBoundingClientRect().height]),
+      )
+    expect(sizes.every(([width, height]) => width === 44 && height === 44)).toBe(true)
+    await button('Forge').click()
+    await expect(page.locator('.game-screen article')).toBeVisible()
   } finally {
     await game.close()
   }

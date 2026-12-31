@@ -90,7 +90,7 @@
     if ($signBox) observer.observe($signBox)
     observer.observe(layer)
     observer.observe(box)
-    for (const pad of layer.querySelectorAll('.pad,.hud .chip,.hud .pausebtn')) observer.observe(pad)
+    for (const pad of layer.querySelectorAll('.pad,.hud .chip')) observer.observe(pad)
     const stop = playerPosition.listen(fit)
     return () => {
       stop()

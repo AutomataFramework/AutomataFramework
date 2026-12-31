@@ -203,7 +203,7 @@ for (const size of sizes)
         await expect(page.locator('.automata-shell .touch .pad').first()).toBeVisible()
         await look('play')
         // The pause button can be pressed while the notice shows: a press where it is drawn reaches it.
-        await page.locator('.automata-shell .pausebtn').click()
+        await page.locator('.automata-shell [data-action=pause]').click()
         await screenIs(page, 'pause')
         await look('pause')
         expect(found).toEqual([])
@@ -255,7 +255,7 @@ test('19: in play the pause button is read aloud as "Pause", in Spanish "Pausa";
   await send(page, 'skip')
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  await expect(page.locator('.automata-shell .pausebtn')).toHaveAccessibleName('Pause')
+  await expect(page.locator('.automata-shell [data-action=pause]')).toHaveAccessibleName('Pause')
   await page.getByRole('button', { name: 'Pause', exact: true }).click()
   await screenIs(page, 'pause')
   await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
@@ -269,7 +269,7 @@ test('19: in play the pause button is read aloud as "Pause", in Spanish "Pausa";
   await send(page, 'skip')
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  await expect(page.locator('.automata-shell .pausebtn')).toHaveAccessibleName('Pausa')
+  await expect(page.locator('.automata-shell [data-action=pause]')).toHaveAccessibleName('Pausa')
 })
 
 /** Wins the test game: catches its three stars. */
@@ -1052,7 +1052,7 @@ for (const { name, size, language, big, six: sixButtons, shows } of popupCases)
             return r.width > 0 && box.left < r.right && r.left < box.right && box.top < r.bottom && r.top < box.bottom
           })
           .map((part) => part.getAttribute('aria-label') ?? part.className)
-        const pause = [...parts].some((part) => part.classList.contains('pausebtn'))
+        const pause = [...parts].some((part) => part.matches('[data-part=system-bar]'))
         return { shows: getComputedStyle(popup).visibility !== 'hidden', met, pause }
       })
       expect(seen.pause, 'Pause is among what is read').toBe(true)

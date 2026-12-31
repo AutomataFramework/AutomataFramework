@@ -9,7 +9,13 @@
 - Add up to four entries to `voice.layers`. Each needs a unique `id`, chooses a wave and can override the sweep, envelope and noise seed. Use `delay` in seconds and `gain` to mix each layer. Set `gainSpread` on a sound to vary the level of each effect, for example `0.04` for up to 4% either way.
 - Native music and effect loops now respect the sound's loop start and end in seconds.
 
-<!-- Public API: eac96990dbd0ad39f4591bd4b41acd8c0b54ddbc22c368e6c6adce00e97a6d51 -->
+<!-- Public API: 9db56bea009de4755841bd839c5db2fb7283e14b54bf9d57d27bf289a4bf3f81 -->
+
+### Multi-storey map geometry
+
+- Use `geometryOfSectors` to map rooms and openings or `geometryOfNavigation` to map the perimeter of a baked navigation mesh. `sliceFloors` groups overlapping height spans and `floorAt` selects the floor at the player’s height.
+
+<!-- Public API: adc5f7f427826392822269f295f8949bdd6f1c2445a463a1f30a9bd338396b8c -->
 
 ### Hearing, route closures and body movement
 

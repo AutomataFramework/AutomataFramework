@@ -782,6 +782,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | --- | --- | --- |
 | Earn an achievement once per save | `packages/extensions/tests/features/stats/stats.test.ts` | "B19: earning an achievement sets its flag and sends one notice per save" |
 | Read stat counts from qualities and items | `packages/extensions/tests/features/stats/stats.test.ts` | "B20: counts read one fact and leave state paths for the shell" |
+| Select a floor by player height | `packages/extensions/tests/map-geometry/floors.test.ts` | "floorAt includes the lower boundary and falls back to the end floors" |
+| Map a split-level dock under a roof | `packages/extensions/tests/map-geometry/floors.test.ts` | "a split-level dock shares the bay floor and leaves the roof wall intact" |
+| Leave wall gaps for walkable openings | `packages/extensions/tests/map-geometry/floors.test.ts` | "only open and step passages cut the shared wall of a split level" |
+| Map the perimeter of each navigation floor | `packages/extensions/tests/map-geometry/floors.test.ts` | "the baked mesh keeps the same perimeter on both storeys and omits the interior seam" |
 | Discover a place and keep it through a load | `packages/extensions/tests/features/maps/maps.test.ts` | "B21: discovery includes the reach boundary and survives a save and load" |
 | Free a full map’s pin slot | `packages/extensions/tests/features/maps/maps.test.ts` | "B22: eight rounded pins fill a map and removing one frees its slot" |
 | Reveal places from rules and edit pins with commands | `packages/extensions/tests/features/maps/maps.test.ts` | "only a rule can reveal a place while a player may add and remove pins" |

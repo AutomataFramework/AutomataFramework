@@ -876,7 +876,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Fill a HUD word’s gaps | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
 | Name the game in the player’s language on the top bar | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
 | Make room for a changing goal | `packages/shell/tests/journeys/hud-words.spec.ts` | "G17 G19: a goal appears, changes once and widens beside the score" |
-| Wrap a translated instruction beside Pause | `packages/shell/tests/journeys/hud-words.spec.ts` | "G20: Spanish goal clears Pause at contrast ${contrast} palette ${palette}" |
+| Keep both lines of a translated instruction clear of the stats and Pause | `packages/shell/tests/journeys/hud-words.spec.ts` | "G20: Spanish goal clears Pause at contrast ${contrast} palette ${palette}" |
 | Check a HUD word in every language | `packages/tools/tests/features/check/hud-count.test.ts` | "G18: check each HUD choice in every listed language at its own line" |
 | Ask to turn the device | `packages/shell/tests/journeys/turn.spec.ts` | "G50 · turning restores menu focus and holds play for sixty frames" |
 | Lock the way where the browser allows | `packages/shell/tests/journeys/turn.spec.ts` | "G51 · full screen locks once, unlocks on exit and falls back after refusal" |
@@ -1532,7 +1532,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | The saving sign shows for 350 ms after a Save by hand, says "Saving" to a screen reader, and covers no button | `packages/shell/tests/journeys/save-cards.spec.ts` | "8: a Save by hand shows the sign at once, for 350 ms, a ring with no words that covers no button" |
 | The saving sign turns, and holds still with Less motion | `packages/shell/tests/journeys/save-cards.spec.ts` | "8: the ring turns at full motion and holds still with Less motion" |
 | A damaged save says "This save is damaged.", apart from a newer one, and says when an earlier save is kept | `packages/shell/tests/journeys/save-cards.spec.ts` | "6: a damaged save says so, apart from a newer one" |
-| In the 212 px box the ordinary Spanish save and its bin fit above the fade, and damaged cards and their question stay readable | `packages/shell/tests/journeys/save-cards.spec.ts` | "7: the damaged cards and their question are whole at each size, text size and language, in the 212 px box" |
+| In the 212 and 274 px boxes the ordinary Spanish save and its bin fit above the fade, and damaged cards and their question stay readable | `packages/shell/tests/journeys/save-cards.spec.ts` | "7: the damaged cards and their question are whole at each size, text size and language, in the 212 px box" |
 | By touch, keys or pad, a damaged Autosave offers the save before it, and yes plays it as it was saved | `packages/shell/tests/journeys/earlier-save.spec.ts` | "a damaged Autosave offers the save before it from "Your saves", and yes plays it" |
 | "Not now" on the damaged question changes nothing and gives the focus back | `packages/shell/tests/journeys/earlier-save.spec.ts` | ""Not now" changes nothing and gives the focus back to the card" |
 | Continue asks the same question; the menu's ready pick never hands a damaged save over | `packages/shell/tests/journeys/earlier-save.spec.ts` | "6: Continue asks the same question; the menu’s ready pick never hands a damaged save over" |

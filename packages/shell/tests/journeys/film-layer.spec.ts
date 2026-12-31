@@ -92,12 +92,13 @@ test('G31, G38, G45: the saved Spanish frame matches the replay above the bar', 
     const screenshot = await page.screenshot({ clip: clip! })
     writeFileSync(testInfo.outputPath('browser.png'), screenshot)
     writeFileSync(testInfo.outputPath('saved.png'), saved)
-    const { flagDifference, fraction, strong, parts } = await page.evaluate(compare, {
+    const { flagDifference, timerDifference, fraction, strong, parts } = await page.evaluate(compare, {
       paint: png(saved),
       browser: png(screenshot),
     })
     await expect(page.locator('.words-chip')).toHaveText('Ayuda al panadero')
     expect(flagDifference).toBeLessThan(0.1)
+    expect(timerDifference).toBeLessThan(0.01)
     expect(parts).toHaveLength(8)
     for (const part of parts) expect(part.delta, part.name).toBeLessThanOrEqual(2)
     expect(strong).toBeLessThan(0.0025)

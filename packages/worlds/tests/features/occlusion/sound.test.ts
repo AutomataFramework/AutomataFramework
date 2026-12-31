@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
 import {
   createEngine,
   createSimulation,
@@ -14,7 +14,12 @@ import {
   step,
 } from '@automataframework/core'
 import { createAudio, previewPage } from '@automataframework/core/browser'
-import { createSectorOcclusionIndex, hears, sectorSoundOcclusion } from '@automataframework/worlds'
+import {
+  createSectorOcclusionIndex,
+  hears,
+  sectorSoundOcclusion,
+  type SectorOcclusionIndex,
+} from '@automataframework/worlds'
 import { decode } from './rays.ts'
 import { rooms } from './rooms.ts'
 import { hall, listener, yard } from './tone.ts'
@@ -161,4 +166,46 @@ test('doors, partitions and restores update a live loop before drawing without c
     }
   }
   expect(await run(true)).toEqual(await run(false))
+})
+
+test('a shared engine refreshes a live loop when switching runs and skips unchanged draws', async () => {
+  const world = decode(rooms())
+  const doors = sharedMap('doors', world.blockers.closed)
+  const engine = createEngine().shared(doors)
+  const frames: SectorOcclusionIndex[] = []
+  engine.systems({
+    onPrepare: [
+      world.prepareOcclusion(
+        (view) => ({ closed: view.shared(doors).get(), broken: [] }),
+        (index) => frames.push(index),
+        engine,
+      ),
+    ],
+  })
+  const { plan, content } = await engine.build()
+  const audio = testAudio()
+  try {
+    using closed = createSimulation(plan, content, { players: 1, seed: 1 })
+    using open = createSimulation(plan, content, { players: 1, seed: 2 })
+    using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+    open.shared(doors).setKey('door', false)
+    await audio.load('bell', new ArrayBuffer(1))
+    audio.playQueued(closed)
+    const page = previewPage(hostOf(closed.state)).audio!
+    audio.play('bell', { position3D: hall, loop: true }, undefined, listener)
+    const wall = () => page.heard()[0]!.why.find(({ what }) => what === 'wall')
+    drawFrame(closed, renderer, 0)
+    expect(wall()).toEqual({ what: 'wall', factor: 0.5 })
+    const queries = spyOn(frames[0]!, 'wallsBetween')
+    drawFrame(open, renderer, 20)
+    expect(wall()).toBeUndefined()
+    drawFrame(closed, renderer, 40)
+    expect(wall()).toEqual({ what: 'wall', factor: 0.5 })
+    expect(queries).toHaveBeenCalledTimes(1)
+    drawFrame(closed, renderer, 60)
+    expect(queries).toHaveBeenCalledTimes(1)
+  } finally {
+    audio.dispose()
+    plan.destroy()
+  }
 })

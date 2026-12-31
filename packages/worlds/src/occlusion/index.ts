@@ -1,10 +1,8 @@
 import type { Scene3D } from '@automataframework/3d/scene'
-import type { Engine, PrepareSystem, SimulationView, Vector3D } from '@automataframework/core'
+import type { Engine, PrepareSystem, SimulationView, SoundOcclusion, Vector3D } from '@automataframework/core'
 import { box, type Portal } from './boxes.ts'
-import { connectSoundOcclusion } from './sound.ts'
+import { connectSoundOcclusion, soundThroughWalls } from './sound.ts'
 import { boundaries, walk, type Sector } from './walk.ts'
-
-export { sectorSoundOcclusion } from './sound.ts'
 
 /** Presentation queries over a built world's sector boundaries and switchable boxes. */
 export type SectorOcclusionIndex = {
@@ -12,6 +10,14 @@ export type SectorOcclusionIndex = {
   wallsBetween(from3D: Vector3D, to3D: Vector3D): number
   sectorsSeenFrom(sector: string): ReadonlySet<string>
   setBox(id: string, open: boolean): void
+}
+
+/**
+ * Halves sound transmission for each wall down to a minimum of 6%. A 2D place lies at z = 0.
+ * @param index - Sector boundaries and current door and partition states.
+ */
+export function sectorSoundOcclusion(index: SectorOcclusionIndex): SoundOcclusion {
+  return soundThroughWalls(index)
 }
 
 type Geometry = { sectors: Sector[]; portals: Portal[] }
@@ -69,6 +75,7 @@ export function sectorPresentation(scene: Scene3D, { sectors, portals }: Geometr
     engine?: Engine,
   ): PrepareSystem => {
     const runs = new WeakMap<object, { index: SectorOcclusionIndex; previous: Map<string, boolean> }>()
+    let active: SectorOcclusionIndex | undefined
     return (view) => {
       let run = runs.get(view.state)
       let changed = !run
@@ -85,7 +92,10 @@ export function sectorPresentation(scene: Scene3D, { sectors, portals }: Geometr
         run.previous.set(id, open)
         changed = true
       }
-      if (engine && changed) connectSoundOcclusion(engine, run.index)
+      if (engine && (changed || active !== run.index)) {
+        active = run.index
+        connectSoundOcclusion(engine, run.index)
+      }
       show?.(run.index)
     }
   }

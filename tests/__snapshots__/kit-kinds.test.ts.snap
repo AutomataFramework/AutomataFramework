@@ -394,6 +394,15 @@ exports[`sound editor schema 1`] = `
         "unitless": "Multiplier of the recorded volume",
       },
     },
+    "gainSpread": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Gain spread",
+        "unit": "share",
+      },
+    },
     "id": {
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string",
@@ -892,6 +901,126 @@ exports[`sound editor schema 1`] = `
             "to",
           ],
           "type": "object",
+        },
+        "layers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "delay": {
+                "minimum": 0,
+                "type": "number",
+                "x-automata": {
+                  "label": "Delay",
+                  "unit": "second",
+                },
+              },
+              "gain": {
+                "minimum": 0,
+                "type": "number",
+                "x-automata": {
+                  "label": "Layer gain",
+                  "unitless": "Multiplier of the voice gain",
+                },
+              },
+              "hertz": {
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "exclusiveMinimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Start frequency",
+                      "unit": "hertz",
+                    },
+                  },
+                  "to": {
+                    "exclusiveMinimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "End frequency",
+                      "unit": "hertz",
+                    },
+                  },
+                },
+                "required": [
+                  "from",
+                  "to",
+                ],
+                "type": "object",
+              },
+              "id": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Id",
+                },
+              },
+              "seconds": {
+                "additionalProperties": false,
+                "properties": {
+                  "attack": {
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Attack",
+                      "unit": "second",
+                    },
+                  },
+                  "hold": {
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Hold",
+                      "unit": "second",
+                    },
+                  },
+                  "release": {
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Release",
+                      "unit": "second",
+                    },
+                  },
+                },
+                "required": [
+                  "attack",
+                  "hold",
+                  "release",
+                ],
+                "type": "object",
+              },
+              "seed": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+                "x-automata": {
+                  "label": "Noise seed",
+                  "unitless": "Initial state for the noise generator",
+                },
+              },
+              "wave": {
+                "enum": [
+                  "sine",
+                  "triangle",
+                  "square",
+                  "saw",
+                  "noise",
+                ],
+                "type": "string",
+                "x-automata": {
+                  "label": "Wave",
+                },
+              },
+            },
+            "required": [
+              "wave",
+              "id",
+            ],
+            "type": "object",
+          },
+          "maxItems": 4,
+          "type": "array",
         },
         "seconds": {
           "additionalProperties": false,

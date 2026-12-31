@@ -5,6 +5,7 @@ import {
   subtract3D,
   type RuleMemory,
   type Vector3D,
+  type WorldAsk3D,
   type WorldQuery3D,
 } from '@automataframework/core'
 
@@ -39,10 +40,11 @@ export function sees(
  * @param ear3D - Listener position.
  * @param sound3D - Sound origin.
  * @param loudness - Sound intensity.
+ * @param ask - Sight filters, including listener and source body ids to skip.
  */
-export function hears(query: Sight, ear3D: Vector3D, sound3D: Vector3D, loudness: number): boolean {
+export function hears(query: Sight, ear3D: Vector3D, sound3D: Vector3D, loudness: number, ask?: WorldAsk3D): boolean {
   const distance = length3D(subtract3D(sound3D, ear3D))
-  return distance <= loudness && (distance <= loudness / 2 || !query.sight(ear3D, sound3D))
+  return distance <= loudness && (distance <= loudness / 2 || !query.sight(ear3D, sound3D, ask))
 }
 
 /**

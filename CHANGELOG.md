@@ -9,7 +9,16 @@
 - Add up to four entries to `voice.layers`. Each needs a unique `id`, chooses a wave and can override the sweep, envelope and noise seed. Use `delay` in seconds and `gain` to mix each layer. Set `gainSpread` on a sound to vary the level of each effect, for example `0.04` for up to 4% either way.
 - Native music and effect loops now respect the sound's loop start and end in seconds.
 
-<!-- Public API: b9fe45748cca153f7740f48378e00ec3d5dc966ba3c7f446c77082e65d86f802 -->
+<!-- Public API: eac96990dbd0ad39f4591bd4b41acd8c0b54ddbc22c368e6c6adce00e97a6d51 -->
+
+### Hearing, route closures and body movement
+
+- Pass `{ skip: [listener, source] }` as the fifth argument to `hears` to ignore those body ids while checking for obstacles.
+- Pass `closedLinks` to `findPath` or a mesh walker's `moveTo` to block individual crossings. Use zero-based indices into the original `readNavigation` links. Request a new route when a door opens or closes.
+- Pass `{ reportGrounded: true }` as the fourth argument to `moveCharacter2D` to get `{ status, grounded }`. Three arguments still return `'free'` or `'crushed'`.
+- Use `applyBodyImpulse2D` for an impulse in newton seconds at the centre of mass. Use `setBodyAngularVelocity` to set a 3D body's spin in radians per second.
+
+<!-- Public API: ada153e72cfd928bd56a0ca88c2b8dbfd3d07ee49bb7639bb85766b45cf03659 -->
 
 ### Map geometry
 

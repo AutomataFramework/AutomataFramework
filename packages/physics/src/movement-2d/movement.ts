@@ -222,12 +222,31 @@ export function moveFloatingCapsule2D(
   return move(source, capsule, input, tick, movementRules.parse(settings ?? {})).result
 }
 /**
+ * Moves a named 2D character and reports crushing and ground contact after jump input.
+ * @param simulation - Simulation that owns the state.
+ * @param name - Character identifier.
+ * @param input - Requested movement.
+ * @param options - Request the controller's grounded state alongside its status.
+ */
+export function moveCharacter2D(
+  simulation: Simulation,
+  name: string,
+  input: CharacterInput2D,
+  options: { reportGrounded: true },
+): { status: 'free' | 'crushed'; grounded: boolean }
+/**
  * Moves a named 2D character and reports crushing.
  * @param simulation - Simulation that owns the state.
  * @param name - Character identifier.
  * @param input - Requested movement.
  */
-export function moveCharacter2D(simulation: Simulation, name: string, input: CharacterInput2D): 'free' | 'crushed' {
+export function moveCharacter2D(simulation: Simulation, name: string, input: CharacterInput2D): 'free' | 'crushed'
+export function moveCharacter2D(
+  simulation: Simulation,
+  name: string,
+  input: CharacterInput2D,
+  options?: { reportGrounded: true },
+) {
   const live = liveWorld2D(simulation)
   const capsule = live.characters.get(name)
   if (!capsule) throw Error('Add characterController2D to ' + name + ' before moving it.')
@@ -261,5 +280,5 @@ export function moveCharacter2D(simulation: Simulation, name: string, input: Cha
       )
     })
   }
-  return result
+  return options?.reportGrounded ? { status: result, grounded: capsule.grounded } : result
 }

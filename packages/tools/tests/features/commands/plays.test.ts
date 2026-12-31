@@ -105,6 +105,19 @@ test('replay: command line: a change that moves where a play ends names that pla
   expect(result.said).toMatch(/^plays\/to-the-goal\.json, line 1: It ends differently now: at tick \d+, not \d+\./)
 })
 
+test('replay reports both hashes when only the ending state changed', async () => {
+  const dir = templateGame()
+  await cli(dir, ['record', '--inputs', '[[3, {}]]'])
+  const file = join(dir, 'plays/play-1.json')
+  const play = JSON.parse(readFileSync(file, 'utf8'))
+  const actual = play.end.hash
+  play.end.hash = '0'.repeat(actual.length)
+  writeFileSync(file, JSON.stringify(play))
+  const { code, said } = await cli(dir, ['replay'])
+  expect(code).toBe(1)
+  expect(said).toContain(`Hash mismatch at tick 3. Expected ${play.end.hash}, got ${actual}.`)
+})
+
 test('replay: MCP: with no plays it says how to keep one', async () => {
   expect(await mcp(templateGame(), 'replay_plays')).toEqual({
     error: false,
@@ -113,20 +126,23 @@ test('replay: MCP: with no plays it says how to keep one', async () => {
 })
 
 test('content: command line: each content file with its kind', async () => {
-  expect(await cli(templateGame(), ['content'])).toEqual({
-    code: 0,
-    said: [
-      'yard: a "scene2D" file, public/content/yard.json',
-      'controls: a "controls" file, public/config/controls.json',
-      'flow: a "flow" file, public/screens/flow.json',
-      'hud: a "hud" file, public/screens/hud.json',
-      'menu: a "screen" file, public/screens/menu.json',
-      'pause: a "screen" file, public/screens/pause.json',
-      'save: a "screen" file, public/screens/save.json',
-      'saves: a "screen" file, public/screens/saves.json',
-      'win: a "screen" file, public/screens/win.json',
-    ].join('\n'),
-  })
+  const { code, said } = await cli(templateGame(), ['content'])
+  expect(code).toBe(0)
+  const lines = said.split('\n')
+  const files = JSON.parse(lines.pop()!)
+  expect(files[0]).toMatchObject({ id: 'yard', schema: { required: ['format', 'id', 'kind', 'objects'] } })
+  expect(files[2].schema.properties.screens).toBeDefined()
+  expect(lines).toEqual([
+    'yard: a "scene2D" file, public/content/yard.json',
+    'controls: a "controls" file, public/config/controls.json',
+    'flow: a "flow" file, public/screens/flow.json',
+    'hud: a "hud" file, public/screens/hud.json',
+    'menu: a "screen" file, public/screens/menu.json',
+    'pause: a "screen" file, public/screens/pause.json',
+    'save: a "screen" file, public/screens/save.json',
+    'saves: a "screen" file, public/screens/saves.json',
+    'win: a "screen" file, public/screens/win.json',
+  ])
 })
 
 test('content: MCP: the files come with a JSON Schema of their shape', async () => {

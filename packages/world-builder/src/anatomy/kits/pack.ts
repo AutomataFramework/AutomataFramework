@@ -3,7 +3,8 @@ import { readFileSync, readdirSync, lstatSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CompiledSectors } from '../../plan-compile/compile.ts'
 import { blueprintSchema, type Blueprint } from '../../kits/schema.ts'
-import { compileBlueprint } from '../../kits/compile.ts'
+import { trimMitres } from '../../kits/trim.ts'
+import { compileKit } from '../../kits/compile.ts'
 import { measureSpan } from '../span.ts'
 import { writeShell } from '../../surfaces/write.ts'
 import { surfaceSpans } from '../../surfaces/spans.ts'
@@ -42,7 +43,7 @@ export function kitLibrary(cwd?: string) {
   }
   return kits
 }
-export type Groups3D = ReturnType<typeof compileBlueprint>
+export type Groups3D = ReturnType<typeof compileKit>
 /**
  * Packs detailed geometry for a compiled sector plan.
  * @param plan - Compiled sector layout.
@@ -57,6 +58,7 @@ export function packAnatomy(
   const { owners, spans: shell } = surfaceSpans(plan)
   let owner = Object.keys(owners).length
   const spans: Parameters<typeof writeShell>[0] = decalSpans(plan, owners, pictures)
+  const mitres = trimMitres(plan)
   const bodies = []
   const entries = []
   const instances: object[] = []
@@ -87,7 +89,7 @@ export function packAnatomy(
       if (typeof value !== 'number') throw Error(id + ' needs a numeric ' + key + '.')
       inputs[key] = value
     }
-    const groups = compileBlueprint(
+    const groups = compileKit(
       blueprint,
       width,
       inputs,
@@ -101,6 +103,7 @@ export function packAnatomy(
         normalY: surfaceNormal.y,
         normalZ: surfaceNormal.z,
       },
+      mitres.get(id),
     )
     const origin = cornerOrigin?.(groups) ?? anchor
     entries.push({ id, groups, moving: kit === 'door-leaf' || kit === 'shutters' })
@@ -168,15 +171,17 @@ export function packAnatomy(
     bodies,
     shell,
     get anatomy() {
-      return writeShell(recess(spans, shell), undefined, owners, instances)
+      return writeShell(recess(spans, shell, mitres), undefined, owners, instances)
     },
   }
 }
 
 type Spans = Parameters<typeof writeShell>[0]
+const vectorKey = (p: Vector3D) => [p.x, p.y, p.z].map((n) => Math.round(n * 1e7)).join(',')
 // Keep the solid and hull intact. Only the rendered triangles can be recessed.
-function recess(spans: Spans, shell: Spans) {
-  return spans.map((span) => {
+function recess(spans: Spans, shell: Spans, mitres: ReturnType<typeof trimMitres>) {
+  const offsets = new Map<string, Map<string, Vector3D>>()
+  const recessed = spans.map((span) => {
     if (!span.normals) return span
     const points = span.points.slice()
     for (let i = 0; i < points.length; i += 3) {
@@ -188,12 +193,33 @@ function recess(spans: Spans, shell: Spans) {
       })
       if (parent)
         for (const [index, p] of triangle.entries()) {
+          if (mitres.has(span.id)) {
+            const vertex = vectorKey(p)
+            const normals = offsets.get(vertex) ?? new Map<string, Vector3D>()
+            normals.set(vectorKey(parent.normal), parent.normal)
+            offsets.set(vertex, normals)
+            continue
+          }
           const { x, y, z } = parent.normal
           points[i + index] = { x: p.x - 0.004 * x, y: p.y - 0.004 * y, z: p.z - 0.004 * z }
         }
     }
     return { ...span, points }
   })
+  // Both mitred ends and every triangle sharing the seam must move together.
+  for (const span of recessed) {
+    if (!mitres.has(span.id)) continue
+    for (const [index, point] of span.points.entries()) {
+      const moved = { ...point }
+      for (const normal of offsets.get(vectorKey(point))?.values() ?? []) {
+        moved.x -= 0.004 * normal.x
+        moved.y -= 0.004 * normal.y
+        moved.z -= 0.004 * normal.z
+      }
+      span.points[index] = moved
+    }
+  }
+  return recessed
 }
 function overlap(a: Vector3D[], b: Vector3D[], normal: Vector3D) {
   return [a, b].every((face) =>

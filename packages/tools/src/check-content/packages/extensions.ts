@@ -1,4 +1,5 @@
 import { discover } from '../../extensions/discover.ts'
+import { uidProblems } from '../uid.ts'
 import { writtenPath } from '../location.ts'
 import { atPicture, pixelProblems } from '../check.ts'
 import { modelProblems } from '../../check-models/models.ts'
@@ -56,6 +57,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
       if (typeof kind !== 'string') return
       const parsed = parseJson(text)
       if (!parsed.ok) return
+      problems.push(...uidProblems(file, parsed.value, parsed.lineOf))
       function inspectAction(name: string, line: number) {
         const owner = missing.find(
           (one) => Object.hasOwn(one.actions ?? {}, name) || one.prefixes?.some((prefix) => name.startsWith(prefix)),
@@ -116,6 +118,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   const parsed = parseJson(text)
   if (!parsed.ok) return result
   const manifest = parsed.value as Manifest
+  problems.push(...uidProblems(file, manifest, parsed.lineOf))
   result.content = manifest?.content
   if (Array.isArray(manifest?.assets))
     for (const asset of manifest.assets)

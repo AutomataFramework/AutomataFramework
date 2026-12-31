@@ -15,6 +15,7 @@ function advance(current: Visit, edge: Edge, goal: Vector3D, flags: PathFlags): 
   let position: Vector3D
   let cost = current.cost
   if ('link' in edge) {
+    if (edge.linkIndex !== undefined && flags.closedLinks?.includes(edge.linkIndex)) return
     const { kind, from3D, to3D } = edge.link
     if (flags.refuse?.includes(kind) || (flags.allow && !flags.allow.includes(kind))) return
     position = to3D
@@ -43,7 +44,7 @@ function corridor(last: Visit) {
  * @param routes - Mesh and links loaded once for the scene.
  * @param from3D - Starting world position.
  * @param to3D - Desired world position.
- * @param flags - Permitted or refused moves.
+ * @param flags - Permitted or refused moves and closed links.
  */
 export function findPath(
   routes: NavigationRoutes,

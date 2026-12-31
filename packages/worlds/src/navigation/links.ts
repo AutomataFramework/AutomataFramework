@@ -7,14 +7,19 @@ type NavigationLink = z.infer<typeof navigationLink>
 /** A move between two connected surfaces. */
 export type LinkType = NavigationLink['type']
 /** Restrict the moves a route can take. Refusal overrides permission. */
-export type PathFlags = { readonly allow?: readonly LinkType[]; readonly refuse?: readonly LinkType[] }
+export type PathFlags = {
+  readonly allow?: readonly LinkType[]
+  readonly refuse?: readonly LinkType[]
+  /** Zero-based indices in the links passed to readNavigation. Requery when doors change. */
+  readonly closedLinks?: readonly number[]
+}
 /** A walk to a corner or a directed crossing of a scene link. */
 export type PathStep =
   | { readonly kind: 'walk'; readonly to3D: Vector3D }
   | { readonly kind: LinkType; readonly from3D: Vector3D; readonly to3D: Vector3D; readonly cost: number }
 
 export type Portal = { left: Vector3D; right: Vector3D }
-export type Edge = { index: number } & (Portal | { link: Exclude<PathStep, { kind: 'walk' }> })
+export type Edge = { index: number } & (Portal | { linkIndex?: number; link: Exclude<PathStep, { kind: 'walk' }> })
 /** Polygons, directed edges and indices of scene links outside the mesh's reach. */
 export type NavigationRoutes = {
   readonly polygons: readonly (readonly Vector3D[])[]
@@ -60,6 +65,7 @@ export function readNavigation(file: unknown, links: readonly NavigationLink[]):
     else
       edges[from.index]!.push({
         index: to.index,
+        linkIndex: index,
         link: { kind: link.type, cost: link.cost, from3D: from.position, to3D: to.position },
       })
   }

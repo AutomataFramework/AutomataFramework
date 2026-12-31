@@ -86,7 +86,7 @@ export async function main(args: string[], io: Io): Promise<number> {
   })
   const result = await runCommand(command, input, io)
   if (result.ok) {
-    if (['create', 'delete', 'press', 'export'].includes(group)) io.say(JSON.stringify(result.value))
+    if (['content', 'create', 'delete', 'press', 'export'].includes(group)) io.say(JSON.stringify(result.value))
     return 0
   }
   const paint = createColors(io.colour === true)

@@ -1,5 +1,5 @@
 import { checkFile, parseJson, type Entry, type Path, type Problem, type Result } from '@automataframework/core'
-import { sectorsSchema, type SectorsPlan } from '@automataframework/3d/scene'
+import { sectorsSchema, surfaceMaterials, type SectorsPlan } from '@automataframework/3d/scene'
 import { trianglesOverlap, triangulate2D, type Triangle2D } from '../plan/polygon-geometry.ts'
 import { checkNavigationLinks3D } from '../plan-compile/ground.ts'
 import {
@@ -80,6 +80,14 @@ export function checkSectors(text: string, entry: Entry): Result<CompiledSectors
   const meshes: Triangle2D[][] = []
   for (const [index, s] of plan.sectors.entries()) {
     const path = ['sectors', index]
+    for (const [side, surface] of Object.entries(s.surfaces)) {
+      if (surface && !Object.hasOwn(surfaceMaterials, surface.material))
+        issue(
+          [...path, 'surfaces', side, 'material'],
+          `Unknown material "${surface.material}" on ${s.id} ${side}.`,
+          'Choose a material from ' + Object.keys(surfaceMaterials).join(', ') + '.',
+        )
+    }
     try {
       meshes.push(triangulate2D(splitPerimeter(s, shell.portals)))
     } catch {

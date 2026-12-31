@@ -46,7 +46,7 @@ export function determinismProblems(files: readonly CodeFile[]): Problem[] {
         line: source.slice(0, match.index).split('\n').length,
         message: name + ' can make a replay diverge across runs or engines.',
         fix: !method
-          ? 'Use simulation.state.tick for elapsed time.'
+          ? 'Use gameTick(simulation) from @automataframework/core for elapsed time.'
           : method === 'random'
             ? 'Use random(simulation) from @automataframework/core.'
             : 'Use deterministic helpers such as sine, cosine or angleOf from @automataframework/core, or a lookup table.',

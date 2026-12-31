@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Multi-storey map geometry
+
+- Use `geometryOfSectors` to map rooms and openings or `geometryOfNavigation` to map the perimeter of a baked navigation mesh. `sliceFloors` groups overlapping height spans and `floorAt` selects the floor at the player’s height.
+
+<!-- Public API: adc5f7f427826392822269f295f8949bdd6f1c2445a463a1f30a9bd338396b8c -->
+
 ### Hearing, route closures and body movement
 
 - Pass `{ skip: [listener, source] }` as the fifth argument to `hears` to ignore those body ids while checking for obstacles.

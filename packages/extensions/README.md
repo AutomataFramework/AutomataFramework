@@ -488,3 +488,23 @@ actions on the game’s rule manager. Use a repeatable rule for each visit to a 
 Its `shop.open` or `recipes.open` action takes the file id. The local game pauses while the screen
 is open. Send player commands to the same manager so the next tick records purchases and unlocks.
 See the [example files](../shell/tests/lib/market.ts) and [game](../shell/tests/fixtures/test-game/src/game.ts).
+
+## Multi-storey floor plans
+
+Use `geometryOfSectors` to read a `sectors3D` plan. In the [tower](../../docs/examples/navigation3D.json),
+the hall and landing share a floor. The roof starts at five metres. Open passages and steps leave
+gaps in the walls.
+
+```ts
+import { floorAt, geometryOfSectors } from '@automataframework/extensions/maps'
+
+const plan = await fetch('/content/tower.json').then((response) => response.json())
+const tower = geometryOfSectors(plan)
+const landing = floorAt(tower.floors, 2.5)
+const roof = floorAt(tower.floors, 5)
+```
+
+At bake time, `geometryOfNavigation(file)` projects the navigation mesh onto the XZ plane and
+keeps only the perimeter of each floor. Both readers use `sliceFloors(items)` to group spans
+with a common height. Each item has an `id`, a `low` and a `high`. Each returned `FloorBand`
+includes its items and runs from `from` up to but excluding `to`.

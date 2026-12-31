@@ -378,7 +378,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
 
     // Reaching it was a checkpoint, so the game saved itself. The pause button on the screen pauses; Save, then Save 1,
     // keeps the game as it paused. A reload, then Continue, brings back that newest save.
-    await page.locator('.automata-shell .pausebtn').click()
+    await page.getByRole('button', { name: 'Pausa', exact: true }).click()
     await screenIs(page, 'pause')
     const saved = await page.evaluate(() => (window as any)['__automata'].hash() as string)
     const coinThen = await thing(page, 'coin')

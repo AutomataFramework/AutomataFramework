@@ -15,7 +15,11 @@ export function zones(hud: Hud | undefined, present: (player: number) => boolean
     const where = item.where ?? 'top-left'
     if (item.type === 'goal') objectives.push(entry)
     else if (item.type === 'minimap') minimap ??= entry
-    else if (where === 'top-left' && ['text', 'count', 'bar'].includes(item.type)) stats.push(entry)
+    else if (
+      where === 'top-left' &&
+      (item.type === 'count' || item.type === 'bar' || (item.type === 'text' && item.as !== 'words'))
+    )
+      stats.push(entry)
     else (slots[where] ??= []).push(entry)
   }
   return { stats, objectives, minimap, slots }

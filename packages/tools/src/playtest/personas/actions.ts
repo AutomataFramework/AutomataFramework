@@ -22,10 +22,14 @@ const directions: [number, number][] = [
   [diagonal, -diagonal],
 ]
 
-export function candidates(actions: ActionSet, best: (choices: PlayerInput[]) => PlayerInput) {
-  const stick = actions.sticks[0]
+export function movements(stick?: string) {
   const moves: PlayerInput[] = [{ down: [], sticks: {} }]
   if (stick) for (const direction of directions) moves.push({ down: [], sticks: { [stick]: direction } })
+  return moves
+}
+
+export function candidates(actions: ActionSet, best: (choices: PlayerInput[]) => PlayerInput) {
+  const moves = movements(actions.sticks[0])
   const direction = best(moves)
   const presses = actions.buttons
     .slice(0, 12 - moves.length)

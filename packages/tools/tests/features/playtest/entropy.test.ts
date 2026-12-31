@@ -239,7 +239,7 @@ test('simultaneous button findings keep distinct replays', async () => {
 test('the budget ends between seeds and every report and replay byte repeats', async () => {
   using folder = project('mash')
   using lab = await openLab(folder.path)
-  const command = playtestCommands[1]
+  const command = playtestCommands.find((one) => one.name === 'playtest entropy')!
   async function capture(output: string) {
     let clock = 0
     const options = command.input.parse({ output, seeds: 2, seconds: 4, budget: 1 })

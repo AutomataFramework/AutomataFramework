@@ -2,7 +2,6 @@
 name: use-the-tools
 description: Use when checking a change, trying inputs, saving a play, taking a picture or sharing the game.
 ---
-
 # Use the tools
 Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
 Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
@@ -16,6 +15,7 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | `npm run check` | `check_game` | Find mistakes or use `--graph` to see references. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
 | `npm run playtest risk` | `playtest_risk` | Compare cautious, greedy and novice play across seeds. |
+| `npm run playtest fairness` | `playtest_fairness` | Forensics for unfair or cheap deaths across seeds. |
 | `npm run playtest entropy` | `playtest_entropy` | Check input variety, paths and one-button exploits. |
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |

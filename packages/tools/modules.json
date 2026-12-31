@@ -31,6 +31,7 @@
   "playtest",
   "playtest/personas",
   "playtest/risk",
+  "playtest/fairness",
   "playtest/entropy",
   "playtest/commands",
   "dev",

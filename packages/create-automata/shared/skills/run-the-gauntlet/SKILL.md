@@ -42,6 +42,7 @@ All three must pass. Great looks cannot make up for weak play.
 
 Choose either two or three screenshots from a released game in the same style, or an AI-generated version
 of the game's own screenshot made with the prompt "reimagine this".
+Use `.agents/skills/reimagine-this/SKILL.md` to make and choose that target.
 Cover the names and mix the reference images with frames from the game in random order.
 Ask the critic to identify the reference before playing. Judge stills and motion at computer and phone sizes.
 Pass only if the critic cannot reliably pick out the reference and the game holds up in motion.

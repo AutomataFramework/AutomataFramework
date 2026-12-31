@@ -20,12 +20,15 @@ export function readiness(adapter: AssetAdapter, settings: Settings, io: Io) {
   if (missing) return 'needs ' + missing
   const entry = settings.adapters[name]
   if (entry && 'kind' in entry) return 'ready'
-  if (name === 'soundfont') {
-    if (!entry?.program) return 'needs adapters.soundfont.program'
-    if (!entry.soundFont) return 'needs adapters.soundfont.soundFont'
-  }
+  if (name === 'soundfont' && !entry?.program) return 'needs adapters.soundfont.program'
+  if (name === 'soundfont' && !entry?.soundFont) return 'needs adapters.soundfont.soundFont'
+  if (name === 'comfyui' && !entry?.baseUrl) return 'needs baseUrl'
+  if (name === 'comfyui' && !entry?.workflow) return 'needs workflow'
+  if (name === 'blender' && !entry?.program) return 'needs program'
+  if (name === 'blender' && !entry?.script) return 'needs script'
+  if (name === 'local-speech' && !entry?.command) return 'needs command'
   const fallback = adapter.authMode === 'subscription-cli' ? name : undefined
-  const program = entry?.program ?? entry?.command?.[0] ?? fallback
+  const program = name === 'blender' || name === 'soundfont' ? entry?.program : (entry?.command?.[0] ?? fallback)
   const folders = (io.env.PATH ?? '').split(delimiter)
   if (program && !present(program) && !folders.some((folder) => present(join(folder, program))))
     return 'needs ' + program

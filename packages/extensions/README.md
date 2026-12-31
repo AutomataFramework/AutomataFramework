@@ -287,7 +287,22 @@ The Map tab lists only found places. Drag to pan, zoom or find the player. Choos
 a pin, choose a pin to remove it, or choose an open gate and confirm travel. Legend filters last for the
 page session. Pins live in rule memory and follow saves. The preview's `/map/` route demonstrates both HUD items.
 
-A `map` file names a `picture`, a `paths` file or both. Each place names an entry in the legend.
+A format 3 [map](../../docs/examples/map.json) can use a picture or name a drawing source.
+Use `routes` to link travel to a paths file independently of the drawing. Each place names a legend
+entry. Give the entry an image in `icon`, a built-in name from `glyphNames` in `glyph`, or just a label.
+A picture needs `bounds2D` with an origin and positive dimensions unless a source supplies its extent.
+
+Call `resolveMap(content, item, level)` with the loaded files and the current level id. It uses
+`item.map` first, then a map for that level. Without either, the legend and places are empty.
+A picture takes precedence over a named source. Without either, the resolver looks for
+`mapGeometry`, `sectors3D`, `scene2D`, `tilemap2D`, then `paths`. In the first kind it finds, it uses
+the level id or the only file. If several files remain, read `diagnostic` and set an explicit source.
+
+The [lobby plan](../../docs/examples/mapGeometry.json) stores a room in metres. Each floor has
+a lower height `from` and an exclusive upper height `to`. Bands may touch. Use `fog.mode` of
+`room` for areas with room ids, or `radius` with a positive distance. The headless resolver returns
+geometry for custom renderers. The built-in drawing still displays pictures and paths.
+
 Call `updateMap(simulation, file, memory, position2D)` each tick to discover places within reach. Use `findPlace`
 to reveal one explicitly. Read discoveries with `placeFound` and pins with `mapPins`. A map holds
 eight pins. `pinMap` returns the first free slot or null. `unpinMap` releases a slot.
@@ -296,7 +311,8 @@ Register `registerMapActions(rules, maps, read)` before adding rules. Return the
 `levels` from `read(event)`. Players may send `map.pin`, `map.unpin` and `map.travel`. Only a rule
 can send `map.find`. Travel checks discovery and the destination's conditions, then requests the
 level change if the player is alive and no change is queued or running. For cross-file checks during registration,
-pass a set of item ids after the stats file or `{ paths, places }` arrays after the map reader.
+pass a set of item ids after the stats file or `{ paths, places }` after the map reader. Include arrays keyed by
+source kind when a map names other files, such as `mapGeometry`.
 
 Call `marker(simulation, { kind: 'goal', position2D })` or use `'player'` each tick. The latest tick holds up to 16
 markers. Call `listenFrom2D(renderer, position2D, width)` at the camera centre and pass `position2D` to `playSound`.

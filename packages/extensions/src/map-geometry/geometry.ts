@@ -6,7 +6,7 @@ export type MapBounds = { x: number; y: number; width: number; height: number }
 export type MapArea = {
   id: string
   /** Shared by the areas of one room. Fog mode "room" and room labels use it. */
-  room?: string
+  room?: string | undefined
   kind: 'floor' | 'solid'
   /** The outline first, then any holes. Closed, not repeated at the end. */
   loops2D: readonly (readonly Vector2D[])[]

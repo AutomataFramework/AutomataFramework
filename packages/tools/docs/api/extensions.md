@@ -898,10 +898,16 @@ statsSchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInternals
 export type FloorBand<Item> = Pick<MapFloor, 'id' | 'from' | 'to'> & { items: Item[]; };
 ```
 
+### `GlyphName`
+
+```typescript
+export type GlyphName = z.infer<typeof glyphName>;
+```
+
 ### `MapArea`
 
 ```typescript
-export type MapArea = { id: string; room?: string; kind: 'floor' | 'solid'; loops2D: readonly (readonly Vector2D[])[]; };
+export type MapArea = { id: string; room?: string | undefined; kind: 'floor' | 'solid'; loops2D: readonly (readonly Vector2D[])[]; };
 ```
 
 ### `MapBounds`
@@ -919,7 +925,7 @@ export type MapDoor = MapSegment & { kind: 'open' | 'step' | 'door' | 'window' |
 ### `MapFile`
 
 ```typescript
-export type MapFile = z.input<typeof map>;
+export type MapFile = z.input<typeof map> & { size?: { width: number; height: number; }; };
 ```
 
 ### `MapFloor`
@@ -934,6 +940,12 @@ export type MapFloor = { id: string; from: number; to: number; areas: readonly M
 export type MapGeometry = { unit: 'pixel' | 'metre'; bounds2D: MapBounds; floors: readonly MapFloor[]; };
 ```
 
+### `MapGeometryFile`
+
+```typescript
+export type MapGeometryFile = z.infer<typeof mapGeometrySchema>;
+```
+
 ### `MapPin`
 
 ```typescript
@@ -943,7 +955,7 @@ export type MapPin = { slot: number; position2D: Vector2D; };
 ### `MapReferences`
 
 ```typescript
-export type MapReferences = { paths: readonly PathsFile[]; places: readonly PlacesFile[]; };
+export type MapReferences = { paths: readonly PathsFile[]; places: readonly PlacesFile[]; mapGeometry?: readonly { id: string; floors?: MapGeometryFile['floors']; }[]; sectors3D?: readonly { id: string; sectors?: readonly { region: string; walkable?: boolean | undefined; }[]; }[]; scene2D?: readonly { id: string; objects?: readonly { id: string; components?: Record<string, unknown>; }[]; }[]; tilemap2D?: readonly { id: string; }[]; };
 ```
 
 ### `MapSegment`
@@ -1000,10 +1012,34 @@ export declare function geometryOfSectors(file: SectorSource): MapGeometry;
 export declare function geometryOfTilemap(tilemap: TilemapSource, layers?: readonly string[]): MapGeometry;
 ```
 
+### `glyphName`
+
+```typescript
+glyphName: z.ZodEnum<{ checkpoint: "checkpoint"; chest: "chest"; danger: "danger"; door: "door"; enemy: "enemy"; exit: "exit"; home: "home"; item: "item"; key: "key"; person: "person"; pin: "pin"; quest: "quest"; save: "save"; shop: "shop"; sign: "sign"; "stairs-down": "stairs-down"; "stairs-up": "stairs-up"; star: "star"; }>
+```
+
+### `glyphNames`
+
+```typescript
+glyphNames: readonly ['pin', 'door', 'checkpoint', 'sign', 'shop', 'quest', 'person', 'enemy', 'item', 'chest', 'key', 'stairs-up', 'stairs-down', 'save', 'danger', 'star', 'home', 'exit']
+```
+
+### `mapGeometryKind`
+
+```typescript
+mapGeometryKind: import("@automataframework/core").ContentKind<{ format: 1; id: string; uid?: import("@automataframework/core").ResourceUID | undefined; kind: "mapGeometry"; unit: "metre" | "pixel"; bounds2D: { x: number; y: number; width: number; height: number; }; floors: { id: string; from: number; to: number; areas: { id: string; kind: "floor" | "solid"; room?: string | undefined; loops2D: { x: number; y: number; }[][]; }[]; walls2D: { a2D: { x: number; y: number; }; b2D: { x: number; y: number; }; }[]; doors2D: { a2D: { x: number; y: number; }; b2D: { x: number; y: number; }; kind: "door" | "open" | "partition" | "step" | "window"; }[]; lines2D: { a2D: { x: number; y: number; }; b2D: { x: number; y: number; }; }[]; }[]; }>
+```
+
+### `mapGeometrySchema`
+
+```typescript
+mapGeometrySchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInternals<1, number>>; id: z.ZodString; uid: z.ZodOptional<z.ZodType<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID, z.core.$ZodTypeInternals<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID>>>; kind: z.ZodLiteral<"mapGeometry">; unit: z.ZodEnum<{ metre: "metre"; pixel: "pixel"; }>; bounds2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; width: z.ZodNumber; height: z.ZodNumber; }, z.core.$strict>; floors: z.ZodArray<z.ZodObject<{ id: z.ZodString; from: z.ZodNumber; to: z.ZodNumber; areas: z.ZodArray<z.ZodObject<{ id: z.ZodString; kind: z.ZodEnum<{ floor: "floor"; solid: "solid"; }>; room: z.ZodOptional<z.ZodString>; loops2D: z.ZodArray<z.ZodArray<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>>>; }, z.core.$strict>>; walls2D: z.ZodArray<z.ZodObject<{ a2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>; b2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>; }, z.core.$strict>>; doors2D: z.ZodArray<z.ZodObject<{ a2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>; b2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>; kind: z.ZodEnum<{ door: "door"; open: "open"; partition: "partition"; step: "step"; window: "window"; }>; }, z.core.$strict>>; lines2D: z.ZodArray<z.ZodObject<{ a2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>; b2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>; }, z.core.$strict>>; }, z.core.$strict>>; }, z.core.$strict>
+```
+
 ### `mapKind`
 
 ```typescript
-mapKind: import("@automataframework/core").ContentKind<{ format: 2; id: string; uid?: import("@automataframework/core").ResourceUID | undefined; kind: "map"; picture?: string | undefined; paths?: string | undefined; size?: { width: number; height: number; } | undefined; legend: { id: string; label: string; icon: string; }[]; places: { id: string; name: string; position2D: { x: number; y: number; }; legend: string; reach?: number | undefined; found?: boolean | undefined; travel?: { to: string; arrive: string; when?: ({ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("@automataframework/core").Condition[]; })[] | undefined; } | undefined; }[]; }>
+mapKind: import("@automataframework/core").ContentKind<{ format: 3; id: string; uid?: import("@automataframework/core").ResourceUID | undefined; kind: "map"; level?: string | undefined; source?: { type: "tilemap2D"; tilemap: string; layers?: string[] | undefined; } | { type: "scene2D"; scene: string; } | { type: "paths"; paths: string; } | { type: "sectors3D"; sectors: string; } | { type: "geometry"; geometry: string; } | undefined; routes?: string | undefined; picture?: string | undefined; bounds2D?: { x: number; y: number; width: number; height: number; } | undefined; floors?: { id: string; from: number; to: number; label?: string | undefined; picture?: string | undefined; }[] | undefined; fog?: { mode: "off" | "radius" | "room"; radius?: number | undefined; } | undefined; markers?: { places?: boolean | undefined; rooms?: boolean | undefined; } | undefined; legend: { id: string; label: string; icon?: string | undefined; glyph?: "checkpoint" | "chest" | "danger" | "door" | "enemy" | "exit" | "home" | "item" | "key" | "person" | "pin" | "quest" | "save" | "shop" | "sign" | "stairs-down" | "stairs-up" | "star" | undefined; }[]; places: { id: string; name: string; position2D: { x: number; y: number; }; legend: string; reach?: number | undefined; found?: boolean | undefined; travel?: { to: string; arrive: string; when?: ({ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("@automataframework/core").Condition[]; })[] | undefined; } | undefined; }[]; }>
 ```
 
 ### `mapPins`
@@ -1015,7 +1051,7 @@ export declare function mapPins(file: MapFile, memory: RuleMemory): MapPin[];
 ### `mapSchema`
 
 ```typescript
-mapSchema: z.ZodObject<{ format: z.ZodType<2, number, z.core.$ZodTypeInternals<2, number>>; id: z.ZodString; uid: z.ZodOptional<z.ZodType<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID, z.core.$ZodTypeInternals<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID>>>; kind: z.ZodLiteral<"map">; picture: z.ZodOptional<z.ZodString>; paths: z.ZodOptional<z.ZodString>; size: z.ZodOptional<z.ZodObject<{ width: z.ZodNumber; height: z.ZodNumber; }, z.core.$strict>>; legend: z.ZodArray<z.ZodObject<{ id: z.ZodString; label: z.ZodString; icon: z.ZodString; }, z.core.$strict>>; places: z.ZodArray<z.ZodObject<{ id: z.ZodString; name: z.ZodString; position2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>; legend: z.ZodString; reach: z.ZodOptional<z.ZodNumber>; found: z.ZodOptional<z.ZodBoolean>; travel: z.ZodOptional<z.ZodObject<{ to: z.ZodString; arrive: z.ZodString; when: z.ZodOptional<z.ZodArray<z.ZodType<{ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("@automataframework/core").Condition[]; }, import("@automataframework/core").WrittenCondition, z.core.$ZodTypeInternals<{ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("@automataframework/core").Condition[]; }, import("@automataframework/core").WrittenCondition>>>>; }, z.core.$strict>>; }, z.core.$strict>>; }, z.core.$strict>
+mapSchema: z.ZodPreprocess<z.ZodObject<{ format: z.ZodType<3, number, z.core.$ZodTypeInternals<3, number>>; id: z.ZodString; uid: z.ZodOptional<z.ZodType<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID, z.core.$ZodTypeInternals<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID>>>; kind: z.ZodLiteral<"map">; level: z.ZodOptional<z.ZodString>; source: z.ZodOptional<z.ZodDiscriminatedUnion<[z.ZodObject<{ type: z.ZodLiteral<"tilemap2D">; tilemap: z.ZodString; layers: z.ZodOptional<z.ZodArray<z.ZodString>>; }, z.core.$strict>, z.ZodObject<{ type: z.ZodLiteral<"scene2D">; scene: z.ZodString; }, z.core.$strict>, z.ZodObject<{ type: z.ZodLiteral<"paths">; paths: z.ZodString; }, z.core.$strict>, z.ZodObject<{ type: z.ZodLiteral<"sectors3D">; sectors: z.ZodString; }, z.core.$strict>, z.ZodObject<{ type: z.ZodLiteral<"geometry">; geometry: z.ZodString; }, z.core.$strict>], "type">>; routes: z.ZodOptional<z.ZodString>; picture: z.ZodOptional<z.ZodString>; bounds2D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; width: z.ZodNumber; height: z.ZodNumber; }, z.core.$strict>>; floors: z.ZodOptional<z.ZodArray<z.ZodObject<{ id: z.ZodString; from: z.ZodNumber; to: z.ZodNumber; label: z.ZodOptional<z.ZodString>; picture: z.ZodOptional<z.ZodString>; }, z.core.$strict>>>; fog: z.ZodOptional<z.ZodObject<{ mode: z.ZodEnum<{ off: "off"; radius: "radius"; room: "room"; }>; radius: z.ZodOptional<z.ZodNumber>; }, z.core.$strict>>; markers: z.ZodOptional<z.ZodObject<{ places: z.ZodOptional<z.ZodBoolean>; rooms: z.ZodOptional<z.ZodBoolean>; }, z.core.$strict>>; legend: z.ZodArray<z.ZodObject<{ id: z.ZodString; label: z.ZodString; icon: z.ZodOptional<z.ZodString>; glyph: z.ZodOptional<z.ZodEnum<{ checkpoint: "checkpoint"; chest: "chest"; danger: "danger"; door: "door"; enemy: "enemy"; exit: "exit"; home: "home"; item: "item"; key: "key"; person: "person"; pin: "pin"; quest: "quest"; save: "save"; shop: "shop"; sign: "sign"; "stairs-down": "stairs-down"; "stairs-up": "stairs-up"; star: "star"; }>>; }, z.core.$strict>>; places: z.ZodArray<z.ZodObject<{ id: z.ZodString; name: z.ZodString; position2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>; legend: z.ZodString; reach: z.ZodOptional<z.ZodNumber>; found: z.ZodOptional<z.ZodBoolean>; travel: z.ZodOptional<z.ZodObject<{ to: z.ZodString; arrive: z.ZodString; when: z.ZodOptional<z.ZodArray<z.ZodType<{ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("@automataframework/core").Condition[]; }, import("@automataframework/core").WrittenCondition, z.core.$ZodTypeInternals<{ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("@automataframework/core").Condition[]; }, import("@automataframework/core").WrittenCondition>>>>; }, z.core.$strict>>; }, z.core.$strict>>; }, z.core.$strict>, unknown> & { shape: { format: z.ZodType<3, number, z.core.$ZodTypeInternals<3, number>>; id: z.ZodString; uid: z.ZodOptional<z.ZodType<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID, z.core.$ZodTypeInternals<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID>>>; kind: z.ZodLiteral<"map">; level: z.ZodOptional<z.ZodString>; source: z.ZodOptional<z.ZodDiscriminatedUnion<[z.ZodObject<{ type: z.ZodLiteral<"tilemap2D">; tilemap: z.ZodString; layers: z.ZodOptional<z.ZodArray<z.ZodString>>; }, z.core.$strict>, z.ZodObject<{ type: z.ZodLiteral<"scene2D">; scene: z.ZodString; }, z.core.$strict>, z.ZodObject<{ type: z.ZodLiteral<"paths">; paths: z.ZodString; }, z.core.$strict>, z.ZodObject<{ type: z.ZodLiteral<"sectors3D">; sectors: z.ZodString; }, z.core.$strict>, z.ZodObject<{ type: z.ZodLiteral<"geometry">; geometry: z.ZodString; }, z.core.$strict>], "type">>; routes: z.ZodOptional<z.ZodString>; picture: z.ZodOptional<z.ZodString>; bounds2D: z.ZodOptional<z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; width: z.ZodNumber; height: z.ZodNumber; }, z.core.$strict>>; floors: z.ZodOptional<z.ZodArray<z.ZodObject<{ id: z.ZodString; from: z.ZodNumber; to: z.ZodNumber; label: z.ZodOptional<z.ZodString>; picture: z.ZodOptional<z.ZodString>; }, z.core.$strict>>>; fog: z.ZodOptional<z.ZodObject<{ mode: z.ZodEnum<{ off: "off"; radius: "radius"; room: "room"; }>; radius: z.ZodOptional<z.ZodNumber>; }, z.core.$strict>>; markers: z.ZodOptional<z.ZodObject<{ places: z.ZodOptional<z.ZodBoolean>; rooms: z.ZodOptional<z.ZodBoolean>; }, z.core.$strict>>; legend: z.ZodArray<z.ZodObject<{ id: z.ZodString; label: z.ZodString; icon: z.ZodOptional<z.ZodString>; glyph: z.ZodOptional<z.ZodEnum<{ checkpoint: "checkpoint"; chest: "chest"; danger: "danger"; door: "door"; enemy: "enemy"; exit: "exit"; home: "home"; item: "item"; key: "key"; person: "person"; pin: "pin"; quest: "quest"; save: "save"; shop: "shop"; sign: "sign"; "stairs-down": "stairs-down"; "stairs-up": "stairs-up"; star: "star"; }>>; }, z.core.$strict>>; places: z.ZodArray<z.ZodObject<{ id: z.ZodString; name: z.ZodString; position2D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; }, z.core.$strict>; legend: z.ZodString; reach: z.ZodOptional<z.ZodNumber>; found: z.ZodOptional<z.ZodBoolean>; travel: z.ZodOptional<z.ZodObject<{ to: z.ZodString; arrive: z.ZodString; when: z.ZodOptional<z.ZodArray<z.ZodType<{ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("@automataframework/core").Condition[]; }, import("@automataframework/core").WrittenCondition, z.core.$ZodTypeInternals<{ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("@automataframework/core").Condition[]; }, import("@automataframework/core").WrittenCondition>>>>; }, z.core.$strict>>; }, z.core.$strict>>; }; }
 ```
 
 ### `maps`
@@ -1046,6 +1082,12 @@ export declare function placeFound(file: MapFile, memory: RuleMemory, place: str
 
 ```typescript
 export declare function registerMapActions<Subject>(manager: RuleManager<Subject>, files: readonly MapFile[], read: (event: RuleEvent<Subject>) => { levels: Levels; life: Life; }, references?: MapReferences): void;
+```
+
+### `resolveMap`
+
+```typescript
+export declare function resolveMap(content: Pick<Content, 'files'>, item: { map?: string; }, level?: string): { map: { id?: string; level?: string; picture?: string; } & { source?: Record<string, unknown> & { type: string; layers?: string[]; }; legend: unknown[]; places: unknown[]; }; picture: string | undefined; source: { kind: string; id: string; } | undefined; geometry: MapGeometry | undefined; diagnostic: string | undefined; };
 ```
 
 ### `simplifyMapGeometry`

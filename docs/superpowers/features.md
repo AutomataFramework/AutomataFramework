@@ -782,6 +782,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | --- | --- | --- |
 | Earn an achievement once per save | `packages/extensions/tests/features/stats/stats.test.ts` | "B19: earning an achievement sets its flag and sends one notice per save" |
 | Read stat counts from qualities and items | `packages/extensions/tests/features/stats/stats.test.ts` | "B20: counts read one fact and leave state paths for the shell" |
+| Pick a map from the level or the HUD | `packages/extensions/tests/features/maps/resolve.test.ts` | "an explicit map beats the level map and a picture beats its source" |
+| Resolve automatic drawings in priority order | `packages/extensions/tests/features/maps/resolve.test.ts` | "automatic maps use the first available kind before trying a level id" |
+| Report ambiguous minimap sources | `packages/extensions/tests/features/maps/resolve.test.ts` | "an exact level id breaks ties and ambiguity stops the search" |
+| Check a baked map before loading | `packages/extensions/tests/features/maps/format.test.ts` | "baked geometry checks world units, loops, doors and floor bands" |
+| Upgrade old maps without changing travel | `packages/extensions/tests/features/maps/format.test.ts` | "the two older map formats separate drawing from routes and keep the original data" |
 | Select a floor by player height | `packages/extensions/tests/map-geometry/floors.test.ts` | "floorAt includes the lower boundary and falls back to the end floors" |
 | Map a split-level dock under a roof | `packages/extensions/tests/map-geometry/floors.test.ts` | "a split-level dock shares the bay floor and leaves the roof wall intact" |
 | Leave wall gaps for walkable openings | `packages/extensions/tests/map-geometry/floors.test.ts` | "only open and step passages cut the shared wall of a split level" |

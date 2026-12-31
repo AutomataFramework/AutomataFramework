@@ -20,6 +20,40 @@ for (const [name, [file, ids]] of Object.entries(older))
     expect(contentValue(kind, read)).toEqual(read)
   })
 
+for (const format of [1, 2])
+  test(`a format ${format} map keeps its art, places and travel conditions in format 3`, () => {
+    const kind = contentKinds.map as ContentKind
+    const when = [{ type: 'flag', name: 'open', value: true }]
+    const travel = { to: 'port', arrive: 'gate' }
+    const place = { id: 'inn', name: 'Inn', legend: 'home', position2D: { x: 8, y: 4 } }
+    const common = {
+      kind: 'map',
+      id: 'town',
+      uid: firstUid('map', 'town'),
+      picture: 'paper',
+      legend: [{ id: 'home', label: 'Home', icon: 'house' }],
+    }
+    const named = [{ ...when[0], id: format === 1 ? 'condition-1' : 'unlocked' }]
+    const places = [{ ...place, travel: { ...travel, when: named } }]
+    const written = {
+      ...common,
+      format,
+      paths: 'roads',
+      size: { width: 40, height: 20 },
+      places: format === 1 ? [{ ...place, travel: { ...travel, when } }] : places,
+    }
+    const read = contentValue(kind, written)
+    expect(read).toEqual({
+      ...common,
+      format: 3,
+      places,
+      source: { type: 'paths', paths: 'roads' },
+      routes: 'roads',
+      bounds2D: { x: 0, y: 0, width: 40, height: 20 },
+    })
+    expect(contentValue(kind, read)).toEqual(read)
+  })
+
 const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>
 
 for (const path of tracked.filter((file) => file.endsWith('public/automata.json')))

@@ -179,6 +179,17 @@ export function setBodyVelocity3D(source: PhysicsSource, id: string, velocity3D:
 }
 
 /**
+ * Sets a spatial body's angular velocity.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param angularVelocity3D - Rotation about the world axes in radians per second.
+ */
+export function setBodyAngularVelocity(source: PhysicsSource, id: string, angularVelocity3D: Vector3D) {
+  bodyOf(source, id).setAngvel(angularVelocity3D, true)
+  delete liveWorld(source).saved
+}
+
+/**
  * Immediately places a spatial body at a position and optional orientation.
  * @param source - Physics world owner.
  * @param id - Body identifier.

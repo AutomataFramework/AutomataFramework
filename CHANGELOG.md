@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Hearing, route closures and body movement
+
+- Pass `{ skip: [listener, source] }` as the fifth argument to `hears` to ignore those body ids while checking for obstacles.
+- Pass `closedLinks` to `findPath` or a mesh walker's `moveTo` to block individual crossings. Use zero-based indices into the original `readNavigation` links. Request a new route when a door opens or closes.
+- Pass `{ reportGrounded: true }` as the fourth argument to `moveCharacter2D` to get `{ status, grounded }`. Three arguments still return `'free'` or `'crushed'`.
+- Use `applyBodyImpulse2D` for an impulse in newton seconds at the centre of mass. Use `setBodyAngularVelocity` to set a 3D body's spin in radians per second.
+
+<!-- Public API: 9cb37a8b2bef9e5379c77d2d0d1da3d2aa70b3768c424e9105748a38acce8b57 -->
+
 ### Time of day
 
 - Use `sunDirection(time, clock)` for the direction toward the sun at a local solar hour. A clock on an atmosphere steers its live sun while the baked light keys stay in place. Try `/modern/?time=day` to watch sunrise through sunset in one minute.

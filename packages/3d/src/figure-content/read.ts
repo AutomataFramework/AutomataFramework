@@ -17,6 +17,7 @@ export type Figure = {
   model: string
   names?: ReturnType<typeof boneNames>
   sockets?: readonly BoneSocket[]
+  regions?: FigureFile['regions']
   /** Eye height in metres measured from the bind mesh when the rig has no eye marker. */
   bindEyeHeight?: number
   /** Bind-pose heights and head enclosure in metres for first-person views. */
@@ -59,6 +60,17 @@ export function readFigure(
       'Use a joint name from the figure’s rig.',
     )
   }
+  const used = new Set<string>()
+  const indices = new Set<number>()
+  for (const { index, sockets } of file.regions ?? []) {
+    if (indices.has(index)) return failure(figurePath, 'Duplicate region index.', 'Give each region its own byte.')
+    indices.add(index)
+    for (const socket of sockets) {
+      if (used.has(socket) || !file.sockets?.some((point) => point.id === socket))
+        return failure(figurePath, 'Invalid region socket "' + socket + '".', 'Use a known socket in one region.')
+      used.add(socket)
+    }
+  }
   const clips = new Map<string, Clip3D>()
   const sources = new Set(file.clips?.map((entry) => entry.model ?? model) ?? [model])
   for (const key of sources) {
@@ -86,6 +98,7 @@ export function readFigure(
     names,
     rig: rig.value,
     clips,
+    ...(file.regions && { regions: file.regions }),
     ...(file.sockets && { sockets: file.sockets }),
   }
   try {

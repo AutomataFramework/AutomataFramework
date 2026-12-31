@@ -17,7 +17,7 @@ import { reachCheckpoint, useDoor, type Levels } from '@automataframework/extens
 import { completeGoal, type GoalsFile } from '@automataframework/extensions/goals'
 import { bodyPosition3D, resetFloatingCapsule3D, touches3D, type FloatingCapsule3D } from '@automataframework/physics'
 import { toMap2D, type MapPlane } from '../agents/plane.ts'
-import type { Area } from './area.ts'
+import type { Area } from '../environment/area.ts'
 
 type Pieces = {
   capsule: FloatingCapsule3D & { gravityScale?: number }

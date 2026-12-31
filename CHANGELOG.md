@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Detachable figure regions
+
+- Mark a figure region as gone with `detachPart3D`. Affected sockets raise `unavailable` and held items raise `lostContact` once.
+- Use a mesh with `capFor` to close the opening. Saves keep the missing region. The falling piece and its particle burst last only in the current presentation.
+
+<!-- Public API: 55fb5c5ef5efaf645546c538b3a5ac56aefa793ddc859c1f38c8f0826ae6c00d -->
+
 ### 3D joints and ragdolls
 
 - Connect bodies with ball, fixed or hinge joints. Hinge limits use degrees.

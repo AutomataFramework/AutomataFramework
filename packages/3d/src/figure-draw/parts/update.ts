@@ -7,6 +7,17 @@ import { type Owner, type FigureUpdate, registry3D, figure, checkPart, length } 
  * @param changes - Attributes and layers to replace.
  */
 export function updateFigure(owner: Owner, id: string, changes: FigureUpdate): void {
+  if (changes.part === 'all') {
+    if (!changes.mask || changes.mask.points || Object.keys(changes).length !== 2)
+      throw Error('A whole figure update takes only a region mask.')
+    const masks = (registry3D(owner).regionMasks ??= new Map())
+    const { regions } = changes.mask
+    if (regions) {
+      length(id, 'mask.regions', 8, regions.length)
+      masks.set(id, regions.slice())
+    } else masks.delete(id)
+    return
+  }
   const { parts, dirty, draw, configure, count } = figure(owner, id)
   const index = changes.part ?? 0
   const current = parts[index]

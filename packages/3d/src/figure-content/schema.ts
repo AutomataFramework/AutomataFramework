@@ -40,6 +40,18 @@ const schema = z.strictObject({
       joints: field(z.record(name, name).optional(), { label: 'Joints' }),
     })
     .prefault({}),
+  regions: z
+    .array(
+      z.strictObject({
+        id: recordId,
+        index: z.int().min(0).max(255),
+        sockets: z.array(name),
+        radius: z.number().positive().optional(),
+        emitter: name.optional(),
+      }),
+    )
+    .superRefine(uniqueIds)
+    .optional(),
   sockets: z.array(socket).superRefine(uniqueIds).optional(),
   clips: z
     .array(

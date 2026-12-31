@@ -1,7 +1,7 @@
 import { cardLayer } from './parts/cards.ts'
 import { bindMorphs } from './deform/morphs.ts'
 import { capacity, keepSlot, resized } from './parts/buffers.ts'
-import { maskPart, visibility } from './parts/mask.ts'
+import { setCap, maskPart, visibility } from './parts/mask.ts'
 import type { FigureMask } from './api.ts'
 import { filteredBytes, prepareSplats } from './splats/levels.ts'
 import { posedRows, regionBytes3D } from '../draw/figure.ts'
@@ -42,6 +42,7 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       if (part.kind === 'mesh') bindMorphs(geometry, part.morphs, part.indices)
       if (part.kind === 'cloud') cloudSurface.set(geometry, part)
       geometry.layer = figureLayer3D(part.layer)
+      setCap(geometry, part.kind === 'mesh' ? part.capFor : undefined)
       if (part.kind === 'mesh' && part.afterFinish)
         cardLayer.set(geometry, { layer: geometry.layer, afterFinish: true })
       else cardLayer.delete(geometry)

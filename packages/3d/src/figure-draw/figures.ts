@@ -1,4 +1,5 @@
 import { coveredSkin } from './parts/surface.ts'
+import { setCap } from './parts/mask.ts'
 import { loadCard } from './parts/cards.ts'
 import { bindMorphs } from './deform/morphs.ts'
 import { regionBytes3D } from '../draw/figure.ts'
@@ -118,6 +119,8 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
       if (extras && typeof extras === 'object' && 'automataSlot' in extras && extras.automataSlot === 'covered')
         coveredSkin.set(geometry, true)
       loadCard(geometry, extras, 'meshes' in file)
+      if ('meshes' in file && extras && typeof extras === 'object' && 'automataCapFor' in extras)
+        setCap(geometry, z.int().min(0).max(255).parse(extras.automataCapFor))
       const indices = 'meshes' in file ? file.meshes[index]!.indices : undefined
       if ('meshes' in file) bindMorphs(geometry, file.meshes[index]!.morphs, indices)
       if (regions) {

@@ -75,11 +75,41 @@ export function attachTo(simulation: Simulation, item: Entity, figure: Entity, s
  * @param simulation - Simulation that owns the state.
  * @param item - Entity to detach.
  */
-export function detach(simulation: Simulation, item: Entity): void {
+export function detach(simulation: Simulation, item: Entity): void
+/** Releases everything held in a region and captures its pose before observers can move it. */
+export function detach(simulation: Simulation, item: Entity, region: string): ReturnType<typeof releaseRegion>
+export function detach(simulation: Simulation, item: Entity, region?: string) {
   if (!simulation.entities.has(item)) throw Error('Choose an item in this simulation.')
+  if (region !== undefined) return releaseRegion(simulation, item, region)
+  dropItem(item)
+}
+
+function dropItem(item: Entity) {
   const figure = item.targetFor(attachedTo3D)
   if (figure !== undefined) item.remove(attachedTo3D(figure))
   item.remove(heldSocket3D)
+}
+
+function releaseRegion(simulation: Simulation, entity: Entity, region: string) {
+  const figure = loaded(simulation.entities, entity.get(rigComponent)!.figure)
+  const part = figure.regions?.find(({ id }) => id === region)
+  if (!part) throw Error('Unknown region "' + region + '" on figure "' + figure.id + '".')
+  const pose = entity.get(poseComponent)!
+  const root = new Float32Array(pose.root)
+  const matrices = pose.matrices.slice()
+  if (!matrices.length) poseFigure(figure.rig, [], root, matrices)
+  const first = part.sockets[0]
+  const origin = decompose3D(first ? socketInPose(simulation, entity, first, matrices) : root)
+  if (!origin) throw Error('A detached part needs a nonzero scale.')
+  const held = simulation.plan.traits.has(heldSocket3D.traitName)
+    ? [...simulation.query(heldSocket3D)].filter((item) => item.targetFor(attachedTo3D) === entity)
+    : []
+  const sockets = part.sockets.map((socket) => ({
+    socket,
+    items: held.filter((item) => item.get(heldSocket3D)!.socket === socket),
+  }))
+  for (const { items } of sockets) for (const item of items) dropItem(item)
+  return { ...part, ...origin, matrices, sockets }
 }
 
 export function followSockets3D(simulation: Simulation) {

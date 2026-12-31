@@ -2502,6 +2502,7 @@
     "createPathMap3D",
     "createWalker",
     "crossPortal",
+    "detachPart3D",
     "environment",
     "environmentLoader",
     "environmentSchema",

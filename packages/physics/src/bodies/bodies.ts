@@ -106,6 +106,7 @@ export function addBody3D(
   }
   const body = live.world.createRigidBody(settings)
   live.bodies.set(id, body.handle)
+  if (body.isFixed()) live.staticRevision++
   shapes.forEach((shape, index) => {
     const collider = live.world.createCollider(shape, body)
     const key = colliderId(id, index)
@@ -136,6 +137,7 @@ export function removeBody3D(source: PhysicsSource, id: string) {
     live.colliders.delete(colliderId(id, index))
     live.grounds.delete(colliderId(id, index))
   }
+  if (body.isFixed()) live.staticRevision++
   live.world.removeRigidBody(body)
   live.bodies.delete(id)
   forget(live, id)
@@ -198,6 +200,7 @@ export function setBodyAngularVelocity(source: PhysicsSource, id: string, angula
  */
 export function placeBody3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion) {
   const body = bodyOf(source, id)
+  if (body.isFixed()) liveWorld(source).staticRevision++
   body.setTranslation(position3D, true)
   if (rotation3D) body.setRotation(rotation3D, true)
   delete liveWorld(source).saved
@@ -228,6 +231,7 @@ export function setShapeEnabled3D(source: PhysicsSource, id: string, shape: numb
   } else if (!Number.isInteger(shape) || shape < 0 || shape >= body.numColliders())
     throw new Error(`Choose an existing shape on body "${id}".`)
   else body.collider(shape).setEnabled(enabled)
+  if (body.isFixed()) liveWorld(source).staticRevision++
   delete liveWorld(source).saved
 }
 

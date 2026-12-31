@@ -1,6 +1,6 @@
 import type { Vector3D, Simulation, SimulationHost } from '@automataframework/core'
 import { addSceneBodies3D, addBody3D, setShapeEnabled3D, worldQuery3D } from '@automataframework/physics'
-import { fairGrow } from './area.ts'
+import { fairGrow } from '../environment/area.ts'
 import type { BuiltWorld } from './read.ts'
 
 /**

@@ -5,7 +5,7 @@ import { checkTemplate } from '../template-validation/command.ts'
 import { samplePose } from './pose.ts'
 import { bakeFigure3D, authorRecord } from './author.ts'
 import { type FigureFiles, listing, readText } from '../recipe-files/files.ts'
-import { registerFigure, saveFigures } from '../recipe-files/manifest.ts'
+import { ManifestLockTimeout, registerFigure, retryBusy, saveFigures } from '../recipe-files/manifest.ts'
 import { parseJson, type Manifest, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { baseSchema3D, controlLimits } from '../recipe/controls.ts'
@@ -43,7 +43,7 @@ async function check({ project }: FigureFiles, path = '.'): Promise<Result<strin
     else {
       const id = path === '.' ? undefined : path
       file = 'public/automata.json'
-      const parsed = parseJson(await readText(project, 'automata.json'))
+      const parsed = parseJson(await retryBusy(() => readText(project, 'automata.json')))
       const manifest = listing.safeParse(parsed.ok ? parsed.value : null)
       if (!parsed.ok || !manifest.success)
         return {
@@ -136,13 +136,20 @@ export async function authorGame3D(io: Io, id?: string): Promise<Result<null>> {
   try {
     const { project } = io.files
     const encode = new TextEncoder()
-    const manifest = JSON.parse(await readText(project, file)) as Manifest
+    const manifest = JSON.parse(await retryBusy(() => readText(project, file))) as Manifest
+    const inputs = new Set<string>()
+    const read = async (path: string) => {
+      const bytes = await retryBusy(() => project.read(path))
+      inputs.add(path)
+      return bytes
+    }
+    const files = { ...io.files, project: { ...project, read } }
     const entries = manifest.content.filter((entry) => entry.kind === 'appearance3D' && (!id || id === entry.id))
     if (!entries.length) return { ok: false, problems: [failure(file, 'No matching appearance is listed.')] }
     let changed = false
     const fittings = new Map<string, Fitting3D>()
     for (const entry of entries) {
-      const result = await compile(io.files, entry, fittings)
+      const result = await compile(files, entry, fittings)
       if (!result.ok) return result
       const name = entry.id
       const registration = registerFigure(manifest, name)
@@ -158,10 +165,13 @@ export async function authorGame3D(io: Io, id?: string): Promise<Result<null>> {
       await saveFigures(
         project,
         entries.map((entry) => entry.id),
+        inputs,
       )
     return { ok: true, value: null }
-  } catch {
-    return { ok: false, problems: [failure(file, 'Check the recipe ids and writable output paths in public.')] }
+  } catch (error) {
+    const message =
+      error instanceof ManifestLockTimeout ? error.message : 'Check the recipe ids and writable output paths in public.'
+    return { ok: false, problems: [failure(file, message)] }
   }
 }
 

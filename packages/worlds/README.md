@@ -46,6 +46,46 @@ listed in the bake, and the light field. Its `world` includes bodies, navigation
 complete group replaces the old one. For manual loads, call the returned `release()` after replacing it.
 The [harbour example](../examples-3d/world/src/main.ts) uses the same loader.
 
+## Check sector visibility
+
+Pass the original `world.sceneFile` from `readBuiltWorld` or `loadEnvironment` to
+`createSectorOcclusionIndex`. The loader associates the sector loops and portals with that object.
+A standalone scene or a copy of the file has no sector geometry.
+
+```ts
+import { createSectorOcclusionIndex } from '@automataframework/worlds'
+
+const index = createSectorOcclusionIndex(world.sceneFile)
+index.setBox('gate', true)
+const clear = index.visible(ear3D, source3D)
+const walls = index.wallsBetween(ear3D, source3D)
+```
+
+A shared wall counts once. A closed door or intact partition blocks the opening.
+`setBox(id, true)` opens a door or removes a partition. `sectorsSeenFrom(id)` returns the sector
+and all sectors connected through unblocked portals. Use `visible` for an exact line of sight.
+
+For live play, register one presentation system. This example reads a saved door map and the
+IDs of broken partitions. Let gameplay update those stores. Keep the index out of game state.
+
+```ts
+import { sharedAtom, sharedMap } from '@automataframework/core'
+
+const doors = sharedMap('doors', world.blockers.closed)
+const pieces = sharedAtom('pieces', [] as string[])
+engine.shared(doors, pieces).systems({
+  onPrepare: [
+    world.prepareOcclusion(
+      (view) => ({ closed: view.shared(doors).get(), broken: view.shared(pieces).get() }),
+      (index) => showLight(index.visible(lamp3D, target3D)),
+    ),
+  ],
+})
+```
+
+Frame preparation applies the latest facts after simulation ticks, including before drawing
+the first frame of a loaded game. Each new run starts from the scene's door and partition states.
+
 ## Detach a figure region
 
 Give the pilot's glove the same region byte on the mesh or cloud and in the figure file.

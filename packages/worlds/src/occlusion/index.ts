@@ -1,0 +1,82 @@
+import type { Scene3D } from '@automataframework/3d/scene'
+import type { PrepareSystem, SimulationView, Vector3D } from '@automataframework/core'
+import { box, type Portal } from './boxes.ts'
+import { boundaries, walk, type Sector } from './walk.ts'
+
+/** Presentation queries over a built world's sector boundaries and switchable boxes. */
+export type SectorOcclusionIndex = {
+  visible(from3D: Vector3D, to3D: Vector3D): boolean
+  wallsBetween(from3D: Vector3D, to3D: Vector3D): number
+  sectorsSeenFrom(sector: string): ReadonlySet<string>
+  setBox(id: string, open: boolean): void
+}
+
+type Geometry = { sectors: Sector[]; portals: Portal[] }
+const geometry = new WeakMap<Scene3D, Geometry>()
+
+/** Build an independent presentation index with the original door and partition states.
+ * @param scene - The sceneFile returned by readBuiltWorld.
+ */
+export function createSectorOcclusionIndex(scene: Scene3D): SectorOcclusionIndex {
+  const world = geometry.get(scene)
+  if (!world) throw Error('Use the sceneFile returned by readBuiltWorld for sector occlusion.')
+  const links = new Map(world.sectors.map(({ id }) => [id, [] as Portal[]]))
+  const boxes = new Map<string, ReturnType<typeof box>>()
+  for (const portal of world.portals) {
+    links.get(portal.from)!.push(portal)
+    links.get(portal.to)!.push(portal)
+    if (portal.door || portal.kind === 'partition') boxes.set(portal.id, box(portal))
+  }
+  const sectors = world.sectors.map((sector) => boundaries(sector, links.get(sector.id)!))
+  function wallsBetween(from3D: Vector3D, to3D: Vector3D) {
+    if (from3D.x === to3D.x && from3D.y === to3D.y && from3D.z === to3D.z) return 0
+    let count = walk(sectors, from3D, to3D)
+    for (const item of boxes.values()) if (!item.open && item.crosses(from3D, to3D)) count++
+    return count
+  }
+  return {
+    wallsBetween,
+    visible: (from3D, to3D) => wallsBetween(from3D, to3D) === 0,
+    sectorsSeenFrom(sector) {
+      const seen = new Set<string>()
+      if (links.has(sector)) seen.add(sector)
+      for (const current of seen) {
+        for (const { id, from, to } of links.get(current)!) {
+          if (boxes.get(id)?.open !== false) seen.add(current === from ? to : from)
+        }
+      }
+      return seen
+    },
+    setBox(id, open) {
+      const item = boxes.get(id)
+      if (!item) throw Error('Unknown door or partition "' + id + '".')
+      item.open = open
+    },
+  }
+}
+
+type Facts = { closed: Readonly<Record<string, boolean>>; broken: readonly string[] }
+
+export function sectorPresentation(scene: Scene3D, { sectors, portals }: Geometry) {
+  // Scene3D contains only the scene objects. Keep the decoded loops beside it without changing the file.
+  geometry.set(scene, { sectors, portals })
+  return (read: (view: SimulationView) => Facts, show: (index: SectorOcclusionIndex) => void): PrepareSystem => {
+    const runs = new WeakMap<object, { index: SectorOcclusionIndex; previous: Map<string, boolean> }>()
+    return (view) => {
+      let run = runs.get(view.state)
+      if (!run) {
+        run = { index: createSectorOcclusionIndex(scene), previous: new Map() }
+        runs.set(view.state, run)
+      }
+      const { closed, broken } = read(view)
+      for (const { id, door, kind } of portals) {
+        if (!door && kind !== 'partition') continue
+        const open = door ? !(closed[id] ?? door.closed) : broken.includes(id)
+        if (run.previous.get(id) === open) continue
+        run.index.setBox(id, open)
+        run.previous.set(id, open)
+      }
+      show(run.index)
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { contentValue, withIds } from '@automataframework/core'
 import { pathsKind, createBlockers } from '@automataframework/extensions/paths'
 import type { BodyDescription3D } from '@automataframework/physics/kinds'
 import { z } from 'zod'
+import { sectorPresentation } from '../occlusion/index.ts'
 import { createPathMap3D } from '../agents/paths.ts'
 
 const vector = z.object({ x: z.number(), y: z.number(), z: z.number() })
@@ -25,6 +26,7 @@ const worldFile = z.object({
     named.extend({
       walkable: z.boolean(),
       loop2D: z.array(point),
+      holes2D: z.array(z.array(point)).optional(),
       triangles: z.array(z.array(z.object({ point2D: point, floor: z.number(), ceiling: z.number() })).length(3)),
       region: identifier,
     }),
@@ -119,6 +121,7 @@ export function readBuiltWorld(source: unknown, colliders: unknown, objects: Sce
   const scene = resolveScene(sceneFile)
   return {
     ...world,
+    prepareOcclusion: sectorPresentation(sceneFile, world),
     bodies,
     map,
     blockers: createBlockers(world.paths),

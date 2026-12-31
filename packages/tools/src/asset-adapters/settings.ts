@@ -46,6 +46,9 @@ const adapterSchema = z.union([
     baseUrl: httpUrl.optional(),
     allowRemote: z.boolean().optional(),
     workflow: text.optional(),
+    voices: z.record(text, text).optional(),
+    program: text.optional(),
+    soundFont: text.optional(),
     command: command.optional(),
     perCallUsd: dollars.optional(),
   }),
@@ -193,7 +196,9 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
       ]
         .filter((adapter) => adapter.capabilities.includes(capability))
         .map((adapter) => adapter.name)
-      return [...new Set([...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? []), ...defaults])]
+      const preferred = [...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? [])]
+      if (capability === 'music' && defaults.includes('stable-audio')) preferred.push('stable-audio')
+      return [...new Set([...preferred, ...defaults])]
     },
     modelFor(name: string, model?: string) {
       return model ?? project.models?.[name] ?? options[name]?.model

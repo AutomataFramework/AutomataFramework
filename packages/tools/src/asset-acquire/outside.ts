@@ -1,8 +1,11 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { lstatSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { spawn } from 'node:child_process'
 import { setTimeout } from 'node:timers/promises'
+import { soundfont } from '../asset-adapters/audio/soundfont.ts'
 import { acquireFolder, cliAdapter } from '../asset-adapters/bridges/cli.ts'
 import { mcpAdapter } from '../asset-adapters/bridges/mcp.ts'
 import type { AdapterContext, AssetAdapter, AssetCapability } from '../asset-adapters/contract/contract.ts'
@@ -126,10 +129,22 @@ export function context(
       extension(capability, bytes)
       return bytes
     },
-    run(command, input) {
+    async run(command, input) {
       const cwd = acquireFolder(io.cwd)
       const env = Object.fromEntries((adapter.secrets ?? []).map((key) => [key, secret(key)]))
-      return outside.start(command, input, { cwd, env: { PATH: io.env.PATH, HOME: io.env.HOME, ...env } })
+      const environment = { PATH: io.env.PATH, HOME: io.env.HOME, ...env }
+      if (adapter !== soundfont) return outside.start(command, input, { cwd, env: environment })
+      // FluidSynth reads and writes binary files. Keep each render isolated behind the text-only run contract.
+      using folder = mkdtempDisposableSync(join(cwd, 'soundfont-'))
+      writeFileSync(join(folder.path, 'input.mid'), Buffer.from(input, 'base64'), { flag: 'wx' })
+      const result = await outside.start(command, '', { cwd: folder.path, env: environment })
+      if (result.code) return result
+      const file = join(folder.path, 'render.wav')
+      const info = lstatSync(file)
+      if (!info.isFile() || info.size > limit) throw Error('Expected a regular WAV file of at most 512 MB.')
+      const bytes = readFileSync(file)
+      if (extension('music', bytes) !== 'wav') throw Error('Expected WAV output from FluidSynth.')
+      return { code: 0, output: bytes.toString('base64') }
     },
   }
 }

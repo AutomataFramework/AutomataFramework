@@ -1185,6 +1185,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Run the same asset commands over MCP | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-13 MCP runs the same fetch and generate commands as the CLI" |
 | List project adapters and reject duplicates | `packages/tools/tests/features/assets/adapters/plugin.test.ts` | "T-16 project adapters appear once and duplicate names stop loading" |
 | Combine material briefs and read individual requests | `packages/tools/tests/features/assets/adapters/brief-and-ledger.test.ts` | "AA-2 read one written brief or combine only the requested material maps" |
+| Generate and prepare an interface sound offline | `packages/tools/tests/features/assets/adapters/audio.test.ts` | "AA-11 synth prepares an interface WAV without a browser" |
 | Refuse private adapter settings in a game | `packages/tools/tests/features/assets/adapters/settings.test.ts` | "T-3 automata check rejects private settings without echoing values" |
 | Read the requested voice and texture options and the arguments for preparation | `packages/tools/tests/features/commands/packs.test.ts` | "AA-1 voice and texture briefs separate requests from preparation flags" |
 | Brief an asset and follow the export commands | `packages/tools/tests/features/commands/packs.test.ts` | "RST-82 run a brief through CLI and MCP and follow its commands" |

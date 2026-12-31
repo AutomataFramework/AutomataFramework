@@ -1,7 +1,11 @@
 import { z } from 'zod'
+import { elevenlabs } from '../asset-adapters/audio/elevenlabs.ts'
+import { stableAudio } from '../asset-adapters/audio/stable-audio.ts'
+import { synth } from '../asset-adapters/audio/synth.ts'
+import { soundfont } from '../asset-adapters/audio/soundfont.ts'
 import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
 
-export const builtinAdapters: readonly AssetAdapter[] = []
+export const builtinAdapters: readonly AssetAdapter[] = [elevenlabs, stableAudio, synth, soundfont]
 
 const text = z.string().trim().min(1)
 const references = z.union([text, z.array(text)]).optional()

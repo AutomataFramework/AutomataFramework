@@ -2,6 +2,7 @@
   "asset-adapters/contract",
   "lib",
   "asset-adapters",
+  "asset-adapters/audio",
   "asset-adapters/bridges",
   "asset-acquire",
   "extensions",

@@ -57,7 +57,6 @@ export function vintageLook(
     const { lookNodes: build } = await import('./look-engine/graph/graph.ts')
     const stages = await import('./look-engine/retro/nodes.ts')
     const state = lookState({ owner, built, stages, build, retro, filter: await openPixelFilter() })
-    ready?.({ update: (changes) => void state.update({ retro: changes }) })
-    return state
+    return (ready?.({ update: (changes) => void state.update({ retro: changes }) }), state)
   })
 }

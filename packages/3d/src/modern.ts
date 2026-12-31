@@ -77,15 +77,12 @@ export type ModernControls = import('./look-definition/definition.ts').ViewContr
 export function modernLook(
   options: ModernLookOptions & { scene?: BuiltScene; ready?(controls: ModernControls): void } = {},
 ): LookDefinition {
-  const { scene, ready, ...settings } = options
+  const { scene, ready, ...physical } = options
   return definePreset('modern', scene, async (view, built, owner) => {
     const { lookState } = await import('./look-engine/state/state.ts')
-    const { lookNodes } = await import('./look-engine/graph/graph.ts')
-    const stages = await import('./look-engine/physical/nodes.ts')
-    const state = lookState({ owner, built, stages, build: lookNodes, physical: settings })
-    const update: ModernControls['update'] = (physical) => state.update({ physical })
-    ready?.({ ...view, update, frameTime: state.frameTime! })
-    return state
+    const { lookNodes: build } = await import('./look-engine/graph/graph.ts')
+    const look = lookState({ owner, built, stages: await import('./look-engine/physical/nodes.ts'), build, physical })
+    return (ready?.({ ...view, update: (next) => look.update({ physical: next }), frameTime: look.frameTime! }), look)
   })
 }
 export { type Film } from './film/post/grade.ts'

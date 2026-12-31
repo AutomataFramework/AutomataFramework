@@ -66,6 +66,7 @@ export function overrideStockMaps(
   if (!prepared?.surfaces || !overrides) return prepared
   const materials = { ...prepared.surfaces.materials }
   for (const name of Object.keys(overrides)) {
+    if (!overrides[name]) continue
     const file = materials[name]
     if (file && !original?.surfaces?.materials[name]) materials[name] = { ...file, maps: {} }
   }

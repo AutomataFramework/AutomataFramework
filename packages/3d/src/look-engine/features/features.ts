@@ -30,7 +30,7 @@ export function lookFeatures(look: LookSettings, passes: PassSettings, gpu?: Ren
   const pixel = entry && pixelSchema.parse(entry.settings)
   return {
     shading: physical ? 'physical' : 'retro',
-    encode: physical ? 'linear' : 'display',
+    encode: physical && passes.hdr ? 'linear' : 'display',
     sky: passes.sky,
     fog: !physical ? 'distance' : passes.volumetricFog === 'froxel' ? 'froxel' : 'height',
     clouds: gpu?.api === 'webgl2' && passes.clouds === 'volume' ? 'layer' : passes.clouds,

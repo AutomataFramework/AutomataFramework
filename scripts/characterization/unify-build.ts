@@ -14,7 +14,7 @@ export function unifyBuild(source: string, id: string) {
   if (id.endsWith('/3d/src/modern.ts'))
     return replace(
       'ready?.({ ...view, update',
-      'window.unifyModern = { update, frameTime: state.frameTime }; ready?.({ ...view, update',
+      '((controls) => { window.unifyModern = controls; ready?.(controls) })({ ...view, update',
     )
   if (id.endsWith('/sample-3d/src/game.ts'))
     return (

@@ -15,7 +15,7 @@ import { loadLooks } from '../../../src/stage/look/load.ts'
 import { selectLook3D } from '../../../src/stage/pipeline-select/select.ts'
 import { vintageLook } from '../../../src/vintage.ts'
 import { modernLook } from '../../../src/modern.ts'
-import { stockMaterial } from '../../../src/look/stock.ts'
+import { overrideStockMaps, stockMaterial } from '../../../src/look/stock.ts'
 
 const gpu: RenderType<'gpu'> = {
   api: 'webgl2',
@@ -73,6 +73,19 @@ test('feature resolution uses the frame lighting and the enabled pixel filter', 
     antiAliasing: 'temporal',
   })
   expect(lookFeatures(lookPresets.modern, qualityPresets.low).fog).toBe('height')
+})
+
+test('physical shading uses linear encoding only for HDR targets', () => {
+  const passes = qualityPresets.low
+  expect(lookFeatures(lookPresets.modern, { ...passes, hdr: false }, gpu).encode).toBe('display')
+  expect(lookFeatures(lookPresets.modern, { ...passes, hdr: true }, gpu).encode).toBe('linear')
+})
+
+test('an undefined texture override preserves stock maps in a shared scene', () => {
+  const brick = stockMaterial('brick')
+  const scene = { meshes: [], surfaces: { materials: { brick }, pictures: {} } }
+  const shared = overrideStockMaps(scene, { meshes: [] }, { brick: undefined })
+  expect(shared?.surfaces?.materials.brick?.maps).toEqual(brick.maps)
 })
 
 test('only physical lighting on WebGL2 adds the low cap after fitting later passes', () => {

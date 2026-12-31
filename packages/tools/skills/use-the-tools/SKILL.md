@@ -75,6 +75,6 @@ and `automata figure pose keeper`. To bake splats, use the figure id as in `auto
 
 ## Try a move
 At 60 ticks per second, `[[30, { "down": ["right"] }], [10, {}]]` holds right for 30 ticks, then lets go for 10.
-Use the starter?s `move` stick to walk to the first yellow square with
+Use the starter's `move` stick to walk to the first yellow square with
 `npm run play -- --inputs '[[80,{"sticks":{"move":[1,0]}}]]'`.
 Use the same flag with `npm run record`. For MCP, send the JSON as text in the `inputs` field.

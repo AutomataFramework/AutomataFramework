@@ -61,7 +61,10 @@ test('T-13 MCP runs the same fetch and generate commands as the CLI', async () =
     ]
     for (const name of ['asset_fetch', 'asset_generate']) {
       const tool = list.tools.find((item) => item.name === name)!
-      expect(Object.keys(tool.inputSchema.properties!)).toEqual(fields)
+      const properties = tool.inputSchema.properties! as Record<string, { description?: string; pattern?: string }>
+      expect(Object.keys(properties)).toEqual(fields)
+      for (const field of fields) expect(properties[field]?.description).toBeTruthy()
+      expect(properties.brief?.pattern).toBe(String.raw`^[\w-]+(?:\.[\w-]+)?$`)
     }
     const invoke = async (name: string, values: object) => {
       const response = await client.callTool({ name, arguments: { brief: 'oak', ...values } })
@@ -106,13 +109,14 @@ test('the model budget precedes check and a failed check leaves the delivery rec
       say: (line) => lines.push(line),
       command: (name) => async () => {
         calls.push(name)
+        if (name === 'asset budget') lines.push('budget report')
         return name === 'check' ? failure : { ok: true, value: 'budget report' }
       },
     },
   )
   expect(result).toEqual(failure)
   expect(calls).toEqual(['asset prepare', 'asset budget', 'check'])
-  expect(lines.join(' ')).toContain('budget report')
+  expect(lines).toEqual(['budget report'])
   expect(await project.requests[0]!.json()).toMatchObject({ rig: true, remesh: 200 })
   expect(JSON.parse(project.read('intake/.acquire/oak.prop.json')).status).toBe('fetched')
 })

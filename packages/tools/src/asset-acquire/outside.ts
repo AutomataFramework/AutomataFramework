@@ -43,7 +43,7 @@ export function extension(capability: AssetCapability, bytes: Uint8Array) {
   } else if (['image', 'pbr', 'hdri'].includes(capability)) {
     if (head.startsWith('\x89PNG\r\n\x1a\n') || /^(\xff\xd8\xff|RIFF.{4}WEBP)/s.test(head)) return 'png'
   } else {
-    if (head.startsWith('RIFF') && head.endsWith('WAVE')) return 'wav'
+    if (head.length >= 12 && head.startsWith('RIFF') && head.slice(8, 12) === 'WAVE') return 'wav'
     if (head.startsWith('OggS')) return 'ogg'
     if (/^(ID3|\xff[\xe0-\xff])/.test(head)) return 'mp3'
   }
@@ -58,11 +58,11 @@ export function context(
   capability: AssetCapability,
   charge: AdapterContext['charge'],
   checkpoint: AdapterContext['checkpoint'],
+  signal: AbortSignal = new AbortController().signal,
 ): AdapterContext {
   const outside = io.outside ?? real
   const { name, label } = adapter
   const fields: Record<string, Json | undefined> = settings.adapters[name] ?? {}
-  const signal = new AbortController().signal
   async function send(request: Request) {
     request.headers.set('User-Agent', 'automata-tools')
     const response = await outside.send(request)
@@ -100,11 +100,12 @@ export function context(
       const chunks: Uint8Array[] = []
       let size = 0
       if (Number(response.headers.get('content-length')) > limit) throw Error('Download exceeds 512 MB.')
-      for await (const chunk of response.body!) {
-        size += chunk.length
-        if (size > limit) throw Error('Download exceeds 512 MB.')
-        chunks.push(chunk)
-      }
+      if (response.body)
+        for await (const chunk of response.body) {
+          size += chunk.length
+          if (size > limit) throw Error('Download exceeds 512 MB.')
+          chunks.push(chunk)
+        }
       const bytes = Buffer.concat(chunks)
       extension(capability, bytes)
       return bytes

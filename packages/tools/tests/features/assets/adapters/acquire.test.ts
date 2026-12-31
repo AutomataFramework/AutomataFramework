@@ -40,6 +40,32 @@ test('T-6 paid delivery needs consent and saves verified files and provenance', 
     rawSha256: [hash('sha256', image)],
   })
 })
+test('comma-separated references reach the adapter in order with their bytes', async () => {
+  using project = game()
+  await project.brief()
+  writeFileSync(project.path('first.png'), new Uint8Array([1]))
+  writeFileSync(project.path('second.png'), new Uint8Array([2]))
+  const result = await project.run(...paid, '--input', ' first.png , second.png ')
+  expect(result.code, result.said).toBe(0)
+  expect(await project.requests[0]!.json()).toMatchObject({
+    inputs: [
+      { path: 'first.png', bytes: { 0: 1 } },
+      { path: 'second.png', bytes: { 0: 2 } },
+    ],
+  })
+})
+test.each(['', 'first.png,,second.png', 'first.png,  '])(
+  'an empty reference in "%s" stops generation',
+  async (input) => {
+    using project = game()
+    await project.brief()
+    const result = await project.run(...paid, '--input', input)
+    expect(result.code).toBe(1)
+    expect(result.said).toContain('input')
+    expect(project.requests).toHaveLength(0)
+  },
+)
+
 test('T-7 a stock match or search error stops generation until explicitly skipped', async () => {
   using project = game()
   await project.brief()

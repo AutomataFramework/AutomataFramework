@@ -43,7 +43,7 @@ type Session = Io & { adapters: readonly AssetAdapter[]; settings: Settings }
 
 export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof input>, io: Session) {
   const { cwd, settings, adapters, say } = io
-  const { brief: name, pick, confirm, again, rig } = values
+  const { brief: name, pick, confirm, again, rig, input: references } = values
   const { preparation, ...brief } = readBrief(cwd, name, settings.promptSuffix)
   const { id, subject, capability, outputs } = structuredClone(brief)
   const stock = kind === 'fetch'
@@ -85,9 +85,9 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
   const previous = existsSync(path) ? saved.parse(JSON.parse(readFileSync(path, 'utf8'))) : undefined
   const initial = Number.parseInt(digest(key + '.' + subject).slice(0, 8), 16)
   const seed = values.seed ?? (again && previous ? (previous.seed + 1) >>> 0 : initial)
-  const inputs = await Promise.all(
-    [values.input ?? []].flat().map(async (file) => ({ path: file, bytes: await folder.read(file) })),
-  )
+  const paths = typeof references === 'string' ? references.split(',').map((file) => file.trim()) : (references ?? [])
+  if (paths.includes('')) throw Error('Provide a file for each --input entry.')
+  const inputs = await Promise.all(paths.map(async (file) => ({ path: file, bytes: await folder.read(file) })))
   const model = settings.modelFor(adapter.name, values.model)
   const remesh = values.remesh ?? brief.budget.triangles
   const options: GenerateOptions = {
@@ -205,7 +205,6 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
   if (capability === 'model3D') {
     const budget = await io.command!('asset budget')!({})
     if (!budget.ok) return budget
-    say(JSON.stringify(budget.value))
   }
   const check = await io.command!('check')!({})
   if (!check.ok) return check

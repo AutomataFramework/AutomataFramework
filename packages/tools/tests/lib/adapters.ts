@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { writePng } from '../../../world-builder/src/index.ts'
 import { main } from '../../src/commands/registry.ts'
 import type { Outside } from '../../src/asset-adapters/contract/outside.ts'
-import type { AssetAdapter, AssetCandidate, AssetResult, AssetBrief } from '../../src/index.ts'
+import type { AdapterContext, AssetAdapter, AssetCandidate, AssetResult, AssetBrief } from '../../src/index.ts'
 import { templateGame } from './tools.ts'
 
 const original = globalThis.fetch
@@ -77,13 +77,24 @@ function files(brief: AssetBrief, bytes: Uint8Array) {
   return brief.outputs.map((output) => ({ class: output.class, bytes, name: '../../public/ignored.png' }))
 }
 
+async function retryRead<Value>(host: AdapterContext, read: () => Promise<Value>, attempt = 1): Promise<Value> {
+  host.signal.throwIfAborted()
+  try {
+    return await read()
+  } catch (error) {
+    if (attempt >= 3 || !(error instanceof Error) || !/ answered (429|500)\./.test(error.message)) throw error
+    await host.wait(500)
+    return retryRead(host, read, attempt + 1)
+  }
+}
+
 export const library: AssetAdapter = {
   name: 'library',
   label: 'Library',
   authMode: 'none',
   source: 'stock',
   capabilities: ['pbr'],
-  hosts: ['library.test'],
+  hosts: ['library.test', 'files.test'],
   async search(_, query, host) {
     const response = await host.http(
       new Request('https://library.test/search?words=' + encodeURIComponent(query.words) + '&limit=' + query.limit),
@@ -93,7 +104,7 @@ export const library: AssetAdapter = {
   async generate(brief, options, host): Promise<AssetResult> {
     if (options.pick !== 'library:oak') throw Error('Choose library:oak.')
     return {
-      files: files(brief, await host.download('https://files.test/oak')),
+      files: files(brief, await retryRead(host, () => host.download('https://files.test/oak'))),
       provenance: {
         provider: 'Library',
         sourceUrl: stockUrl,
@@ -112,7 +123,7 @@ export const studio: AssetAdapter = {
   authMode: 'api-key',
   source: 'generated',
   capabilities: ['pbr'],
-  hosts: ['studio.test'],
+  hosts: ['studio.test', 'files.test'],
   secrets: ['STUDIO_KEY'],
   estimateCost: () => 0.25,
   async generate(brief, options, host) {
@@ -128,7 +139,8 @@ export const studio: AssetAdapter = {
       host.checkpoint(task)
     }
     await host.wait(500)
-    const link = await (await host.http(new Request('https://studio.test/' + task, { headers }))).text()
+    const response = await retryRead(host, () => host.http(new Request('https://studio.test/' + task, { headers })))
+    const link = await response.text()
     return {
       files: files(brief, await host.download(link)),
       provenance: {

@@ -1,6 +1,6 @@
 import type { SimulationHost } from '../world/host.ts'
-import { type SoundOptions, placeSound2D, type Listener2D } from '../requests/position.ts'
-import { placeSound3D, type Listener3D } from '../requests/sound-position-3d.ts'
+import { placeSound2D } from '../requests/position.ts'
+import { placeSound3D } from '../requests/sound-position-3d.ts'
 import type { Place } from '../view/stage.ts'
 import type { SoundFile } from '../audio-content/sound.ts'
 import { type AudioBusLayout, checkBusRoutes, originalBuses } from '../audio-content/layout.ts'
@@ -38,6 +38,11 @@ export function listening(
   buffer: (id: string) => AudioBuffer | undefined,
   mixer: Mixer,
   started: () => void,
+  walls: {
+    location(): Location | undefined
+    factor(node: AudioBufferSourceNode): number
+    moveEar(place: Place | undefined): void
+  },
   layout?: AudioBusLayout,
 ) {
   const rows: AudioBusLayout['buses'] = layout && !checkBusRoutes(layout).length ? layout.buses : originalBuses
@@ -46,7 +51,6 @@ export function listening(
   const ears = new Map<object, Place>()
   let serial = 0
   let page: ReturnType<typeof previewPage> | undefined
-  let current: Location | undefined
   function start(route: Route, location: Location | undefined, playing: Playing) {
     const { node, sound, gain } = playing
     const id = String(++serial)
@@ -89,7 +93,8 @@ export function listening(
       const fadeOut = playing.fadeOut ? (playing.end - context.currentTime) / playing.fadeOut : 1
       const actual = level * Math.min(1, fadeIn, fadeOut)
       // A source can boost gain above full scale. Include the output ceiling in the attenuation.
-      const product = actual * controls * distance * bus * quieter * player
+      const wall = walls.factor(node)
+      const product = actual * controls * distance * bus * quieter * player * wall
       if (product > 1) quieter /= product * (1 + Number.EPSILON)
       const why: HeardSound['why'] = [
         { what: 'file', factor: file },
@@ -98,6 +103,7 @@ export function listening(
         { what: 'bus', factor: bus },
         { what: 'quieter', factor: quieter },
         { what: 'player', factor: player },
+        ...(wall < 1 ? [{ what: 'wall' as const, factor: wall }] : []),
       ]
       const loudness = why.reduce((total, item) => total * item.factor, 1)
       const at = location?.options.position2D ?? location?.options.position3D
@@ -120,7 +126,7 @@ export function listening(
     node.addEventListener('ended', () => live.delete(node))
     if (ears.size) move()
   }
-  for (const { id } of rows) routes.set(mixer.output(id), { bus: id, gains: [], location: () => current, start })
+  for (const { id } of rows) routes.set(mixer.output(id), { bus: id, gains: [], location: walls.location, start })
   const audio: NonNullable<ReturnType<typeof previewPage>['audio']> = {
     heard: () => [...live.values()].map((item) => item.read()).filter((item) => item !== undefined),
     open(simulation) {
@@ -129,16 +135,14 @@ export function listening(
       function moveEar(place: Place | null) {
         ears.delete(owner)
         if (place) ears.set(owner, place)
+        walls.moveEar([...ears.values()].at(-1))
         for (const item of live.values()) item.move()
       }
-      return {
-        play,
-        moveEar,
-        close() {
-          stop()
-          if (ears.has(owner)) moveEar(null)
-        },
+      function close() {
+        stop()
+        if (ears.has(owner)) moveEar(null)
       }
+      return { play, moveEar, close }
     },
   }
   return {
@@ -152,13 +156,8 @@ export function listening(
       page = previewPage(own)
       page.audio = audio
     },
-    locate(options: SoundOptions, listener2D?: Listener2D, listener3D?: Listener3D) {
-      current = { options, listener2D, listener3D }
-    },
-    clear() {
-      current = undefined
-    },
     update(node: AudioBufferSourceNode, level: number) {
+      const current = walls.location()
       if (current) live.get(node)?.update(current, level)
     },
     simple(
@@ -167,7 +166,7 @@ export function listening(
       level: number,
       voice: { node: AudioBufferSourceNode; gain: GainNode; panner: Panner | undefined },
     ) {
-      start(routes.get(mixer.output(bus))!, current, {
+      start(routes.get(mixer.output(bus))!, walls.location(), {
         node: voice.node,
         gain: voice.gain,
         get panner() {

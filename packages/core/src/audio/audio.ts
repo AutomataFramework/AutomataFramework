@@ -5,6 +5,7 @@ import type { SoundFile } from '../audio-content/sound.ts'
 import { setLoop, source, updateLoop } from './effects/source.ts'
 import { placeSource } from './effects/spatial.ts'
 import { doppler } from './effects/doppler.ts'
+import { wallEffects } from './voice/walls.ts'
 import { renderVoice } from './voice/play-voice.ts'
 import type { Simulation } from '../engine/types.ts'
 import { type SoundOptions, type Heard, type Listener2D, takeListener2D } from '../requests/position.ts'
@@ -63,8 +64,12 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     }
     return buffer
   }
-  const buses = { ...routedBuses(context, bufferOf, layout), ...createPlayback(context, definitions, ready) }
-  const monitor = inspecting ? listening(context, definitions, ready, buses, countStart, layout) : undefined
+  const walls = wallEffects(context)
+  const buses = {
+    ...routedBuses(context, bufferOf, layout),
+    ...createPlayback(context, definitions, ready, walls.scheduled),
+  }
+  const monitor = inspecting ? listening(context, definitions, ready, buses, countStart, walls, layout) : undefined
   type Copy = { stop(): void }
   const connections = new Set<() => void>()
   const playing = new Map<string, Set<Copy>>()
@@ -77,16 +82,15 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
   const voices = createVoices({ random: seededRandom(0x50f7) })
   const sources = new Map<number, AudioBufferSourceNode>()
 
-  const play = monitor
-    ? (...args: Parameters<typeof start>) => {
-        monitor.locate(args[1] ?? {}, args[2], args[3])
-        try {
-          return start(...args)
-        } finally {
-          monitor.clear()
-        }
-      }
-    : start
+  function play(...args: Parameters<typeof start>) {
+    const [, options = {}, listener2D, listener3D] = args
+    walls.locate({ options, listener2D, listener3D })
+    try {
+      return start(...args)
+    } finally {
+      walls.locate(undefined)
+    }
+  }
   function start(
     id: string,
     options: SoundOptions = {},
@@ -154,6 +158,7 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     const existing = loop && looping.get(id)
     if (existing) {
       updateLoop(context, existing, options, volume, placement)
+      walls.place(existing.node, existing.gain)
       monitor?.update(existing.node, (options.volume ?? 1) * (definition?.gain ?? 1))
       return heard
     }
@@ -161,6 +166,7 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     const startedSound = source(context, buffer, volume, output, pan ?? (loop ? 0 : undefined))
     countStart()
     const { node } = startedSound
+    walls.place(node, startedSound.gain)
     copies.add(node)
     if (loop) {
       setLoop(node, definition?.loop)
@@ -254,6 +260,7 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
       if (host) monitor?.attach(host)
       const listener2D = host && takeListener2D(host)
       const listener3D = host && takeListener3D(host)
+      walls.attach(simulation?.plan ?? host?.plan, listener2D, listener3D)
       const heard: Heard[] = []
       settle()
       for (const asked of takeSounds(simulation)) {
@@ -285,6 +292,7 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
       directors.music.dispose()
       directors.background.dispose()
       for (const disconnect of connections) disconnect()
+      walls.dispose()
       monitor?.dispose()
       buses.dispose()
       if (!supplied && 'close' in context) void context.close()

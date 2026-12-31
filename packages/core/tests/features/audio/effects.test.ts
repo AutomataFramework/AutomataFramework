@@ -1,5 +1,16 @@
 import { expect, test } from 'bun:test'
-import { type AudioBusEffect, audioBusLayout, createSimulationHost, newAudioBusLayout } from '../../../src/index.ts'
+import {
+  type AudioBusEffect,
+  audioBusLayout,
+  createEngine,
+  createSimulation,
+  createSimulationHost,
+  hashState,
+  hostOf,
+  newAudioBusLayout,
+  playSound,
+  setSoundOcclusion,
+} from '../../../src/index.ts'
 import { previewPage } from '../../../src/preview-ports/types.ts'
 import { createAudio } from '../../../src/audio/audio.ts'
 import { doppler } from '../../../src/audio/effects/doppler.ts'
@@ -294,4 +305,110 @@ test('mute silences a master reverb even while the impulse rings', () => {
   expect(output.gain.value).toBe(0.4)
   audio.dispose()
   expect(nodes.every((node) => !node.outputs.length)).toBe(true)
+})
+
+test('one wall halves a positioned voice and moving the source or preview ear updates the same filter', async () => {
+  const engine = createEngine()
+  setSoundOcclusion(engine, (ear, sound) => (sound.x - ear.x) / 4)
+  const { plan, content } = await engine.build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  const host = hostOf(simulation.state)
+  const { open, nodes } = graph()
+  const audio = open()
+  await audio.load('bell', new ArrayBuffer(1))
+  const move = (x: number) => {
+    host.listener3D = listener
+    playSound(simulation, 'bell', { position3D: { x, y: 0, z: 0 }, loop: true, volume: 0.75 })
+    audio.playQueued(simulation)
+  }
+  move(2)
+  const page = previewPage(host).audio!
+  const read = () => page.heard()[0]!
+  const report = read()
+  expect(report.why).toContainEqual({ what: 'wall', factor: 0.5 })
+  expect(report.loudness).toBe(report.why.reduce((value, part) => value * part.factor, 1))
+  expect(report.loudness).toBe(0.375)
+  const source = nodes.find((node) => node.type === 'source')!
+  const filter = nodes.find((node) => node.type === 'lowpass')!
+  const volume = nodes.find((node) => node === filter.outputs[0])!
+  const cutoff = filter.frequency.value
+  expect(source.outputs).toEqual([filter])
+  expect(volume.gain.value).toBe(0.5)
+  move(1)
+  expect(volume.gain.value).toBe(0.25)
+  expect(filter.frequency.value).toBeLessThan(cutoff)
+  const session = page.open(simulation)
+  session.moveEar({ x: 2, y: 0, z: 0 })
+  expect(read().why).toContainEqual({ what: 'wall', factor: 0 })
+  expect(volume.gain.value).toBe(0)
+  session.close()
+  expect(volume.gain.value).toBe(0.25)
+  host.listener3D = { ...listener, position3D: { x: -1, y: 0, z: 0 } }
+  audio.playQueued(simulation)
+  expect(filter.frequency.value).toBe(cutoff)
+  expect(volume.gain.value).toBe(0.5)
+  move(8)
+  expect(read().why.some(({ what }) => what === 'wall')).toBe(false)
+  expect(filter.outputs).toEqual([])
+  expect(volume.outputs).toEqual([])
+  audio.dispose()
+})
+
+test('clearing a wall restores the original graph on a live loop and preserves the simulation hash', async () => {
+  const engine = createEngine()
+  const { plan, content } = await engine.build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 2 })
+  const host = hostOf(simulation.state)
+  const { open, nodes } = graph()
+  const audio = open()
+  await audio.load('bell', new ArrayBuffer(1))
+  audio.playQueued(simulation)
+  const sound = { x: 1, y: 0, z: 0 }
+  audio.play('bell', { loop: true, position3D: sound }, undefined, listener)
+  const page = previewPage(host).audio!
+  const before = page.heard()
+  expect(before[0]!.why.some(({ what }) => what === 'wall')).toBe(false)
+  expect(nodes.slice(3).map((node) => node.type)).toEqual(['source', 'gain', 'stereo'])
+  const outputs = nodes.map((node) => [...node.outputs])
+  const hash = hashState(simulation)
+  setSoundOcclusion(engine, () => 0)
+  expect(page.heard()[0]!.loudness).toBe(0)
+  expect(hashState(simulation)).toBe(hash)
+  setSoundOcclusion(engine, null)
+  expect(page.heard()).toEqual(before)
+  expect(nodes.map((node) => node.outputs)).toEqual([...outputs, [], []])
+  setSoundOcclusion(engine, () => NaN)
+  expect(page.heard()).toEqual(before)
+  audio.dispose()
+})
+
+test('a positioned scheduled clip uses only its own engine wall port', async () => {
+  const engine = createEngine()
+  const other = createEngine()
+  const built = await engine.build()
+  using simulation = createSimulation(built.plan, built.content, { players: 1, seed: 3 })
+  const host = hostOf(simulation.state)
+  const { open, nodes } = graph()
+  const audio = open()
+  await audio.load('bell', new ArrayBuffer(1))
+  await audio.define({
+    kind: 'sound',
+    format: 1,
+    id: 'chime',
+    source: { type: 'randomizer', pool: [{ id: 'one', sound: 'bell' }] },
+  })
+  setSoundOcclusion(engine, () => 0.5)
+  setSoundOcclusion(other, () => 0)
+  host.listener2D = { position2D: { x: 0, y: 0 }, width: 100 }
+  playSound(simulation, 'chime', { position2D: { x: 1, y: 0 } })
+  playSound(simulation, 'bell')
+  audio.playQueued(simulation)
+  expect(
+    previewPage(host)
+      .audio!.heard()
+      .map(({ loudness }) => loudness),
+  ).toEqual([0.5, 1])
+  expect(nodes.filter((node) => node.type === 'lowpass')).toHaveLength(1)
+  audio.dispose()
+  expect(nodes.find((node) => node.type === 'lowpass')!.outputs).toEqual([])
 })

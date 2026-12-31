@@ -10,7 +10,7 @@ export type HeardSound = {
   readonly loudness: number
   readonly at?: Place
   readonly why: readonly {
-    readonly what: 'file' | 'row' | 'distance' | 'bus' | 'quieter' | 'player'
+    readonly what: 'file' | 'row' | 'distance' | 'bus' | 'quieter' | 'player' | 'wall'
     readonly factor: number
   }[]
 }

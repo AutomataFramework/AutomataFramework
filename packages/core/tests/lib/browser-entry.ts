@@ -4,6 +4,7 @@ export {
   step,
   firstUid,
   createEngine,
+  setSoundOcclusion,
   createSimulation,
   hostOf,
   openRenderer,

@@ -127,4 +127,41 @@ test('M4B.7h renders bus effects and moving head audio and releases the graph', 
   expect(result.levels[0]).toBeCloseTo(0.4, 2)
   expect(result.levels[1]).toBeCloseTo(0.1, 2)
   expect(result.levels[2]).toBeCloseTo(0.4, 2)
+
+  await test.step('M4B.7i a wall halves bass and muffles treble without preview tools', async () => {
+    const ratios = await page.evaluate(async () => {
+      const core = await import('/core.js' as string)
+      async function peak(frequency: number, wall: boolean) {
+        const engine = core.createEngine()
+        if (wall) core.setSoundOcclusion(engine, () => 0.5)
+        const { plan, content } = await engine.build()
+        const simulation = core.createSimulation(plan, content, { players: 1, seed: 1 })
+        const context = new OfflineAudioContext(1, 4096, 48000)
+        const audio = core.createAudio(undefined, context)
+        await audio.define({
+          kind: 'sound',
+          format: 1,
+          id: 'tone',
+          voice: {
+            wave: 'sine',
+            hertz: { from: frequency, to: frequency },
+            seconds: { attack: 0, hold: 0.1, release: 0 },
+          },
+        })
+        audio.playQueued(simulation)
+        audio.play('tone', { position2D: { x: 0, y: 1 }, pitch: 0 }, { position2D: { x: 0, y: 0 }, width: 100 })
+        const samples = (await context.startRendering()).getChannelData(0)
+        audio.dispose()
+        simulation.destroy()
+        plan.destroy()
+        return Math.max(...samples.subarray(1024))
+      }
+      return Promise.all(
+        [250, 12000].map(async (frequency) => (await peak(frequency, true)) / (await peak(frequency, false))),
+      )
+    })
+    expect(ratios[0]).toBeCloseTo(0.5, 2)
+    expect(ratios[1]).toBeGreaterThan(0)
+    expect(ratios[1]).toBeLessThan(0.2)
+  })
 })

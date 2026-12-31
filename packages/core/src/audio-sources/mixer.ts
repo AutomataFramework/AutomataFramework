@@ -13,6 +13,7 @@ export function createPlayback(
   context: BaseAudioContext,
   definitions: ReadonlyMap<string, SoundFile>,
   buffer: (id: string) => AudioBuffer | undefined,
+  scheduled?: () => Parameters<typeof scheduleSound>[3],
 ) {
   const previous = new Map<string, string>()
   const controls = new Set<() => void>()
@@ -41,6 +42,6 @@ export function createPlayback(
     plan: soundPlanner(definitions, buffer, previous),
     resetPools: () => previous.clear(),
     schedule: (plan: Parameters<typeof scheduleSound>[1], play: Parameters<typeof scheduleSound>[2]) =>
-      scheduleSound(context, plan, { ...play, control }),
+      scheduleSound(context, plan, { ...play, control }, scheduled?.()),
   }
 }

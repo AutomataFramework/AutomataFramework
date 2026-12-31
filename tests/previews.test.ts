@@ -17,11 +17,14 @@ import {
   position2D,
   rendererHost,
   serveRemote,
+  setSoundOcclusion,
+  step,
   subjectName,
   takeFeedback,
   takeSounds,
   stepClips2D,
 } from '@automataframework/core'
+import { hears } from '@automataframework/worlds'
 import { previewPage } from '@automataframework/core/browser'
 import {
   clips,
@@ -159,4 +162,29 @@ test('A-30c a figure samples a clip into separate joint matrices until disconnec
   expect(hashState(simulation)).toBe(before)
   client.close()
   expect(previewPose(renderer, 'bendy', entity)).toBeUndefined()
+})
+
+test('simulation hearing uses the sight query even when presentation blocks all sound', async () => {
+  const ear = { x: 0, y: 0, z: 0 }
+  const sound = { x: 3, y: 0, z: 0 }
+  const query = { sight: () => null }
+  const results: boolean[] = []
+  const engine = createEngine().systems({
+    onTick: [
+      () => {
+        results.push(hears(query, ear, sound, 4), hears(query, ear, sound, 2))
+      },
+    ],
+  })
+  const built = await engine.build()
+  using simulation = createSimulation(built.plan, built.content, { players: 1, seed: 1 })
+  step(simulation, [])
+  let calls = 0
+  setSoundOcclusion(engine, () => {
+    calls++
+    return 0
+  })
+  step(simulation, [])
+  expect(results).toEqual([true, false, true, false])
+  expect(calls).toBe(0)
 })

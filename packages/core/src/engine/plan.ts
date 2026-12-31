@@ -60,8 +60,13 @@ type Feeling = {
 }
 type FeelModule = Module & { [feelEvents]?: SharedKey<Feeling> }
 const details = Symbol('engine plan')
+const presentation = Symbol('presentation ports')
+export function presentationOf(owner: object) {
+  return (owner as { [presentation]?: Map<symbol, unknown> })[presentation]
+}
 type Lifetime = { destroy(): void }
 type Registrations = {
+  ports?: Map<symbol, unknown>
   actions: GameAction[]
   systems: Systems[]
   traits: NamedTrait[]
@@ -150,6 +155,7 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
       stopAll([...live].toReversed().map((item) => () => item.destroy()))
     },
   } satisfies EnginePlan & { [details]: unknown }
+  Object.defineProperty(plan, presentation, { value: entries.ports })
   return Object.freeze(plan)
 }
 
@@ -159,6 +165,7 @@ export function builder(game: PlanOptions = {}) {
   const modules: Module[] = []
   const callers = new Map<string, string>()
   const entries: Registrations = {
+    ports: new Map(),
     actions: [],
     systems: [],
     keys: [],
@@ -241,6 +248,7 @@ export function builder(game: PlanOptions = {}) {
       }
     },
   }
+  Object.defineProperty(engine, presentation, { value: entries.ports })
   function registerModules(signal?: AbortSignal) {
     if (stage !== 'adding') throw Error('This engine has already been built.')
     stage = 'building'

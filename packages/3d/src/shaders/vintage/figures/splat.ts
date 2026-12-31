@@ -9,7 +9,7 @@ import { figureColour, figureInputs, figureVertex } from './figure.ts'
 
 export const vintageSplat: ShaderSource = {
   name: 'vintage splat',
-  features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT'],
+  features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'CLOUD_SHADOW'],
   parameters: [],
   inputs: [...figureInputs, ...rowInputs],
   build(context) {

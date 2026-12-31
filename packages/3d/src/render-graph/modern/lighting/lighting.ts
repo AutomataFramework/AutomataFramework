@@ -152,6 +152,13 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
       if (!surface) continue
       const { geometry, inputs, id, features, stencil, source = modernScene } = surface
       const choice = forwardChoice(settings, source, layer !== undefined)
+      if (
+        layer === undefined &&
+        settings.clouds !== 'off' &&
+        !features?.includes('UNLIT') &&
+        source.features.includes('CLOUD_SHADOW')
+      )
+        choice.features.push('CLOUD_SHADOW')
       if (view.orthographic && source.features.includes('ORTHOGRAPHIC')) choice.features.push('ORTHOGRAPHIC')
       for (const feature of features ?? [])
         if (layer === undefined || feature === 'INSTANCES' || feature === 'LINEAR') choice.features.push(feature)

@@ -149,8 +149,8 @@ const finishes: ShaderSource = {
   features: [],
   parameters: [],
   inputs: litInputs,
-  build({ input }) {
-    const data = lightingInputs(input)
+  build(context) {
+    const data = lightingInputs(context)
     return {
       colour: Fn(() => {
         const world = vec3(0),
@@ -301,9 +301,9 @@ export const screens = (api: Api) =>
       {
         ...finishes,
         name: 'shadow edge',
-        build({ input }) {
+        build(context) {
           const z = screenCoordinate.x.sub(0.5).mul(0.029).add(0.88)
-          return { colour: vec4(visibility(lightingInputs(input), vec3(0, 0, z), float(1))) }
+          return { colour: vec4(visibility(lightingInputs(context), vec3(0, 0, z), float(1))) }
         },
       },
       { width: 6, height: 1 },

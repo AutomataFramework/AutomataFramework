@@ -17,6 +17,13 @@
 
 <!-- Public API: 422b91cd8965fd1372f7a338d29cb0a078c50f8c20d1e20ee584e01444b9f282 -->
 
+### Clouds and sun shadows
+
+- Set `passes.medium.clouds` to `layer` for clouds in Modern's sky cube. High and Ultra also support `volume` on WebGPU. WebGL2 draws the layer instead. All presets keep clouds off.
+- Tune `atmosphere3D.clouds.shadow` to shade direct sunlight in Modern and Vintage. Try `/modern/?look=modern&sky=scattering&clouds=volume` at High.
+
+<!-- Public API: deff913b268fcfb1225598745d63619834db55df8fd66a17a4d743e7496f053a -->
+
 ### Scattering skies in Modern
 
 - Set `passes.medium.sky`, `passes.high.sky` or `passes.ultra.sky` to `scattering` to light the sky cube from the atmosphere. Every preset still uses `gradient`, as do devices without float render targets.

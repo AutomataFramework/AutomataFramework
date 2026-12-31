@@ -5,7 +5,9 @@ import type * as Checks from './sky.ts'
 
 test.use({ launchOptions: renderLaunchOptions() })
 const fixture = new URL('./sky.ts', import.meta.url)
-const shaders: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-1.snap', 'utf8'))
+const shaders: string[] = (
+  JSON.parse(readFileSync('tests/characterization/shaders-m4b-1.snap', 'utf8')) as string[]
+).filter((line) => !line.includes(' | CLOUD_SHADOW | ') && !line.includes(' | clouds '))
 
 for (const api of ['webgl2', 'webgpu'] as const) {
   test(api + ' keeps all eleven gradient presets pixel identical', async ({ page }) => {

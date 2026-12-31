@@ -93,6 +93,7 @@
   "render-graph/execution",
   "render-graph/modern/lighting",
   "sky",
+  "clouds",
   "render-graph/modern",
   "look-definition",
   "filters",

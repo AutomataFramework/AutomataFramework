@@ -1,7 +1,7 @@
 import { lightColour, type Light } from '../../materials/light.ts'
 import type { Sun } from './settings.ts'
 
-export function vintageSun(light: Extract<Light, { type: 'sun' }>, lightKey: string): Sun {
+export function retroSun(light: Extract<Light, { type: 'sun' }>, lightKey: string): Sun {
   return {
     direction3D: light.direction3D,
     colour: lightColour(light, 'vintage'),

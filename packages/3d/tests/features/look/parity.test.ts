@@ -1,4 +1,4 @@
-import { vintageLightRows } from '../../../src/shaders/retro/light/layout.ts'
+import { retroLightRows } from '../../../src/shaders/retro/light/layout.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { contentValue, writeContent, type QualityLevel } from '@automataframework/core'
@@ -13,7 +13,7 @@ import { dynamicResolution } from '../../../src/film/tiers/scale.ts'
 const modernTiers = JSON.parse(readFileSync(new URL('./tiers.snap', import.meta.url), 'utf8'))
 import { lights3D } from '../../../src/physical/lights/lights.ts'
 import type { RenderOwner } from '@automataframework/core/render'
-import { modernNodes } from '../../../src/render-graph/stages/nodes.ts'
+import { filmStages } from '../../../src/render-graph/stages/nodes.ts'
 
 // Captured from the pre-file film, air, sun and screen packers at f06b45ca.
 const uniforms = JSON.parse(readFileSync(new URL('./uniforms.snap', import.meta.url), 'utf8'))
@@ -36,10 +36,8 @@ test('all eleven atmospheres reproduce the original frame uniforms', () => {
       expect(
         {
           air: air3D(settings.atmosphere, eye),
-          sunRow: vintageLightRows.sunProjection.index,
-          sun: Array.from(
-            lighting3D(settings, eye).slice(vintageLightRows.sunProjection.x, vintageLightRows.contacts.x),
-          ),
+          sunRow: retroLightRows.sunProjection.index,
+          sun: Array.from(lighting3D(settings, eye).slice(retroLightRows.sunProjection.x, retroLightRows.contacts.x)),
           screen: Array.from(screenData3D(settings, 2, [640, 360, 1, 2])),
           glow: emission3D(2, settings.atmosphere),
           daylight: settings.atmosphere.daylight,
@@ -111,7 +109,7 @@ function verifyGraph(passes: typeof qualityPresets.low, level: QualityLevel, blo
     },
   } as unknown as RenderOwner
   const lights = new Float32Array(lights3D(qualityPresets[level], {}).data.length)
-  const nodes = modernNodes(owner, passes, {
+  const nodes = filmStages(owner, passes, {
     lights,
     film: new Float32Array(64),
     surfaces: [],
@@ -189,7 +187,7 @@ test('individual pass cells control cascade, light, probe and target sizes', () 
       buffer: () => ({ destroy() {} }),
       targets: { add: targets.set.bind(targets), get: () => ({ description: { width: 320, height: 180 } }) },
     } as unknown as RenderOwner
-    const nodes = modernNodes(owner, passes, {
+    const nodes = filmStages(owner, passes, {
       lights: lighting(change).data,
       film: new Float32Array(64),
       surfaces: [],

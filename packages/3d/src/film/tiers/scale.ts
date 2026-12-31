@@ -1,5 +1,5 @@
 import { ticksPerSecond } from '@automataframework/core'
-import type { ModernTier } from '../outline/graph.ts'
+import type { FilmTier } from '../outline/graph.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
 /**
  * Adjusts resolution and quality tiers in response to frame times.
@@ -7,7 +7,7 @@ import { qualityPresets } from '../../appearance/passes.ts'
  * @param options - Pass limits, device capabilities and logging options.
  */
 export function dynamicResolution(
-  initial: ModernTier,
+  initial: FilmTier,
   options: {
     passes?: import('../../scene.ts').LookSettings['passes'] | undefined
     ultra?: boolean
@@ -62,13 +62,13 @@ export function dynamicResolution(
  */
 export function resolutionFeedback(
   options: { resolutionScale?: number | 'dynamic'; fallback?: () => void },
-  report: (tier: ModernTier, scale: number) => void,
+  report: (tier: FilmTier, scale: number) => void,
 ) {
-  let active: ModernTier,
+  let active: FilmTier,
     scale = 1,
     fallen = false
   let resolution: ReturnType<typeof dynamicResolution>
-  function reset(tier: ModernTier, measure: typeof resolution) {
+  function reset(tier: FilmTier, measure: typeof resolution) {
     active = tier
     resolution = measure
     scale = 1

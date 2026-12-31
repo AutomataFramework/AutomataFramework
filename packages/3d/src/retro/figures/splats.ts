@@ -1,19 +1,19 @@
 import { splatRadius, translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
-import { vintageSprite } from '../../shaders/retro/figures/sprite.ts'
+import { retroSprite } from '../../shaders/retro/figures/sprite.ts'
 import { splatPixel } from '../../shaders/splat/constants.ts'
 import { figureRows, figureOffset } from '../../shaders/shared/layout.ts'
 import { atmosphereOffset } from '../../shaders/retro/light/layout.ts'
 import { origin3D } from '../../figure-draw/render/shared.ts'
 import type { Batch, DrawList } from '../../index.ts'
-import type { VintageSettings } from '../../look-engine/grid/settings.ts'
-import { vintageMesh as mesh3D } from '../../shaders/retro/figures/figure.ts'
-import { vintageSplat as splat3D } from '../../shaders/retro/figures/splat.ts'
+import type { RetroSettings } from '../../look-engine/grid/settings.ts'
+import { retroMesh as mesh3D } from '../../shaders/retro/figures/figure.ts'
+import { retroSplat as splat3D } from '../../shaders/retro/figures/splat.ts'
 import { figureData3D } from './mesh.ts'
 import type { Command3D } from '../scene/scene.ts'
 
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
-export function figures3D(settings: VintageSettings) {
+export function figures3D(settings: RetroSettings) {
   return (batch: Batch, frame: DrawList, width: number, height: number, opacity = 1, late = false): Command3D => {
     const { geometry } = batch
     const splat = (geometry.program ?? frame.solid.program).pass === 'splat'
@@ -28,7 +28,7 @@ export function figures3D(settings: VintageSettings) {
         batch,
         vertices: geometry.vertices,
         data,
-        shader: vintageSprite,
+        shader: retroSprite,
         image: batch.picture,
         blend: cards.blend,
       }

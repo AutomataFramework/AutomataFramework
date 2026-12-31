@@ -4,7 +4,7 @@ import type { DrawList } from '@automataframework/3d'
 import { vintageDefaults } from '../../src/vintage.ts'
 import { passes3D, prepareMaterial3D } from '../../src/retro/figures/order.ts'
 import type { Command3D } from '../../src/retro/scene/scene.ts'
-import { vintageDecal as decal3D } from '../../src/shaders/retro/scene/scene.ts'
+import { retroDecal as decal3D } from '../../src/shaders/retro/scene/scene.ts'
 
 test('RST-89 decals use the wall owner between shadow casters and glass', () => {
   const origin = { x: 0, y: 0, z: 0 }

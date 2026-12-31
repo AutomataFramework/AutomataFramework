@@ -1,11 +1,11 @@
-import { modernLightSlots } from '../frame/slots.ts'
+import { physicalLightSlots } from '../frame/slots.ts'
 import { Fn, If, Loop, dot, float, instanceIndex, int, storage, uint, vec3 } from 'three/tsl'
 import type { BufferAttribute } from 'three/webgpu'
 
 // One invocation owns a complete cell, including every word of its membership mask.
 export function lightClusters(records: BufferAttribute, grid: BufferAttribute, limit: number, orthographic = false) {
   const buffer = storage(records, 'vec4').toReadOnly()
-  const lights = modernLightSlots((index) => buffer.element(index))
+  const lights = physicalLightSlots((index) => buffer.element(index))
   const output = storage(grid, 'uint')
   const words = Math.ceil(limit / 32)
   return Fn(() => {

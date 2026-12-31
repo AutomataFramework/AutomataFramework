@@ -28,7 +28,7 @@ export type Sun = {
   shadowRadius?: number
 }
 /** Configures the vintage renderer's lights and display. */
-export type VintageSettings = {
+export type RetroSettings = {
   doors?: () => readonly { min3D: Vector3D; max3D: Vector3D }[]
   sectors?: readonly {
     use: 'interior' | 'roofed' | 'outside'
@@ -57,7 +57,7 @@ export type VintageSettings = {
   textures?: Readonly<Record<string, TextureSource>>
 }
 /** Provides the initial vintage rendering settings. */
-export const vintageDefaults: VintageSettings = {
+export const retroDefaults: RetroSettings = {
   atmosphere: atmospherePresets['vintage-day']!,
   edges: false,
   bloom: true,

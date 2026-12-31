@@ -1,6 +1,6 @@
 import { lampRows } from '../../shared/lamps.ts'
 import { lightLength, pointLimit } from '../frame/layout.ts'
-import { modernLightSlots } from '../frame/slots.ts'
+import { physicalLightSlots } from '../frame/slots.ts'
 import {
   Break,
   Fn,
@@ -35,7 +35,7 @@ export const shadowInputs: readonly ShaderInput[] = [
 ] as const
 export const shadowData = (input: ShaderContext['input'], orthographic = false) => ({
   orthographic,
-  lights: modernLightSlots(rows(input, 'lights')),
+  lights: physicalLightSlots(rows(input, 'lights')),
   shadows: imageAt(input, 'shadows'),
 })
 export type ShadowData = ReturnType<typeof shadowData>

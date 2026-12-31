@@ -8,18 +8,18 @@ import { paneSides } from '../../surfaces/world.ts'
 import { surfaceWeather } from '../../look/weather/uniforms.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import { finishScreen } from '../../render-graph/finish.ts'
-import { modernOcclusion } from '../../shaders/occlusion/horizons.ts'
+import { physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
 import { filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
 import type { PassSettings } from '../../appearance/types.ts'
-import { vintageSprite } from '../../shaders/retro/figures/sprite.ts'
+import { retroSprite } from '../../shaders/retro/figures/sprite.ts'
 import { splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { figureOffset, mapRows } from '../../shaders/shared/layout.ts'
-import { vintageLightRows } from '../../shaders/retro/light/layout.ts'
+import { retroLightRows } from '../../shaders/retro/light/layout.ts'
 import { screenOffset } from '../../shaders/retro/screen/layout.ts'
-import { vintageScene, vintageDecal } from '../../shaders/retro/scene/scene.ts'
-import { vintageMesh } from '../../shaders/retro/figures/figure.ts'
-import { vintageSplat } from '../../shaders/retro/figures/splat.ts'
-import { vintageRain } from '../../shaders/retro/scene/rain.ts'
+import { retroScene, retroDecal } from '../../shaders/retro/scene/scene.ts'
+import { retroMesh } from '../../shaders/retro/figures/figure.ts'
+import { retroSplat } from '../../shaders/retro/figures/splat.ts'
+import { retroRain } from '../../shaders/retro/scene/rain.ts'
 import { nativeColour, nativeScreen } from '../../render-graph/geometry/read.ts'
 import { Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
@@ -28,8 +28,8 @@ import type { BuiltScene } from '../../draw/list.ts'
 import { passes3D, prepareMaterial3D } from '../../retro/figures/order.ts'
 import { screenData3D, gridOffset3D } from '../../retro/screen/screen.ts'
 import { environmentFlag, lighting3D, resolution } from '../../retro/light/sun.ts'
-import type { VintageSettings } from '../grid/settings.ts'
-import { retroScreen, vintageScreen } from '../../shaders/retro/screen/screen.ts'
+import type { RetroSettings } from '../grid/settings.ts'
+import { retroScreen, defaultRetroScreen } from '../../shaders/retro/screen/screen.ts'
 import { screenNode } from '../../render-graph/passes/screen.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
@@ -38,11 +38,11 @@ import { rain3D } from '../../retro/scene/rain.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 
-export const sources = [vintageSprite, vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
+export const sources = [retroSprite, retroScene, retroDecal, retroMesh, retroSplat, retroRain] as const
 
-export function vintageNodes(
+export function retroStages(
   owner: RenderOwner,
-  settings: VintageSettings,
+  settings: RetroSettings,
   scene: BuiltScene | null,
   passes?: PassSettings,
   orthographic = false,
@@ -101,7 +101,7 @@ export function vintageNodes(
     finish.push(
       screenNode({
         name: 'ambient-occlusion',
-        source: modernOcclusion,
+        source: physicalOcclusion,
         output: 'occlusion',
         inputs: { depth: 'depth', film, ...sizes },
         choice: { features: orthographic ? ['ORTHOGRAPHIC', ...gridFeatures] : gridFeatures },
@@ -131,7 +131,7 @@ export function vintageNodes(
     values[screenOffset.bloomMode] = -1
     values.set([width, height], screenOffset.outputSize)
     try {
-      pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
+      pass.draw(owner.programs.program(defaultRetroScreen, { features }), output.target, {
         picture: targets.get(phase === 'postSolid' ? 'colour' : picture),
         owners: targets.get('owner'),
         settings: values.subarray(0, screenOffset.film),
@@ -169,7 +169,7 @@ export function vintageNodes(
         settings.lessMotion,
       )
       const lights = lighting3D(settings, camera.target3D, time)
-      const sun = vintageLightRows.sunDirectionStrength
+      const sun = retroLightRows.sunDirectionStrength
       clouds?.update(
         settings.atmosphere,
         { x: lights[sun.x]!, y: lights[sun.y]!, z: lights[sun.z]! },
@@ -178,7 +178,7 @@ export function vintageNodes(
       const air = environment()
       lights[environmentFlag] = Number(!!air)
       const grid = cache.records(air?.offsets, !air?.immutable)
-      const view = lights.slice(vintageLightRows.sunProjection.x, vintageLightRows.sunDirectionStrength.x)
+      const view = lights.slice(retroLightRows.sunProjection.x, retroLightRows.sunDirectionStrength.x)
       for (const index of [2, 6, 10, 14]) view[index] = (view[index]! + view[index + 1]!) * 0.5
       const projection = clipTransform(view, renderer.coordinateSystem)
       function submit(command: Command3D, after = false) {
@@ -214,7 +214,7 @@ export function vintageNodes(
           shadow: targets.get('shadow'),
         }
         const stencil = command.batch && batchStencil.get(command.batch)
-        for (const cull of paneSides(!after && source === vintageScene && draw[mapRows.transmission.x]! > 0)) {
+        for (const cull of paneSides(!after && source === retroScene && draw[mapRows.transmission.x]! > 0)) {
           const program = owner.programs.program(
             source,
             { features: surfaceFeatures },
@@ -257,7 +257,7 @@ export function vintageNodes(
             caster.renderOrder = 0
             const values = draw.slice()
             values.set(projection)
-            if (sheetBase(source) === vintageSplat)
+            if (sheetBase(source) === retroSplat)
               values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / resolution
             const depthInputs = Object.fromEntries(depth.inputs.map(({ name }) => [name, bindings[name]!]))
             setInputs(caster, { ...depthInputs, draw: values })
@@ -318,7 +318,7 @@ export function vintageNodes(
     lateCards(finish.at(-1)?.name ?? 'forward', picture, late, undefined, viewport),
     screenNode({
       name: 'screen',
-      source: passes?.bloomKeys ? retroScreen(passes.bloomKeys) : vintageScreen,
+      source: passes?.bloomKeys ? retroScreen(passes.bloomKeys) : defaultRetroScreen,
       choice: { features },
       output: 'screen',
       inputs: {

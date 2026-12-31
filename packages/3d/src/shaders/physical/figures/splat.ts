@@ -7,7 +7,7 @@ import { splatVertex } from '../../splat/splat.ts'
 import { shadowResult, lightLimit } from '../forward/surface.ts'
 import { figureBindings, figureResult, pose } from './figure.ts'
 
-export const modernSplat: ShaderSource = {
+export const physicalSplat: ShaderSource = {
   name: 'modern splat',
   features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT', 'CLOUD_SHADOW'],
   parameters: lightLimit,

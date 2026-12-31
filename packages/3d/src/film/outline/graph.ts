@@ -1,11 +1,11 @@
 /** Names a modern rendering quality tier. */
-export type ModernTier = 'low' | 'medium' | 'high' | 'ultra'
+export type FilmTier = 'low' | 'medium' | 'high' | 'ultra'
 /**
  * Constructs a modern render graph for a quality tier.
  * @param tier - Pass quality to use.
  * @param options - Graph configuration.
  */
-export function renderGraph(tier: ModernTier, options: { photo?: boolean; fade?: boolean; readDepth?: boolean } = {}) {
+export function renderGraph(tier: FilmTier, options: { photo?: boolean; fade?: boolean; readDepth?: boolean } = {}) {
   const low = tier === 'low',
     high = !low && tier !== 'medium'
   const full = low

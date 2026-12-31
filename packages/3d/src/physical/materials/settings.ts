@@ -13,7 +13,7 @@ import { uniforms3D } from '../vertices/vertices.ts'
 /** One local light shared by both looks. */
 export type PointLight = import('../../light/lamps.ts').LookLamp
 /** Combines materials and lighting options for modern rendering. */
-export type ModernSettings = FrameEffects3D &
+export type PhysicalSettings = FrameEffects3D &
   Partial<Pick<LookSettings, 'textureFilter' | 'gridLines' | 'passes'>> & {
     resolutionScale?: number | 'dynamic'
     shadowCascades?: number | 'tier'
@@ -42,12 +42,12 @@ export type { Material } from './names.ts'
  * @param mesh - Mesh to shade.
  * @param settings - Material definitions and overrides.
  */
-export function modernMaterial(mesh: BuiltMesh, settings: ModernSettings) {
+export function physicalMaterial(mesh: BuiltMesh, settings: PhysicalSettings) {
   const name = mesh.material ?? 'stone'
   return resolveSurface(stockMaterial(name), mesh, settings)
 }
 
-export function resolveSurface(file: FileMaterial, mesh: BuiltMesh, settings: ModernSettings): Material {
+export function resolveSurface(file: FileMaterial, mesh: BuiltMesh, settings: PhysicalSettings): Material {
   const wear = wearLevels[mesh.condition ?? 'weathered']
   const step = [0, 0.09, 0.2][wear]!
   const baked = settings.bakedMeshes?.get(mesh)
@@ -69,13 +69,13 @@ const energy = Symbol('surface energy')
  * @param mesh - Mesh to shade.
  * @param settings - Material settings and energy cache.
  */
-export function surfaceData(mesh: BuiltMesh, settings: ModernSettings & { [energy]?: Map<number, Float32Array> }) {
-  return packSurface(modernMaterial(mesh, settings), mesh, settings)
+export function surfaceData(mesh: BuiltMesh, settings: PhysicalSettings & { [energy]?: Map<number, Float32Array> }) {
+  return packSurface(physicalMaterial(mesh, settings), mesh, settings)
 }
 export function packSurface(
   material: Material,
   mesh: BuiltMesh,
-  settings: ModernSettings & { [energy]?: Map<number, Float32Array> },
+  settings: PhysicalSettings & { [energy]?: Map<number, Float32Array> },
 ) {
   const packed = packPhysical(material, (settings[energy] ??= new Map()))
   if (!material.calibration && !material.directOnly && !material.texture)

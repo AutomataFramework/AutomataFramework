@@ -2,12 +2,12 @@ import { srgbToLinear } from '@automataframework/core'
 import { surfaceMaps } from '../../render-graph/geometry/maps.ts'
 import type { Material } from '../../materials/material.ts'
 import type { BuiltMesh, TextureSource } from '../../index.ts'
-import { packSurface, resolveSurface, type ModernSettings } from './settings.ts'
+import { packSurface, resolveSurface, type PhysicalSettings } from './settings.ts'
 
 export function physicalSurface(
   file: Material,
   mesh: BuiltMesh,
-  settings: ModernSettings,
+  settings: PhysicalSettings,
   pictures: Readonly<Record<string, TextureSource>> = {},
 ) {
   const material = resolveSurface(file, mesh, settings)

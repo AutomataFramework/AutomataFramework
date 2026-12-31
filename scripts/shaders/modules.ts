@@ -10,8 +10,8 @@ import {
 import { colourMatrix } from '../../packages/core/src/render/shaders/colour-matrix.ts'
 import { paletteGrid } from '../../packages/core/src/render/filters/palette-table.ts'
 import { paletteSnap } from '../../packages/core/src/render/filters/palette.ts'
-import { vintageSprite } from '../../packages/3d/src/shaders/retro/figures/sprite.ts'
-import { modernSprite } from '../../packages/3d/src/shaders/physical/figures/sprite.ts'
+import { retroSprite } from '../../packages/3d/src/shaders/retro/figures/sprite.ts'
+import { physicalSprite } from '../../packages/3d/src/shaders/physical/figures/sprite.ts'
 import { plainSprite } from '../../packages/3d/src/shaders/plain/sprite.ts'
 import { crtScreen, lcdScreen } from '../../packages/core/src/render/shaders/display.ts'
 import {
@@ -34,26 +34,26 @@ import { plainMesh } from '../../packages/3d/src/shaders/plain/mesh.ts'
 import { plainScene } from '../../packages/3d/src/shaders/plain/scene.ts'
 import { plainSplat } from '../../packages/3d/src/shaders/plain/splat.ts'
 import { pixelUpscale } from '../../packages/3d/src/shaders/grid/upscale.ts'
-import { vintageScreen } from '../../packages/3d/src/shaders/retro/screen/screen.ts'
-import { vintageRain } from '../../packages/3d/src/shaders/retro/scene/rain.ts'
-import { vintageMesh } from '../../packages/3d/src/shaders/retro/figures/figure.ts'
-import { vintageSplat } from '../../packages/3d/src/shaders/retro/figures/splat.ts'
-import { vintageScene, vintageDecal } from '../../packages/3d/src/shaders/retro/scene/scene.ts'
+import { defaultRetroScreen } from '../../packages/3d/src/shaders/retro/screen/screen.ts'
+import { retroRain } from '../../packages/3d/src/shaders/retro/scene/rain.ts'
+import { retroMesh } from '../../packages/3d/src/shaders/retro/figures/figure.ts'
+import { retroSplat } from '../../packages/3d/src/shaders/retro/figures/splat.ts'
+import { retroScene, retroDecal } from '../../packages/3d/src/shaders/retro/scene/scene.ts'
 
-import { modernScene, modernPond } from '../../packages/3d/src/shaders/physical/forward/scene.ts'
-import { modernMesh } from '../../packages/3d/src/shaders/physical/figures/figure.ts'
-import { modernSplat } from '../../packages/3d/src/shaders/physical/figures/splat.ts'
+import { physicalScene, physicalPond } from '../../packages/3d/src/shaders/physical/forward/scene.ts'
+import { physicalMesh } from '../../packages/3d/src/shaders/physical/figures/figure.ts'
+import { physicalSplat } from '../../packages/3d/src/shaders/physical/figures/splat.ts'
 import { cardComposite } from '../../packages/3d/src/shaders/film/screen/cards.ts'
 import { lateState } from '../../packages/3d/src/render-graph/late.ts'
-import { modernCopy, modernPresent, modernTemporal } from '../../packages/3d/src/shaders/film/screen/resolve.ts'
+import { filmCopy, filmPresent, filmTemporal } from '../../packages/3d/src/shaders/film/screen/resolve.ts'
 import { screenFinish, retroFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
-import { modernOcclusion, modernBlur } from '../../packages/3d/src/shaders/occlusion/horizons.ts'
-import { modernWater } from '../../packages/3d/src/shaders/water/surface.ts'
+import { physicalOcclusion, physicalBlur } from '../../packages/3d/src/shaders/occlusion/horizons.ts'
+import { physicalWater } from '../../packages/3d/src/shaders/water/surface.ts'
 import {
-  modernBloomDown,
-  modernBloomUp,
-  modernComposite,
-  modernExposure,
+  filmBloomDown,
+  filmBloomUp,
+  filmComposite,
+  filmExposure,
 } from '../../packages/3d/src/shaders/film/meter/bloom.ts'
 import { litSurface } from '../../packages/3d/src/shaders/material/surface.ts'
 import { lightClusters } from '../../packages/3d/src/shaders/physical/compute/clusters.ts'
@@ -106,8 +106,8 @@ export const modules: Record<string, Module> = {
   quadCard: { source: quadCard, targets: [], geometry: () => 'sprite2D', state: quadState },
   quadOwners: { source: quadOwners, targets: ['rgba8unorm'], geometry: () => 'sprite2D', state: quadState },
   plainSprite: { source: plainSprite, targets: surface, geometry: () => 'sprite2D' },
-  vintageSprite: { source: vintageSprite, targets: surface, geometry: () => 'sprite2D' },
-  modernSprite: { source: modernSprite, ...forward('sprite2D') },
+  retroSprite: { source: retroSprite, targets: surface, geometry: () => 'sprite2D' },
+  physicalSprite: { source: physicalSprite, ...forward('sprite2D') },
   plainCard: { source: plainCard, targets: surface, geometry: () => 'card' },
   plainScene: { source: plainScene, targets: surface, geometry: () => 'mesh' },
   plainMesh: {
@@ -120,30 +120,30 @@ export const modules: Record<string, Module> = {
     targets: surface,
     geometry: (features) => (features.includes('SKINNED') ? 'skinnedSplat' : 'splat'),
   },
-  vintageScene: { source: vintageScene, targets: surface, geometry: () => 'mesh' },
-  vintageDecal: { source: vintageDecal, targets: surface, geometry: () => 'mesh', state: { blend: 'over' } },
-  vintageMesh: { source: vintageMesh, targets: surface, geometry: () => 'skinned' },
-  vintageSplat: { source: vintageSplat, targets: surface, geometry: () => 'skinnedSplat' },
-  vintageRain: { source: vintageRain, targets: surface, geometry: () => 'splat', state: { blend: 'over' } },
+  retroScene: { source: retroScene, targets: surface, geometry: () => 'mesh' },
+  retroDecal: { source: retroDecal, targets: surface, geometry: () => 'mesh', state: { blend: 'over' } },
+  retroMesh: { source: retroMesh, targets: surface, geometry: () => 'skinned' },
+  retroSplat: { source: retroSplat, targets: surface, geometry: () => 'skinnedSplat' },
+  retroRain: { source: retroRain, targets: surface, geometry: () => 'splat', state: { blend: 'over' } },
   pixelUpscale: { source: pixelUpscale, ...step },
-  vintageScreen: { source: vintageScreen, ...step },
-  modernScene: { source: modernScene, ...forward('mesh') },
-  modernPond: { source: modernPond, ...forward('mesh') },
-  modernMesh: { source: modernMesh, ...forward('skinned') },
-  modernSplat: { source: modernSplat, ...forward('skinnedSplat') },
-  modernCopy: { source: modernCopy, ...step },
-  modernTemporal: { source: modernTemporal, ...step },
-  modernPresent: { source: modernPresent, ...step },
+  defaultRetroScreen: { source: defaultRetroScreen, ...step },
+  physicalScene: { source: physicalScene, ...forward('mesh') },
+  physicalPond: { source: physicalPond, ...forward('mesh') },
+  physicalMesh: { source: physicalMesh, ...forward('skinned') },
+  physicalSplat: { source: physicalSplat, ...forward('skinnedSplat') },
+  filmCopy: { source: filmCopy, ...step },
+  filmTemporal: { source: filmTemporal, ...step },
+  filmPresent: { source: filmPresent, ...step },
   retroFinish: { source: retroFinish, ...step },
   screenFinish: { source: screenFinish, ...step },
-  modernOcclusion: {
-    source: modernOcclusion,
+  physicalOcclusion: {
+    source: physicalOcclusion,
     ...step,
     variants: (features) => (features.includes('CONTACT') ? [4, 8, 16].map((steps) => ({ steps })) : [{}]),
   },
-  modernBlur: { source: modernBlur, ...step },
-  modernWater: {
-    source: modernWater,
+  physicalBlur: { source: physicalBlur, ...step },
+  physicalWater: {
+    source: physicalWater,
     ...step,
     variants: () => [
       { waves: 4, lights: 16 },
@@ -151,10 +151,10 @@ export const modules: Record<string, Module> = {
       { waves: 8, lights: 256 },
     ],
   },
-  modernBloomDown: { source: modernBloomDown, ...step },
-  modernBloomUp: { source: modernBloomUp, ...step },
-  modernExposure: { source: modernExposure, ...step },
-  modernComposite: { source: modernComposite, ...step },
+  filmBloomDown: { source: filmBloomDown, ...step },
+  filmBloomUp: { source: filmBloomUp, ...step },
+  filmExposure: { source: filmExposure, ...step },
+  filmComposite: { source: filmComposite, ...step },
   cardComposite: { source: cardComposite, ...step, state: quadState },
   groundShadowShader2D: {
     source: groundShadowShader2D,
@@ -248,7 +248,7 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     const builds = Object.values(modules)
     for (const base of Object.values(modules)) {
       const { source } = base
-      if (![plainMesh, plainSplat, vintageMesh, vintageSplat, modernMesh, modernSplat].includes(source)) continue
+      if (![plainMesh, plainSplat, retroMesh, retroSplat, physicalMesh, physicalSplat].includes(source)) continue
       const splat = source.name.endsWith(' splat')
       builds.push({
         ...base,

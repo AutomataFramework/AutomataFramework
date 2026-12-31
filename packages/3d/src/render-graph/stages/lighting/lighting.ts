@@ -13,12 +13,12 @@ import {
   type ShaderSource,
 } from '@automataframework/core/render'
 import { lightClusters } from '../../../shaders/physical/compute/clusters.ts'
-import { modernScene } from '../../../shaders/physical/forward/scene.ts'
+import { physicalScene } from '../../../shaders/physical/forward/scene.ts'
 import type { RenderNode, ScenePass } from '../../types.ts'
 
 import type { PassSettings } from '../../../appearance/types.ts'
-import { modernMesh } from '../../../shaders/physical/figures/figure.ts'
-import { modernSplat } from '../../../shaders/physical/figures/splat.ts'
+import { physicalMesh } from '../../../shaders/physical/figures/figure.ts'
+import { physicalSplat } from '../../../shaders/physical/figures/splat.ts'
 type LightingSettings = PassSettings & { extra: boolean }
 
 function lightBlock(settings: PassSettings, lights: Float32Array) {
@@ -151,7 +151,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
       const surface = visible(index)
       prepared[index] = surface
       if (!surface) continue
-      const { geometry, inputs, id, features, stencil, source = modernScene } = surface
+      const { geometry, inputs, id, features, stencil, source = physicalScene } = surface
       const choice = forwardChoice(settings, source, layer !== undefined)
       if (
         layer === undefined &&
@@ -186,8 +186,8 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         bindings[name] = shared[name] ?? inputs[name]!
       }
       const base = sheetBase(source)
-      const reduced = settings.lightFieldCoefficients === 4 && (base === modernMesh || base === modernSplat)
-      const caster = layer !== undefined && base === modernSplat
+      const reduced = settings.lightFieldCoefficients === 4 && (base === physicalMesh || base === physicalSplat)
+      const caster = layer !== undefined && base === physicalSplat
       const scratch =
         (reduced || caster) && inputs.draw instanceof Float32Array ? new Float32Array(inputs.draw.length) : undefined
       const occlusion = choice.features.includes('OCCLUSION')

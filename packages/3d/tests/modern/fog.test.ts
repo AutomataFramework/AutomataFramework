@@ -9,7 +9,7 @@ import { makeTexture } from '../../../core/src/render/pictures/textures.ts'
 import type { RenderOwner, GpuTexture } from '@automataframework/core/render'
 import { reference } from './fog-reference.ts'
 import { NodeMaterial } from 'three/webgpu'
-import { physicalAssets, physicalNodes } from '../../src/look-engine/physical/nodes.ts'
+import { physicalAssets, physicalStages } from '../../src/look-engine/physical/nodes.ts'
 import { defaultSplatLod } from '../../src/figure-draw/render/shared.ts'
 import { batchFloats } from '../../src/shaders/shared/layout.ts'
 import { frame } from '../features/render-graph/frame.ts'
@@ -27,7 +27,7 @@ test('temporal LDR draws bind the previous joint pose for a moving figure', () =
   const passes = { ...qualityPresets.low, hdr: false, antiAliasing: 'temporal', shadowCascades: 0 } as const
   const settings = { splatLod: defaultSplatLod }
   const assets = physicalAssets(owner, passes, settings, null)
-  const nodes = physicalNodes(owner, passes, settings, null, false, assets)
+  const nodes = physicalStages(owner, passes, settings, null, false, assets)
   const { bind } = assets.cache
   const poses: number[][] = []
   assets.cache.bind = (command) => {

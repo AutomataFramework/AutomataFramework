@@ -16,7 +16,7 @@ import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframewor
 import { bayerThreshold } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
 import { paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
-import { unitDirection, vintageGrade } from '../light/light.ts'
+import { unitDirection, retroGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, type Lighting, type Rows, type Scalar, type Triple } from '../light/inputs.ts'
 
 export const figureInputs: readonly ShaderInput[] = [
@@ -104,7 +104,7 @@ export function figureColour(
   const air = atmosphereSlots(draw)
   const eye = orthographic ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world) : air.eye
   Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)))
-  if (unlit) return vec4(vintageGrade(pigment, world, eye, air.fog, air.lowSun), figureOpacity(draw))
+  if (unlit) return vec4(retroGrade(pigment, world, eye, air.fog, air.lowSun), figureOpacity(draw))
   const normal = unitDirection(axis).toVar()
   const light = surfaceLight(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
   const reflected = rough
@@ -116,9 +116,9 @@ export function figureColour(
   const lit = (finish ? light.mul(finish.pigment).add(finish.emission) : light.mul(pigment)).toVar()
   if (reflected) lit.addAssign(reflected)
   const colour = bark ? figure.bark.greaterThan(0).select(barkGrain(lit, world), lit) : lit
-  return vec4(vintageGrade(colour, world, eye, air.fog, air.lowSun), figureOpacity(draw))
+  return vec4(retroGrade(colour, world, eye, air.fog, air.lowSun), figureOpacity(draw))
 }
-export const vintageMesh: ShaderSource = {
+export const retroMesh: ShaderSource = {
   name: 'vintage mesh',
   features: [
     'PIXEL_GRID',

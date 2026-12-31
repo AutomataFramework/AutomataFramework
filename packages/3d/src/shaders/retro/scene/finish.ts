@@ -1,6 +1,6 @@
 import { Fn, If, dot, mix, reflect, vec3, vec4 } from 'three/tsl'
 import { atmosphereSlots } from '../light/slots.ts'
-import { vintageSceneSlots } from './slots.ts'
+import { retroSceneSlots } from './slots.ts'
 import { sheltered } from '../light/environment.ts'
 import { pointLights, visibility } from '../light/light.ts'
 import type { Lighting, Pair, Scalar, Triple } from '../light/inputs.ts'
@@ -19,7 +19,7 @@ export const finishSurface = (
 ) =>
   Fn(() => {
     const { draw, lights, record } = data
-    const sceneDraw = vintageSceneSlots(draw)
+    const sceneDraw = retroSceneSlots(draw)
     const ray = reflect(view.negate(), normal).toVar()
     const cosine = dot(normal, view)
     const sky = skyReflection(ray, atmosphereSlots(draw).fog.rgb, sceneDraw.skyTop)

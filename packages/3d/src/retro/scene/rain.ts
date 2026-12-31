@@ -1,5 +1,5 @@
-import { vintageSceneOffset } from '../../shaders/retro/scene/layout.ts'
-import { vintageRain as shader } from '../../shaders/retro/scene/rain.ts'
+import { retroSceneOffset } from '../../shaders/retro/scene/layout.ts'
+import { retroRain as shader } from '../../shaders/retro/scene/rain.ts'
 import type { Vector3D } from '@automataframework/core'
 import { uniforms3D, type Command3D } from './scene.ts'
 
@@ -14,6 +14,6 @@ const particles = seeds()
 export function rain3D(projection: Float32Array, eye: Vector3D, time: number): Command3D {
   const data = uniforms3D()
   data.set(projection)
-  data.set([eye.x, eye.y, eye.z, time], vintageSceneOffset.rainEyeTime)
+  data.set([eye.x, eye.y, eye.z, time], retroSceneOffset.rainEyeTime)
   return { shader, vertices: particles, data, blend: true, unlit: true }
 }

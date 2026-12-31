@@ -2,9 +2,9 @@ import { float, vec2, vec3, vec4 } from 'three/tsl'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { frame } from '../render-graph/frame.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
-import { physicalNodes } from '../../../src/look-engine/physical/nodes.ts'
-import { vintageNodes } from '../../../src/look-engine/retro/nodes.ts'
-import { vintageDefaults } from '../../../src/look-engine/grid/settings.ts'
+import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
+import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { qualityPresets } from '../../../src/appearance/passes.ts'
 import { atmospherePresets } from '../../../src/look/appearance-settings.ts'
 import { stockMaterial } from '../../../src/look/stock.ts'
@@ -12,7 +12,7 @@ import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
 import { calibrationBox } from '../../fixtures/calibration/box.ts'
 import { glassSurface, paneReflectance } from '../../../src/shaders/surface/glass.ts'
 import { finePuddleNoise, puddleMask, rippleHeight, wetSurface } from '../../../src/shaders/surface/puddles.ts'
-import { modernCopy } from '../../../src/shaders/film/screen/resolve.ts'
+import { filmCopy } from '../../../src/shaders/film/screen/resolve.ts'
 import { identity } from './modern-screen.ts'
 
 export const weatherSamples = (api: Api) =>
@@ -77,8 +77,8 @@ async function glassBox(api: Api, look: GlassLook, both: boolean) {
     const passes = qualityPresets[look === 'vintage' ? 'low' : look]
     const nodes =
       look === 'vintage'
-        ? vintageNodes(owner, { ...vintageDefaults, edges: false }, scene, passes)
-        : physicalNodes(owner, passes, { splatLod: vintageDefaults.splatLod }, scene)
+        ? retroStages(owner, { ...retroDefaults, edges: false }, scene, passes)
+        : physicalStages(owner, passes, { splatLod: retroDefaults.splatLod }, scene)
     const graph = createRenderGraph3D(owner, nodes)
     try {
       const view = frame(size, size)
@@ -86,7 +86,7 @@ async function glassBox(api: Api, look: GlassLook, both: boolean) {
       graph.run(view)
       // The HDR clear pass overlays glass on copy. Read it through an RGBA8 target on both backends.
       const bytes = passes.refraction
-        ? await drawScreen(owner, modernCopy, view, { inputs: { image: owner.targets.get('copy') } })
+        ? await drawScreen(owner, filmCopy, view, { inputs: { image: owner.targets.get('copy') } })
         : await owner.read(owner.targets.get('colour'))
       const centre = (size * 32 + 32) * 4
       return Array.from(bytes.slice(centre, centre + 3))

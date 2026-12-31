@@ -8,10 +8,10 @@ import { drawing3D } from '../../../src/draw/draw.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
 import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
 import { modernLook } from '../../../src/modern.ts'
-import { physicalNodes } from '../../../src/look-engine/physical/nodes.ts'
+import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
 import { referenceEV } from '../../../src/film/post/meter.ts'
-import { vintageNodes } from '../../../src/look-engine/retro/nodes.ts'
-import { vintageDefaults } from '../../../src/look-engine/grid/settings.ts'
+import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { plainNodes } from '../../../src/render-graph/passes/plain.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -33,16 +33,16 @@ export function scene(owner: RenderOwner, look: Look, orthographic = false) {
   const width = look === 'vintage' ? 360 : size
   targets.resize(width, width)
   renderer.setSize(size, size, false)
-  const { atmosphere, splatLod } = vintageDefaults
+  const { atmosphere, splatLod } = retroDefaults
   const direction = { x: 1, y: 0, z: 1 }
   const sun = { direction3D: direction, sunKey: 'day', colour: [1, 1, 1] as const, strength: 1 }
-  const settings = { ...vintageDefaults, sun, bloom: false, atmosphere: { ...atmosphere, fog } }
+  const settings = { ...retroDefaults, sun, bloom: false, atmosphere: { ...atmosphere, fog } }
   const nodes =
     look === 'plain'
       ? plainNodes(owner, null)
       : look === 'vintage'
-        ? vintageNodes(owner, settings, null)
-        : physicalNodes(
+        ? retroStages(owner, settings, null)
+        : physicalStages(
             owner,
             modernLook().fit(owner.gpu, qualityPresets[look]).passes,
             {

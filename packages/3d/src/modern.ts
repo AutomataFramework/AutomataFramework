@@ -1,33 +1,33 @@
 import { laterDefaults, fitLater } from './appearance/later/passes.ts'
 import { qualityPresets } from './appearance/passes.ts'
 import { lookPresets } from './look/appearance-settings.ts'
-export * from './film/outline/graph.ts'
-export * from './film/tiers/table.ts'
+export { renderGraph, type FilmTier as ModernTier } from './film/outline/graph.ts'
+export { filmTier as modernTier, filmTiers as modernTiers } from './film/tiers/table.ts'
 export * from './film/tiers/scale.ts'
 export { gpuTiming } from './film/tiers/timing.ts'
 export {
-  modernMaterial,
+  physicalMaterial as modernMaterial,
   surfaceData,
   contactPool,
-  type ModernSettings,
+  type PhysicalSettings as ModernSettings,
   type Material,
   type PointLight,
 } from './physical/materials/settings.ts'
 export { lightmap, regionLightmaps } from './physical/baked-light/atlas.ts'
 export { irradianceVolume, windowedIrradiance } from './physical/baked-light/field.ts'
 import { defineLook3D, type LookDefinition } from './look-definition/definition.ts'
-import type { ModernLookOptions, modernState3D } from './look-engine/physical/look.ts'
+import type { PhysicalLookOptions, physicalState3D } from './look-engine/physical/look.ts'
 import type { BuiltScene } from './scene.ts'
-export type { ModernLookOptions }
+export type { PhysicalLookOptions as ModernLookOptions }
 /** Exposes controls for modern rendering. */
 export type ModernControls = import('./look-definition/definition.ts').ViewControls &
-  Pick<ReturnType<typeof modernState3D>, 'update' | 'frameTime'>
+  Pick<ReturnType<typeof physicalState3D>, 'update' | 'frameTime'>
 /** Create the modern 3D look with physical lighting.
  * @param options - Rendering settings, optional built scene and callback for live controls.
  * @example `modernLook()`
  */
 export function modernLook(
-  options: ModernLookOptions & { scene?: BuiltScene; ready?(controls: ModernControls): void } = {},
+  options: PhysicalLookOptions & { scene?: BuiltScene; ready?(controls: ModernControls): void } = {},
 ): LookDefinition {
   const { scene, ready, ...settings } = options
   return defineLook3D(
@@ -35,8 +35,8 @@ export function modernLook(
     lookPresets.modern,
     scene,
     async (view) => {
-      const { modernState3D } = await import('./look-engine/physical/look.ts')
-      const state = modernState3D(settings)
+      const { physicalState3D } = await import('./look-engine/physical/look.ts')
+      const state = physicalState3D(settings)
       ready?.({ ...view, update: state.update, frameTime: state.frameTime })
       return { ...state, environment: (lightField) => state.update({ lightField }) }
     },

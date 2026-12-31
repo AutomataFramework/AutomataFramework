@@ -14,7 +14,7 @@ import { boneRows, skinMatrix } from '../../shared/skin.ts'
 import type { Rows, Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
 import { eyeDirection } from '../lighting/brdf.ts'
-import { modernLighting, illuminateModern } from '../lighting/light.ts'
+import { physicalLighting, illuminateModern } from '../lighting/light.ts'
 import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from '../forward/surface.ts'
 
 export const figureBindings: readonly ShaderInput[] = [
@@ -29,7 +29,7 @@ export function pose(
   point?: ReturnType<typeof import('../../shared/splat-rows.ts').indexedSplat>,
 ) {
   const { input, choice } = context
-  const data = modernLighting(context),
+  const data = physicalLighting(context),
     { draw } = data
   const skin = (name: string) =>
     skinMatrix(
@@ -129,7 +129,7 @@ export function figureResult(
     alpha: figureOpacity(draw),
   })
 }
-export const modernMesh: ShaderSource = {
+export const physicalMesh: ShaderSource = {
   name: 'modern mesh',
   features: [
     'ORTHOGRAPHIC',

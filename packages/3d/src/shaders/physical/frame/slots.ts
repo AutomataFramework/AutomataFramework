@@ -68,7 +68,7 @@ export const filmSlots = (film: Rows) => ({
 export type Film = ReturnType<typeof filmSlots>
 
 type Index = Node<'int'>
-export const modernLightSlots = (lights: Rows) => ({
+export const physicalLightSlots = (lights: Rows) => ({
   get sunDirection() {
     return lights(lightRows.sun.index).xyz
   },

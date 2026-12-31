@@ -9,7 +9,7 @@ import { mapRows } from '../../../src/shaders/shared/layout.ts'
 import { sceneCommands3D } from '../../../src/physical/surface/scene.ts'
 import { neutral3D } from '../../../src/physical/baked-light/atlas.ts'
 import { passes3D, prepareMaterial3D } from '../../../src/retro/figures/order.ts'
-import { vintageDefaults } from '../../../src/look-engine/grid/settings.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { paneRegion3D, paneSides } from '../../../src/surfaces/world.ts'
 import { calibrationBox } from '../../fixtures/calibration/box.ts'
 import { frame } from '../render-graph/frame.ts'
@@ -95,13 +95,13 @@ test('opacity alone selects both faces and metre UV regions under both lights', 
     const mesh = calibrationBox({ x: 0, y: 0, z: 0 }, 2, id, 9)
     const file = { ...stockMaterial('glass'), id, opacity }
     const files = { materials: { [id]: file }, pictures: {} }
-    const [modern] = sceneCommands3D([mesh], { splatLod: vintageDefaults.splatLod }, neutral3D, false, files)
+    const [modern] = sceneCommands3D([mesh], { splatLod: retroDefaults.splatLod }, neutral3D, false, files)
     expect(modern!.blend).toBe(opacity < 1)
     const retro = prepareMaterial3D(mesh, file)
     const view = frame(16, 16)
     const draws: Float32Array[] = []
     const capture = ({ data }: { data: Float32Array }) => draws.push(data)
-    const pass = passes3D([retro], vintageDefaults)(view.draws, view.camera, 16, 16, capture)
+    const pass = passes3D([retro], retroDefaults)(view.draws, view.camera, 16, 16, capture)
     expect(draws.length).toBe(Number(opacity === 1))
     pass.finish(capture)
     for (const data of [draws[0]!, modern!.data]) expect(data[mapRows.transmission.x]).toBeCloseTo(1 - opacity)

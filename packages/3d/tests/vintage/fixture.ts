@@ -1,6 +1,6 @@
 import { openRenderOwner, stopRenderOwner } from '@automataframework/core/render'
-import { vintageNodes } from '../../src/look-engine/retro/nodes.ts'
-import { vintageDefaults, type VintageSettings } from '../../src/look-engine/grid/settings.ts'
+import { retroStages } from '../../src/look-engine/retro/nodes.ts'
+import { retroDefaults, type RetroSettings } from '../../src/look-engine/grid/settings.ts'
 import { graphView } from '../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../src/stage/pipeline-select/select.ts'
 import { plainLook } from '../../src/look-definition/definition.ts'
@@ -29,10 +29,10 @@ export async function openFixture(canvas: HTMLCanvasElement) {
   gpu?.addEventListener('uncapturederror', (event) => fixture.errors.push(event.error.message))
   return fixture
 }
-export function fixtureLook(options: Partial<VintageSettings>) {
+export function fixtureLook(options: Partial<RetroSettings>) {
   let graph: ReturnType<typeof graphView>
   let fixture: Awaited<ReturnType<typeof openFixture>>
-  const settings = { ...vintageDefaults, ...options }
+  const settings = { ...retroDefaults, ...options }
   function sample() {
     const delta = fixture.gpuBytes() - fixture.changes.reduce((sum, value) => sum + value, 0)
     if (delta) fixture.changes.push(delta)
@@ -44,7 +44,7 @@ export function fixtureLook(options: Partial<VintageSettings>) {
         ...plainLook('vintage'),
         lighting: lookPresets.vintage.lighting,
         start: lookPresets.vintage,
-        nodes: () => vintageNodes(current.owner, settings, scene),
+        nodes: () => retroStages(current.owner, settings, scene),
       }
       graph = graphView(current.owner, [], () => 0)
       graph.sync(selectLook3D([look], new Map(), 'vintage'), 'medium')

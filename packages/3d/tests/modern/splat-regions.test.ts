@@ -12,13 +12,13 @@ test('RST-105 only baked splats use the regional footprint in Modern', () => {
 })
 
 import { figures3D as vintageFigures } from '../../src/retro/figures/splats.ts'
-import { vintageDefaults } from '../../src/look-engine/grid/settings.ts'
+import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
 test('ditherFades selects faded blend and splatSky changes the sky term alone', () => {
   const projection = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
   const frame = { projection, solid: { background: [], draws: [], program: { pass: 'splat' as const } }, faded: [] }
   const batch = { geometry: { vertices: new Float32Array(16) }, uniforms: projection }
   for (const ditherFades of [true, false])
-    expect(vintageFigures({ ...vintageDefaults, ditherFades })(batch, frame, 320, 180, 0.5).blend).toBe(!ditherFades)
+    expect(vintageFigures({ ...retroDefaults, ditherFades })(batch, frame, 320, 180, 0.5).blend).toBe(!ditherFades)
   for (const splatSky of [0, 0.5])
-    expect(figures3D({ splatLod: vintageDefaults.splatLod, splatSky })(batch, frame, 320, 180).data[47]).toBe(splatSky)
+    expect(figures3D({ splatLod: retroDefaults.splatLod, splatSky })(batch, frame, 320, 180).data[47]).toBe(splatSky)
 })

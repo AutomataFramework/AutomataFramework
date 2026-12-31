@@ -4,7 +4,7 @@ import { lightingMode } from '../lighting/layout.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 import { mapRows } from '../../shared/layout.ts'
 import { mappedSurface, wornLinearColour } from '../../surface/tint.ts'
-import { modernSceneSlots } from './slots.ts'
+import { physicalSceneSlots } from './slots.ts'
 import {
   Discard,
   Fn,
@@ -29,7 +29,7 @@ import type { ShaderContext, ShaderSource } from '@automataframework/core/render
 import { recordAt, type Pair, type Row, type Scalar, type Triple } from '../../shared/records.ts'
 import { bayerThreshold } from '@automataframework/core/render'
 import { imageAt, pictures } from '../frame/frame.ts'
-import { illuminateModern, localLights, modernLighting, radiance, type Lighting } from '../lighting/light.ts'
+import { illuminateModern, localLights, physicalLighting, radiance, type Lighting } from '../lighting/light.ts'
 import { eyeDirection, studioDirection } from '../lighting/brdf.ts'
 import { pondVertex, pondColour } from '../../water/waves.ts'
 import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from './surface.ts'
@@ -37,7 +37,7 @@ import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } fr
 type Vertex = { point: Triple; axis: Triple; tangent: Triple; uv: Pair; sky: Row; atlas: Pair }
 function crease(data: Lighting, v: Vertex, hdr: boolean, footprint: Scalar) {
   const { draw, lights } = data
-  const sceneDraw = modernSceneSlots(draw)
+  const sceneDraw = physicalSceneSlots(draw)
   const sun = lights.sunDirection
   const wall = vec2(dot(sun, v.tangent), sun.y)
   const direction = v.axis.y.abs().greaterThanEqual(0.001).select(sun.xz, wall)
@@ -57,7 +57,7 @@ export function studioLobe(view: Triple, normal: Triple, rough: Scalar) {
 function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const { draw, film, lights } = data
   const { point, axis, tangent, sky, uv } = v
-  const sceneDraw = modernSceneSlots(draw)
+  const sceneDraw = physicalSceneSlots(draw)
   // Shell floors use +Z for increasing V, opposite cross(+Y, +X).
   const bitangentSign = step(0.5, sceneDraw.hasLightmapRegion).mul(2).mul(step(0.001, axis.y)).oneMinus()
   const maps = mappedSurface(context.input, draw, uv, axis, tangent, { point, bitangentSign })
@@ -139,7 +139,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   })
 }
 
-export const modernScene: ShaderSource = {
+export const physicalScene: ShaderSource = {
   name: 'modern scene',
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT', 'CLOUD_SHADOW'],
   parameters: lightLimit,
@@ -149,7 +149,7 @@ export const modernScene: ShaderSource = {
     { name: 'previousAO', type: 'texture', feature: 'OCCLUSION' },
   ],
   build(context) {
-    const data = modernLighting(context)
+    const data = physicalLighting(context)
     const place = attribute<'vec3'>('position', 'vec3')
     const position = projection(context, data).mul(vec4(place, 1))
     if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
@@ -167,13 +167,13 @@ export const modernScene: ShaderSource = {
     return { position, ...shade(context, data, vertex) }
   },
 }
-export const modernPond: ShaderSource = {
+export const physicalPond: ShaderSource = {
   name: 'modern pond',
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY'],
   parameters: lightLimit,
   inputs: forwardInputs,
   build(context) {
-    const data = modernLighting(context)
+    const data = physicalLighting(context)
     const uv = attribute<'vec2'>('coordinates', 'vec2')
     const place = pondVertex(data.draw, uv)
     const position = projection(context, data).mul(vec4(place, 1))

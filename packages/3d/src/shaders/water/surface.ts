@@ -112,7 +112,7 @@ function shadeWater(context: ShaderContext, hit: Hit) {
   const water = mix(colour, vec3(0.46, 0.71, 0.94).mul(diffuse), fresnel).add(sun.mul(gleam).mul(5))
   return (fogReader(context) ?? heightFog)(film, mix(water, diffuse.mul(0.92), foam), eye, point)
 }
-export const modernWater: ShaderSource = {
+export const physicalWater: ShaderSource = {
   name: 'modern clear and water',
   features: ['ORTHOGRAPHIC', 'CAUSTICS'],
   parameters: [...lightLimit, { name: 'waves', type: 'u32', default: 4 }],

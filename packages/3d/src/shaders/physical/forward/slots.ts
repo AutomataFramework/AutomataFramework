@@ -3,7 +3,7 @@ import { drawView } from '../frame/layout.ts'
 import { materialRows } from '../lighting/layout.ts'
 import type { Rows } from '../../shared/records.ts'
 
-export const modernSceneSlots = (draw: Rows) => ({
+export const physicalSceneSlots = (draw: Rows) => ({
   get albedo() {
     return draw(materialRows.albedo.index).rgb
   },

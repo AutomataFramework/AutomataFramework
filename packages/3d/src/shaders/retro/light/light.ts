@@ -1,4 +1,4 @@
-import { vintagePointLimit } from './layout.ts'
+import { retroPointLimit } from './layout.ts'
 import { contactLimit } from '../../shared/layout.ts'
 import { atmosphereSlots } from './slots.ts'
 import {
@@ -28,7 +28,7 @@ import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 export const peak = (colour: Triple) => colour.r.max(colour.g).max(colour.b)
 export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
 
-export const vintageGrade = Fn(([input, world, eye, horizon, warm]: [Triple, Triple, Triple, Row, Scalar]) => {
+export const retroGrade = Fn(([input, world, eye, horizon, warm]: [Triple, Triple, Triple, Row, Scalar]) => {
   const haze = length(eye.sub(world)).sub(1.5).max(0).mul(horizon.w.negate()).exp().oneMinus()
   const cool = input.mul(vec3(0.73, 0.86, 1.24)).add(vec3(0.012, 0.014, 0.06))
   const adjusted = mix(cool, input.mul(vec3(1.1, 1.045, 0.88)), smoothstep(0.065, 0.39, input.r))
@@ -79,7 +79,7 @@ export const pointLights = (
     const curve = radial ? lampCurve(true) : lampLight
     const total = vec3(0).toVar()
     const knee = atmosphereSlots(draw).lightKnee
-    Loop(vintagePointLimit, ({ i }) => {
+    Loop(retroPointLimit, ({ i }) => {
       const point = lights.pointLight(i),
         lamp = point.positionRange.toVar()
       If(lamp.w.lessThanEqual(0), () => {

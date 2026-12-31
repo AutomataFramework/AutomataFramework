@@ -1,4 +1,4 @@
-import { vintageDefaults } from '../packages/3d/src/look-engine/grid/settings.ts'
+import { retroDefaults } from '../packages/3d/src/look-engine/grid/settings.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import {
@@ -19,7 +19,7 @@ import { kindOf, text } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
 import { loadStockTextures } from '../packages/3d/src/look/textures.ts'
 import { stockMaterial } from '../packages/3d/src/look/stock.ts'
-import { vintageSceneOffset } from '../packages/3d/src/shaders/retro/scene/layout.ts'
+import { retroSceneOffset } from '../packages/3d/src/shaders/retro/scene/layout.ts'
 import { surfaceMaterials } from '../packages/3d/src/built-scene/material.ts'
 import { calibrationSphere } from '../packages/3d/tests/fixtures/calibration/sphere.ts'
 import { materialBinding } from '../packages/3d/src/material-draw/bind.ts'
@@ -71,7 +71,7 @@ for (const name of ['look3D', 'atmosphere3D'] as const) {
 const origin = { x: 0, y: 0, z: 0 }
 const eye = { x: 0, y: 0, z: 3 }
 function vintage(surface: ReturnType<typeof prepareMaterial3D>) {
-  const draw = passes3D([surface], vintageDefaults)
+  const draw = passes3D([surface], retroDefaults)
   const program = { pass: 'mesh', vertex: '', fragment: '', wgsl: '' } as const
   const frame = { projection: new Float32Array(16), solid: { program, background: [], draws: [] }, faded: [] }
   const blocks: Float32Array[] = []
@@ -125,7 +125,7 @@ test('Both looks bind the same 22 stock materials at every wear level', async ()
     expect(checkProject(files, projectKinds(sceneKinds))).toEqual([])
     for (const condition of ['pristine', 'weathered', 'worn'] as const) {
       const mesh = { ...calibrationSphere(origin, 1, name, 1), condition }
-      const settings = { splatLod: vintageDefaults.splatLod }
+      const settings = { splatLod: retroDefaults.splatLod }
       const prepared = prepareMaterial3D(mesh, file, pictures)
       const bound = vintage(prepared)
       expect(bound.material).toMatchObject({
@@ -134,7 +134,7 @@ test('Both looks bind the same 22 stock materials at every wear level', async ()
         metallic: file.metallic,
         bump: file.normalStrength,
       })
-      expect(bound.uniforms![vintageSceneOffset.metallic]).toBeCloseTo(file.metallic)
+      expect(bound.uniforms![retroSceneOffset.metallic]).toBeCloseTo(file.metallic)
       expect(bound.vertices[15]).toBe(['pristine', 'weathered', 'worn'].indexOf(condition))
       if (file.maps.colour) {
         expect(prepared.maps?.image).toBe(pictures[file.maps.colour])

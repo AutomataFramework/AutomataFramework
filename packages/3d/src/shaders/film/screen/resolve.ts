@@ -48,14 +48,14 @@ function smoothEdge(image: TextureNode, uv: Pair) {
     .lessThan(high.mul(0.12).max(0.04))
     .select(centre, mix(centre, edge, 0.5))
 }
-export const modernPresent: ShaderSource = {
+export const filmPresent: ShaderSource = {
   name: 'modern present',
   features: [],
   parameters: [],
   inputs: pictures('image'),
   build: ({ input }) => ({ colour: Fn(() => vec4(smoothEdge(imageAt(input), screenUV), 1))() }),
 }
-export const modernTemporal: ShaderSource = {
+export const filmTemporal: ShaderSource = {
   name: 'modern temporal aa',
   features: [],
   parameters: [],
@@ -86,7 +86,7 @@ export const modernTemporal: ShaderSource = {
     })(),
   }),
 }
-export const modernCopy: ShaderSource = {
+export const filmCopy: ShaderSource = {
   name: 'modern colour copy',
   features: ['OCCLUSION', 'CONTACT'],
   parameters: [],

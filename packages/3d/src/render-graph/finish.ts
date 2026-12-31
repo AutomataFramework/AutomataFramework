@@ -1,4 +1,4 @@
-import { screenFinish, vintageFinish, retroFinish } from '../shaders/screen/outline.ts'
+import { screenFinish, makeRetroFinish, retroFinish } from '../shaders/screen/outline.ts'
 
 export function finishScreen(
   image: string,
@@ -14,7 +14,7 @@ export function finishScreen(
   if (edges && seams) features.push('SEAMS')
   return {
     name: 'finish',
-    source: grid ? (edges ? vintageFinish(features) : retroFinish) : screenFinish,
+    source: grid ? (edges ? makeRetroFinish(features) : retroFinish) : screenFinish,
     output: 'finished',
     inputs: {
       image,

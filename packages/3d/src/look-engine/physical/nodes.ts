@@ -4,21 +4,21 @@ import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
 import { surfaceWeather } from '../../look/weather/uniforms.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
-import { modernSprite } from '../../shaders/physical/figures/sprite.ts'
+import { physicalSprite } from '../../shaders/physical/figures/sprite.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
 import { drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
 import { materialOffset } from '../../shaders/physical/lighting/layout.ts'
 import { sceneOffset } from '../../shaders/physical/forward/layout.ts'
-import { modernMesh } from '../../shaders/physical/figures/figure.ts'
-import { modernSplat } from '../../shaders/physical/figures/splat.ts'
-import { modernScene, modernPond } from '../../shaders/physical/forward/scene.ts'
+import { physicalMesh } from '../../shaders/physical/figures/figure.ts'
+import { physicalSplat } from '../../shaders/physical/figures/splat.ts'
+import { physicalScene, physicalPond } from '../../shaders/physical/forward/scene.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, clearState, type Surface } from '../../render-graph/geometry/surfaces.ts'
 import { linearForward } from '../../render-graph/stages/lighting/lighting.ts'
-import { modernNodes } from '../../render-graph/stages/nodes.ts'
+import { filmStages } from '../../render-graph/stages/nodes.ts'
 import type { BuiltScene, PassSettings } from '../../index.ts'
-import type { ModernSettings } from '../../physical/materials/settings.ts'
+import type { PhysicalSettings } from '../../physical/materials/settings.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 import { figures3D } from '../../physical/figures/splats.ts'
@@ -34,13 +34,13 @@ import { neutral3D } from '../../physical/baked-light/atlas.ts'
 import { fogProbes, probeBinding3D, irradianceVolume } from '../../physical/baked-light/field.ts'
 import type { Command3D } from '../../physical/vertices/vertices.ts'
 
-export const sources = [modernSprite, modernScene, modernMesh, modernSplat, modernPond] as const
+export const sources = [physicalSprite, physicalScene, physicalMesh, physicalSplat, physicalPond] as const
 
 // Geometry and uploaded materials belong to the scene. A change in resolution replaces only the view targets.
 export function physicalAssets(
   owner: RenderOwner,
   passes: PassSettings,
-  settings: ModernSettings,
+  settings: PhysicalSettings,
   scene: BuiltScene | null,
 ) {
   const field = settings.lightField && irradianceVolume(settings.lightField, passes.lightFieldCoefficients)
@@ -69,10 +69,10 @@ function surfaceKindsChanged(previous: ReadonlyMap<number, number>, current: Rea
   return removedKinds !== 0 && removedKinds !== addedKinds
 }
 
-export function physicalNodes(
+export function physicalStages(
   owner: RenderOwner,
   passes: PassSettings,
-  settings: ModernSettings,
+  settings: PhysicalSettings,
   scene: BuiltScene | null,
   library = false,
   assets?: ReturnType<typeof physicalAssets>,
@@ -147,7 +147,7 @@ export function physicalNodes(
   const late = new Scene()
   const cards = meshPool(late)
   const clear: [number, number, number, number] = [0, 0, 0, 1]
-  const view: Parameters<typeof modernNodes>[2] = {
+  const view: Parameters<typeof filmStages>[2] = {
     probe,
     samples:
       field?.positions3D.length && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
@@ -175,7 +175,7 @@ export function physicalNodes(
       return !light || intersects3D(command, light)
     },
   }
-  const nodes = modernNodes(owner, passes, view, library)
+  const nodes = filmStages(owner, passes, view, library)
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
@@ -220,9 +220,9 @@ export function physicalNodes(
     const transform = clipTransform(projection, owner.renderer.coordinateSystem)
     function submit(command: Command3D, prepared?: Surface, after = false) {
       const { data, shader } = command
-      if (currentSurfaces && (shader === modernMesh || shader === modernSplat)) {
+      if (currentSurfaces && (shader === physicalMesh || shader === physicalSplat)) {
         const id = data[figureOffset.owner]!
-        const bit = shader === modernMesh ? 1 : 2
+        const bit = shader === physicalMesh ? 1 : 2
         currentSurfaces.set(id, (currentSurfaces.get(id) ?? 0) | bit)
       }
       data.set(transform)
@@ -245,7 +245,7 @@ export function physicalNodes(
       }
       if (!visible) return
       const linear = after ? hdr : extra
-      for (const cull of paneSides(!after && source === modernScene)) {
+      for (const cull of paneSides(!after && source === physicalScene)) {
         const program = owner.programs.program(
           view.fogShader?.(source) ?? source,
           {

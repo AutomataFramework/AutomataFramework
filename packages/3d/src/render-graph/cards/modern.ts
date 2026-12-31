@@ -1,7 +1,7 @@
 import { NodeMaterial, QuadMesh, type Scene } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { PassSettings } from '../../appearance/types.ts'
-import { bloomDown, modernBloomDown, modernBloomUp } from '../../shaders/film/meter/bloom.ts'
+import { bloomDown, filmBloomDown, filmBloomUp } from '../../shaders/film/meter/bloom.ts'
 import { cardComposite } from '../../shaders/film/screen/cards.ts'
 import { screenNode, type Screen } from '../passes/screen.ts'
 import { lateCards } from '../late.ts'
@@ -21,7 +21,7 @@ export function bloomChain(
       {
         name,
         output: name,
-        source: level === 1 && settings.bloomKeys ? bloomDown(settings.bloomKeys) : modernBloomDown,
+        source: level === 1 && settings.bloomKeys ? bloomDown(settings.bloomKeys) : filmBloomDown,
         inputs: { image: glow },
         choice: { features: level === 1 ? ['PREFILTER'] : [] },
       },
@@ -32,7 +32,7 @@ export function bloomChain(
   for (let level = bloom; level >= 1; level--) {
     const name = prefix + 'bloom-up-' + level
     add(
-      { name, output: name, source: modernBloomUp, inputs: { image: glow, detail: prefix + 'bloom-down-' + level } },
+      { name, output: name, source: filmBloomUp, inputs: { image: glow, detail: prefix + 'bloom-down-' + level } },
       2 ** -level,
     )
     glow = name
@@ -40,7 +40,7 @@ export function bloomChain(
   return glow
 }
 
-export function modernCards(
+export function filmCards(
   after: string,
   scene: Scene,
   settings: PassSettings,

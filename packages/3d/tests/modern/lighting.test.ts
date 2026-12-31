@@ -10,6 +10,13 @@ import { filmData3D } from '../../src/film/post/grade.ts'
 import { directionalEnergy3D } from '../../src/materials/energy.ts'
 import { cascade3D, pointView3D } from '../../src/physical/lights/matrices.ts'
 import type { Command3D } from '../../src/physical/vertices/vertices.ts'
+test('sky cubes are cached per owner, including frozen settings', () => {
+  const settings = Object.freeze({})
+  const sun = sunlight3D()
+  const cube = skyCubes3D(settings)(8, sun)
+  expect(skyCubes3D(settings)(8, sun)).toBe(cube)
+  expect(skyCubes3D({})(8, sun)).not.toBe(cube)
+})
 const environment = skyCubes3D({})
 const origin = { x: 0, y: 0, z: 0 }
 const point = { ...lantern(origin, 'none', 400, 2, [1, 0.5, 0.2]), shadow: true }

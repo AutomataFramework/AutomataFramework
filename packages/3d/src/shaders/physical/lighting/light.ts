@@ -30,7 +30,7 @@ import { frame, imageAt, onScreen } from '../frame/frame.ts'
 import { localShadow, shadowData, sunlight } from '../shadow/filter.ts'
 import { directLight, eyeDirection, scattering, studioDirection, studioShade, type Surface } from './brdf.ts'
 
-export function modernLighting(context: ShaderContext) {
+export function physicalLighting(context: ShaderContext) {
   const { input, choice } = context
   const limit = Number(choice.parameters.lights)
   return {
@@ -46,7 +46,7 @@ export function modernLighting(context: ShaderContext) {
     limit,
   }
 }
-export type Lighting = ReturnType<typeof modernLighting>
+export type Lighting = ReturnType<typeof physicalLighting>
 type FigureLight = { rough?: Scalar; point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
 type MaterialLight = Surface & {
   ambient: Triple

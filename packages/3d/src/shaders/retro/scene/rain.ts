@@ -1,5 +1,5 @@
 import { clipTransform } from '../../shared/slots.ts'
-import { vintageLightSlots } from '../light/slots.ts'
+import { retroLightSlots } from '../light/slots.ts'
 import { rainEyeTime } from './slots.ts'
 import { Discard, Fn, attribute, smoothstep, varying, vec3, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
@@ -18,14 +18,14 @@ export const rainOpacity = (tip: Scalar, depth: Scalar) =>
     .mul(-0.23)
     .add(0.32)
     .mul(smoothstep(0.45, 1.6, depth))
-export const vintageRain: ShaderSource = {
+export const retroRain: ShaderSource = {
   name: 'vintage rain',
   features: [],
   parameters: [],
   inputs: drawInputs,
   build({ input }) {
     const draw = rows(input, 'draw'),
-      lights = vintageLightSlots(rows(input, 'lights'))
+      lights = retroLightSlots(rows(input, 'lights'))
     const corner = attribute<'vec3'>('position', 'vec3').xy.mul(0.5)
     const tip = corner.y.add(0.5)
     const world = rainPosition(attribute<'vec4'>('tint', 'vec4'), rainEyeTime(draw), tip)

@@ -1,6 +1,6 @@
 import { splatRadius, translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
-import { modernSprite } from '../../shaders/physical/figures/sprite.ts'
+import { physicalSprite } from '../../shaders/physical/figures/sprite.ts'
 import { splatPixel } from '../../shaders/splat/constants.ts'
 import { figureRows, figureOffset } from '../../shaders/shared/layout.ts'
 import { splatOffset } from '../../shaders/physical/figures/layout.ts'
@@ -8,14 +8,14 @@ import { origin3D } from '../../figure-draw/render/shared.ts'
 import { type Batch, derived } from '../../index.ts'
 import { srgbToLinear } from '@automataframework/core'
 import type { DrawList, TextureSource } from '../../index.ts'
-import type { ModernSettings } from '../materials/settings.ts'
-import { modernMesh as mesh3D } from '../../shaders/physical/figures/figure.ts'
-import { modernSplat as splat3D } from '../../shaders/physical/figures/splat.ts'
+import type { PhysicalSettings } from '../materials/settings.ts'
+import { physicalMesh as mesh3D } from '../../shaders/physical/figures/figure.ts'
+import { physicalSplat as splat3D } from '../../shaders/physical/figures/splat.ts'
 import { figureData3D } from './mesh.ts'
 import type { Command3D } from '../vertices/vertices.ts'
 const channels = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * srgbToLinear(i / 255)))
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
-export function figures3D(settings: ModernSettings, bindProbes = settings.bindProbes) {
+export function figures3D(settings: PhysicalSettings, bindProbes = settings.bindProbes) {
   const textures = new WeakMap<TextureSource, TextureSource>()
   function albedo(source?: TextureSource) {
     if (!source) return
@@ -38,7 +38,7 @@ export function figures3D(settings: ModernSettings, bindProbes = settings.bindPr
         batch,
         vertices: geometry.vertices,
         data,
-        shader: modernSprite,
+        shader: physicalSprite,
         image: cards.items[0]!.card?.image.target ? undefined : albedo(batch.picture),
         blend: cards.blend,
       }

@@ -5,7 +5,16 @@ import { Fn, Loop, dot, exp2, float, ivec2, textureLoad, log2, mix, screenUV, ve
 import type { TextureNode } from 'three/webgpu'
 import { sharpen, gradeFilter, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
-import { filmInput, filmRows, frame, fogReader, worldPosition, imageAt, pictures, sizeOf } from '../../physical/frame/frame.ts'
+import {
+  filmInput,
+  filmRows,
+  frame,
+  fogReader,
+  worldPosition,
+  imageAt,
+  pictures,
+  sizeOf,
+} from '../../physical/frame/frame.ts'
 
 export const logLight = (rgb: Triple) => log2(dot(rgb, vec3(0.2126, 0.7152, 0.0722)).max(0.0001))
 export const exposure = (mean: Scalar) =>
@@ -15,7 +24,7 @@ export const exposure = (mean: Scalar) =>
       .clamp(-2, 2),
   )
 
-export const modernExposure: ShaderSource = {
+export const filmExposure: ShaderSource = {
   name: 'modern exposure',
   features: [],
   parameters: [],
@@ -64,8 +73,8 @@ export function bloomDown(keys: BloomKeys): ShaderSource {
     }),
   }
 }
-export const modernBloomDown: ShaderSource = bloomDown(defaults.bloomKeys.physicalLighting)
-export const modernBloomUp: ShaderSource = {
+export const filmBloomDown: ShaderSource = bloomDown(defaults.bloomKeys.physicalLighting)
+export const filmBloomUp: ShaderSource = {
   name: 'modern bloom up',
   features: [],
   parameters: [],
@@ -87,7 +96,7 @@ function skyFog(context: ShaderContext, film: ReturnType<typeof frame>, detail: 
   return depth.greaterThanEqual(1).select(sky, detail)
 }
 
-export const modernComposite: ShaderSource = {
+export const filmComposite: ShaderSource = {
   name: 'modern composite',
   features: ['HISTOGRAM', 'DEBAND', 'ORTHOGRAPHIC'],
   parameters: [],
@@ -117,9 +126,9 @@ export const modernComposite: ShaderSource = {
 
 export function fogComposite(hdr: boolean, linear = false): ShaderSource {
   const source = hdr
-    ? modernComposite
+    ? filmComposite
     : {
-        ...modernComposite,
+        ...filmComposite,
         name: 'modern LDR composite',
         inputs: [filmInput, ...pictures('image')],
         build(context: ShaderContext) {

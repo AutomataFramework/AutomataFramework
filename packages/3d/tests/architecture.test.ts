@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { references } from '../../../scripts/module-paths.ts'
+import { rendererFolders } from '../../../tests/lib/renderer-folders.ts'
 import layers from '../modules.json' with { type: 'json' }
 
 const root = resolve(import.meta.dirname, '..')
@@ -55,7 +56,8 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
-  if (part === 'sky' && nested === 'clock') return 'sky/clock'
+  if (part === 'sky' && (nested === 'clock' || nested === 'gradient')) return 'sky/' + nested
+  if (part === 'look-engine') return part + '/' + nested
   if (part === 'bake' && (nested === 'stretch' || nested === 'surface')) return 'bake/' + nested
   return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
 }
@@ -125,11 +127,11 @@ const drawingParts = new Set([
   'render-graph/passes',
   'render-graph/cards',
   'render-graph/execution',
-  'render-graph/modern/lighting',
+  'render-graph/stages/lighting',
   'sky',
   'fog',
   'clouds',
-  'render-graph/modern',
+  'render-graph/stages',
   'filters',
   'stage/cards',
   'stage/frame',
@@ -148,21 +150,29 @@ const drawingParts = new Set([
   'look',
   'look/weather',
 ])
-const looks = ['vintage', 'modern']
-const lookParts = looks.flatMap((look) => readdirSync(join(source, look)).map((name) => look + '/' + name))
+const { vintage: retro, modern: physical } = rendererFolders
+const lookParts = new Set(
+  [...retro, ...physical].flatMap((part) =>
+    files(join(source, part)).map((file) => relative(source, dirname(file)).split(sep).join('/')),
+  ),
+)
 const shaderParts = new Set(
   files(join(source, 'shaders')).map((file) => relative(source, dirname(file)).split(sep).join('/')),
 )
-test('Modern and Vintage shaders depend only on their own layers and shared helpers', () => {
-  for (const look of [...looks, 'splat', 'screen', 'surface', 'figure-surface']) {
-    const folder = join(source, 'shaders', look)
-    for (const file of files(folder))
+test('retro and physical shaders depend only on their own layers and shared helpers', () => {
+  const shared = ['splat', 'screen', 'surface', 'figure-surface']
+  const groups = [
+    ['retro', 'painted', 'grid'],
+    ['physical', 'film', 'fog', 'sky', 'water', 'occlusion'],
+  ]
+  const shaders = join(source, 'shaders')
+  for (const layer of [...groups.flat(), ...shared]) {
+    const group = groups.find((parts) => parts.includes(layer))
+    const allowed = group ? [...group, ...shared, 'shared'] : [layer, 'shared']
+    for (const file of files(join(shaders, layer)))
       for (const name of imports(file)) {
         if (!name.startsWith('.')) continue
-        const target = relative(join(source, 'shaders'), resolve(dirname(file), name)).split(sep)[0]!
-        const allowed = looks.includes(look)
-          ? [look, 'shared', 'splat', 'screen', 'surface', 'figure-surface']
-          : [look, 'shared']
+        const target = relative(shaders, resolve(dirname(file), name)).split(sep)[0]!
         expect(allowed, file + ' imports ' + name).toContain(target)
       }
   }
@@ -201,7 +211,12 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   )
   for (const file of files(source)) {
     const part = domain(file)
-    const look = looks.find((entry) => part === entry || part === entry + '.ts')
+    const look =
+      part === 'vintage.ts' || retro.includes(part)
+        ? retro
+        : part === 'modern.ts' || physical.includes(part)
+          ? physical
+          : undefined
     const scene =
       portable.has(file) || file === join(source, 'scene.ts') || (sceneParts.has(part) && file !== lampAdapter)
     const bake = file === join(source, 'bake.ts') || bakeParts.has(part)
@@ -214,19 +229,19 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         const path = resolve(dirname(file), name)
         const target = domain(path)
         if (look) {
-          const entry = ['stage', 'module', 'figure-draw', 'sprites', 'light', 'surfaces'].includes(target)
+          const entry = ['stage', 'module', 'figure-draw', 'sprites', 'light', 'surfaces', 'geometry'].includes(target)
             ? relative(source, path).split(sep).join('/')
             : target
           expect(
             [
-              look,
+              ...look,
               'index.ts',
               'scene.ts',
               'materials',
               'draw',
               'render-graph',
-              ...(file === join(source, 'modern/sky/cube.ts') ? ['sky'] : []),
-              ...(file === join(source, look + '/look/nodes.ts') ? ['clouds'] : []),
+              ...(file === join(source, 'sky/gradient/cube.ts') ? ['sky', 'geometry/attachment.ts'] : []),
+              ...(file === join(source, part, 'nodes.ts') && part.startsWith('look-engine/') ? ['clouds'] : []),
               'shaders',
               'look',
               'appearance',

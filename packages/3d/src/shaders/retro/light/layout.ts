@@ -13,16 +13,16 @@ export const atmosphereOffset = {
 } as const
 
 export const environmentHeader = uniformRow(1)
-export const vintagePointLimit = 32
+export const retroPointLimit = 32
 export const pointStride = lampRows * floatsPerRow
-const lampEnd = vintagePointLimit * lampRows
+const lampEnd = retroPointLimit * lampRows
 const sunMatrixRows = 4
 const contacts = uniformRow(lampEnd + sunMatrixRows + 2)
-export const vintageLightRows = {
+export const retroLightRows = {
   sunProjection: uniformRow(lampEnd),
   sunDirectionStrength: uniformRow(lampEnd + sunMatrixRows),
   sunTintAmbient: uniformRow(lampEnd + sunMatrixRows + 1),
   contacts,
   firstStrength: uniformRow(contacts.index + 1),
 } as const
-export const vintageLightLength = vintageLightRows.contacts.index + contactLimit * contactRows
+export const retroLightLength = retroLightRows.contacts.index + contactLimit * contactRows

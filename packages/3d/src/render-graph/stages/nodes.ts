@@ -1,20 +1,20 @@
 import { atmosphere, prepareFog, type FogView } from '../../fog/node.ts'
 import { skyNodes, type SkyView } from '../../sky/sky-node.ts'
-import { modernCards, bloomChain } from '../cards/modern.ts'
+import { filmCards, bloomChain } from '../cards/modern.ts'
 import { lightRows } from '../../shaders/physical/frame/layout.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { nativeScreen } from '../geometry/read.ts'
 import type { RenderOwner } from '@automataframework/core/render'
-import { modernBlur, modernOcclusion } from '../../shaders/occlusion/horizons.ts'
-import { modernCopy, modernPresent, modernTemporal } from '../../shaders/film/screen/resolve.ts'
-import { modernWater } from '../../shaders/water/surface.ts'
+import { physicalBlur, physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
+import { filmCopy, filmPresent, filmTemporal } from '../../shaders/film/screen/resolve.ts'
+import { physicalWater } from '../../shaders/water/surface.ts'
 import {
-  modernBloomDown,
-  modernBloomUp,
-  modernComposite,
+  filmBloomDown,
+  filmBloomUp,
+  filmComposite,
   fogComposite,
-  modernExposure,
+  filmExposure,
 } from '../../shaders/film/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/physical/compute/histogram.ts'
 import type { RenderNode } from '../types.ts'
@@ -53,7 +53,7 @@ function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, imag
 }
 
 type View = FogView & SkyView
-export function modernNodes(owner: RenderOwner, settings: PassSettings, view: View, library = false, shadowScale = 1) {
+export function filmStages(owner: RenderOwner, settings: PassSettings, view: View, library = false, shadowScale = 1) {
   const extra = linearForward(settings)
   const prepared = prepareFog(owner, settings, view)
   const nodes = lightingNodes(owner, { ...settings, extra }, view, shadowScale)
@@ -63,9 +63,7 @@ export function modernNodes(owner: RenderOwner, settings: PassSettings, view: Vi
   const format = hdr ? 'rgba16float' : 'rgba8unorm'
   function add(screen: Screen, scale = 1, history = false) {
     targets.add(screen.output, { format, scale, history, filter: 'linear' })
-    const replace = [modernOcclusion, modernBlur, modernTemporal, modernBloomDown, modernBloomUp].includes(
-      screen.source,
-    )
+    const replace = [physicalOcclusion, physicalBlur, filmTemporal, filmBloomDown, filmBloomUp].includes(screen.source)
     if (view.orthographic && screen.source.features.includes('ORTHOGRAPHIC')) {
       screen.choice = { ...screen.choice, features: [...(screen.choice?.features ?? []), 'ORTHOGRAPHIC'] }
     }
@@ -94,7 +92,7 @@ function ambientLight(add: Steps['add'], { film, lights }: View, { ambientOcclus
   add(
     {
       name: 'ambient-occlusion',
-      source: modernOcclusion,
+      source: physicalOcclusion,
       output: 'occlusion',
       inputs: {
         depth: 'depth',
@@ -107,11 +105,11 @@ function ambientLight(add: Steps['add'], { film, lights }: View, { ambientOcclus
     scale,
   )
   if (ambientOcclusion === 'off') return
-  add({ name: 'blur-x', source: modernBlur, output: 'horizontal', inputs: { image: 'occlusion' } }, scale)
+  add({ name: 'blur-x', source: physicalBlur, output: 'horizontal', inputs: { image: 'occlusion' } }, scale)
   add(
     {
       name: 'blur-y',
-      source: modernBlur,
+      source: physicalBlur,
       output: 'ambient',
       inputs: { image: 'horizontal' },
       choice: { features: ['VERTICAL'] },
@@ -136,7 +134,7 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
   if (settings.refraction || occluded) {
     add({
       name: 'colour-copy',
-      source: modernCopy,
+      source: filmCopy,
       output: 'copy',
       inputs: occluded
         ? {
@@ -153,7 +151,7 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
   if (settings.refraction) {
     const water = add({
       name: 'clear-and-water',
-      source: view.fogShader?.(modernWater) ?? modernWater,
+      source: view.fogShader?.(physicalWater) ?? physicalWater,
       output: 'water',
       inputs: { image, film, lights, depth: 'depth', shadows: 'shadows' },
       choice: waterChoice(settings),
@@ -180,7 +178,7 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
     add(
       {
         name: 'temporal-aa',
-        source: modernTemporal,
+        source: filmTemporal,
         output: 'resolved',
         inputs: {
           image,
@@ -206,7 +204,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   const measured = count || exposure === 'reduction'
   if (measured) targets.add('meter', { format: 'rgba16float', size: { width: 1, height: 1 } })
   if (exposure === 'reduction')
-    nodes.push(screenNode({ name: 'exposure', source: modernExposure, output: 'meter', inputs: { image } }))
+    nodes.push(screenNode({ name: 'exposure', source: filmExposure, output: 'meter', inputs: { image } }))
   const start = nodes.length
   const glow = bloomChain(settings, image, add)
   if (count) nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
@@ -226,7 +224,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
       targets.add(output, display)
       nodes.push(screenNode({ ...finishScreen(output, film, true, settings.outlineSeams), output: 'screen' }))
     }
-    if (view.late) nodes.push(modernCards(nodes.at(-1)!.name, view.late, settings, film, measured, !!view.deband))
+    if (view.late) nodes.push(filmCards(nodes.at(-1)!.name, view.late, settings, film, measured, !!view.deband))
   }
   const features = view.deband ? ['DEBAND'] : []
   if (view.orthographic) features.push('ORTHOGRAPHIC')
@@ -247,7 +245,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
       nodes.push(screenNode(sky))
       image = sky.output
     }
-    presentFrame(screenNode({ name: 'present', source: fast ? modernPresent : modernCopy, output, inputs: { image } }))
+    presentFrame(screenNode({ name: 'present', source: fast ? filmPresent : filmCopy, output, inputs: { image } }))
     return
   }
   const blanks: ReturnType<RenderOwner['texture']>[] = []
@@ -265,7 +263,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   }
   const composite = screenNode({
     name: 'composite',
-    source: view.fogShader?.(fogComposite(true)) ?? modernComposite,
+    source: view.fogShader?.(fogComposite(true)) ?? filmComposite,
     choice: { features },
     output,
     inputs: view.fogShader ? { ...inputs, depth: 'depth' } : inputs,

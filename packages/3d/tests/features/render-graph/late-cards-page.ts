@@ -6,9 +6,9 @@ import { referenceEV } from '../../../src/modern.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { renderLines } from '../../../src/appearance/lines.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
-import { physicalNodes } from '../../../src/look-engine/physical/nodes.ts'
-import { vintageNodes } from '../../../src/look-engine/retro/nodes.ts'
-import { vintageDefaults } from '../../../src/look-engine/grid/settings.ts'
+import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
+import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -60,11 +60,11 @@ export const lateCards = (api: Api) =>
         ...(name === 'hdr' && { hdr: true, bloom: 2, exposure: 'reduction' as const }),
       }
       const nodes = retro
-        ? vintageNodes(owner, { ...vintageDefaults, edges: true, bloom: false }, null, passes, true, scaled ? size : 0)
-        : physicalNodes(
+        ? retroStages(owner, { ...retroDefaults, edges: true, bloom: false }, null, passes, true, scaled ? size : 0)
+        : physicalStages(
             owner,
             passes,
-            { splatLod: vintageDefaults.splatLod, film: { manualEV100: referenceEV, jitter: false } },
+            { splatLod: retroDefaults.splatLod, film: { manualEV100: referenceEV, jitter: false } },
             null,
             false,
             undefined,

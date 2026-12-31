@@ -3,9 +3,9 @@ import { normalize3D } from '@automataframework/core'
 import { decodePng } from '../../../../art/src/lib/png.ts'
 import { atmospherePresets, qualityPresets } from '../../../src/look/appearance-settings.ts'
 import { cascade3D } from '../../../src/physical/lights/matrices.ts'
-import { vintageLightRows } from '../../../src/shaders/retro/light/layout.ts'
+import { retroLightRows } from '../../../src/shaders/retro/light/layout.ts'
 import { lighting3D } from '../../../src/retro/light/sun.ts'
-import { vintageDefaults } from '../../../src/look-engine/grid/settings.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { motionFrames, motions } from '../../fixtures/mixes/motion.ts'
 import { manualFrames } from '../../fixtures/mixes/page.ts'
 import { minAlpha, reviewPng } from '../../fixtures/mixes/png.ts'
@@ -66,7 +66,7 @@ test('M4A.0q2 moves the centre of the plaza out of each shadow map on both backe
         const { position3D, target3D } = steps.find(({ tile }) => tile === tileIndex)!.pose
         // At the world origin, clip X is the translation column of the shadow matrix.
         if (motion.name === 'vintage')
-          return Math.abs(lighting3D(vintageDefaults, target3D)[vintageLightRows.sunProjection.x + 12]!)
+          return Math.abs(lighting3D(retroDefaults, target3D)[retroLightRows.sunProjection.x + 12]!)
         return Math.abs(cascade3D(position3D, sun, passes.shadowReach, passes.shadowSize)[12]!)
       }
       expect(centre(20)).toBeLessThan(1)

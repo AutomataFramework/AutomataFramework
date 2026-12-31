@@ -5,8 +5,8 @@ export { vintageLowPixel, vintageHighPixel } from './pixel-grid/presets.ts'
 import { lookPresets } from './look/appearance-settings.ts'
 export {
   nativeGrid,
-  vintageDefaults,
-  type VintageSettings,
+  retroDefaults as vintageDefaults,
+  type RetroSettings as VintageSettings,
   type ContactPool,
   type Sun,
   type PointLight,
@@ -32,7 +32,7 @@ export function vintageLook(
     scene,
     async (_, built) => {
       const { adapter3D } = await import('./look-engine/grid/adapter.ts')
-      const { vintageNodes, sources } = await import('./look-engine/retro/nodes.ts')
+      const { retroStages, sources } = await import('./look-engine/retro/nodes.ts')
       const { stockSceneFiles } = await import('./look/stock.ts')
       const { stockPalette } = await import('./look/palette.ts')
       const filters = [await openPixelFilter()]
@@ -52,7 +52,7 @@ export function vintageLook(
           sceneFiles = await stockSceneFiles(current, read, settings.textures)
         },
         nodes: (owner, look, passes, orthographic) =>
-          vintageNodes(
+          retroStages(
             owner,
             state.settings,
             sceneFiles,
@@ -65,7 +65,7 @@ export function vintageLook(
         secondaryNodes(owner, current, orthographic, active) {
           const frame = current()
           const view = active ? state.settings : state.forView(frame)
-          return vintageNodes(owner, view, sceneFiles, frame.passes, orthographic, frame.look.gridLines, current)
+          return retroStages(owner, view, sceneFiles, frame.passes, orthographic, frame.look.gridLines, current)
         },
         environment: (lightField) => state.update({ lightField }),
       }

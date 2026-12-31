@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { resolve } from 'node:path'
 import { rolldown } from 'rolldown'
+import { rendererFolders } from '../lib/renderer-folders.ts'
 
 const shaders = { vintage: 'function sceneProgram(', modern: 'function studioLobe(' }
 
@@ -38,9 +39,13 @@ test('RST-45 single-look games never bundle the other renderer', async () => {
       const files = chunks.flatMap((chunk) => chunk.moduleIds.map((path) => path.replaceAll('\\', '/')))
       const code = chunks.map((chunk) => chunk.code).join('\n')
       expect(files.some((file) => file.includes('/3d/dist/'))).toBe(true)
-      for (const [name, shader] of Object.entries(shaders)) {
+      for (const name of ['modern', 'vintage'] as const) {
+        const folders = rendererFolders[name]
+        const shader = shaders[name]
         const modules = files.filter(
-          (file) => file.includes('/3d/dist/' + name + '/') || file.endsWith('/3d/dist/' + name + '.js'),
+          (file) =>
+            folders.some((folder) => file.includes('/3d/dist/' + folder + '/')) ||
+            file.endsWith('/3d/dist/' + name + '.js'),
         )
         expect(modules.length > 0, look + ' includes ' + name).toBe(look === name)
         expect(code.includes(shader), look + ' includes ' + shader).toBe(look === name)

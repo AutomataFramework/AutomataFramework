@@ -1,15 +1,8 @@
 import { spriteCommand, type SpritePicture, type SpriteCommand } from '../sprites/sprite.ts'
 import type { Sprite } from '../scene/sprite-entity.ts'
 import { decompose3D } from '../rig/rig.ts'
-import {
-  type Shading,
-  type Renderer,
-  type Vector3D,
-  type SimulationHost,
-  rendererHost,
-  rendererShared,
-  motionLevel,
-} from '@automataframework/core'
+import type { QuadOptions, Renderer, Shading, SimulationHost, Vector3D } from '@automataframework/core'
+import { motionLevel, rendererHost, rendererShared } from '@automataframework/core'
 import { type Shot, defaultShot3D } from '../cameras/camera.ts'
 import type { Batch, FigureBatch } from './list.ts'
 import type { PreparedModel3D } from './load/load.ts'
@@ -42,7 +35,7 @@ export function frameCommands3D(own: SimulationHost) {
   return {
     own,
     shading: new Set<Shading>(),
-    sprites: [] as import('@automataframework/core').QuadOptions[],
+    sprites: [] as QuadOptions[],
     anonymous: new Map<string, () => void>(),
     warned: new Set<string>(),
     contactPools: [] as ContactPool[],

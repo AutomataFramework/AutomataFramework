@@ -2,11 +2,11 @@ import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.t
 import { qualityPresets } from '../../../src/appearance/passes.ts'
 import type { PassSettings } from '../../../src/appearance/types.ts'
 import { projection } from '../../../src/cameras/camera.ts'
-import { physicalNodes } from '../../../src/look-engine/physical/nodes.ts'
+import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { roomBox } from '../../fixtures/room.ts'
-import { vintageNodes } from '../../../src/look-engine/retro/nodes.ts'
-import { vintageDefaults } from '../../../src/look-engine/grid/settings.ts'
+import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { frame } from './frame.ts'
 
 const width = 320,
@@ -66,18 +66,18 @@ export const room = (api: Api) =>
         antiAliasing: 'off' as const,
       }
       const settings = {
-        ...vintageDefaults,
+        ...retroDefaults,
         shadows,
         bloom: false,
         sun: { sunKey: 'day', direction3D: direction, colour: [1, 1, 1] as const, strength: 0.7 },
       }
       const nodes = retro
-        ? vintageNodes(owner, settings, { meshes: [...meshes, wall] }, passes, true)
-        : physicalNodes(
+        ? retroStages(owner, settings, { meshes: [...meshes, wall] }, passes, true)
+        : physicalStages(
             owner,
             passes,
             {
-              splatLod: vintageDefaults.splatLod,
+              splatLod: retroDefaults.splatLod,
               sun: { direction: { ...direction, z: -1 }, lux: 60000 },
               film: { jitter: false },
             },

@@ -4,7 +4,7 @@ import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.t
 import { drawScene, drawSprite3D } from '../../../src/index.ts'
 import { compose, resolveScene, scene3D } from '../../../src/scene.ts'
 import { vintageDefaults } from '../../../src/vintage.ts'
-import { vintageNodes } from '../../../src/look-engine/retro/nodes.ts'
+import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
@@ -22,7 +22,7 @@ export function glassPane(api: Api) {
     owner.targets.resize(size, size)
     owner.renderer.setSize(size, size, false)
     const pane = panel('glass', 7, 0.5, 0.01)
-    const nodes = vintageNodes(owner, { ...vintageDefaults, bloom: false }, { meshes: [pane] })
+    const nodes = retroStages(owner, { ...vintageDefaults, bloom: false }, { meshes: [pane] })
     const graph = createRenderGraph3D(owner, nodes)
     const view = frame(size, size)
     const projection = compose({ x: 0, y: 0, z: 0.5 }, undefined, { x: 1, y: 1, z: -0.1 })

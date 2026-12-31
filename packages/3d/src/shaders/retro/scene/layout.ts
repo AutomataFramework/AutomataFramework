@@ -7,7 +7,7 @@ export const sceneRows = {
   glowRegion: uniformRow(7),
   skyTop: uniformRow(8),
 } as const
-export const vintageSceneOffset = {
+export const retroSceneOffset = {
   rainEyeTime: sceneRows.colour.x,
   colour: sceneRows.colour.x,
   opacity: sceneRows.colour.w,

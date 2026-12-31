@@ -10,9 +10,9 @@ import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
 import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
-import { physicalNodes } from '../../../src/look-engine/physical/nodes.ts'
-import { vintageNodes } from '../../../src/look-engine/retro/nodes.ts'
-import { vintageDefaults } from '../../../src/look-engine/grid/settings.ts'
+import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
+import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { plainNodes } from '../../../src/render-graph/passes/plain.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
@@ -20,7 +20,7 @@ import { cloud, origin, pose, rig } from '../figure-live/parts.ts'
 import { frame } from '../render-graph/frame.ts'
 import { drawGraphScreen } from '../render-graph/reference.ts'
 import { bloomDown } from '../../../src/shaders/film/meter/bloom.ts'
-import { retroScreen, vintageScreen } from '../../../src/shaders/retro/screen/screen.ts'
+import { retroScreen, defaultRetroScreen } from '../../../src/shaders/retro/screen/screen.ts'
 import { picture } from './modern-fixture.ts'
 
 const size = 96
@@ -28,13 +28,13 @@ const subject = 513
 type Look = 'plain' | 'automata' | 'vintage' | 'modern' | 'high'
 function nodes(owner: RenderOwner, look: Look, edges: boolean, outlineSeams: boolean) {
   const passes = { ...qualityPresets.low, outlineSeams, antiAliasing: 'off' as const }
-  if (look === 'vintage') return vintageNodes(owner, { ...vintageDefaults, edges, bloom: false }, null, passes, true)
+  if (look === 'vintage') return retroStages(owner, { ...retroDefaults, edges, bloom: false }, null, passes, true)
   if (look === 'modern' || look === 'high')
-    return physicalNodes(
+    return physicalStages(
       owner,
       look === 'high' ? { ...qualityPresets.high, outlineSeams } : passes,
       {
-        splatLod: vintageDefaults.splatLod,
+        splatLod: retroDefaults.splatLod,
         film: { manualEV100: referenceEV, jitter: look === 'high' },
       },
       null,
@@ -223,7 +223,7 @@ export const bloom = (api: Api) =>
       [x, x + 32].map((column) => bytes[(16 * dimensions.width + column) * 4])
     const all = { brightness: [0.58, 0.89], warmth: [-1, -1] }
     const warm = { brightness: [0.8, 0.8], warmth: [0.2, 0.2] }
-    const halo = async (source: typeof vintageScreen) =>
+    const halo = async (source: typeof defaultRetroScreen) =>
       sample(await drawGraphScreen(owner, source, dimensions, { inputs }), 8)
     const bright = async (keys: typeof warm) =>
       sample(
@@ -234,7 +234,7 @@ export const bloom = (api: Api) =>
         16,
       )
     return {
-      retro: await halo(vintageScreen),
+      retro: await halo(defaultRetroScreen),
       all: await halo(retroScreen(all)),
       step: await bright(warm),
       physical: await bright(all),

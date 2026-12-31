@@ -81,7 +81,7 @@ function integrate(plane: Plane, z: Scalar, normal: Triple) {
   })
   return visibility.div(3).clamp(0, 1)
 }
-export const modernOcclusion: ShaderSource = {
+export const physicalOcclusion: ShaderSource = {
   name: 'modern ambient occlusion',
   features: ['ORTHOGRAPHIC', 'NORMALS', 'CONTACT', 'CONTACT_ONLY', 'LINE_DISTANCE'],
   parameters: [{ name: 'steps', type: 'u32', default: 0 }],
@@ -130,7 +130,7 @@ export const modernOcclusion: ShaderSource = {
     })(),
   }),
 }
-export const modernBlur: ShaderSource = {
+export const physicalBlur: ShaderSource = {
   name: 'modern blur',
   features: ['VERTICAL'],
   parameters: [],

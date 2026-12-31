@@ -7,12 +7,12 @@ import { drawScreen, evaluate, withOwner, type Api } from '../../../core/tests/l
 import { frame } from '../features/render-graph/frame.ts'
 import { roomBox } from '../fixtures/room.ts'
 import { projection } from '../../src/cameras/camera.ts'
-import { physicalNodes } from '../../src/look-engine/physical/nodes.ts'
+import { physicalStages } from '../../src/look-engine/physical/nodes.ts'
 import { filmFromLook } from '../../src/film/post/grade.ts'
 import { adaptLook3D } from '../../src/look/adapter.ts'
 import { lookPresets } from '../../src/look/appearance-settings.ts'
 import { qualityPresets } from '../../src/appearance/passes.ts'
-import { vintageDefaults } from '../../src/look-engine/grid/settings.ts'
+import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
 import { createRenderGraph3D } from '../../src/render-graph/execution/graph.ts'
 import { lantern } from '../../src/light/lamps.ts'
 
@@ -20,8 +20,8 @@ import { analytic, fogSample, sliceDepth, sliceAt } from '../../src/shaders/fog/
 import { float, vec3 } from 'three/tsl'
 
 import { bindings, geometryFor, drawData } from '../features/shaders/modern-draw.ts'
-import { modernScene } from '../../src/shaders/physical/forward/scene.ts'
-import { modernNodes } from '../../src/render-graph/stages/nodes.ts'
+import { physicalScene } from '../../src/shaders/physical/forward/scene.ts'
+import { filmStages } from '../../src/render-graph/stages/nodes.ts'
 import { lights3D } from '../../src/physical/lights/lights.ts'
 import { cameraFrame3D } from '../../src/film/post/frame.ts'
 import { referenceEV } from '../../src/film/post/meter.ts'
@@ -36,7 +36,7 @@ export const staticFog = (api: Api) =>
     const passes = { ...qualityPresets.low, volumetricFog: 'froxel', shadowCascades: 1, antiAliasing: 'off' } as const
     const fog = { colour: [0.6, 0, 0] as const, density: 12, falloff: 0, scatter: 1, forward: 0, reach: 20 }
     const lights = lights3D(passes, { sun: { direction: { x: 0, y: 1, z: 0 }, lux: 0, ambient: 1 } }).data
-    const inputs = { ...bindings(owner), draw: drawData(modernScene, 1) }
+    const inputs = { ...bindings(owner), draw: drawData(physicalScene, 1) }
     const camera = { ...view.camera, projection: { type: 'perspective' as const, fieldOfView: 70 } }
     const matrix = projection(camera, [64, 64], { left: 0, top: 0, right: 64, bottom: 64 })
     const film = cameraFrame3D(
@@ -45,8 +45,8 @@ export const staticFog = (api: Api) =>
       64,
       64,
     )(matrix, camera.position3D).data
-    const geometry = geometryFor(modernScene)
-    const nodes = modernNodes(
+    const geometry = geometryFor(physicalScene)
+    const nodes = filmStages(
       owner,
       passes,
       {
@@ -103,14 +103,14 @@ export const movingFog = (api: Api) =>
       } as const
       look.passes = passes
       const settings = {
-        splatLod: vintageDefaults.splatLod,
+        splatLod: retroDefaults.splatLod,
         film: filmFromLook(look),
         materials: { plaster: { albedo: [0.04, 0.04, 0.04] } },
         sun: { direction: { x: 0, y: 1, z: 0 }, lux: 8400, ambient: 0.12 },
       }
       const graph = createRenderGraph3D(
         owner,
-        physicalNodes(owner, passes, settings, { meshes }, false, undefined, false, false, () => look),
+        physicalStages(owner, passes, settings, { meshes }, false, undefined, false, false, () => look),
       )
       async function draw(x: number) {
         camera.target3D = { x, y: 0, z: 0 }
@@ -144,7 +144,7 @@ export const skyFog = (api: Api) =>
       const fog = { colour: [0.6, 0, 0] as const, density: 0, height: 0, falloff: 0, scatter: 0 }
       look.air = { ...look.air, fog }
       const settings = {
-        splatLod: vintageDefaults.splatLod,
+        splatLod: retroDefaults.splatLod,
         film: { fog, toneMap: 'none' as const, manualEV100: referenceEV },
       }
       const passes = {
@@ -155,7 +155,7 @@ export const skyFog = (api: Api) =>
         volumetricFog: 'froxel',
         ...(extra && ({ antiAliasing: 'temporal', contactShadows: 8, ambientOcclusion: 'half' } as const)),
       } as const
-      const nodes = physicalNodes(owner, passes, settings, null, false, undefined, false, false, () => look)
+      const nodes = physicalStages(owner, passes, settings, null, false, undefined, false, false, () => look)
       const graph = createRenderGraph3D(owner, nodes)
       for (const density of [0, 2]) {
         fog.density = density
@@ -195,12 +195,12 @@ export const fieldFog = (api: Api) =>
     look.air = { ...look.air, fog }
     const settings = {
       lightField,
-      splatLod: vintageDefaults.splatLod,
+      splatLod: retroDefaults.splatLod,
       sun: { direction: { x: 0, y: 1, z: 0 }, lux: 0, ambient: 1 },
       film: { fog, toneMap: 'none' as const, manualEV100: referenceEV },
     }
     const passes = { ...qualityPresets.low, hdr: true, shadowCascades: 0, volumetricFog: 'froxel' } as const
-    const nodes = physicalNodes(owner, passes, settings, null, false, undefined, true, false, () => look)
+    const nodes = physicalStages(owner, passes, settings, null, false, undefined, true, false, () => look)
     const graph = createRenderGraph3D(owner, nodes)
     graph.run(view)
     const bytes = await owner.read(owner.targets.get('screen'))
@@ -277,7 +277,7 @@ const render = (api: Api, roof?: boolean) =>
     look.air = { ...look.air, fog }
     const lamp = lantern({ x: 0, y: 0, z: 1 }, 'none', 4800, 1.45)
     const settings = {
-      splatLod: vintageDefaults.splatLod,
+      splatLod: retroDefaults.splatLod,
       film: filmFromLook(look),
       sun: { direction: { x: 0.1, y: 1, z: -0.2 }, lux: 100000 },
       points: [lamp],
@@ -306,7 +306,7 @@ const render = (api: Api, roof?: boolean) =>
     }).passes
     const graph = createRenderGraph3D(
       owner,
-      physicalNodes(owner, passes, settings, { meshes }, false, undefined, false, false, () => look),
+      physicalStages(owner, passes, settings, { meshes }, false, undefined, false, false, () => look),
     )
     const shaders = new Map<string, string[]>()
     const { _nodes, _objects } = owner.renderer as unknown as {

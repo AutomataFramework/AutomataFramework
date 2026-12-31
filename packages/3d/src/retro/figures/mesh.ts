@@ -5,13 +5,13 @@ import { probeStart } from '../../shaders/retro/figures/slots.ts'
 import { modelColumn } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import { uniforms3D } from '../scene/scene.ts'
-import { type VintageSettings } from '../../look-engine/grid/settings.ts'
+import { type RetroSettings } from '../../look-engine/grid/settings.ts'
 
 export function probe3D(
   field: LightField | undefined,
   position: Vector3D,
   normal: Vector3D,
-  key: NonNullable<VintageSettings['lightKey']>,
+  key: NonNullable<RetroSettings['lightKey']>,
 ) {
   if (!field) return Array<number>(3).fill(0.62 + normal.y * 0.12)
   const known = (name: string) => (field.sunKeys.includes(name) ? name : field.sunKeys[0]!)
@@ -26,7 +26,7 @@ export function figureData3D(
   batch: Batch,
   projection: Float32Array,
   root: Vector3D,
-  settings: VintageSettings,
+  settings: RetroSettings,
   opacity: number,
 ) {
   const data = uniforms3D()

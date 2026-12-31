@@ -7,8 +7,8 @@ import { nativeColour } from '../../src/render-graph/geometry/read.ts'
 import { afterSolid } from '../../src/render-graph/passes/scene.ts'
 import { graphView } from '../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../src/stage/pipeline-select/select.ts'
-import { vintageNodes } from '../../src/look-engine/retro/nodes.ts'
-import { vintageDefaults } from '../../src/look-engine/grid/settings.ts'
+import { retroStages } from '../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
 
 test('graphView restores final readback after postSolid returns or throws', async () => {
   const size = { width: 1, height: 1 }
@@ -84,7 +84,7 @@ for (const [edges, ambientOcclusion] of [
       read: async () => new Uint8Array(4),
     } as unknown as RenderOwner
     const passes = { ...qualityPresets.medium, ambientOcclusion }
-    const nodes = vintageNodes(owner, { ...vintageDefaults, edges }, null, passes)
+    const nodes = retroStages(owner, { ...retroDefaults, edges }, null, passes)
     try {
       const read = nativeColour.get(owner)!
       await read('postSolid')

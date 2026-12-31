@@ -5,33 +5,33 @@ import { filmFromLook } from '../../film/post/grade.ts'
 import type { PlaceLamp3D, LookState } from '../../look-definition/definition.ts'
 import type { TextureSource, BuiltScene } from '../../index.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
-import { physicalAssets, physicalNodes, sources } from './nodes.ts'
+import { physicalAssets, physicalStages, sources } from './nodes.ts'
 import { dynamicResolution, resolutionFeedback } from '../../film/tiers/scale.ts'
 import { frameClock3D } from '../../film/tiers/time.ts'
 import type { QualityLevel } from '@automataframework/core'
 import { regionLightmaps } from '../../physical/baked-light/atlas.ts'
-import type { ModernSettings } from '../../physical/materials/settings.ts'
+import type { PhysicalSettings } from '../../physical/materials/settings.ts'
 
 /** Configures the modern lighting and display pipeline. */
-export type ModernLookOptions = Partial<
+export type PhysicalLookOptions = Partial<
   Omit<
-    ModernSettings,
+    PhysicalSettings,
     'resolutionScale' | 'shadowCascades' | 'textureFilter' | 'film' | 'passes' | 'gridLines' | 'splatSky'
   >
 > & {
-  film?: Pick<NonNullable<ModernSettings['film']>, 'time' | 'manualEV100'>
+  film?: Pick<NonNullable<PhysicalSettings['film']>, 'time' | 'manualEV100'>
   palette?: Readonly<Record<string, TextureSource>>
 }
-export function modernState3D(initial: ModernLookOptions & { film?: ModernSettings['film'] } = {}): LookState & {
-  update(changes: ModernLookOptions): Promise<void>
+export function physicalState3D(initial: PhysicalLookOptions & { film?: PhysicalSettings['film'] } = {}): LookState & {
+  update(changes: PhysicalLookOptions): Promise<void>
   frameTime: ReturnType<typeof resolutionFeedback>['frameTime']
 } {
-  const options: ModernLookOptions = {}
-  const settings: ModernSettings = { splatLod: { ...defaultSplatLod } }
+  const options: PhysicalLookOptions = {}
+  const settings: PhysicalSettings = { splatLod: { ...defaultSplatLod } }
   const selection = lampFrame('physical')
   let stageShadows = 0
-  let lamps: ModernSettings['points']
-  let defaultSun: ModernSettings['sun']
+  let lamps: PhysicalSettings['points']
+  let defaultSun: PhysicalSettings['sun']
   let version = 0
   const rebuild = () => version++
   let active: QualityLevel = 'medium',
@@ -89,7 +89,7 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
     if (previous?.look.textures !== frame.look.textures) materials()
     if (previous?.passes.shadowCascades !== frame.passes.shadowCascades) rebuild()
   }
-  function update(changes: ModernLookOptions) {
+  function update(changes: PhysicalLookOptions) {
     const toggleWater = 'water' in changes && !!changes.water !== !!options.water
     const previous = options.film
     Object.assign(options, changes)
@@ -106,18 +106,18 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
   let assets: ReturnType<typeof physicalAssets> | undefined
   const nodes: LookState['nodes'] = (owner, appearance, passes, orthographic = false) => {
     assets ??= physicalAssets(owner, passes, settings, scene)
-    return physicalNodes(owner, passes, settings, scene, false, assets, orthographic, appearance.edges, () => look)
+    return physicalStages(owner, passes, settings, scene, false, assets, orthographic, appearance.edges, () => look)
   }
   return {
     nodes,
     secondaryNodes(owner, current, orthographic, selected) {
       const frame = current()
       const { passes, look: appearance } = frame
-      const view: ModernSettings = Object.create(settings, {
+      const view: PhysicalSettings = Object.create(settings, {
         film: { get: () => ({ ...options.film, ...filmFromLook(current()) }) },
       })
       if (!selected) Object.assign(view, frameSettings(frame), { materials: materialsFor(frame) })
-      return physicalNodes(owner, passes, view, scene, false, undefined, orthographic, appearance.edges, current)
+      return physicalStages(owner, passes, view, scene, false, undefined, orthographic, appearance.edges, current)
     },
     sources,
     releaseScene() {
@@ -169,7 +169,7 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
       stageShadows = count
       settings.points = next
     },
-    contacts(pools: NonNullable<ModernSettings['contactPools']>) {
+    contacts(pools: NonNullable<PhysicalSettings['contactPools']>) {
       settings.contactPools = options.contactPools ? [...options.contactPools, ...pools] : pools
     },
     configure,
@@ -180,4 +180,4 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
   }
 }
 
-const shadows = (items: NonNullable<ModernSettings['points']>) => items.filter((item) => item.shadow).length
+const shadows = (items: NonNullable<PhysicalSettings['points']>) => items.filter((item) => item.shadow).length

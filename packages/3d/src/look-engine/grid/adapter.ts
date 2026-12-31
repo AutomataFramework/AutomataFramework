@@ -1,11 +1,11 @@
 import { lampFrame, type LookLamp } from '../../light/lamps.ts'
-import { vintageSun } from './lights.ts'
+import { retroSun } from './lights.ts'
 import type { PlaceLamp3D } from '../../look-definition/definition.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
-import { vintageDefaults, type VintageSettings } from './settings.ts'
+import { retroDefaults, type RetroSettings } from './settings.ts'
 type Options = Partial<
   Omit<
-    VintageSettings,
+    RetroSettings,
     | 'grade'
     | 'atmosphere'
     | 'edges'
@@ -17,16 +17,16 @@ type Options = Partial<
     | 'ditherFades'
   >
 > & {
-  palette?: VintageSettings['textures']
+  palette?: RetroSettings['textures']
 }
 export function adapter3D(initial: Options) {
-  const settings: VintageSettings & { staged?: readonly LookLamp[] } = { ...vintageDefaults }
+  const settings: RetroSettings & { staged?: readonly LookLamp[] } = { ...retroDefaults }
   let current: FrameLook3D | undefined
   const frame = lampFrame('retro')
   const options = { ...initial }
   let palette = false
-  let sun: VintageSettings['sun']
-  let lamps: VintageSettings['pointLights']
+  let sun: RetroSettings['sun']
+  let lamps: RetroSettings['pointLights']
   let shadows = true
   let limit = 32
   function update(changes: Options) {
@@ -39,7 +39,7 @@ export function adapter3D(initial: Options) {
   function configure(value: FrameLook3D) {
     current = value
     const { look, air, key, passes, grade, lessMotion } = value
-    sun = options.sun ?? (air.sun && vintageSun(air.sun, air.lightKey ?? ''))
+    sun = options.sun ?? (air.sun && retroSun(air.sun, air.lightKey ?? ''))
     shadows = passes.shadowCascades > 0
     limit = passes.lights
     Object.assign(settings, {
@@ -58,13 +58,13 @@ export function adapter3D(initial: Options) {
     palette = look.textures === 'palette'
     update({ textures: options.textures ?? {} })
   }
-  function contacts(pools: NonNullable<VintageSettings['contactPools']>) {
+  function contacts(pools: NonNullable<RetroSettings['contactPools']>) {
     settings.contactPools = options.contactPools?.length ? [...options.contactPools, ...pools] : pools
   }
   return {
     settings,
     current: () => current,
-    forView(value: FrameLook3D): VintageSettings {
+    forView(value: FrameLook3D): RetroSettings {
       const view = adapter3D(options)
       view.configure(value)
       return view.settings
@@ -77,7 +77,7 @@ export function adapter3D(initial: Options) {
     },
     stageLights(lights: readonly import('../../materials/light.ts').Light[], cards: readonly LookLamp[]) {
       const sky = lights.find((light) => light.type === 'sun')
-      settings.sun = sky ? vintageSun(sky, settings.atmosphere.lightKey ?? '') : sun
+      settings.sun = sky ? retroSun(sky, settings.atmosphere.lightKey ?? '') : sun
       settings.shadows = shadows && sky?.shadow !== false
       settings.staged = frame.select(
         lights,

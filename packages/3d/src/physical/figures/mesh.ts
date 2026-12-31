@@ -3,13 +3,13 @@ import { type Batch } from '../../index.ts'
 import { modelColumn } from '../../figure-draw/render/shared.ts'
 import { srgbToLinear, type Vector3D } from '@automataframework/core'
 import { uniforms3D } from '../vertices/vertices.ts'
-import { type ModernSettings } from '../materials/settings.ts'
+import { type PhysicalSettings } from '../materials/settings.ts'
 
 export function figureData3D(
   batch: Batch,
   projection: Float32Array,
   root: Vector3D,
-  settings: ModernSettings,
+  settings: PhysicalSettings,
   opacity: number,
   bindProbes = settings.bindProbes,
 ) {

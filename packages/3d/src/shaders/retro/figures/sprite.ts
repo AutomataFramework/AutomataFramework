@@ -6,7 +6,7 @@ import { spriteFinish, spriteVertex, spriteInputs } from '../../shared/sprite/qu
 import { litInputs, lightingInputs } from '../light/inputs.ts'
 import { figureColour } from './figure.ts'
 
-export const vintageSprite: ShaderSource = {
+export const retroSprite: ShaderSource = {
   name: 'vintage sprite',
   features: ['UNLIT', 'DEPTH_ONLY', 'LINEAR', 'ORTHOGRAPHIC', 'RADIAL', 'CLOUD_SHADOW'],
   parameters: [],

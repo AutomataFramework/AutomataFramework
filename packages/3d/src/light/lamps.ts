@@ -3,13 +3,13 @@ import { lightColour, type Light } from '../materials/light.ts'
 import type { LinearColour } from '../materials/colour.ts'
 import type { LoweredPass } from '../look/adapter.ts'
 import { pointLimit } from '../shaders/physical/frame/layout.ts'
-import { vintagePointLimit } from '../shaders/retro/light/layout.ts'
+import { retroPointLimit } from '../shaders/retro/light/layout.ts'
 import { lampRows } from '../shaders/shared/lamps.ts'
 import { floatsPerRow } from '../shaders/shared/layout.ts'
 
 type LampPower = { readonly retro: number; readonly physical: number }
 export const lampPower = (lumens: number): LampPower => ({ retro: lumens / 1000, physical: lumens })
-export const lampCapacity = { retro: vintagePointLimit, physical: pointLimit } as const
+export const lampCapacity = { retro: retroPointLimit, physical: pointLimit } as const
 export const lampCutReasons = {
   level: 'The quality level draws fewer lamps.',
   capacity: 'The light of this look holds fewer lamps.',

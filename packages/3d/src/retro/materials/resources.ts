@@ -2,11 +2,7 @@ import { baseColour, glow, type Material } from '../../materials/material.ts'
 import { surfaceMaps, surfaceVertices } from '../../render-graph/geometry/maps.ts'
 import { type BuiltMesh, type TextureSource } from '../../index.ts'
 import { surfaceMaterial } from '../../materials/stock.ts'
-export function vintageSurface(
-  mesh: BuiltMesh,
-  file: Material,
-  pictures: Readonly<Record<string, TextureSource>> = {},
-) {
+export function retroSurface(mesh: BuiltMesh, file: Material, pictures: Readonly<Record<string, TextureSource>> = {}) {
   const material = {
     ...surfaceMaterial(file.id, mesh.condition),
     colour: baseColour(file),

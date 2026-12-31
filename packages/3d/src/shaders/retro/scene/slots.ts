@@ -2,7 +2,7 @@ import { sceneRows } from './layout.ts'
 import type { Rows } from '../../shared/records.ts'
 
 export const rainEyeTime = (draw: Rows) => draw(sceneRows.colour.index)
-export const vintageSceneSlots = (draw: Rows) => ({
+export const retroSceneSlots = (draw: Rows) => ({
   get colour() {
     return draw(sceneRows.colour.index).rgb
   },

@@ -1,17 +1,17 @@
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
 import { compareSprites, spriteBatch } from '../../sprites/batch.ts'
-import { vintageSceneOffset } from '../../shaders/retro/scene/layout.ts'
+import { retroSceneOffset } from '../../shaders/retro/scene/layout.ts'
 import { atmosphereOffset } from '../../shaders/retro/light/layout.ts'
 import type { Material } from '../../materials/material.ts'
-import { vintageScene as scene3D, vintageDecal as decal3D } from '../../shaders/retro/scene/scene.ts'
+import { retroScene as scene3D, retroDecal as decal3D } from '../../shaders/retro/scene/scene.ts'
 import type { BuiltMesh, TextureSource, Shot, DrawList, FadedFrame } from '../../index.ts'
 import { dot, subtract3D, type Vector3D } from '@automataframework/core'
 import { air3D, emission3D } from '../light/atmosphere.ts'
-import { type VintageSettings } from '../../look-engine/grid/settings.ts'
+import { type RetroSettings } from '../../look-engine/grid/settings.ts'
 import { paneRegion3D } from '../../surfaces/world.ts'
 import { stockMaterial } from '../../look/stock.ts'
-import { vintageSurface } from '../materials/resources.ts'
+import { retroSurface } from '../materials/resources.ts'
 import { uniforms3D, type Command3D } from '../scene/scene.ts'
 import { figures3D } from './splats.ts'
 import { origin3D } from '../../figure-draw/render/shared.ts'
@@ -26,7 +26,7 @@ export function prepareMaterial3D(
   pictures?: Readonly<Record<string, TextureSource>>,
 ) {
   file ??= { ...stockMaterial(mesh.material), maps: {} }
-  const surface = vintageSurface(mesh, file, pictures)
+  const surface = retroSurface(mesh, file, pictures)
   return {
     owner: mesh.owner,
     ...surface,
@@ -35,7 +35,7 @@ export function prepareMaterial3D(
   }
 }
 type Surface = ReturnType<typeof prepareMaterial3D>
-export function passes3D(surfaces: Surface[], settings: VintageSettings) {
+export function passes3D(surfaces: Surface[], settings: RetroSettings) {
   const figure = figures3D(settings)
   return (frame: DrawList, shot: Shot, width: number, height: number, submit: (command: Command3D) => void) => {
     const air = air3D(settings.atmosphere, shot.position3D)
@@ -61,8 +61,8 @@ export function passes3D(surfaces: Surface[], settings: VintageSettings) {
       if (name?.startsWith('decal-')) {
         const image = settings.textures?.[name.slice(6)] ?? settings.textures?.[name]
         if (image) {
-          data.set(settings.atmosphere.daylight ?? [1, 1, 1], vintageSceneOffset.daylight)
-          data[vintageSceneOffset.opacity] = opacity
+          data.set(settings.atmosphere.daylight ?? [1, 1, 1], retroSceneOffset.daylight)
+          data[retroSceneOffset.opacity] = opacity
           decals.push({ shader: decal3D, vertices, image, data, blend: true })
         }
         continue
@@ -73,19 +73,19 @@ export function passes3D(surfaces: Surface[], settings: VintageSettings) {
       maps?.pack(data)
       const alpha = settings.ditherFades ? 1 : opacity
       data[atmosphereOffset.ditherFade] = settings.ditherFades ? 1 - opacity : 0
-      data.set([...material.colour, surface.alpha * alpha], vintageSceneOffset.colour)
+      data.set([...material.colour, surface.alpha * alpha], retroSceneOffset.colour)
       data.set(
         [material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!maps || !!image)],
-        vintageSceneOffset.finish,
+        retroSceneOffset.finish,
       )
-      data.set(settings.atmosphere.daylight ?? [1, 1, 1], vintageSceneOffset.daylight)
+      data.set(settings.atmosphere.daylight ?? [1, 1, 1], retroSceneOffset.daylight)
       data[mapRows.transmission.x] = 1 - surface.alpha
-      data.set(settings.atmosphere.sky.top, vintageSceneOffset.skyTop)
-      data[vintageSceneOffset.metallic] = material.metallic
-      if (glowRegion) data.set(glowRegion, vintageSceneOffset.glowRegion)
+      data.set(settings.atmosphere.sky.top, retroSceneOffset.skyTop)
+      data[retroSceneOffset.metallic] = material.metallic
+      if (glowRegion) data.set(glowRegion, retroSceneOffset.glowRegion)
       if (material.glow) {
         // Emissive panels use the bump slot for the amount of reflected daylight.
-        data[vintageSceneOffset.emissiveReflection] = settings.atmosphere.emissiveReflection ?? 1
+        data[retroSceneOffset.emissiveReflection] = settings.atmosphere.emissiveReflection ?? 1
       }
       const blend = material.transparent || alpha < 1
       const command = { shader: scene3D, vertices, image, maps, data, blend }

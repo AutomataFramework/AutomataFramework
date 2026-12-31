@@ -7,7 +7,7 @@ import { splatColour } from '../../splat/footprint.ts'
 import { splatVertex } from '../../splat/splat.ts'
 import { figureColour, figureInputs, figureVertex } from './figure.ts'
 
-export const vintageSplat: ShaderSource = {
+export const retroSplat: ShaderSource = {
   name: 'vintage splat',
   features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'CLOUD_SHADOW'],
   parameters: [],

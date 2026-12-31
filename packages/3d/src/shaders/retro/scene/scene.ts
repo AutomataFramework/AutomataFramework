@@ -6,7 +6,7 @@ import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { sheltered } from '../light/environment.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { atmosphereSlots } from '../light/slots.ts'
-import { vintageSceneSlots } from './slots.ts'
+import { retroSceneSlots } from './slots.ts'
 import {
   Discard,
   Fn,
@@ -29,7 +29,7 @@ import type { TextureNode } from 'three/webgpu'
 import { bayerThreshold, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import { parallelEye } from '../../shared/view-position.ts'
 import { paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
-import { skyLight, peak, vintageGrade } from '../light/light.ts'
+import { skyLight, peak, retroGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface } from './finish.ts'
 import { mappedSurface, wornColour } from '../../surface/tint.ts'
@@ -43,7 +43,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const place = attribute<'vec3'>('position', 'vec3')
   const position = clipTransform(draw).mul(vec4(place, 1))
   if (choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
-  const sceneDraw = vintageSceneSlots(draw)
+  const sceneDraw = retroSceneSlots(draw)
   const air = atmosphereSlots(draw)
   const rawNormal = attribute<'vec3'>('normal', 'vec3')
   const world = varying(place),
@@ -54,7 +54,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const eye = choice.features.includes('ORTHOGRAPHIC')
     ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world)
     : undefined
-  const grade = (lit: Triple) => vintageGrade(lit, world, eye ?? air.eye, air.fog, air.lowSun)
+  const grade = (lit: Triple) => retroGrade(lit, world, eye ?? air.eye, air.fog, air.lowSun)
   const settings = vertexLighting(data, choice.features, place, rawNormal)
   const lighting = (normal: Triple) => surfaceLight(settings, world, normal, light.rgb, light.w)
   const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
@@ -146,7 +146,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     })(),
   }
 }
-export const vintageScene: ShaderSource = {
+export const retroScene: ShaderSource = {
   name: 'vintage scene',
   features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'CLOUD_SHADOW'],
   parameters: [],
@@ -159,7 +159,7 @@ export const vintageScene: ShaderSource = {
   ],
   build: (context) => sceneProgram(context, false),
 }
-export const vintageDecal: ShaderSource = {
+export const retroDecal: ShaderSource = {
   name: 'vintage decal',
   features: ['PIXEL_GRID', 'ORTHOGRAPHIC', 'CLOUD_SHADOW'],
   parameters: [],

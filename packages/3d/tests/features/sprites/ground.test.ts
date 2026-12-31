@@ -8,7 +8,7 @@ import { spriteView } from '../../../src/render-graph/geometry/sprites.ts'
 import { spriteBatch } from '../../../src/sprites/batch.ts'
 import { figures3D as modernFigures } from '../../../src/physical/figures/splats.ts'
 import { figures3D as vintageFigures } from '../../../src/retro/figures/splats.ts'
-import { vintageDefaults } from '../../../src/look-engine/grid/settings.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { defaultSplatLod } from '../../../src/figure-draw/render/shared.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 
@@ -49,7 +49,7 @@ for (const lighting of ['retro', 'physical'])
     const drawing = drawing3D(renderer, batchStore3D())
     const selection = { current: () => lighting, selected: () => ({ lighting }), state: () => undefined }
     const stage = stageView(renderer, selection as unknown as Parameters<typeof stageView>[1])
-    const figure = lighting === 'retro' ? vintageFigures(vintageDefaults) : modernFigures({ splatLod: defaultSplatLod })
+    const figure = lighting === 'retro' ? vintageFigures(retroDefaults) : modernFigures({ splatLod: defaultSplatLod })
     function passes() {
       drawing.begin()
       const view = stage.prepare()!

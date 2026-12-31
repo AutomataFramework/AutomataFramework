@@ -1,6 +1,6 @@
 import { lampSlots } from '../../shared/lamps.ts'
 import { contactRows } from '../../shared/layout.ts'
-import { vintageLightRows, atmosphereRows } from './layout.ts'
+import { retroLightRows, atmosphereRows } from './layout.ts'
 import type { Node } from 'three/webgpu'
 import { matrixAt, type Rows } from '../../shared/records.ts'
 
@@ -23,22 +23,22 @@ export const atmosphereSlots = (draw: Rows) => ({
 })
 
 type Index = Node<'int'>
-export const vintageLightSlots = (lights: Rows) => ({
+export const retroLightSlots = (lights: Rows) => ({
   get sunProjection() {
-    return matrixAt(lights, vintageLightRows.sunProjection.index)
+    return matrixAt(lights, retroLightRows.sunProjection.index)
   },
   get sunDirectionStrength() {
-    return lights(vintageLightRows.sunDirectionStrength.index)
+    return lights(retroLightRows.sunDirectionStrength.index)
   },
   get sunTintAmbient() {
-    return lights(vintageLightRows.sunTintAmbient.index)
+    return lights(retroLightRows.sunTintAmbient.index)
   },
   get hasEnvironment() {
-    return lights(vintageLightRows.firstStrength.index).z
+    return lights(retroLightRows.firstStrength.index).z
   },
   pointLight: (index: Index) => lampSlots(lights, index),
   contact(index: Index) {
-    const start = index.mul(contactRows).add(vintageLightRows.contacts.index)
+    const start = index.mul(contactRows).add(retroLightRows.contacts.index)
     return {
       get positionRadius() {
         return lights(start)

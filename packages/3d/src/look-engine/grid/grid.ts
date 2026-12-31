@@ -1,7 +1,7 @@
 import { environmentHeader } from '../../shaders/retro/light/layout.ts'
 import { clamp } from '@automataframework/core'
 import { type BuiltMesh, type Lifetime, own, dispose } from '../../index.ts'
-import type { VintageSettings } from './settings.ts'
+import type { RetroSettings } from './settings.ts'
 
 type Wall = [number, number, number, number, number, number, number, number]
 // Shell fans have a single apex and a vertical opposite edge. Interpolating
@@ -49,7 +49,7 @@ function shellRoofs3D(meshes: readonly BuiltMesh[]) {
   return roofs
 }
 
-export function environment(meshes: readonly BuiltMesh[], settings: VintageSettings) {
+export function environment(meshes: readonly BuiltMesh[], settings: RetroSettings) {
   const walls = shellWalls3D(meshes)
   const roofs =
     settings.sectors

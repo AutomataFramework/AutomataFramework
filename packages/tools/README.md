@@ -316,16 +316,23 @@ registered target and its tags, and the tags in [`public/config/export.json`](..
 
 ## Find or generate an asset
 
-With the world-builder pack installed, register adapters in a tool module's `adapters` list in
-`automata.config.ts`. Run `automata asset adapters` to check setup. No providers ship by default.
+With the world-builder pack installed, search Poly Haven for CC0 textures, panoramas and models without an API key.
+Register other sources in a tool module's `adapters` list in `automata.config.ts`. Run `automata asset adapters` to check setup.
 
 1. Run `automata asset brief albedo oak --subject "dry oak"` and `automata asset fetch oak`.
-2. Choose a CC0 result by repeating the search with `--pick source:id`. The runner records the licence and prepares it.
+2. Run `automata asset fetch oak --pick polyhaven:<id>` with the id from the search. The command verifies the download,
+   records the licence in `SOURCE.md` and prepares the file.
 3. To generate instead, run `automata asset generate oak --estimate`. Both `--estimate` and `--dry-run` work offline.
    Set `budgetUsd` in your user adapters.json and pass `--confirm <dollars>` only for an approved expense.
    Generation stops if a free match exists or the search fails. Use `--skip-stock` to opt out of the search.
 4. Supply dated permission with `--clearance` to prepare a generated file. Otherwise it stays in intake.
    Repeat the same request to resume a task or reuse verified files. Use `--again` for a fresh request.
+
+For a sign, run `automata asset brief sign oak --subject "oak tree"` and then
+`automata asset generate oak --estimate`. The default image adapter uses `OPENAI_API_KEY`.
+Add `--adapter gemini-imagen` to use `GEMINI_API_KEY` instead. Image estimates cover the output image.
+Input and thinking tokens can cost extra. A `perCallUsd` override of zero disables the local spending check
+for that adapter. The provider can still charge for the request.
 
 Keep keys in the environment, a gitignored .env.local or the user file at
 `$XDG_CONFIG_HOME/automata/adapters.json` (default `~/.config/automata/adapters.json`, mode 600).

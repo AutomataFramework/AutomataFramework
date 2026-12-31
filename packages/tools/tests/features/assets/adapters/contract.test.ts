@@ -20,6 +20,12 @@ import { elevenlabsFixture } from './fixtures/elevenlabs.ts'
 import { stableAudioFixture } from './fixtures/stable-audio.ts'
 import { synthFixture } from './fixtures/synth.ts'
 import { soundfontFixture } from './fixtures/soundfont.ts'
+import { openaiImage } from '../../../../src/asset-adapters/image/openai-image.ts'
+import { geminiImagen } from '../../../../src/asset-adapters/image/gemini-imagen.ts'
+import { openaiFixture } from './fixtures/openai-image.ts'
+import { imagenFixture } from './fixtures/gemini-imagen.ts'
+import { polyhaven } from '../../../../src/asset-adapters/stock/polyhaven.ts'
+import { polyhavenRoutes } from './fixtures/polyhaven.ts'
 
 const brief: AssetBrief = {
   id: 'oak',
@@ -55,6 +61,19 @@ const fixtures = new Map<AssetAdapter, Fixture>([
   [stableAudio, stableAudioFixture],
   [synth, synthFixture],
   [soundfont, soundfontFixture],
+  [openaiImage, openaiFixture],
+  [geminiImagen, imagenFixture],
+  [
+    polyhaven,
+    {
+      brief,
+      options: { ...options, pick: 'polyhaven:oak' },
+      routes: polyhavenRoutes,
+      read: 'api.polyhaven.com/files/oak',
+      charges: [],
+      waits: [],
+    },
+  ],
   [
     library,
     { brief, options: { ...options, pick: 'library:oak' }, routes, read: 'files.test/oak', charges: [], waits: [] },

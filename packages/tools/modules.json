@@ -3,6 +3,8 @@
   "lib",
   "asset-adapters",
   "asset-adapters/audio",
+  "asset-adapters/stock",
+  "asset-adapters/image",
   "asset-adapters/bridges",
   "asset-acquire",
   "extensions",

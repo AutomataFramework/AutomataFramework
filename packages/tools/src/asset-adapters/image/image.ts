@@ -9,7 +9,7 @@ type ImageProvider = {
   defaultModel: string
   headers(key: string): Record<string, string>
   request(brief: AssetBrief, model: string): { path: string; body: object; price: number | undefined }
-  result: [collection: string, field: string]
+  extract(body: unknown): string | undefined
 }
 
 async function post(context: AdapterContext, label: string, request: Request, attempt = 1): Promise<Response> {
@@ -26,12 +26,10 @@ async function post(context: AdapterContext, label: string, request: Request, at
   }
 }
 
-async function png(response: Response, { label, result: [collection, field] }: ImageProvider) {
+async function png(response: Response, { label, extract }: ImageProvider) {
   try {
-    const body = (await response.json()) as Record<string, unknown>
-    const entries = body[collection]
-    const encoded: unknown = Array.isArray(entries) && entries[0]?.[field]
-    if (typeof encoded !== 'string') throw Error()
+    const encoded = extract(await response.json())
+    if (!encoded) throw Error()
     const bytes = Buffer.from(encoded, 'base64')
     if (bytes.toString('base64') !== encoded) throw Error()
     const chunks = readPngChunks(bytes)
@@ -46,11 +44,12 @@ export function imageAdapter(provider: ImageProvider): AssetAdapter {
   const { name, label, host, secret } = provider
   function plan(brief: AssetBrief, options: GenerateOptions, context: Pick<AdapterContext, 'setting'>) {
     const model = options.model ?? context.setting('model') ?? provider.defaultModel
-    if (typeof model !== 'string' || !/^[\w.-]+$/.test(model)) throw Error('Invalid image model.')
+    if (typeof model !== 'string' || !/^[a-zA-Z0-9][\w.-]*$/.test(model)) throw Error('Invalid image model.')
     const { path, body, price } = provider.request(brief, model)
-    const costUsd = context.setting('perCallUsd') ?? price
-    if (typeof costUsd !== 'number' || !Number.isFinite(costUsd) || costUsd <= 0)
-      throw Error('Set a positive perCallUsd for this ' + label + ' model in adapters.json.')
+    const override = context.setting('perCallUsd')
+    const costUsd = override ?? price
+    if (typeof costUsd !== 'number' || !Number.isFinite(costUsd) || costUsd < 0 || (override == null && costUsd === 0))
+      throw Error('Set a non-negative perCallUsd for this ' + label + ' model in adapters.json.')
     return { model, path, body, costUsd }
   }
   return {

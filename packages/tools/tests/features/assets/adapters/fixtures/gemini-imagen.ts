@@ -1,7 +1,7 @@
 import type { AssetBrief } from '../../../../../src/index.ts'
 import { image, type routes } from '../../../../lib/adapters.ts'
 
-const read = 'generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict'
+const read = 'generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent'
 const brief: AssetBrief = {
   id: 'oak',
   capability: 'image',
@@ -20,8 +20,11 @@ export const imagenFixture = {
   options: { seed: 15, inputs: [] },
   read,
   routes: (): ReturnType<typeof routes> => ({
-    [read]: () => Response.json({ predictions: [{ bytesBase64Encoded: Buffer.from(image).toString('base64') }] }),
+    [read]: () => {
+      const inlineData = { mimeType: 'image/png', data: Buffer.from(image).toString('base64') }
+      return Response.json({ candidates: [{ content: { parts: [{ inlineData }] } }] })
+    },
   }),
-  charges: [0.04],
+  charges: [0.067],
   waits: [],
 }

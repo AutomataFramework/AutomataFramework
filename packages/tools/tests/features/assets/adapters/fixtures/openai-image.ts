@@ -22,6 +22,6 @@ export const openaiFixture = {
   routes: (): ReturnType<typeof routes> => ({
     [read]: () => Response.json({ data: [{ b64_json: Buffer.from(image).toString('base64') }] }),
   }),
-  charges: [0.042],
+  charges: [0.04347],
   waits: [],
 }

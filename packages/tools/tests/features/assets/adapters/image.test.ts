@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mkdtempDisposableSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AssetAdapter, AssetBrief, GenerateOptions } from '../../../../src/index.ts'
@@ -47,7 +47,7 @@ test.each(['sign', 'decal', 'sprite', 'icon', 'tileset', 'reference', 'other'])(
     expect(request.headers.get('authorization')).toBe('Bearer ' + token)
     expect(request.headers.get('content-type')).toBe('application/json')
     expect(await request.json()).toEqual({
-      model: 'gpt-image-1',
+      model: 'gpt-image-2.6-flare',
       prompt: brief.prompt,
       quality: 'medium',
       size: '1024x1024',
@@ -60,30 +60,45 @@ test.each(['sign', 'decal', 'sprite', 'icon', 'tileset', 'reference', 'other'])(
 
 test('OpenAI prices the selected model and supported dimensions before sending', async () => {
   using run = setup(openaiImage, openaiFixture)
-  run.host.setting = (key) => (key === 'model' ? 'gpt-image-1-mini' : undefined)
+  run.host.setting = (key) => (key === 'model' ? 'gpt-image-2.5-sunburst' : undefined)
   const { brief, options } = openaiFixture
-  expect(openaiImage.estimateCost!(brief, options, run.host)).toBe(0.011)
+  expect(openaiImage.estimateCost!(brief, options, run.host)).toBe(0.01317)
   const portrait = { ...brief, size: { width: 300, height: 500 } }
   const wide = { ...brief, size: {}, request: { longest: 1536 } }
-  const override = { ...options, model: 'gpt-image-1' }
-  expect(openaiImage.estimateCost!(portrait, options, run.host)).toBe(0.015)
-  expect(openaiImage.estimateCost!(wide, override, run.host)).toBe(0.063)
+  const override = { ...options, model: 'gpt-image-2.6-flare' }
+  expect(openaiImage.estimateCost!(portrait, options, run.host)).toBe(0.01029)
+  expect(openaiImage.estimateCost!(wide, override, run.host)).toBe(0.03396)
   await run.generate(portrait)
   await run.generate(wide, override)
-  expect(await run.requests[0]!.json()).toMatchObject({ size: '1024x1536', model: 'gpt-image-1-mini' })
-  expect(await run.requests[1]!.json()).toMatchObject({ size: '1536x1024', model: 'gpt-image-1' })
-  expect(run.charges).toEqual([0.015, 0.063])
+  expect(await run.requests[0]!.json()).toMatchObject({ size: '1024x1536', model: 'gpt-image-2.5-sunburst' })
+  expect(await run.requests[1]!.json()).toMatchObject({ size: '1536x1024', model: 'gpt-image-2.6-flare' })
+  expect(run.charges).toEqual([0.01029, 0.03396])
 })
 
-test('Imagen sends the key only as a header and records the selected model and price', async () => {
+test.each(['wide', '0', '-10', 'Infinity'])('OpenAI falls back to square for invalid dimension %s', async (value) => {
+  using run = setup(openaiImage, openaiFixture)
+  await run.generate({ ...openaiFixture.brief, size: { width: value, height: 1024 } })
+  await run.generate({ ...openaiFixture.brief, size: { width: 1024, height: value } })
+  expect(await run.requests[0]!.json()).toMatchObject({ size: '1024x1024' })
+  expect(await run.requests[1]!.json()).toMatchObject({ size: '1024x1024' })
+  expect(run.charges).toEqual([0.04347, 0.04347])
+})
+
+test.each(['gpt-image-2.6-sunburst', 'gpt-image-2.5-flare'])('OpenAI prices %s without an override', (model) => {
+  using run = setup(openaiImage, openaiFixture)
+  const { brief, options } = openaiFixture
+  const price = openaiImage.estimateCost!(brief, { ...options, model }, run.host)
+  expect(price).toBe(model === 'gpt-image-2.6-sunburst' ? 0.04347 : 0.01317)
+})
+
+test('Gemini sends the key only as a header and records the selected model and price', async () => {
   using run = setup(geminiImagen, imagenFixture)
   const { brief, options, read } = imagenFixture
-  const model = 'imagen-4.0-fast-generate-001'
-  run.host.setting = (key) => (key === 'model' ? 'imagen-4.0-ultra-generate-001' : undefined)
-  const path = 'generativelanguage.googleapis.com/v1beta/models/' + model + ':predict'
+  const model = 'gemini-3-pro-image'
+  const path = 'generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent'
   run.network[path] = run.network[read]!
-  expect(geminiImagen.estimateCost!(brief, options, run.host)).toBe(0.06)
-  expect(geminiImagen.estimateCost!(brief, { ...options, model }, run.host)).toBe(0.02)
+  expect(geminiImagen.estimateCost!(brief, options, run.host)).toBe(0.067)
+  expect(geminiImagen.estimateCost!(brief, { ...options, model }, run.host)).toBe(0.134)
   const result = await run.generate(brief, { ...options, model })
   const request = run.requests[0]!
   expect(request.method).toBe('POST')
@@ -92,8 +107,11 @@ test('Imagen sends the key only as a header and records the selected model and p
   expect(request.headers.get('x-goog-api-key')).toBe(token)
   expect(request.headers.has('authorization')).toBe(false)
   expect(await request.json()).toEqual({
-    instances: [{ prompt: brief.prompt }],
-    parameters: { sampleCount: 1, outputOptions: { mimeType: 'image/png' } },
+    contents: [{ parts: [{ text: brief.prompt }] }],
+    generationConfig: {
+      responseModalities: ['IMAGE'],
+      responseFormat: { image: { mimeType: 'IMAGE_PNG', delivery: 'INLINE', imageSize: 'IMAGE_SIZE_ONE_K' } },
+    },
   })
   expect(result.provenance).toEqual({
     provider: 'Gemini Imagen',
@@ -102,9 +120,36 @@ test('Imagen sends the key only as a header and records the selected model and p
     sourceUrl: null,
     prompt: brief.prompt,
     seed: options.seed,
-    costUsd: 0.02,
+    costUsd: 0.134,
   })
-  expect(run.charges).toEqual([0.02])
+  expect(run.charges).toEqual([0.134])
+})
+
+test('Gemini finds the inline PNG after empty candidates and text parts', async () => {
+  using run = setup(geminiImagen, imagenFixture)
+  const inlineData = { mimeType: 'image/png', data: Buffer.from(image).toString('base64') }
+  const parts = [
+    { text: 'Here is the image' },
+    { thought: true, inlineData: { ...inlineData, data: 'bad!' } },
+    { inlineData },
+  ]
+  run.network[imagenFixture.read] = () => Response.json({ candidates: [{}, { content: { parts } }] })
+  const result = await run.generate()
+  expect(result.files[0]!.bytes).toEqual(Buffer.from(image))
+  expect(result.provenance.model).toBe('gemini-3.1-flash-image')
+})
+
+const png = Buffer.from(image).toString('base64')
+test.each([
+  {},
+  { data: png },
+  { mimeType: 'image/jpeg', data: png },
+  { mimeType: 'image/png' },
+  { mimeType: 'image/png', data: 4 },
+])('Gemini rejects invalid inline data %#', async (inlineData) => {
+  using run = setup(geminiImagen, imagenFixture)
+  run.network[imagenFixture.read] = () => Response.json({ candidates: [{ content: { parts: [{ inlineData }] } }] })
+  await expect(run.generate()).rejects.toThrow('did not return a valid PNG')
 })
 
 for (const [adapter, fixture] of [
@@ -157,11 +202,22 @@ for (const [adapter, fixture] of [
     expect(run.charges).toEqual([])
   })
 
+  test.each(['.', '..'])(adapter.name + ' rejects model %s before charging or sending', async (model) => {
+    using run = setup(adapter, fixture)
+    run.host.setting = (key) => (key === 'perCallUsd' ? 0.1 : undefined)
+    await expect(run.generate(brief, { ...options, model })).rejects.toThrow('Invalid image model')
+    expect(run.charges).toEqual([])
+    expect(run.requests).toEqual([])
+  })
+
   const invalid = ['not JSON ' + token, '{}']
+  if (adapter === geminiImagen)
+    invalid.push(JSON.stringify({ candidates: [{ content: { parts: [{ text: token }] } }] }))
   for (const value of ['', 'bad!', 'aGVsbG8=', 'iVBORw0KGgo=']) {
     const data = [{ b64_json: value }]
-    const predictions = [{ bytesBase64Encoded: value }]
-    invalid.push(JSON.stringify(adapter === openaiImage ? { data } : { predictions }))
+    const inlineData = { mimeType: 'image/png', data: value }
+    const candidates = [{ content: { parts: [{ inlineData }] } }]
+    invalid.push(JSON.stringify(adapter === openaiImage ? { data } : { candidates }))
   }
   test.each(invalid)(adapter.name + ' rejects malformed response %# without revealing its contents', async (body) => {
     using run = setup(adapter, fixture)
@@ -171,18 +227,36 @@ for (const [adapter, fixture] of [
   })
 }
 
-test('asset generate estimates the first built-in image adapter offline and saves its PNG', async () => {
+test('AA-8 asset generate estimates the first built-in image adapter offline and saves its PNG', async () => {
   using project = game()
   await project.brief('sign')
   const estimate = await project.run('generate', 'oak', '--estimate')
   expect(estimate.code).toBe(0)
-  expect(JSON.parse(estimate.said)).toMatchObject({ adapter: 'openai-image', estimateUsd: 0.042 })
+  expect(JSON.parse(estimate.said)).toMatchObject({ adapter: 'openai-image', estimateUsd: 0.04347 })
   expect(project.requests).toEqual([])
   project.io.env.OPENAI_API_KEY = token
   Object.assign(project.network, openaiFixture.routes())
-  const generated = await project.run('generate', 'oak', '--confirm', '0.042')
+  const generated = await project.run('generate', 'oak', '--confirm', '0.04347')
   expect(generated.code, generated.said).toBe(0)
   expect(project.requests).toHaveLength(1)
   expect(readFileSync(project.path('intake/textures/oak.sign.png'))).toEqual(Buffer.from(image))
   expect(project.read('intake/.acquire/oak.sign.json')).not.toContain(token)
+})
+
+test('asset generate honors a zero perCallUsd override for both estimate and delivery', async () => {
+  using project = game()
+  await project.brief('sign')
+  project.io.env.XDG_CONFIG_HOME = project.cwd
+  project.io.env.OPENAI_API_KEY = token
+  mkdirSync(project.path('automata'))
+  const adapters = { 'openai-image': { perCallUsd: 0 } }
+  writeFileSync(project.path('automata/adapters.json'), JSON.stringify({ format: 1, adapters }), { mode: 0o600 })
+  Object.assign(project.network, openaiFixture.routes())
+  const estimate = await project.run('generate', 'oak', '--estimate')
+  expect(JSON.parse(estimate.said).estimateUsd).toBe(0)
+  expect(project.requests).toHaveLength(0)
+  const generated = await project.run('generate', 'oak')
+  expect(generated.code, generated.said).toBe(0)
+  expect(project.requests).toHaveLength(1)
+  expect(JSON.parse(project.read('intake/.acquire/oak.sign.json')).provenance.costUsd).toBe(0)
 })

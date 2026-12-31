@@ -100,7 +100,8 @@ export function observe<GameState>(
   const location = place ? { place } : {}
   const incidents: Incident[] = []
   const incident = (kind: Incident['kind']) => incidents.push({ tick, kind, player, ...location })
-  const { hitFlash, vitalityDrop } = { ...defaultThresholds, ...probe.thresholds }
+  const hitFlash = probe.thresholds?.hitFlash ?? defaultThresholds.hitFlash
+  const vitalityDrop = probe.thresholds?.vitalityDrop ?? defaultThresholds.vitalityDrop
   for (const beat of beats) {
     if (beat.channel === 'death') incident('death')
     if ((beat.channel === 'hit' && beat.id === 'defeat') || (beat.channel === 'flash' && beat.strength! >= hitFlash))

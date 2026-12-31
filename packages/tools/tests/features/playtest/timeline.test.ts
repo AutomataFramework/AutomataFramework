@@ -41,6 +41,7 @@ const start = { seed: 7, players: 1 }
 const input = (x = 0, y = 0, ...down: string[]): core.Inputs => [{ down, sticks: { move: [x, y] } }]
 const jump = () => input(0, 0, 'jump')
 const right = () => input(1)
+const alternate = ({ tick }: PolicyView) => (tick % 2 ? right() : [])
 const fire = () => input(0, 0, 'fire')
 const dodge = ({ tick }: PolicyView) => (tick === 115 ? jump() : [])
 const forecast = (lookahead: Lookahead) => lookahead([jump(), right()])
@@ -329,7 +330,7 @@ test('turret rewards held fire or a safe corner, camps spawn or alternates flank
   ).toBe('win')
 })
 
-test('hallway separates quiet, relentless, unwinnable and recovering stretches', () => {
+test('hallway separates quiet, relentless and recovering stretches', () => {
   const empty = run(hallway.game, hallwayProbe, 1200, right)
   expect(empty.frames.every((frame) => !frame.changes && !frame.beats.length)).toBe(true)
   expect(empty.frames.at(-1)?.place?.position2D.x).toBe(20)
@@ -337,12 +338,31 @@ test('hallway separates quiet, relentless, unwinnable and recovering stretches',
   expect(relentless.incidents.map((item) => item.tick)).toEqual(
     Array.from({ length: 600 }, (_, index) => (index + 1) * 6),
   )
-  const snowball = run(hallway.createGame('snowball'), hallwayProbe, 800, right)
-  expect(snowball.frames[59]?.vitality).toBe(0.5)
-  expect(snowball.frames.at(-1)?.outcome).toBe('lose')
   const pulse = run(hallway.createGame('heartbeat'), hallwayProbe, 780)
   expect(pulse.incidents.map((item) => item.tick)).toEqual([60, 120, 180, 240, 300, 360, 420, 480, 780])
   expect(pulse.frames[480]?.vitality).toBe(1)
+})
+
+test('snowball leaves at least twenty seconds between the first deficit and loss', () => {
+  for (const policy of [right, alternate, undefined]) {
+    const snowball = run(hallway.createGame('snowball'), hallwayProbe, 3600, policy)
+    const deficit = snowball.frames.find((frame) => frame.vitality < 0.5)
+    expect(deficit?.tick).toBe(60)
+    const last = snowball.frames.at(-1)!
+    expect(last.outcome).toBe('lose')
+    expect(last.tick - deficit!.tick).toBeGreaterThanOrEqual(1200)
+    expect(last.tick).toBeLessThan(3600)
+    if (policy === right) expect(last.tick).toBe(2118)
+  }
+})
+
+test('undefined probe members and thresholds keep the default hit detection', () => {
+  const probe = readProbe({ place: undefined, thresholds: { hitFlash: undefined } })
+  using flash = createLab<number>(plain, probe)
+  expect(runTimeline(flash, { ...start, ticks: 1 }).incidents).toEqual([{ tick: 1, kind: 'hit', player: 0 }])
+  const drop = readProbe({ thresholds: { hitFlash: 0.8, vitalityDrop: undefined } })
+  using health = createLab<number>(plain, { ...drop, vitality: ({ tick }) => (tick ? 0.75 : 1) })
+  expect(runTimeline(health, { ...start, ticks: 1 }).incidents).toEqual([{ tick: 1, kind: 'hit', player: 0 }])
 })
 
 test('a custom flash cutoff leaves only the one-tick health drop', () => {

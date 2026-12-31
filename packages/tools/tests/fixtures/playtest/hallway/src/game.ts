@@ -5,7 +5,7 @@ export type Hallway = { mode: Mode; distance: number; speed: number; health: num
 
 export function createGame(mode: Mode): Game<Hallway> {
   return {
-    init: () => ({ mode, distance: 0, speed: 1, health: 1, chaser: -120 }),
+    init: () => ({ mode, distance: 0, speed: 1, health: 1, chaser: mode === 'snowball' ? -2088 : -120 }),
     update(state, _inputs, simulation) {
       const tick = gameTick(simulation) + 1
       const player = state.game
@@ -18,11 +18,11 @@ export function createGame(mode: Mode): Game<Hallway> {
       } else if (mode === 'snowball') {
         if (tick === 60) {
           hit()
-          player.health = 0.5
+          player.health = 0.4
           player.speed = 0.5
         }
         player.distance += Math.max(0, stick(simulation, 'move')[0]) * player.speed
-        player.chaser += 0.75
+        player.chaser += 1.5
         if (player.chaser >= player.distance) {
           player.health = 0
           death(simulation, tick)

@@ -65,6 +65,7 @@ export function readProbe(value: unknown): PlaytestProbe {
   if (value === undefined) return {}
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Expected a probe in src/playtest.ts.')
   for (const [key, member] of Object.entries(value)) {
+    if (member === undefined) continue
     if (key === 'evasive' && Array.isArray(member) && member.every((item) => typeof item === 'string')) continue
     if (
       key === 'thresholds' &&
@@ -73,7 +74,8 @@ export function readProbe(value: unknown): PlaytestProbe {
       !Array.isArray(member) &&
       Object.entries(member).every(
         ([name, limit]) =>
-          Object.hasOwn(defaultThresholds, name) && typeof limit === 'number' && limit >= 0 && limit <= 1,
+          Object.hasOwn(defaultThresholds, name) &&
+          (limit === undefined || (typeof limit === 'number' && limit >= 0 && limit <= 1)),
       )
     )
       continue

@@ -100,7 +100,7 @@ export function runTimeline<GameState>(
   const start = { seed, players }
   let state = core.newState(game, start, main)
   core.newState(lab.scoutGame, start, lab.scout)
-  const round = core.recordRound(state, { every: 60, most: ticks })
+  const round = core.recordRound(state, { every: core.ticksPerSecond, most: ticks })
   const frames: Frame[] = []
   const incidents: Incident[] = []
   const hashes = [core.hashState(state)]

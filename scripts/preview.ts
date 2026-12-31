@@ -9,7 +9,17 @@
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
 import { copyFigures } from '../packages/create-automata/template-3d/figure.js'
 import { automataBase } from '../packages/base-figures/src/index.ts'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { join, resolve } from 'node:path'
 
 /** The first line of the comment this job keeps, so the next push finds it. */
@@ -463,6 +473,17 @@ export async function loadBeaconBay() {
   }
 }
 
+export function checkPreviewSizes(folder: string) {
+  const oversized: string[] = []
+  for (const path of readdirSync(folder, { recursive: true, encoding: 'utf8' }).toSorted()) {
+    const entry = lstatSync(join(folder, path))
+    if (entry.isDirectory()) continue
+    if (!entry.isFile()) throw Error('Cannot verify preview file size for ' + path)
+    if (entry.size > 25 * 1024 * 1024) oversized.push(`${path.replaceAll('\\', '/')}: ${entry.size} bytes`)
+  }
+  if (oversized.length) throw Error('Preview files exceed the 25 MiB upload limit:\n' + oversized.join('\n'))
+}
+
 async function build(to: string): Promise<void> {
   const { buildExamples } = await import('./environment-examples.ts')
   const { built: environments, elapsed } = buildExamples({ preview: true })
@@ -515,6 +536,7 @@ async function build(to: string): Promise<void> {
   await buildCapsule(join(to, 'capsule'))
   await buildWorld(join(to, 'world'))
   await build3D(to)
+  checkPreviewSizes(to)
   console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)
 }
 

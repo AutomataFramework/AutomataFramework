@@ -13,6 +13,7 @@ import {
 } from '@automataframework/core'
 import type { Loaded } from '../check-words/words.ts'
 import { codeFiles, gameFile, gameOf } from '../check-game-state/code.ts'
+import { determinismProblems } from '../check-game-state/determinism.ts'
 import { playerProblems } from '../check-game-state/player.ts'
 import { requiredTraitProblems } from '../check-game-state/required-traits.ts'
 import { problemsOfSystems } from './systems.ts'
@@ -67,6 +68,7 @@ export async function gameProblems(
   const playable = game?.init ? game : game && plan ? gameFromPlan(game, plan) : undefined
   problems.push(...testStateProblems(cwd, playable, plan, gameId))
   return [
+    ...determinismProblems(code),
     ...monitorProblems(cwd, on, code, game && 'modules' in game ? game.modules : undefined),
     ...animationProblems(files, plan, say),
     ...triggerProblems(files, extensions, plan?.events, code),

@@ -109,3 +109,32 @@ test('B65: check accepts a listed Select in screens and in content', async () =>
     }),
   )
 })
+
+test('check names each malformed uid even on a single manifest line', async () => {
+  const dir = templateGame()
+  const file = join(dir, 'public/automata.json')
+  const game = JSON.parse(readFileSync(file, 'utf8'))
+  game.content[0].uid = 'bad'
+  game.content[1].uid = 123
+  writeFileSync(file, JSON.stringify(game))
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(1)
+  expect(said).toMatch(/public\/automata.json, line 1: .*uid.*yard.*content\/yard.json.*uid:\/\//)
+  expect(said).toMatch(/public\/automata.json, line 1: .*uid.*controls.*config\/controls.json/)
+})
+
+test('check names the content file and id of a malformed uid', async () => {
+  const dir = templateGame()
+  const file = join(dir, 'public/content/yard.json')
+  const yard = JSON.parse(readFileSync(file, 'utf8'))
+  writeFileSync(file, JSON.stringify({ ...yard, uid: 'broken' }, null, 2))
+  expect((await cli(dir, ['check'])).said).toMatch(/public\/content\/yard.json, line 4: .*uid.*yard.*uid:\/\//)
+})
+
+test('an empty tool configuration has the same defaults as an absent one', async () => {
+  const dir = templateGame()
+  const before = await cli(dir, ['--help'])
+  writeFileSync(join(dir, 'automata.config.ts'), 'export default {}')
+  expect(await cli(dir, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
+  expect(await cli(dir, ['--help'])).toEqual(before)
+})

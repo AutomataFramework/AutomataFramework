@@ -257,11 +257,6 @@
   .tall .slide .paged {
     gap: 24px;
   }
-  @container (max-width: 420px) {
-    .tall .slide .line.paged {
-      gap: 12px;
-    }
-  }
   .paged .hint {
     flex: none;
     max-width: 100%;
@@ -404,6 +399,9 @@
     padding-block: 2px;
   }
   @container (max-width: 420px) {
+    .tall .slide .line.paged {
+      gap: 12px;
+    }
     .line.legend:not(.paged) {
       gap: 6px;
     }
@@ -491,6 +489,8 @@
     height: var(--row);
     font-size: inherit;
     line-height: 1;
-    border-width: calc(1px - 1px * var(--inset));
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
   }
 </style>

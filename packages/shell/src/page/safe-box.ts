@@ -35,7 +35,8 @@ export function openSafeBox(box: HTMLElement, page: boolean): { safeBox: Readabl
   box.prepend(probe)
   const safeBox = atom<SafeBox>(safeBoxOf(box.getBoundingClientRect(), probe.getBoundingClientRect()))
   const measure = (): void => {
-    const sides = safeSides(page, box.style.top !== '0px', parseFloat(box.style.bottom))
+    const topBar = Boolean(box.style.top) && box.style.top !== '0px'
+    const sides = safeSides(page, topBar, parseFloat(box.style.bottom))
     for (const [name, value] of Object.entries(sides)) box.style.setProperty(name, value)
     const now = safeBoxOf(box.getBoundingClientRect(), probe.getBoundingClientRect())
     const was = safeBox.get()

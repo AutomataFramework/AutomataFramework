@@ -46,7 +46,9 @@ for (const size of ['se-p', 'se-l', 'zero', 'box', 'desk'] as const) {
         await expect(row.locator('.hint').first()).toBeVisible()
         await expect(row).toHaveCSS('height', zeroInsets ? '24px' : '14px')
         await expect(row).toHaveCSS('font-size', zeroInsets ? '15px' : '12px')
-        await expect(row.locator('.face').first()).toHaveCSS('font-size', zeroInsets ? '15px' : '12px')
+        const faces = row.locator('kbd.face')
+        await expect(faces.first()).toHaveCSS('font-size', zeroInsets ? '15px' : '12px')
+        await Promise.all((await faces.all()).map((face) => expect(face).toHaveCSS('border-top-width', '0px')))
         if (!zeroInsets) expect((await row.boundingBox())?.y).toBe(viewports[frame].height - 34 + 4)
         await expect(page.locator('[data-automata=box] > .automata-safe')).toHaveCSS(
           'width',

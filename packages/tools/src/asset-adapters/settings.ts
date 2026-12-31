@@ -46,6 +46,9 @@ const adapterSchema = z.union([
     baseUrl: httpUrl.optional(),
     allowRemote: z.boolean().optional(),
     workflow: text.optional(),
+    program: text.optional(),
+    script: text.optional(),
+    license: text.optional(),
     command: command.optional(),
     perCallUsd: dollars.optional(),
   }),
@@ -187,9 +190,13 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
     bridges,
     orderFor(capability: AssetCapability, selected?: string) {
       if (selected) return [selected]
+      const unconfigured = adapters.filter(
+        ({ name }) => ['comfyui', 'blender', 'local-speech'].includes(name) && !options[name],
+      )
       const defaults = [
-        ...adapters,
+        ...adapters.filter((adapter) => !unconfigured.includes(adapter)),
         ...bridges.map(({ name, config }) => ({ name, capabilities: config.capabilities })),
+        ...unconfigured,
       ]
         .filter((adapter) => adapter.capabilities.includes(capability))
         .map((adapter) => adapter.name)

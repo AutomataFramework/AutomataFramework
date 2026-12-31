@@ -5,6 +5,7 @@
   "asset-adapters/stock",
   "asset-adapters/image",
   "asset-adapters/bridges",
+  "asset-adapters/local",
   "asset-acquire",
   "extensions",
   "extension-checks",

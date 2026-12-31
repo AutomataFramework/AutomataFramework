@@ -1182,6 +1182,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Estimate an asset without sending a request | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-5 planning makes no requests or writes and redacts the prompt" |
 | Resume a paid generation from a checkpoint | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-10 a pending task resumes without a second submission" |
 | Estimate and [generate a sign](../../packages/tools/README.md#find-or-generate-an-asset) as a PNG | `packages/tools/tests/features/assets/adapters/image.test.ts` | "AA-8 asset generate estimates the first built-in image adapter offline and saves its PNG" |
+| Generate [local material maps](../../packages/tools/README.md#run-a-local-asset-adapter) from a workflow | `packages/tools/tests/features/assets/adapters/local.test.ts` | "AA-13 ComfyUI fills a workflow and matches material maps before using unnamed nodes" |
+| Convert a model to GLB | `packages/tools/tests/features/assets/adapters/local.test.ts` | "AA-13 Blender converts an input model in a private working directory" |
+| Render a voice brief to WAV | `packages/tools/tests/features/assets/adapters/local.test.ts` | "AA-13 local speech sends the exact words to a program and reads its WAV" |
 | Search for [CC0 assets](../../packages/tools/README.md#find-or-generate-an-asset) and prepare models, panoramas and textures | `packages/tools/tests/features/assets/adapters/stock.test.ts` | "AA-4 fetch prepares a licensed Poly Haven %s and passes check" |
 | Fetch and prepare a CC0 texture | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-11 fetch prepares a licensed texture and passes check" |
 | Run the same asset commands over MCP | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-13 MCP runs the same fetch and generate commands as the CLI" |

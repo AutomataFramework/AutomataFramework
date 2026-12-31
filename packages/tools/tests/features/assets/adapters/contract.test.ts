@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { existsSync, mkdtempDisposableSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AssetAdapter, AssetBrief, AssetResult, GenerateOptions } from '../../../../src/index.ts'
@@ -17,6 +17,13 @@ import { openaiFixture } from './fixtures/openai-image.ts'
 import { imagenFixture } from './fixtures/gemini-imagen.ts'
 import { polyhaven } from '../../../../src/asset-adapters/stock/polyhaven.ts'
 import { polyhavenRoutes } from './fixtures/polyhaven.ts'
+import type { Outside } from '../../../../src/asset-adapters/contract/outside.ts'
+import { comfyui } from '../../../../src/asset-adapters/local/comfyui.ts'
+import { blender } from '../../../../src/asset-adapters/local/blender.ts'
+import { localSpeech } from '../../../../src/asset-adapters/local/local-speech.ts'
+import { comfyuiFixture } from './fixtures/comfyui.ts'
+import { blenderFixture } from './fixtures/blender.ts'
+import { speechFixture } from './fixtures/local-speech.ts'
 
 const brief: AssetBrief = {
   id: 'oak',
@@ -39,12 +46,17 @@ type Fixture = {
   brief: AssetBrief
   options: GenerateOptions
   routes: typeof routes
-  read: string
+  read?: string
+  settings?: Record<string, unknown> | ((cwd: string) => Record<string, unknown>)
+  start?: Outside['start']
   task?: { id: string; submit: string }
   charges: number[]
   waits: number[]
 }
 const fixtures = new Map<AssetAdapter, Fixture>([
+  [comfyui, comfyuiFixture],
+  [blender, blenderFixture],
+  [localSpeech, speechFixture],
   [openaiImage, openaiFixture],
   [geminiImagen, imagenFixture],
   [
@@ -95,7 +107,16 @@ function setup(
   const keys = adapters.flatMap((item) => item.secrets ?? [])
   const secrets = Object.fromEntries(keys.map((key) => [key, key === 'STUDIO_KEY' ? token : token + '-' + key]))
   if (missing) delete secrets[missing]
-  const env = { PATH: 'programs', HOME: cwd, PRIVATE: 'never pass', ...secrets }
+  if (fixture.start) fake.outside.start = fixture.start
+  const entry = typeof fixture.settings === 'function' ? fixture.settings(cwd) : fixture.settings
+  if (entry) {
+    mkdirSync(join(cwd, 'automata'), { recursive: true })
+    const config = { format: 1, adapters: { [adapter.name]: entry } }
+    writeFileSync(join(cwd, 'automata/adapters.json'), JSON.stringify(config), { mode: 0o600 })
+  }
+  const hosts = [...adapter.hosts]
+  if (adapter.authMode === 'local' && typeof entry?.baseUrl === 'string') hosts.push(new URL(entry.baseUrl).host)
+  const env = { PATH: 'programs', HOME: cwd, XDG_CONFIG_HOME: cwd, PRIVATE: 'never pass', ...secrets }
   const settings = loadAdapterSettings(cwd, env, adapters)
   const io = { cwd, env, outside: fake.outside, say: (line: string) => lines.push(line) }
   const cost = settings.estimateFor(adapter, fixture.brief, fixture.options)
@@ -123,7 +144,7 @@ function setup(
       expect(lines.join('\n')).not.toContain(token)
       for (const request of fake.requests) {
         expect(request.url).not.toContain(token)
-        expect(adapter.hosts).toContain(new URL(request.url).host)
+        expect(hosts).toContain(new URL(request.url).host)
       }
     }
   }
@@ -194,34 +215,37 @@ for (const adapter of adapters) {
       expect(run.requests).toHaveLength(0)
     })
 
-  test('C8-C9 ' + name + ' reports a redacted 401 without retrying', async () => {
-    using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
-    const network = fixture.routes()
-    const run = setup(root.path, adapter, network)
-    const key = adapter.secrets?.[0]
-    const body = key ? run.host.secret(key) : 'Unauthorized.'
-    network[fixture.read] = () => new Response(body, { status: 401 })
-    const error = await run.generate().catch(String)
-    expect(error).toBe('Error: ' + label + ' answered 401. ' + (key ? '[secret]' : body))
-    expect(run.waits).toEqual(fixture.waits)
-    expect(run.requests.filter((request) => endpoint(request) === fixture.read)).toHaveLength(1)
-  })
+  const { read } = fixture
+  if (read) {
+    test('C8-C9 ' + name + ' reports a redacted 401 without retrying', async () => {
+      using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
+      const network = fixture.routes()
+      const run = setup(root.path, adapter, network)
+      const key = adapter.secrets?.[0]
+      const body = key ? run.host.secret(key) : 'Unauthorized.'
+      network[read] = () => new Response(body, { status: 401 })
+      const error = await run.generate().catch(String)
+      expect(error).toBe('Error: ' + label + ' answered 401. ' + (key ? '[secret]' : body))
+      expect(run.waits).toEqual(fixture.waits)
+      expect(run.requests.filter((request) => endpoint(request) === read)).toHaveLength(1)
+    })
 
-  test.each([429, 500])('C9 ' + name + ' waits between at most three attempts on %i', async (status) => {
-    using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
-    const network = fixture.routes()
-    const run = setup(root.path, adapter, network)
-    const waitsAtRequest: number[] = []
-    network[fixture.read] = () => {
-      waitsAtRequest.push(run.waits.length)
-      return new Response('Busy.', { status })
-    }
-    await expect(run.generate()).rejects.toThrow(label + ' answered ' + status + '. Busy.')
-    expect(waitsAtRequest.length).toBeGreaterThan(1)
-    expect(waitsAtRequest.length).toBeLessThanOrEqual(3)
-    for (const [index, count] of waitsAtRequest.entries())
-      if (index) expect(count).toBeGreaterThan(waitsAtRequest[index - 1]!)
-  })
+    test.each([429, 500])('C9 ' + name + ' waits between at most three attempts on %i', async (status) => {
+      using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
+      const network = fixture.routes()
+      const run = setup(root.path, adapter, network)
+      const waitsAtRequest: number[] = []
+      network[read] = () => {
+        waitsAtRequest.push(run.waits.length)
+        return new Response('Busy.', { status })
+      }
+      await expect(run.generate()).rejects.toThrow(label + ' answered ' + status + '. Busy.')
+      expect(waitsAtRequest.length).toBeGreaterThan(1)
+      expect(waitsAtRequest.length).toBeLessThanOrEqual(3)
+      for (const [index, count] of waitsAtRequest.entries())
+        if (index) expect(count).toBeGreaterThan(waitsAtRequest[index - 1]!)
+    })
+  }
 
   test('C10 ' + name + ' sends byte-identical bodies for the same brief and seed', async () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
@@ -235,12 +259,13 @@ for (const adapter of adapters) {
 
   const task = fixture.task
   if (task) {
+    if (!read) throw Error('Add a polling route for ' + name)
     test('C11 ' + name + ' resumes without submitting or charging again', async () => {
       using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
       const run = setup(root.path, adapter)
       await run.generate({ ...fixture.options, resume: task.id })
       expect(run.requests.map(endpoint)).not.toContain(task.submit)
-      expect(run.requests.map(endpoint)).toContain(fixture.read)
+      expect(run.requests.map(endpoint)).toContain(read)
       expect(run.charges).toEqual([])
       expect(run.tasks).toEqual([])
     })

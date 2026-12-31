@@ -21,7 +21,16 @@ export function readiness(adapter: AssetAdapter, settings: Settings, io: Io) {
   const entry = settings.adapters[name]
   if (entry && 'kind' in entry) return 'ready'
   const fallback = adapter.authMode === 'subscription-cli' ? name : undefined
-  const program = entry && 'command' in entry ? entry.command?.[0] : fallback
+  if (name === 'comfyui') {
+    if (!entry?.baseUrl) return 'needs baseUrl'
+    if (!entry.workflow) return 'needs workflow'
+  }
+  if (name === 'blender') {
+    if (!entry?.program) return 'needs program'
+    if (!entry.script) return 'needs script'
+  }
+  if (name === 'local-speech' && !entry?.command) return 'needs command'
+  const program = name === 'blender' ? entry?.program : (entry?.command?.[0] ?? fallback)
   const folders = (io.env.PATH ?? '').split(delimiter)
   if (program && !present(program) && !folders.some((folder) => present(join(folder, program))))
     return 'needs ' + program

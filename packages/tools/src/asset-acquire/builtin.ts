@@ -3,8 +3,18 @@ import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
 import { polyhaven } from '../asset-adapters/stock/polyhaven.ts'
 import { openaiImage } from '../asset-adapters/image/openai-image.ts'
 import { geminiImagen } from '../asset-adapters/image/gemini-imagen.ts'
+import { comfyui } from '../asset-adapters/local/comfyui.ts'
+import { blender } from '../asset-adapters/local/blender.ts'
+import { localSpeech } from '../asset-adapters/local/local-speech.ts'
 
-export const builtinAdapters: readonly AssetAdapter[] = [polyhaven, openaiImage, geminiImagen]
+export const builtinAdapters: readonly AssetAdapter[] = [
+  polyhaven,
+  openaiImage,
+  geminiImagen,
+  comfyui,
+  blender,
+  localSpeech,
+]
 
 const text = z.string().trim().min(1)
 const references = z.union([text, z.array(text)]).optional()

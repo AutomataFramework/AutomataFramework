@@ -2,11 +2,14 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { spawn } from 'node:child_process'
+import { lstatSync, mkdtempDisposableSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import { acquireFolder, cliAdapter } from '../asset-adapters/bridges/cli.ts'
 import { mcpAdapter } from '../asset-adapters/bridges/mcp.ts'
 import type { AdapterContext, AssetAdapter, AssetCapability } from '../asset-adapters/contract/contract.ts'
 import type { Outside } from '../asset-adapters/contract/outside.ts'
+import { assetByteLimit, readAsset } from '../asset-adapters/download.ts'
 import type { loadAdapterSettings } from '../asset-adapters/settings.ts'
 import type { Io } from '../lib/command-types.ts'
 import type { Json } from '@automataframework/core'
@@ -34,9 +37,9 @@ const real: Outside = {
   },
 }
 
-const limit = 512 * 1024 * 1024
 export function extension(capability: AssetCapability, bytes: Uint8Array) {
-  if (!(bytes instanceof Uint8Array) || bytes.length > limit) throw Error('Expected at most 512 MB of asset data.')
+  if (!(bytes instanceof Uint8Array) || bytes.length > assetByteLimit)
+    throw Error('Expected at most 512 MB of asset data.')
   const head = Buffer.from(bytes.subarray(0, 12)).toString('latin1')
   if (capability === 'model3D') {
     if (head.startsWith('glTF')) return 'glb'
@@ -48,6 +51,22 @@ export function extension(capability: AssetCapability, bytes: Uint8Array) {
     if (/^(ID3|\xff[\xe0-\xff])/.test(head)) return 'mp3'
   }
   throw Error('Unexpected file format for ' + capability + '.')
+}
+
+function localOutput(path: string, capability: 'model3D' | 'voice') {
+  const info = lstatSync(path, { throwIfNoEntry: false })
+  if (!info?.isFile() || info.isSymbolicLink() || info.size > assetByteLimit)
+    throw Error('Expected a regular output file of at most 512 MB.')
+  const bytes = readFileSync(path)
+  if (extension(capability, bytes) !== (capability === 'voice' ? 'wav' : 'glb'))
+    throw Error('Unexpected file format for ' + capability + '.')
+  return { code: 0, output: bytes.toString('base64') }
+}
+
+function localPath(folder: string, file: string | undefined) {
+  if (!file || file === '.' || file.includes('..') || /[/\\:]/.test(file))
+    throw Error('Use plain filenames for local assets.')
+  return join(folder, file)
 }
 
 export type Settings = ReturnType<typeof loadAdapterSettings>
@@ -79,6 +98,8 @@ export function context(
   const outside = io.outside ?? real
   const { name, label } = adapter
   const fields: Record<string, Json | undefined> = settings.adapters[name] ?? {}
+  const localHost =
+    adapter.authMode === 'local' && typeof fields.baseUrl === 'string' ? new URL(fields.baseUrl).host : undefined
   async function send(request: Request) {
     request.headers.set('User-Agent', 'automata-tools')
     const response = await outside.send(request)
@@ -106,30 +127,47 @@ export function context(
     wait: outside.wait,
     setting: (key) => (Object.hasOwn(fields, key) ? fields[key] : undefined),
     async http(request) {
-      if (!adapter.hosts.includes(new URL(request.url).host)) throw Error(label + ' requested an undeclared host.')
+      const host = new URL(request.url).host
+      if (host !== localHost && !adapter.hosts.includes(host)) throw Error(label + ' requested an undeclared host.')
       return send(new Request(request, { redirect: 'manual', signal }))
     },
     async download(url) {
       const link = new URL(url)
       if (link.protocol !== 'https:' || link.username || link.password) throw Error('Use HTTPS without credentials.')
       const response = await send(new Request(link, { redirect: 'manual', credentials: 'omit', signal }))
-      const chunks: Uint8Array[] = []
-      let size = 0
-      if (Number(response.headers.get('content-length')) > limit) throw Error('Download exceeds 512 MB.')
-      if (response.body)
-        for await (const chunk of response.body) {
-          size += chunk.length
-          if (size > limit) throw Error('Download exceeds 512 MB.')
-          chunks.push(chunk)
-        }
-      const bytes = Buffer.concat(chunks)
+      const bytes = await readAsset(response)
       extension(capability, bytes)
       return bytes
     },
-    run(command, input) {
+    async run(command, input) {
       const cwd = acquireFolder(io.cwd)
-      const env = Object.fromEntries((adapter.secrets ?? []).map((key) => [key, secret(key)]))
-      return outside.start(command, input, { cwd, env: { PATH: io.env.PATH, HOME: io.env.HOME, ...env } })
+      const secrets = Object.fromEntries((adapter.secrets ?? []).map((key) => [key, secret(key)]))
+      const env = { PATH: io.env.PATH, HOME: io.env.HOME, ...secrets }
+      if (name === 'blender') {
+        using folder = mkdtempDisposableSync(join(cwd, 'blender-'))
+        if (command[4] !== '--' || command.length !== 8) throw Error('Invalid Blender arguments.')
+        const source = localPath(folder.path, command[5])
+        const target = localPath(folder.path, command[6])
+        writeFileSync(source, Buffer.from(input, 'base64'), { flag: 'wx' })
+        const args = [...command.slice(0, 5), source, target, command[7]!]
+        const result = await outside.start(args, '', { cwd: folder.path, env })
+        return result.code ? result : localOutput(target, 'model3D')
+      }
+      if (name === 'local-speech') {
+        using folder = mkdtempDisposableSync(join(cwd, 'local-speech-'))
+        const args = command.map((arg) => arg.replaceAll('{outputFolder}', () => folder.path))
+        const result = await outside.start(args, input, { cwd: folder.path, env })
+        if (result.code) return result
+        const entries = readdirSync(folder.path, { withFileTypes: true })
+        if (entries.some((entry) => entry.isSymbolicLink())) throw Error('Speech output cannot contain links.')
+        const [file] = entries
+          .filter((entry) => entry.isFile() && /\.wav$/i.test(entry.name))
+          .map((entry) => entry.name)
+          .toSorted()
+        if (!file) throw Error('Expected a WAV file from local speech.')
+        return localOutput(join(folder.path, file), 'voice')
+      }
+      return outside.start(command, input, { cwd, env })
     },
   }
 }

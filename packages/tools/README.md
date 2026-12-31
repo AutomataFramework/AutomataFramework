@@ -330,6 +330,36 @@ Keep keys in the environment, a gitignored .env.local or the user file at
 The project file `automata.adapters.json` holds preferences and limits. Keep raw files and task state in
 `intake/` and keep `SOURCE.provenance.json` with the game's source records.
 
+### Run a local asset adapter
+
+Add the entries you need to your user file. Replace the example paths with absolute paths to your workflow and script.
+Run `automata asset adapters` to check for missing settings and programs.
+
+```json
+{
+  "format": 1,
+  "adapters": {
+    "comfyui": { "baseUrl": "http://127.0.0.1:8188", "workflow": "/path/to/workflow.json" },
+    "blender": { "program": "blender", "script": "/path/to/convert.py" },
+    "local-speech": { "command": ["speak", "--output", "{outputFolder}/voice.wav"] }
+  }
+}
+```
+
+- Run `automata asset generate oak --adapter comfyui --skip-stock` for an image or material brief.
+  Export the workflow in API format. Use `{prompt}` and `{seed}` in string values. A standalone `"{seed}"` becomes a number.
+  Use one output node per map. Name the node or file after its class, such as `normal`. Unmatched maps take the first
+  image from each remaining node in sorted node order. A remote server requires `"allowRemote": true` in the same entry.
+- For a model brief, use `--adapter blender --input source.obj --remesh 800 --skip-stock`. The script receives the
+  input path, output GLB path and triangle count after `--`. Omit `--remesh` to use the brief's triangle budget.
+- For a voice brief, use `--adapter local-speech --skip-stock`. The command reads the exact subject from standard input.
+  Write a WAV in the working directory or use `{outputFolder}` in an argument. If several WAV files exist, the first
+  filename in sorted order wins.
+
+Each program gets a temporary directory under `intake/.acquire/`. The runner removes it when the command finishes.
+Local deliveries record `local` as the provider and `proprietary` as the licence. Set `license` in the user entry
+to record a different SPDX identifier when it applies.
+
 ## Keep asset settings
 
 List a sprite in `public/automata.json` and run `automata asset prepare hero.png` from the game folder.

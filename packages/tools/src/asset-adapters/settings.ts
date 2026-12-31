@@ -10,7 +10,9 @@ import {
   type AssetCapability,
   type GenerateOptions,
 } from './contract/contract.ts'
+import { routerModel } from './contract/router-model.ts'
 
+const isRouter = (name: string) => name === 'fal' || name === 'replicate'
 const projectFile = 'automata.adapters.json'
 const text = z.string().trim().min(1)
 const dollars = z.number().finite().nonnegative()
@@ -43,6 +45,7 @@ const bridge = {
 const adapterSchema = z.union([
   z.strictObject({
     ...common,
+    models: z.record(text, routerModel).optional(),
     baseUrl: httpUrl.optional(),
     allowRemote: z.boolean().optional(),
     workflow: text.optional(),
@@ -159,6 +162,11 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
         if (entry.kind === 'mcp') validateTemplate(entry.arguments)
         bridges.push({ name, config: entry })
       }
+      if ('models' in entry && entry.models) {
+        if (!isRouter(name)) throw Error('Only fal and replicate accept a model table.')
+        for (const model of Object.values(entry.models))
+          if (!model[name]) throw Error('Provide a ' + name + ' model slug in adapters.json.')
+      }
       if ('baseUrl' in entry && entry.baseUrl)
         validateServer(
           adapters.find((adapter) => adapter.name === name),
@@ -193,6 +201,7 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
       ]
         .filter((adapter) => adapter.capabilities.includes(capability))
         .map((adapter) => adapter.name)
+        .toSorted((left, right) => Number(isRouter(left)) - Number(isRouter(right)))
       return [...new Set([...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? []), ...defaults])]
     },
     modelFor(name: string, model?: string) {
@@ -200,7 +209,7 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
     },
     estimateFor(adapter: AssetAdapter, brief: AssetBrief, generation: GenerateOptions) {
       const entry = options[adapter.name]
-      if (entry?.perCallUsd !== undefined) return entry.perCallUsd
+      if (entry?.perCallUsd !== undefined && !isRouter(adapter.name)) return entry.perCallUsd
       if (!adapter.estimateCost) return 0
       const fields: Record<string, Json | undefined> = entry ?? {}
       return adapter.estimateCost(brief, generation, {

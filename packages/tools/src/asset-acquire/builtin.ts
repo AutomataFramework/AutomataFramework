@@ -3,8 +3,10 @@ import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
 import { polyhaven } from '../asset-adapters/stock/polyhaven.ts'
 import { openaiImage } from '../asset-adapters/image/openai-image.ts'
 import { geminiImagen } from '../asset-adapters/image/gemini-imagen.ts'
+import { fal } from '../asset-adapters/router/fal.ts'
+import { replicate } from '../asset-adapters/router/replicate.ts'
 
-export const builtinAdapters: readonly AssetAdapter[] = [polyhaven, openaiImage, geminiImagen]
+export const builtinAdapters: readonly AssetAdapter[] = [polyhaven, openaiImage, geminiImagen, fal, replicate]
 
 const text = z.string().trim().min(1)
 const references = z.union([text, z.array(text)]).optional()

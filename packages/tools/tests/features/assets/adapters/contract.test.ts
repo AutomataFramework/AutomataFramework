@@ -17,6 +17,10 @@ import { openaiFixture } from './fixtures/openai-image.ts'
 import { imagenFixture } from './fixtures/gemini-imagen.ts'
 import { polyhaven } from '../../../../src/asset-adapters/stock/polyhaven.ts'
 import { polyhavenRoutes } from './fixtures/polyhaven.ts'
+import { fal } from '../../../../src/asset-adapters/router/fal.ts'
+import { replicate } from '../../../../src/asset-adapters/router/replicate.ts'
+import { falFixture } from './fixtures/fal.ts'
+import { replicateFixture } from './fixtures/replicate.ts'
 
 const brief: AssetBrief = {
   id: 'oak',
@@ -47,6 +51,8 @@ type Fixture = {
 const fixtures = new Map<AssetAdapter, Fixture>([
   [openaiImage, openaiFixture],
   [geminiImagen, imagenFixture],
+  [fal, falFixture],
+  [replicate, replicateFixture],
   [
     polyhaven,
     {

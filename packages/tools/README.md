@@ -325,6 +325,20 @@ Add `--adapter gemini-imagen` to use `GEMINI_API_KEY` instead. Image estimates c
 Input and thinking tokens can cost extra. A `perCallUsd` override of zero disables the local spending check
 for that adapter. The provider can still charge for the request.
 
+To estimate a vector sign offline, run
+`automata asset generate oak.sign --adapter replicate --model recraft --estimate`.
+A confirmed run saves `intake/vectors/oak.svg` and records provenance. SVG files skip preparation even with clearance.
+Use `REPLICATE_API_TOKEN` for Replicate or `FAL_KEY` for fal. Both offer `flux` for PNG, `recraft` for SVG and
+`hunyuan3d` for GLB. On fal, `trellis` takes a PNG with `--input`, `iris360` makes a panorama, and `sound` and
+`music` return WAV files.
+
+For a normal map, write a normal brief and run
+`automata asset generate oak.normal --adapter fal --model patina --input intake/textures/oak.albedo.png --estimate`.
+PATINA prices the requested maps by input size. An ORM map combines roughness and metalness with full visibility.
+To select a custom model with `--model mine`, set `adapters.fal.models.mine` in the user file to an object such as
+`{"fal":"owner/model","capability":"image","output":"png","priceUsd":0.05}`.
+For Replicate, use `replicate` for both the adapter and the slug field. Routers use the model price for the spending check.
+
 Keep keys in the environment, a gitignored .env.local or the user file at
 `$XDG_CONFIG_HOME/automata/adapters.json` (default `~/.config/automata/adapters.json`, mode 600).
 The project file `automata.adapters.json` holds preferences and limits. Keep raw files and task state in

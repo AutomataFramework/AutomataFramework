@@ -38,19 +38,22 @@ export function freeLane(lane: Rect, item: Rect, obstacles: Rect[], minimum: num
   return best
 }
 
-export function captionPosition(lane: Rect, strip: Rect, controls: Rect[], player: Rect | undefined, safeTop: number) {
-  if (lane.top < safeTop) return
+export function captionPosition(
+  lane: Rect,
+  strip: Rect,
+  controls: Rect[],
+  player: Rect | undefined,
+  safe: Pick<Rect, 'top' | 'bottom'>,
+) {
+  if (lane.top < safe.top) return
   const width = strip.right - strip.left
   const spot = freeLane(lane, strip, player ? [...controls, player] : controls, width)
   if (spot) return { x: spot.offset, y: 0 }
   if (!player || !overlaps(lane, player)) return
-  const y = player.top - 4 - lane.bottom
-  if (lane.top + y < safeTop) return
-  const above = freeLane(
-    { left: lane.left, right: lane.right, top: lane.top + y, bottom: lane.bottom + y },
-    strip,
-    controls,
-    width,
-  )
-  if (above) return { x: above.offset, y }
+  for (const y of [player.top - 4 - lane.bottom, player.bottom + 4 - lane.top]) {
+    const shifted = { left: lane.left, right: lane.right, top: lane.top + y, bottom: lane.bottom + y }
+    if (shifted.top < safe.top || shifted.bottom > safe.bottom) continue
+    const gap = freeLane(shifted, strip, controls, width)
+    if (gap) return { x: gap.offset, y }
+  }
 }

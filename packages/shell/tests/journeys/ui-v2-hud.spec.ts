@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { reach, tick } from '../lib/game-pieces.ts'
 import { uiGame } from '../fixtures/ui-v2/game.ts'
 import { audit } from '../lib/audit/audit.ts'
 import { compareThemes, layoutBoxes } from '../lib/audit/layout-boxes.ts'
@@ -76,6 +77,8 @@ async function feedback(page: Page, frame: Frame, stress: boolean) {
   if (!stress) expect(lines).toBe(frame === 'desk' ? 1 : 2)
   expect(strip.height).toBeLessThanOrEqual(stress ? 63 : 52)
   if (!stress) {
+    await expect(caption.locator('svg:last-of-type')).toBeVisible()
+    await expect(caption.locator('svg:first-child')).toHaveCSS('visibility', frame === 'box' ? 'hidden' : 'visible')
     expect(strip.height).toBe(frame === 'desk' ? 44 : 52)
     if (frame !== 'desk') expect(Math.abs(strip.width - (frame === 'box' ? 230 : 231))).toBeLessThanOrEqual(1)
   }
@@ -128,6 +131,10 @@ async function measure(page: Page, frame: Frame, stress: boolean) {
       ),
     ),
   )
+  // The countdown fill is a measured box, so compare themes at the same drawn tick.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100))
+  await reach(page, 60)
+  expect(await tick(page)).toBe(60)
   await feedback(page, frame, stress)
   const { findings } = await audit(page, frame)
   // The touch arc belongs to the next controls change.
@@ -178,6 +185,7 @@ for (const frame of ['se-p', 'se-l', 'box', 'desk'] as const)
             ...(file['actions'] as unknown[]),
           ],
         }))
+        await page.clock.install()
         await prepareScene(page, { frame, view: 'hud', context: 'sign', stress })
         async function snapshot(style: string) {
           changeFile(game.built, 'theme.json', (file) => ({ ...file, style }))
@@ -199,6 +207,7 @@ for (const frame of ['se-p', 'se-l', 'box', 'desk'] as const)
           expect(shadow.actual).not.toBe('none')
           expect(shadow.actual === shadow.clear).toBe(style === 'base' && !stress)
           await page.screenshot({ path: info.outputPath(frame + '-' + style + '.png'), scale: 'css' })
+          await page.clock.resume()
           return boxes
         }
         const base = await snapshot('base')
@@ -267,7 +276,7 @@ test('the pickup and sign mirror in RTL and the entire countdown strip dismisses
     const caption = page.locator('[data-part=caption]')
     const toast = page.locator('[data-part=toast]')
     await expect(caption).toBeVisible()
-    const progress = () => caption.locator('i').evaluate((line) => parseFloat(getComputedStyle(line, '::before').width))
+    const progress = () => caption.locator('i > b').evaluate((fill) => fill.getBoundingClientRect().width)
     const initial = await progress()
     expect(initial).toBeGreaterThan(0)
     await expect.poll(progress).toBeLessThan(initial)
@@ -282,6 +291,8 @@ test('the pickup and sign mirror in RTL and the entire countdown strip dismisses
     const strip = (await caption.boundingBox())!
     const timer = (await caption.locator('i').boundingBox())!
     expect(timer.x + timer.width).toBe(strip.x + strip.width - 18)
+    const fill = (await caption.locator('i > b').boundingBox())!
+    expect(fill.x + fill.width).toBeCloseTo(timer.x + timer.width, 1)
     const position = { x: 3, y: strip.height / 2 }
     if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await caption.tap({ position })
     else await caption.click({ position })

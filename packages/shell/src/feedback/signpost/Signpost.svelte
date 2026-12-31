@@ -22,13 +22,7 @@
       ).filter((box) => box.width && box.height)
       button.style.translate = ''
       const rect = button.getBoundingClientRect()
-      const spot = captionPosition(
-        lane.getBoundingClientRect(),
-        rect,
-        controls,
-        player,
-        stage.getBoundingClientRect().top,
-      )
+      const spot = captionPosition(lane.getBoundingClientRect(), rect, controls, player, stage.getBoundingClientRect())
       button.style.translate = spot ? spot.x + 'px ' + spot.y + 'px' : ''
       button.style.visibility = spot ? '' : 'hidden'
     }
@@ -96,7 +90,12 @@
           <path d="M3.5 3.5h14l3 3-3 3h-14z" />
         </svg>
         <span class="caption-text">{words}</span>
-        <i aria-hidden="true" style:--remaining={remaining(sign, $drawnTick)}></i>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M5.04 7.68 7.2 5.52 12 10.32 16.8 5.52 18.96 7.68 14.16 12.48 18.96 17.28 16.8 19.44 12 14.64 7.2 19.44 5.04 17.28 9.84 12.48Z"
+          />
+        </svg>
+        <i aria-hidden="true"><b style:--remaining={remaining(sign, $drawnTick)}></b></i>
       </button>
     {/key}
   {/if}

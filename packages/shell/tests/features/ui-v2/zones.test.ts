@@ -63,8 +63,12 @@ test('a caption with no space beside the player moves above them without crossin
   const strip = { ...lane, left: 72, right: 303 }
   const player = { left: 163, right: 207, top: 140, bottom: 184 }
   const control = { left: 156, right: 200, top: 44, bottom: 88 }
-  expect(captionPosition(lane, strip, [], undefined, 84)).toEqual({ x: 0, y: 0 })
-  expect(captionPosition(lane, strip, [], player, 84)).toEqual({ x: 0, y: -52 })
-  expect(captionPosition(lane, strip, [], player, 85)).toBeUndefined()
-  expect(captionPosition(lane, strip, [control], player, 84)).toBeUndefined()
+  const safe = { top: 84, bottom: 196 }
+  expect(captionPosition(lane, strip, [], undefined, safe)).toEqual({ x: 0, y: 0 })
+  expect(captionPosition(lane, strip, [], player, safe)).toEqual({ x: 0, y: -52 })
+  expect(captionPosition(lane, strip, [], player, { ...safe, top: 85 })).toBeUndefined()
+  expect(captionPosition(lane, strip, [control], player, safe)).toBeUndefined()
+  const near = { ...player, top: 93, bottom: 137 }
+  expect(captionPosition(lane, strip, [control], near, safe)).toEqual({ x: 0, y: 5 })
+  expect(captionPosition(lane, strip, [control], near, { ...safe, bottom: 192 })).toBeUndefined()
 })

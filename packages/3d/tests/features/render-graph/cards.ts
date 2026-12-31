@@ -2,9 +2,9 @@ import { Mesh, OrthographicCamera, Scene, type TextureNode } from 'three/webgpu'
 import { Discard, Fn, screenUV, textureLoad, textureSize, ivec2, vec2 } from 'three/tsl'
 import { programGeometry, setInputs, type ShaderSource } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
-import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
-import { physicalNodes } from '../../../src/modern/look/nodes.ts'
+import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
+import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
 import { calibrationBox } from '../../fixtures/calibration/box.ts'
 import { qualityPresets } from '../../../src/scene.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
@@ -38,8 +38,8 @@ export function cardFixture(quadCard: ShaderSource, quadState: import('@automata
       targets.resize(size, size)
       const scene = { meshes: [calibrationBox({ x: 0, y: 0, z: 0.45 }, 0.5, 'brick', 7)] }
       const nodes = forward
-        ? physicalNodes(owner, qualityPresets.low, { splatLod: vintageDefaults.splatLod }, scene)
-        : vintageNodes(owner, { ...vintageDefaults }, scene)
+        ? physicalStages(owner, qualityPresets.low, { splatLod: retroDefaults.splatLod }, scene)
+        : retroStages(owner, { ...retroDefaults }, scene)
       const graph = createRenderGraph3D(owner, nodes)
       const view = frame(size, size)
       const transform = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]

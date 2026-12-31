@@ -132,8 +132,8 @@ export const characterization = {
   name: 'characterization',
   enforce: 'pre',
   transform(this: void, source, id) {
-    if (id.endsWith('/3d/src/modern/look/look.ts')) {
-      const call = 'physicalNodes(owner, passes, settings, scene, false, assets,'
+    if (id.endsWith('/3d/src/look-engine/physical/look.ts')) {
+      const call = 'physicalStages(owner, passes, settings, scene, false, assets,'
       if (!source.includes(call)) throw Error('Cannot select the Modern candidate')
       return source.replace(call, call.replace('false', "new URLSearchParams(location.search).has('candidate')"))
     }

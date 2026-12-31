@@ -11,12 +11,12 @@ import { look as lookKind, qualityPresets } from '../../../src/scene.ts'
 import { removedScreen } from '../../../src/appearance/schema.ts'
 import type { LoweredPass, LookState } from '../../../src/look-definition/definition.ts'
 import { stageView } from '../../../src/stage/cards/stage.ts'
-import { adapter3D } from '../../../src/vintage/settings/adapter.ts'
-import { lighting3D } from '../../../src/vintage/light/sun.ts'
-import { lights3D } from '../../../src/modern/lights/lights.ts'
+import { adapter3D } from '../../../src/look-engine/grid/adapter.ts'
+import { lighting3D } from '../../../src/retro/light/sun.ts'
+import { lights3D } from '../../../src/physical/lights/lights.ts'
 import { lampRows } from '../../../src/shaders/shared/lamps.ts'
-import { pointOffset, contactStart, lightLength } from '../../../src/shaders/modern/frame/layout.ts'
-import { vintageLightRows, vintageLightLength } from '../../../src/shaders/vintage/light/layout.ts'
+import { pointOffset, contactStart, lightLength } from '../../../src/shaders/physical/frame/layout.ts'
+import { retroLightRows, retroLightLength } from '../../../src/shaders/retro/light/layout.ts'
 import { films } from '../../modern/presets.ts'
 
 const focus = { x: 0, y: 0, z: 0 }
@@ -149,10 +149,10 @@ test('C4 sun strength, range and independent powers reach the two loops', () => 
 test('C5 four disjoint rows fit each recorded uniform block', () => {
   expect(lampCapacity).toEqual({ retro: 32, physical: 240 })
   expect(lampRows).toBe(4)
-  expect(vintageLightRows.sunProjection.index).toBe(128)
-  expect(vintageLightLength * 16).toBe(2656)
+  expect(retroLightRows.sunProjection.index).toBe(128)
+  expect(retroLightLength * 16).toBe(2656)
   for (let limit = 0; limit <= 32; limit++)
-    expect(limit * lampRows).toBeLessThanOrEqual(vintageLightRows.sunProjection.index)
+    expect(limit * lampRows).toBeLessThanOrEqual(retroLightRows.sunProjection.index)
   for (let limit = 0; limit <= 240; limit++) {
     expect(pointOffset(limit)).toBe(contactStart(limit) * 4)
     expect(lightLength(limit)).toBe(21 + 4 * limit + 32)
@@ -171,7 +171,7 @@ test('C5 four disjoint rows fit each recorded uniform block', () => {
     expect(lines.length, source.name).toBeGreaterThan(0)
     const limits = new Set(lines.map((line) => Number(/lights=(\d+)/.exec(line)?.[1] ?? 0)))
     for (const lights of limits) {
-      const length = lights ? lightLength(lights) : vintageLightLength
+      const length = lights ? lightLength(lights) : retroLightLength
       const values = new Float32Array(length * 4)
       const binding = shaderInput(input, { lights })
       binding.set(values)
@@ -183,7 +183,7 @@ test('C5 four disjoint rows fit each recorded uniform block', () => {
 test('C6 only the shared lamp slots index lamp rows', () => {
   const root = 'packages/3d/src/shaders'
   const direct =
-    /\b(?:lampRows|pointRows|vintagePointRows)\b|\b(?:lights|lamps)(?:\.element)?\(\s*(?:\d+|(?:index|i|lamp)\.mul)|\b(?:lamps|lights)\[/
+    /\b(?:lampRows|pointRows|vintagePointRows|retroPointRows)\b|\b(?:lights|lamps)(?:\.element)?\(\s*(?:\d+|(?:index|i|lamp)\.mul)|\b(?:lamps|lights)\[/
   for (const file of new Bun.Glob('**/*.ts').scanSync(root)) {
     if (file.replaceAll('\\', '/') === 'shared/lamps.ts') continue
     const code = readFileSync(join(root, file), 'utf8')
@@ -193,7 +193,7 @@ test('C6 only the shared lamp slots index lamp rows', () => {
     )
     expect(expressions, file).not.toMatch(direct)
   }
-  for (const path of ['modern/frame', 'vintage/light'])
+  for (const path of ['physical/frame', 'retro/light'])
     expect(readFileSync(join(root, path, 'slots.ts'), 'utf8')).toContain('lampSlots(lights, index')
 })
 
@@ -214,9 +214,9 @@ test('C7 both arrays carry the spot axis and outer cosine', () => {
 
 test('C8 six orthographic shaders have programs on both backends', () => {
   const lines = programs()
-  for (const look of ['modern', 'vintage'])
+  for (const lighting of ['physical', 'retro'])
     for (const kind of ['Sprite', 'Mesh', 'Splat']) {
-      const { source } = modules[look + kind]!
+      const { source } = modules[lighting + kind]!
       expect(source.features).toContain('ORTHOGRAPHIC')
       for (const backend of ['webgpu', 'webgl2'])
         expect(

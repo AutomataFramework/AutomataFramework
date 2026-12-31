@@ -1,5 +1,5 @@
 import { uniformRow } from '../shared/layout.ts'
-import { materialRows } from '../modern/lighting/layout.ts'
+import { materialRows } from '../physical/lighting/layout.ts'
 import type { Rows } from '../shared/records.ts'
 
 export const sunDirection = uniformRow(0)

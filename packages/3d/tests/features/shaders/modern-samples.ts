@@ -1,12 +1,12 @@
-import { filmSlots } from '../../../src/shaders/modern/frame/slots.ts'
+import { filmSlots } from '../../../src/shaders/physical/frame/slots.ts'
 import { float, normalize, vec3, vec4 } from 'three/tsl'
 import { evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { rows, type Rows } from '../../../src/shaders/shared/records.ts'
-import { pondVertex } from '../../../src/shaders/modern/water/waves.ts'
-import { probeLight } from '../../../src/shaders/modern/figures/figure.ts'
-import { studioLobe } from '../../../src/shaders/modern/forward/scene.ts'
-import { studioShade } from '../../../src/shaders/modern/lighting/brdf.ts'
-import { heightFog } from '../../../src/shaders/modern/frame/frame.ts'
+import { pondVertex } from '../../../src/shaders/water/waves.ts'
+import { probeLight } from '../../../src/shaders/physical/figures/figure.ts'
+import { studioLobe } from '../../../src/shaders/physical/forward/scene.ts'
+import { studioShade } from '../../../src/shaders/physical/lighting/brdf.ts'
+import { heightFog } from '../../../src/shaders/physical/frame/frame.ts'
 import { samples } from './modern-numbers.ts'
 
 const film: Rows = (index) => (index === 5 ? vec4(0.18, 0.32, 0.24, 0.21) : vec4(0.45, 0, 0, 0))

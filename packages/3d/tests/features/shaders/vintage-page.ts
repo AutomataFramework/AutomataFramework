@@ -1,5 +1,5 @@
 import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
-import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
+import { retroLightLength, retroLightRows } from '../../../src/shaders/retro/light/layout.ts'
 import { Fn, screenCoordinate, float, vec2, vec3, vec4 } from 'three/tsl'
 import { drawGraphScreen } from '../render-graph/reference.ts'
 import { drawFixture, frame } from '../render-graph/frame.ts'
@@ -14,15 +14,15 @@ import {
   targetWriter,
 } from '@automataframework/core/render'
 import { screenFinish } from '../../../src/shaders/screen/outline.ts'
-import { filmOffset, filmLength } from '../../../src/shaders/modern/frame/layout.ts'
-import { vintageScreen } from '../../../src/shaders/vintage/screen/screen.ts'
+import { filmOffset, filmLength } from '../../../src/shaders/physical/frame/layout.ts'
+import { defaultRetroScreen } from '../../../src/shaders/retro/screen/screen.ts'
 import { width, height, pixels, sky, horizon, modes } from './vintage-screen.ts'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { clothOffset } from '../../../src/shaders/shared/cloth.ts'
 import { splatEllipse } from '../../../src/shaders/splat/splat.ts'
 import { filteredCoverage, filteredRadius } from '../../../src/shaders/splat/footprint.ts'
-import { barkGrain, figureAmbient } from '../../../src/shaders/vintage/figures/figure.ts'
-import { blocked, sheltered } from '../../../src/shaders/vintage/light/environment.ts'
+import { barkGrain, figureAmbient } from '../../../src/shaders/retro/figures/figure.ts'
+import { blocked, sheltered } from '../../../src/shaders/retro/light/environment.ts'
 import {
   skyLight,
   illuminate,
@@ -30,12 +30,12 @@ import {
   lampLight,
   shadowDepth,
   visibility,
-  vintageGrade,
-} from '../../../src/shaders/vintage/light/light.ts'
-import { lightingInputs, litInputs, rows, type Triple } from '../../../src/shaders/vintage/light/inputs.ts'
-import { rainPosition, rainOpacity } from '../../../src/shaders/vintage/scene/rain.ts'
-import { vintageScene, vintageDecal } from '../../../src/shaders/vintage/scene/scene.ts'
-import { finishSurface } from '../../../src/shaders/vintage/scene/finish.ts'
+  retroGrade,
+} from '../../../src/shaders/retro/light/light.ts'
+import { lightingInputs, litInputs, rows, type Triple } from '../../../src/shaders/retro/light/inputs.ts'
+import { rainPosition, rainOpacity } from '../../../src/shaders/retro/scene/rain.ts'
+import { retroScene, retroDecal } from '../../../src/shaders/retro/scene/scene.ts'
+import { finishSurface } from '../../../src/shaders/retro/scene/finish.ts'
 import { glassSurface } from '../../../src/shaders/surface/glass.ts'
 import { puddleMask, skyReflection } from '../../../src/shaders/surface/puddles.ts'
 import { bandLimit, hashCell, noiseAt } from '../../../src/shaders/surface/band-limit.ts'
@@ -74,7 +74,7 @@ export const lights = (api: Api) =>
         light = second.xyz
       const ambient = skyLight(light, vec3(0.7, 0.8, 0.9)).toVar()
       const haze = vec4(0.72, 0.85, 0.98, 0.17)
-      const grade = vintageGrade(light, world, vec3(0), haze, first.w).toVar()
+      const grade = retroGrade(light, world, vec3(0), haze, first.w).toVar()
       const reflection = skyReflection(world, haze.xyz, light).toVar()
       const window = glassSurface(light, reflection, vec3(0.04, 0.01, 0.03), world.xy, second.w, float(0.68)).toVar()
       const cone = first.w.greaterThan(0).select(vec4(0, -2.8, 0, 0.4), vec4(0))
@@ -167,8 +167,8 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
   draw.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
   draw.set([1, 1, 1, 0.8, 0, 0, 0, 1, 1, 1, 1, 0], 16)
   draw.set([0, 0, 2, 0.3], 72)
-  const lamps = new Float32Array(vintageLightLength * 4)
-  lamps[vintageLightRows.sunTintAmbient.w] = 1
+  const lamps = new Float32Array(retroLightLength * 4)
+  lamps[retroLightRows.sunTintAmbient.w] = 1
   const picture = owner.texture('pigment', { width: 1, height: 2, format: 'rgba8unorm', use: ['read'] })
   picture.write(new Uint8Array([160, 100, 80, 255, 40, 80, 120, 128]))
   const details = owner.texture('details', { width: 3, height: 2, format: 'rgba32float', use: ['read'] })
@@ -186,7 +186,7 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
     picture,
     shadow,
     environment: picture,
-    ...(source === vintageScene && { details, bumps: picture, roughnessMap: picture }),
+    ...(source === retroScene && { details, bumps: picture, roughnessMap: picture }),
   })
   const target = owner.renderTexture('surface', { width: 1, height: 1, colour: 'rgba8unorm', depth: true })
   drawFixture(owner, target, frame(1, 1), new Scene().add(mesh))
@@ -252,7 +252,7 @@ export const screens = (api: Api) =>
       const size = { width: width * scale, height: height * scale }
       const settings = [0, 0, bloom, 0, ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
       // oxlint-disable-next-line no-await-in-loop -- draws share the render target bindings
-      const bytes = await drawGraphScreen(owner, vintageScreen, size, {
+      const bytes = await drawGraphScreen(owner, defaultRetroScreen, size, {
         inputs: { picture: edges ? finished : picture, owners, settings, film: film(sharpen) },
       })
       results.push([...bytes])
@@ -268,7 +268,7 @@ export const screens = (api: Api) =>
     )
     const sharpened = await drawGraphScreen(
       owner,
-      vintageScreen,
+      defaultRetroScreen,
       { width: 4, height: 4 },
       {
         choice: { features: ['LINE_DISTANCE'], parameters: {} },
@@ -281,13 +281,13 @@ export const screens = (api: Api) =>
       },
     )
     const draw = new Float32Array(24 * 4),
-      lamps = new Float32Array(vintageLightLength * 4)
+      lamps = new Float32Array(retroLightLength * 4)
     draw.set([0, 0, 0, 0.68], 16)
     draw.set([1, 1, 1, 1], 24)
     draw.set([...sky, 0], 32)
     draw.set([0, 2, 0, 0.3, ...horizon, 0], 72)
     lamps.set([0, 1, 0, 2, 0.6, 0.4, 0.3, 0.9])
-    lamps.set([0, 1, 0, 0.17, 0.8, 0.7, 0.6, 1.4, 0, 0, 0, 1, 0.2, 0, 0, 0], vintageLightRows.sunDirectionStrength.x)
+    lamps.set([0, 1, 0, 0.17, 0.8, 0.7, 0.6, 1.4, 0, 0, 0, 1, 0.2, 0, 0, 0], retroLightRows.sunDirectionStrength.x)
     const samples = await drawScreen(
       owner,
       finishes,
@@ -295,7 +295,7 @@ export const screens = (api: Api) =>
       { inputs: { draw, lights: lamps, shadow: depth, environment: picture } },
     )
     // Keep all nine taps in shadow and move through the far plane's fade band.
-    lamps[vintageLightRows.sunProjection.x + 10] = 1
+    lamps[retroLightRows.sunProjection.x + 10] = 1
     const edge = await drawScreen(
       owner,
       {
@@ -314,7 +314,7 @@ export const screens = (api: Api) =>
       sharpened: [...sharpened],
       edge: Array.from(edge).filter((_, index) => index % 4 === 0),
       samples: [...samples],
-      scene: await drawSurface(owner, depth, vintageScene),
-      decal: await drawSurface(owner, depth, vintageDecal),
+      scene: await drawSurface(owner, depth, retroScene),
+      decal: await drawSurface(owner, depth, retroDecal),
     }
   })

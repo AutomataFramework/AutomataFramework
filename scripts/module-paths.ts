@@ -47,10 +47,11 @@ export type ModuleMap = Record<string, Record<string, string[]>>
 // "source:package/entry" folds a package into a subpath, keeping its index as the public entry.
 export function groups(plan: ModuleMap) {
   return Object.entries(plan).map(([key, modules]) => {
-    const match = /^([a-z0-9-]+)(?::([a-z0-9-]+)\/([a-z0-9-]+))?$/.exec(key)
+    const rename = key.endsWith(':rename')
+    const match = /^([a-z0-9-]+)(?::([a-z0-9-]+)\/([a-z0-9-]+))?$/.exec(rename ? key.slice(0, -7) : key)
     if (!match || !Object.keys(modules).length) throw Error('Invalid package ' + key)
     const [, source, target = source, entry] = match
-    return { source, target, entry, modules }
+    return { source, target, entry, modules, rename }
   })
 }
 
@@ -76,7 +77,7 @@ export function destinations(plan: ModuleMap, files: string[]) {
     moves.set(file, target)
     targets.add(target)
   }
-  for (const { source, target, entry, modules } of groups(plan)) {
+  for (const { source, target, entry, modules, rename } of groups(plan)) {
     const root = 'packages/' + source + '/src/'
     const destination = 'packages/' + target + '/src/'
     if (entry) {
@@ -88,6 +89,15 @@ export function destinations(plan: ModuleMap, files: string[]) {
           move(file, 'packages/' + target + '/tests/' + entry + '/' + file.slice(tests.length))
     }
     for (const [moduleName, parts] of Object.entries(modules)) {
+      if (rename) {
+        const [origin] = parts
+        if (parts.length !== 1 || !origin || !/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(moduleName)) throw Error(moduleName)
+        // Nested modules have their own positions in the graph.
+        const members = files.filter((file) => path.dirname(file) === root + origin)
+        if (!members.length) throw Error('Missing ' + origin)
+        for (const file of members) move(file, destination + moduleName + '/' + path.basename(file))
+        continue
+      }
       if (!/^[a-z0-9-]+$/.test(moduleName)) throw Error(moduleName)
       const folder = destination + (entry ? entry + '/' : '') + moduleName
       for (const part of parts) for (const [file, to] of partMoves(root, folder, part, files)) move(file, to)

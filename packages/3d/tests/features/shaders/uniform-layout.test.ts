@@ -19,31 +19,36 @@ import {
   filmOffset,
   lightOffset,
   pointOffset,
-} from '../../../src/shaders/modern/frame/layout.ts'
-import { drawEye, filmSlots, modernLightSlots, previousClipTransform } from '../../../src/shaders/modern/frame/slots.ts'
-import { creaseMaximum, creaseMinimum, sceneOffset } from '../../../src/shaders/modern/forward/layout.ts'
-import { modernSceneSlots } from '../../../src/shaders/modern/forward/slots.ts'
-import { lightingMode, materialOffset } from '../../../src/shaders/modern/lighting/layout.ts'
-import { directionalEnergy, figureRim } from '../../../src/shaders/modern/lighting/slots.ts'
-import { probeOffsets, splatOffset } from '../../../src/shaders/modern/figures/layout.ts'
-import { previousModel, probeSlots, splatSky, splatTransmission } from '../../../src/shaders/modern/figures/slots.ts'
-import { pondRows } from '../../../src/shaders/modern/water/layout.ts'
-import { pondSlots } from '../../../src/shaders/modern/water/slots.ts'
-import { atmosphereOffset, pointStride, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
-import { atmosphereSlots, vintageLightSlots } from '../../../src/shaders/vintage/light/slots.ts'
-import { vintageSceneOffset } from '../../../src/shaders/vintage/scene/layout.ts'
-import { rainEyeTime, vintageSceneSlots } from '../../../src/shaders/vintage/scene/slots.ts'
-import { figureSlots, probeLobes, probeStart } from '../../../src/shaders/vintage/figures/slots.ts'
-import { screenOffset } from '../../../src/shaders/vintage/screen/layout.ts'
-import { screenSlots } from '../../../src/shaders/vintage/screen/slots.ts'
-import { air3D } from '../../../src/vintage/light/atmosphere.ts'
-import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
+} from '../../../src/shaders/physical/frame/layout.ts'
+import {
+  drawEye,
+  filmSlots,
+  physicalLightSlots,
+  previousClipTransform,
+} from '../../../src/shaders/physical/frame/slots.ts'
+import { creaseMaximum, creaseMinimum, sceneOffset } from '../../../src/shaders/physical/forward/layout.ts'
+import { physicalSceneSlots } from '../../../src/shaders/physical/forward/slots.ts'
+import { lightingMode, materialOffset } from '../../../src/shaders/physical/lighting/layout.ts'
+import { directionalEnergy, figureRim } from '../../../src/shaders/physical/lighting/slots.ts'
+import { probeOffsets, splatOffset } from '../../../src/shaders/physical/figures/layout.ts'
+import { previousModel, probeSlots, splatSky, splatTransmission } from '../../../src/shaders/physical/figures/slots.ts'
+import { pondRows } from '../../../src/shaders/water/layout.ts'
+import { pondSlots } from '../../../src/shaders/water/slots.ts'
+import { atmosphereOffset, pointStride, retroLightRows } from '../../../src/shaders/retro/light/layout.ts'
+import { atmosphereSlots, retroLightSlots } from '../../../src/shaders/retro/light/slots.ts'
+import { retroSceneOffset } from '../../../src/shaders/retro/scene/layout.ts'
+import { rainEyeTime, retroSceneSlots } from '../../../src/shaders/retro/scene/slots.ts'
+import { figureSlots, probeLobes, probeStart } from '../../../src/shaders/retro/figures/slots.ts'
+import { screenOffset } from '../../../src/shaders/retro/screen/layout.ts'
+import { screenSlots } from '../../../src/shaders/retro/screen/slots.ts'
+import { air3D } from '../../../src/retro/light/atmosphere.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { paneRegion3D } from '../../../src/surfaces/world.ts'
-import { rain3D } from '../../../src/vintage/scene/rain.ts'
-import { environmentFlag } from '../../../src/vintage/light/sun.ts'
-import { packPhysical } from '../../../src/modern/materials/settings.ts'
-import { updatePond3D } from '../../../src/modern/surface/scene.ts'
-import { probeBinding3D } from '../../../src/modern/baked-light/field.ts'
+import { rain3D } from '../../../src/retro/scene/rain.ts'
+import { environmentFlag } from '../../../src/retro/light/sun.ts'
+import { packPhysical } from '../../../src/physical/materials/settings.ts'
+import { updatePond3D } from '../../../src/physical/surface/scene.ts'
+import { probeBinding3D } from '../../../src/physical/baked-light/field.ts'
 
 // Give each channel its own float address. Run the real slot getters against these rows.
 const addresses: Rows = (index) => {
@@ -143,7 +148,7 @@ test('probe order preserves the splat channels and the non-contiguous quadratic 
 
 test('material and scene draws agree on the shared finish and use distinct fourth channels', () => {
   const material = materialSlots(addresses)
-  const scene = modernSceneSlots(addresses)
+  const scene = physicalSceneSlots(addresses)
   channels(material.sunDirection, [sunDirection.x, sunDirection.y, sunDirection.z])
   channels(material.ambient, sunDirection.w)
   channels(material.sunRadiance, [sunRadiance.x, sunRadiance.y, sunRadiance.z])
@@ -218,18 +223,18 @@ test('Vintage air, rain, finish and screen offsets match their shader channels',
   channels(air.eye, [atmosphereOffset.eye, 73, 74])
   channels(air.lightKnee, 75)
   channels(air.fog.x, 76)
-  const scene = vintageSceneSlots(addresses)
-  channels(rainEyeTime(addresses).x, vintageSceneOffset.rainEyeTime)
-  channels(scene.colour, [vintageSceneOffset.colour, 17, 18])
-  channels(scene.opacity, vintageSceneOffset.opacity)
-  channels(scene.finish.x, vintageSceneOffset.finish)
-  channels(scene.finish.y, vintageSceneOffset.emissiveReflection)
+  const scene = retroSceneSlots(addresses)
+  channels(rainEyeTime(addresses).x, retroSceneOffset.rainEyeTime)
+  channels(scene.colour, [retroSceneOffset.colour, 17, 18])
+  channels(scene.opacity, retroSceneOffset.opacity)
+  channels(scene.finish.x, retroSceneOffset.finish)
+  channels(scene.finish.y, retroSceneOffset.emissiveReflection)
   channels(scene.hasPicture, 23)
-  channels(scene.daylight, [vintageSceneOffset.daylight, 25, 26])
+  channels(scene.daylight, [retroSceneOffset.daylight, 25, 26])
   channels(scene.regionCentre, [28, 29])
   channels(scene.regionScale, [30, 31])
-  channels(scene.metallic, vintageSceneOffset.metallic)
-  channels(scene.skyTop, [vintageSceneOffset.skyTop, 33, 34])
+  channels(scene.metallic, retroSceneOffset.metallic)
+  channels(scene.skyTop, [retroSceneOffset.skyTop, 33, 34])
   const screen = screenSlots(addresses)
   expect(screen.gridSize).toBeUndefined()
   channels(screenSlots(addresses, true).gridSize, [screenOffset.gridWidth, screenOffset.gridHeight])
@@ -244,9 +249,9 @@ test('Vintage air, rain, finish and screen offsets match their shader channels',
 test('Vintage packs complete rows for the eye, fog and luminous panel', () => {
   const eye = { x: 1, y: 2, z: 3 }
   const { data } = rain3D(new Float32Array(16), eye, 4)
-  const atmosphere = { ...vintageDefaults.atmosphere, knee: 5 }
+  const atmosphere = { ...retroDefaults.atmosphere, knee: 5 }
   data.set(air3D(atmosphere, eye), atmosphereOffset.eye)
-  data.set(paneRegion3D(new Float32Array([0, 2, 4, 10])), vintageSceneOffset.glowRegion)
+  data.set(paneRegion3D(new Float32Array([0, 2, 4, 10])), retroSceneOffset.glowRegion)
   expect(Array.from(data.slice(16, 20))).toEqual([1, 2, 3, 4])
   expect(Array.from(data.slice(28, 32))).toEqual([2, 6, 0.5, 0.25])
   expect(Array.from(data.slice(72, 80))).toEqual(
@@ -255,7 +260,7 @@ test('Vintage packs complete rows for the eye, fog and luminous panel', () => {
 })
 
 test('light headers, cascades and indexed records use the same strides as the packers', () => {
-  const modern = modernLightSlots(addresses)
+  const modern = physicalLightSlots(addresses)
   channels(modern.sunDirection, [0, 1, 2])
   channels(modern.sunHeight, 1)
   channels(modern.pointCount, lightOffset.pointCount)
@@ -267,13 +272,13 @@ test('light headers, cascades and indexed records use the same strides as the pa
   channels(modern.eye, [lightOffset.eye, 81, 82])
   channels(modern.ambientStrength, lightOffset.ambientStrength)
   expect(lightOffset.shadowCount).toBe(15)
-  columns((rows) => modernLightSlots(rows).cascadeRadius(indexAt(0)), lightOffset.cascadeRadius, 1)
-  columns((rows) => modernLightSlots(rows).cascadeView(indexAt(3)), cascadeOffset(3))
-  const vintage = vintageLightSlots(addresses)
-  columns((rows) => vintageLightSlots(rows).sunProjection, vintageLightRows.sunProjection.x)
-  channels(vintage.sunDirectionStrength.x, vintageLightRows.sunDirectionStrength.x)
-  channels(vintage.sunTintAmbient.x, vintageLightRows.sunTintAmbient.x)
-  channels(vintage.sunTintAmbient.w, vintageLightRows.sunTintAmbient.w)
+  columns((rows) => physicalLightSlots(rows).cascadeRadius(indexAt(0)), lightOffset.cascadeRadius, 1)
+  columns((rows) => physicalLightSlots(rows).cascadeView(indexAt(3)), cascadeOffset(3))
+  const vintage = retroLightSlots(addresses)
+  columns((rows) => retroLightSlots(rows).sunProjection, retroLightRows.sunProjection.x)
+  channels(vintage.sunDirectionStrength.x, retroLightRows.sunDirectionStrength.x)
+  channels(vintage.sunTintAmbient.x, retroLightRows.sunTintAmbient.x)
+  channels(vintage.sunTintAmbient.w, retroLightRows.sunTintAmbient.w)
   channels(vintage.hasEnvironment, environmentFlag)
   for (const index of [0, 1, 15]) {
     const i = indexAt(index)
@@ -285,7 +290,7 @@ test('light headers, cascades and indexed records use the same strides as the pa
     channels(modern.pointLight(i).positionRange.x, pointOffset(index))
     channels(modern.pointLight(i).colourScale.x, pointOffset(index) + 4)
     const contact = vintage.contact(i)
-    const at = vintageLightRows.contacts.x + index * contactStride
+    const at = retroLightRows.contacts.x + index * contactStride
     channels(contact.positionRadius.x, at)
     channels(contact.strengthAspect.x, at + 4)
     const pool = indexAt(modern.contactStart(32) + index * 2)

@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test'
 import { counts } from '../../scripts/check-line-budgets.ts'
 
-// Measured at e6d0facebd9a2afb499d8a712a17f86da4332e6f, before the engine split.
+// U1b tightens draw to 473. Other ceilings measured at e6d0facebd9a2afb499d8a712a17f86da4332e6f, before the engine split.
 const ceilings = {
   'core/render/programs': 686,
-  '3d/draw': 477,
+  '3d/draw': 473,
   '3d/stage': 391,
   '3d/stage/pipelines': 57,
   '3d/layer-leaks': 610,

@@ -47,9 +47,16 @@ describe('primaryRoute', () => {
   })
   test('maps Step 23 packages and the active previews', () => {
     const routes = {
-      '3d/src/vintage': 'looks',
+      '3d/src/retro': 'looks',
+      '3d/src/look-engine/retro': 'looks',
+      '3d/src/look-engine/grid': 'looks',
+      '3d/src/pixel-grid': 'looks',
       '3d/tests/vintage': 'looks',
-      '3d/src/modern': 'modern',
+      '3d/src/physical': 'modern',
+      '3d/src/look-engine/physical': 'modern',
+      '3d/src/film': 'modern',
+      '3d/src/water': 'modern',
+      '3d/src/sky/gradient': 'modern',
       '3d/tests/modern': 'modern',
       'base-figures': 'figure',
       characters: 'figure',
@@ -83,6 +90,8 @@ describe('primaryRoute', () => {
     expect(primaryRoute(['packages/core/src/requests/sound-position-3d.ts'])).toBe('/sample-3d/')
     expect(primaryRoute(['packages/core/src/numbers/vector-3d.ts'])).toBe('/sectors/')
     expect(primaryRoute(['packages/physics/src/movement/capsule.ts'])).toBe('/capsule/')
+    expect(primaryRoute(['packages/3d/src/vintage.ts'])).toBe('/looks/')
+    expect(primaryRoute(['packages/3d/src/modern.ts'])).toBe('/modern/')
     for (const [prefix, route] of Object.entries(routes)) {
       expect(primaryRoute([`packages/${prefix}/index.ts`])).toBe(`/${route}/`)
     }
@@ -177,7 +186,7 @@ describe('pullPreview', () => {
     const request = spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ body: 'Text', changed_files: 101 }))
       .mockResolvedValueOnce(Response.json(full))
-      .mockResolvedValueOnce(Response.json([{ filename: 'packages/3d/src/vintage/scene/a.ts' }]))
+      .mockResolvedValueOnce(Response.json([{ filename: 'packages/3d/src/retro/scene/a.ts' }]))
       .mockResolvedValueOnce(Response.json({ body: override, changed_files: 0 }))
       .mockResolvedValueOnce(Response.json([]))
       .mockRejectedValue(new Error('unexpected request'))

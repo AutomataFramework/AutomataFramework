@@ -21,16 +21,16 @@ import {
 import { qualityPresets } from '../../../src/appearance/passes.ts'
 import { defaultSplatLod } from '../../../src/figure-draw/render/shared.ts'
 import type { Batch } from '../../../src/geometry/batches.ts'
-import { physicalNodes } from '../../../src/modern/look/nodes.ts'
-import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
+import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
+import { filmStages } from '../../../src/render-graph/stages/nodes.ts'
 import type { NodeContext } from '../../../src/render-graph/types.ts'
-import { filmInput } from '../../../src/shaders/modern/frame/frame.ts'
-import { filmOffset } from '../../../src/shaders/modern/frame/layout.ts'
+import { filmInput } from '../../../src/shaders/physical/frame/frame.ts'
+import { filmOffset } from '../../../src/shaders/physical/frame/layout.ts'
 import { batchFloats, figureOffset } from '../../../src/shaders/shared/layout.ts'
-import { vintageScene } from '../../../src/shaders/vintage/scene/scene.ts'
-import { modernScene } from '../../../src/shaders/modern/forward/scene.ts'
-import { cardComposite } from '../../../src/shaders/modern/screen/cards.ts'
-import { modernCopy, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
+import { retroScene } from '../../../src/shaders/retro/scene/scene.ts'
+import { physicalScene } from '../../../src/shaders/physical/forward/scene.ts'
+import { cardComposite } from '../../../src/shaders/film/screen/cards.ts'
+import { filmCopy, filmTemporal } from '../../../src/shaders/film/screen/resolve.ts'
 import { frame } from './frame.ts'
 
 // Build deferred TSL functions offline. The renderer has no device or shared bind groups.
@@ -108,7 +108,7 @@ function graph(tier: keyof typeof qualityPresets) {
     buffer: () => ({ destroy() {} }),
     targets: { add: targets.set.bind(targets), get: () => ({ description: { width: 320, height: 180 } }) },
   } as unknown as RenderOwner
-  const nodes = modernNodes(owner, settings, {
+  const nodes = filmStages(owner, settings, {
     lights: new Float32Array(16),
     film: new Float32Array(64),
     surfaces: [],
@@ -138,9 +138,9 @@ for (const tier of ['high', 'ultra'] as const)
     expect(targets.get('normal')).not.toHaveProperty('size')
     expect(targets.get('normal')!.scale ?? 1).toBe(1)
     expect(targets.get('occlusion')?.scale).toBe(tier === 'high' ? 0.5 : 1)
-    const inputs = modernCopy.inputs.filter((input) => input.feature === 'OCCLUSION' && input.type === 'texture')
+    const inputs = filmCopy.inputs.filter((input) => input.feature === 'OCCLUSION' && input.type === 'texture')
     expect(inputs.map((input) => input.name)).toEqual(expect.arrayContaining(['normal', 'occlusion']))
-    expect(modernCopy.inputs.map((input) => input.name)).not.toContain('velocity')
+    expect(filmCopy.inputs.map((input) => input.name)).not.toContain('velocity')
     const compiled = fragment(copy.build(context).copy!)
     expect(compiled.some(historyFlag)).toBe(false)
     expect(
@@ -156,7 +156,7 @@ for (const tier of ['high', 'ultra'] as const)
   })
 
 test('velocity reprojects history and never a current picture', () => {
-  expect(modernTemporal.inputs.map((input) => input.name)).toEqual(expect.arrayContaining(['velocity', 'history']))
+  expect(filmTemporal.inputs.map((input) => input.name)).toEqual(expect.arrayContaining(['velocity', 'history']))
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
     const { nodes, context } = graph(tier)
     const readers = nodes.filter((node) => node.reads.includes('velocity'))
@@ -177,10 +177,10 @@ test('velocity reprojects history and never a current picture', () => {
 })
 
 test('forward specular occlusion rejects previous AO on frame zero', () => {
-  const inputs = new Map(modernScene.inputs.map((input) => [input.name, shaderInput(input, { lights: 4 }).node]))
+  const inputs = new Map(physicalScene.inputs.map((input) => [input.name, shaderInput(input, { lights: 4 }).node]))
   expect(inputs.has('previousAO')).toBe(true)
   inputs.set('previousAO', read('previousAO'))
-  const { colour } = modernScene.build({
+  const { colour } = physicalScene.build({
     globals: weatherGlobal,
     choice: { features: ['HDR', 'OCCLUSION'], parameters: { lights: 4 } },
     input: (name) => inputs.get(name)!,
@@ -214,7 +214,7 @@ function weatherGlobal(name: string) {
   throw Error('Unexpected global ' + name)
 }
 
-for (const source of [modernScene, vintageScene])
+for (const source of [physicalScene, retroScene])
   test(source.name + ' builds the rain and glass branches offline', () => {
     const parameters = { lights: 4 }
     const inputs = new Map(source.inputs.map((input) => [input.name, shaderInput(input, parameters).node]))
@@ -244,7 +244,7 @@ function temporalHistory() {
     targets: { width: 32, height: 32, add() {}, get: () => ({}), previous: () => previous },
   } as unknown as RenderOwner
   const passes = { ...qualityPresets.low, antiAliasing: 'temporal' as const, hdr: true, shadowCascades: 0 }
-  const nodes = physicalNodes(owner, passes, { splatLod: defaultSplatLod }, null)
+  const nodes = physicalStages(owner, passes, { splatLod: defaultSplatLod }, null)
   const temporal = nodes.find((node) => node.name === 'temporal-aa')!
   const output = temporal.build({ owner, read, previous: read, scene: () => ({}), compute() {} })
   const film = fragment(output.resolved!).find(

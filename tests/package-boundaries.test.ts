@@ -3,12 +3,15 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { references } from '../scripts/module-paths.ts'
+import { rendererFolders } from './lib/renderer-folders.ts'
 
 const packages = join(import.meta.dirname, '../packages')
 
 function lookOf(file: string) {
   const path = relative(packages, file).replaceAll('\\', '/')
-  return /^3d\/src\/(modern|vintage)(?:\/|\.[jt]s$|$)/.exec(path)?.[1]
+  for (const [look, folders] of Object.entries(rendererFolders))
+    if (path === '3d/src/' + look + '.ts' || folders.some((folder) => path.startsWith('3d/src/' + folder + '/')))
+      return look
 }
 
 function violations(file: string, text: string) {
@@ -69,14 +72,14 @@ test('2d and 3d cannot import one another through any public entry', () => {
 })
 
 test('neither 3D look can import the other, even for types', () => {
-  for (const [look, other] of [
-    ['modern', 'vintage'],
-    ['vintage', 'modern'],
+  for (const [engine, other, entry] of [
+    ['physical', 'retro', 'vintage'],
+    ['retro', 'physical', 'modern'],
   ]) {
-    const file = join(packages, `3d/src/${look}/look/look.ts`)
-    const target = `../../${other}/look/look.ts`
+    const file = join(packages, `3d/src/look-engine/${engine}/nodes.ts`)
+    const target = `../${other}/nodes.ts`
     expect(violations(file, `import type { Options } from '${target}'`)).toEqual([target])
-    expect(violations(file, `export * from '../../${other}.ts'`)).toEqual([`../../${other}.ts`])
+    expect(violations(file, `export * from '../../${entry}.ts'`)).toEqual([`../../${entry}.ts`])
     expect(violations(file, "import type { Light } from '../../scene.ts'")).toEqual([])
   }
 })
@@ -173,12 +176,13 @@ test('the public sectors kinds entry has no transitive Node imports', async () =
   expect(plan.sectors).toBe(scene.sectors)
 })
 
-for (const look of ['modern', 'vintage']) {
+for (const [look, folders] of Object.entries(rendererFolders)) {
   test('RST-85 ' + look + ' uses only core outside 3D and avoids browser globals', () => {
     const source = join(packages, '3d/src')
-    const files = [...new Bun.Glob(look + '/**/*.ts').scanSync(source), look + '.ts']
+    const files = folders.flatMap((folder) => [...new Bun.Glob(folder + '/**/*.ts').scanSync(source)])
+    files.push(look + '.ts')
     expect(files.length).toBeGreaterThan(1)
-    expect(readdirSync(join(source, look))).not.toContain('colour-tables')
+    for (const folder of folders) expect(readdirSync(join(source, folder))).not.toContain('colour-tables')
     for (const file of files) {
       const path = join(source, file)
       const text = readFileSync(path, 'utf8')
@@ -186,7 +190,8 @@ for (const look of ['modern', 'vintage']) {
       for (const { value } of references(path, text))
         if (!value.startsWith('.')) {
           const approved = ['@automataframework/core', '@automataframework/core/render']
-          if (file.replaceAll('\\', '/').endsWith('/look/nodes.ts')) approved.push('three/webgpu')
+          if (/^look-engine\/(retro|physical)\/nodes\.ts$/.test(file.replaceAll('\\', '/')))
+            approved.push('three/webgpu')
           expect(approved, file).toContain(value)
         }
     }

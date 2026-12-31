@@ -21,7 +21,7 @@ import {
 import { camera as drawCamera, drawBox, drawContactPool, module3D, plainLook, render } from '../src/index.ts'
 import { cameraRig3D } from '../src/scene.ts'
 import { defineLook3D } from '../src/look-definition/definition.ts'
-import { adapter3D } from '../src/vintage/settings/adapter.ts'
+import { adapter3D } from '../src/look-engine/grid/adapter.ts'
 import { commands3D } from '../src/draw/commands.ts'
 import { manifest } from './lib/blockout/game.ts'
 import { openView } from './lib/reference-view.ts'

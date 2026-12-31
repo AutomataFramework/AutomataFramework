@@ -1,20 +1,20 @@
 import { atmospherePresets as air } from '../../src/scene.ts'
-import { vintageDecal as decal3D } from '../../src/shaders/vintage/scene/scene.ts'
+import { retroDecal as decal3D } from '../../src/shaders/retro/scene/scene.ts'
 import { expect, test } from 'bun:test'
 import { vintageDefaults, type PointLight } from '../../src/vintage.ts'
 import { lantern, lampPower } from '../../src/light/lamps.ts'
-import { vintageLightRows } from '../../src/shaders/vintage/light/layout.ts'
-import { lighting3D, sunMatrix3D } from '../../src/vintage/light/sun.ts'
-import { vintageMesh } from '../../src/shaders/vintage/figures/figure.ts'
-import { vintageSplat } from '../../src/shaders/vintage/figures/splat.ts'
-import { vintageScene } from '../../src/shaders/vintage/scene/scene.ts'
-import { vintageScreen } from '../../src/shaders/vintage/screen/screen.ts'
+import { retroLightRows } from '../../src/shaders/retro/light/layout.ts'
+import { lighting3D, sunMatrix3D } from '../../src/retro/light/sun.ts'
+import { retroMesh } from '../../src/shaders/retro/figures/figure.ts'
+import { retroSplat } from '../../src/shaders/retro/figures/splat.ts'
+import { retroScene } from '../../src/shaders/retro/scene/scene.ts'
+import { defaultRetroScreen } from '../../src/shaders/retro/screen/screen.ts'
 const origin = { x: 0, y: 0, z: 0 }
 const lamp: PointLight = lantern(origin, 'none', 1000, 2, [1, 0.5, 0])
 function packLights3D(pointLights: PointLight[], focus: typeof origin, time: number, lessMotion = false) {
   return lighting3D({ ...vintageDefaults, pointLights, lessMotion }, focus, time).slice(
     0,
-    vintageLightRows.sunProjection.x,
+    retroLightRows.sunProjection.x,
   )
 }
 test('RST-23 nearest 32 active lights use 128 vectors and break ties by id then input order', () => {
@@ -55,30 +55,30 @@ test('RST-24 sun projection keeps a ray on one texel and snaps sub-texel focus d
   const at = (x: number) => sunMatrix3D(vertical, { ...origin, x }, 8)
   expect(at(0.004)).toEqual(at(0))
   expect(Math.abs(at(0.016)[12]!)).toBe(2 / 1024)
-  expect(lighting3D(vintageDefaults, origin)[vintageLightRows.sunTintAmbient.w]).toBe(1)
+  expect(lighting3D(vintageDefaults, origin)[retroLightRows.sunTintAmbient.w]).toBe(1)
   expect(
     lighting3D({ ...vintageDefaults, atmosphere: { ...vintageDefaults.atmosphere, ambientStrength: 0 } }, origin)[
-      vintageLightRows.sunTintAmbient.w
+      retroLightRows.sunTintAmbient.w
     ],
   ).toBe(0)
   const contactPools = [{ position3D: sun, radius: 2, strength: 0.5 }]
   expect(
     Array.from(
       lighting3D({ ...vintageDefaults, contactPools }, origin).slice(
-        vintageLightRows.contacts.x,
-        vintageLightRows.contacts.x + 9,
+        retroLightRows.contacts.x,
+        retroLightRows.contacts.x + 9,
       ),
     ),
   ).toEqual([2, 1, -1, 2, 0.5, 0, 0, 0, 0])
 })
 test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', () => {
-  for (const source of [vintageScene, vintageMesh, vintageSplat, decal3D, vintageScreen]) {
+  for (const source of [retroScene, retroMesh, retroSplat, decal3D, defaultRetroScreen]) {
     const inputs = source.inputs.filter((input) => !['boneRows', 'priorRows'].includes(input.name))
     const vectors = inputs.reduce(
       (count, input) => count + Number(input.length ?? 1) * (input.type === 'mat4' ? 4 : 1),
       0,
     )
-    if (source !== vintageScreen) expect(vectors).toBeGreaterThanOrEqual(96)
+    if (source !== defaultRetroScreen) expect(vectors).toBeGreaterThanOrEqual(96)
     expect(vectors).toBeLessThanOrEqual(224)
   }
 })
@@ -88,6 +88,6 @@ test('night changes the sky and sun fill while retaining amber lamp colour', () 
   const day = lighting3D({ ...settings, atmosphere: air['vintage-day']! }, origin)
   const night = lighting3D({ ...settings, atmosphere: air['vintage-night']! }, origin)
   expect(night.subarray(4, 8)).toEqual(day.subarray(4, 8))
-  expect(night[vintageLightRows.sunTintAmbient.x]).toBeLessThan(night[vintageLightRows.sunTintAmbient.z]!)
-  expect(day[vintageLightRows.sunTintAmbient.x]).toBeGreaterThan(day[vintageLightRows.sunTintAmbient.z]!)
+  expect(night[retroLightRows.sunTintAmbient.x]).toBeLessThan(night[retroLightRows.sunTintAmbient.z]!)
+  expect(day[retroLightRows.sunTintAmbient.x]).toBeGreaterThan(day[retroLightRows.sunTintAmbient.z]!)
 })

@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test'
-import { environment } from '../../src/vintage/settings/grid.ts'
-import { vintageDefaults } from '../../src/vintage/settings/settings.ts'
+import { environment } from '../../src/look-engine/grid/grid.ts'
+import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
 import { slab3D } from './hall.ts'
 
 test('Shell spans occupy every crossed cell and preserve the opening above a sill', () => {
   const wall = { ...slab3D(0, 0, 0, 6, 1, 0.1, 'brick', 2), lightmapRegion: 'room' }
-  expect(environment([{ ...wall, material: 'glass' }], vintageDefaults)()).toBeUndefined()
-  const { offsets } = environment([wall], vintageDefaults)()!
+  expect(environment([{ ...wall, material: 'glass' }], retroDefaults)()).toBeUndefined()
+  const { offsets } = environment([wall], retroDefaults)()!
   expect(offsets[3]).toBe(4)
   // Cross each metre of the sill along -Z, interpolating the two triangle heights.
   function blocked(x: number, y: number) {
@@ -37,7 +37,7 @@ test('Interior and roofed sectors shelter rain while a moving door changes the b
     [0, 4],
   ] as const
   const sectors = (['interior', 'roofed', 'outside'] as const).map((use) => ({ use, loop2D, ceiling: 3 }))
-  const prepare = environment([], { ...vintageDefaults, sectors, doors: () => [door] })
+  const prepare = environment([], { ...retroDefaults, sectors, doors: () => [door] })
   const { offsets } = prepare()!
   const roof = offsets[5]! * 4
   expect(offsets[6]).toBe(2)

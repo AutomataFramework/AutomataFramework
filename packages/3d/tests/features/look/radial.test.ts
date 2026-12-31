@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test'
 import type { CardFrame2D } from '@automataframework/core'
 import { cardLighting } from '../../../src/stage/cards/lighting.ts'
-import { adapter3D } from '../../../src/vintage/settings/adapter.ts'
-import { lighting3D } from '../../../src/vintage/light/sun.ts'
-import { vintageSprite } from '../../../src/shaders/vintage/figures/sprite.ts'
-import { modernSprite } from '../../../src/shaders/modern/figures/sprite.ts'
-import { lights3D } from '../../../src/modern/lights/lights.ts'
-import { pointOffset } from '../../../src/shaders/modern/frame/layout.ts'
+import { adapter3D } from '../../../src/look-engine/grid/adapter.ts'
+import { lighting3D } from '../../../src/retro/light/sun.ts'
+import { retroSprite } from '../../../src/shaders/retro/figures/sprite.ts'
+import { physicalSprite } from '../../../src/shaders/physical/figures/sprite.ts'
+import { lights3D } from '../../../src/physical/lights/lights.ts'
+import { pointOffset } from '../../../src/shaders/physical/frame/layout.ts'
 import { qualityPresets } from '../../../src/appearance/passes.ts'
 import { lookLamps } from '../../../src/light/lamps.ts'
 import { offlineShader } from '../../lib/offline-shader.ts'
@@ -81,7 +81,7 @@ test('Modern keeps the radial order and physical flux without consuming local sh
   expect(Array.from(lights.data.slice(pointOffset(1) + 12, pointOffset(2)))).toEqual([0, 0, -1, -0.5])
 })
 
-for (const source of [vintageSprite, modernSprite])
+for (const source of [retroSprite, physicalSprite])
   for (const webgl of [false, true]) {
     test(source.name + ' reads the depth strip only in its radial variant on ' + (webgl ? 'GLSL' : 'WGSL'), () => {
       const plain = offlineShader(source, webgl, ['ORTHOGRAPHIC'])
@@ -93,7 +93,7 @@ for (const source of [vintageSprite, modernSprite])
         plain.fragment.split(webgl ? 'texelFetch' : 'textureLoad').length,
       )
       expect(lit.fragment).not.toMatch(/undefined|NaN/)
-      if (source === modernSprite)
+      if (source === physicalSprite)
         for (const limit of [16, 64, 256]) {
           const clustered = offlineShader(source, webgl, ['ORTHOGRAPHIC', 'RADIAL', 'HDR', 'CONTACT', 'LINEAR'], limit)
           expect(clustered.fragment).not.toMatch(/undefined|NaN/)

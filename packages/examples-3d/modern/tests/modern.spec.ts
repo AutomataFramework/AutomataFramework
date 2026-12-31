@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
 import { paceFrames } from '../../camera/pace.ts'
-import { renderGraph, type ModernTier } from '../../../3d/src/modern/frame/graph.ts'
+import { renderGraph, type FilmTier } from '../../../3d/src/film/outline/graph.ts'
 import type { Targets } from '@automataframework/3d'
 import type { ModernControls } from '@automataframework/3d/modern'
 type Browser = typeof globalThis & {
@@ -253,7 +253,7 @@ for (const backend of ['webgl2', 'webgpu'])
     const first = await sample()
     expect(first.samples).toBe(false)
     const medium = backend === 'webgpu' && info.project.name === 'computer' ? await bayColours(page) : undefined
-    async function passes(tier: ModernTier) {
+    async function passes(tier: FilmTier) {
       const attachments = await page.evaluate(async () => {
         const host = globalThis as Browser
         await new Promise(requestAnimationFrame)

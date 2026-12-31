@@ -17,7 +17,7 @@ function sourcePath(id) {
 }
 
 const forbidden =
-  /\/(?:pixi\.js|@pixi|three|gpu(?:-webgpu|-webgl2)?|webgpu|webgl2|surfaces)(?:[/.]|$)|\/core\/(?:src|dist)\/render[/.]|\/3d\/(?:src|dist)\/(?:shaders\/|stage\/(?:open|stage|pipeline)|(?:modern|vintage)\/.*\/(?:pipeline|look|gl|gpu))\.[jt]s/i
+  /\/(?:pixi\.js|@pixi|three|gpu(?:-webgpu|-webgl2)?|webgpu|webgl2|surfaces)(?:[/.]|$)|\/core\/(?:src|dist)\/render[/.]|\/3d\/(?:src|dist)\/(?:shaders\/|stage\/(?:open|stage|pipeline)|(?:look-engine|physical|retro|film|pixel-grid|sky|water)\/(?:.*\/)?(?:pipeline|look|gl|gpu))\.[jt]s/i
 registerHooks({
   resolve(id, context, next) {
     if (!id.startsWith('@automataframework/')) return next(id, context)

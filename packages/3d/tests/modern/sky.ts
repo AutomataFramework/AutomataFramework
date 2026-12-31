@@ -4,13 +4,13 @@ import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { frame } from '../features/render-graph/frame.ts'
 import { roomBox } from '../fixtures/room.ts'
 import { projection } from '../../src/cameras/camera.ts'
-import { physicalNodes } from '../../src/modern/look/nodes.ts'
-import { filmFromLook } from '../../src/modern/post/grade.ts'
+import { physicalStages } from '../../src/look-engine/physical/nodes.ts'
+import { filmFromLook } from '../../src/film/post/grade.ts'
 import { adaptLook3D } from '../../src/look/adapter.ts'
 import { atmospherePresets, lookPresets } from '../../src/look/appearance-settings.ts'
 import { qualityPresets } from '../../src/appearance/passes.ts'
-import { vintageNodes } from '../../src/vintage/look/nodes.ts'
-import { vintageDefaults } from '../../src/vintage/settings/settings.ts'
+import { retroStages } from '../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
 import { createRenderGraph3D } from '../../src/render-graph/execution/graph.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 
@@ -38,7 +38,7 @@ export function setup(
   }
   const { sun } = look.air
   const settings = {
-    splatLod: vintageDefaults.splatLod,
+    splatLod: retroDefaults.splatLod,
     film: filmFromLook(look),
     sun:
       sky === 'scattering' || !sun
@@ -60,10 +60,10 @@ export function setup(
     passes.skyCubeSize = fitted.passes.skyCubeSize
   }
   const nodes = vintage
-    ? vintageNodes(
+    ? retroStages(
         owner,
         {
-          ...vintageDefaults,
+          ...retroDefaults,
           get atmosphere() {
             return look.air
           },
@@ -71,7 +71,7 @@ export function setup(
         { meshes },
         passes,
       )
-    : physicalNodes(owner, passes, settings, { meshes }, false, undefined, false, false, () => look)
+    : physicalStages(owner, passes, settings, { meshes }, false, undefined, false, false, () => look)
   const graph = createRenderGraph3D(owner, nodes)
   async function draw() {
     graph.run({ ...view, camera, quality })

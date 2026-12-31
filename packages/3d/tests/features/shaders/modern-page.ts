@@ -1,19 +1,14 @@
-import { lightLength } from '../../../src/shaders/modern/frame/layout.ts'
+import { lightLength } from '../../../src/shaders/physical/frame/layout.ts'
 export { shadows } from './modern-shadows.ts'
 import { picture, depthPicture } from './modern-fixture.ts'
 export { forward } from './modern-draw.ts'
 import { type InputValue, type ShaderSource } from '@automataframework/core/render'
 import { drawGraphScreen as drawScreen } from '../render-graph/reference.ts'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import {
-  modernBloomDown,
-  modernBloomUp,
-  modernComposite,
-  modernExposure,
-} from '../../../src/shaders/modern/meter/bloom.ts'
-import { modernCopy, modernPresent, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
-import { modernBlur, modernOcclusion } from '../../../src/shaders/modern/occlusion/horizons.ts'
-import { modernWater } from '../../../src/shaders/modern/water/surface.ts'
+import { filmBloomDown, filmBloomUp, filmComposite, filmExposure } from '../../../src/shaders/film/meter/bloom.ts'
+import { filmCopy, filmPresent, filmTemporal } from '../../../src/shaders/film/screen/resolve.ts'
+import { physicalBlur, physicalOcclusion } from '../../../src/shaders/occlusion/horizons.ts'
+import { physicalWater } from '../../../src/shaders/water/surface.ts'
 import { width, height, filmData, shades, depths, distances, roughness, grey } from './modern-screen.ts'
 export { numbers } from './modern-samples.ts'
 export { compute } from './modern-compute.ts'
@@ -59,7 +54,7 @@ export const screens = (api: Api) =>
       true,
     )
     const draw = async (source: ShaderSource, inputs: Record<string, InputValue>, features: string[] = []) => {
-      const size = source === modernExposure ? { width: 1, height: 1 } : { width, height }
+      const size = source === filmExposure ? { width: 1, height: 1 } : { width, height }
       return [...(await drawScreen(owner, source, size, { inputs, choice: { features } }))]
     }
     const composite = { image, glow: detail, meter, film }
@@ -72,19 +67,19 @@ export const screens = (api: Api) =>
     return {
       gpu: owner.gpu.name,
       results: {
-        copy: await draw(modernCopy, { image }),
-        occluded: await draw(modernCopy, { image, normal, occlusion }, ['OCCLUSION']),
-        temporal: await draw(modernTemporal, { image, film, velocity, history }),
-        present: await draw(modernPresent, { image }),
-        horizontal: await draw(modernBlur, { image: occlusion }),
-        vertical: await draw(modernBlur, { image: occlusion }, ['VERTICAL']),
-        down: await draw(modernBloomDown, { image }),
-        prefilter: await draw(modernBloomDown, { image: bright }, ['PREFILTER']),
-        up: await draw(modernBloomUp, { image, detail }),
-        composite: await draw(modernComposite, composite),
-        manual: await draw(modernComposite, { ...composite, film: manual }),
-        histogram: await draw(modernComposite, { ...composite, meter: bins }, ['HISTOGRAM']),
-        exposure: await draw(modernExposure, { image }),
+        copy: await draw(filmCopy, { image }),
+        occluded: await draw(filmCopy, { image, normal, occlusion }, ['OCCLUSION']),
+        temporal: await draw(filmTemporal, { image, film, velocity, history }),
+        present: await draw(filmPresent, { image }),
+        horizontal: await draw(physicalBlur, { image: occlusion }),
+        vertical: await draw(physicalBlur, { image: occlusion }, ['VERTICAL']),
+        down: await draw(filmBloomDown, { image }),
+        prefilter: await draw(filmBloomDown, { image: bright }, ['PREFILTER']),
+        up: await draw(filmBloomUp, { image, detail }),
+        composite: await draw(filmComposite, composite),
+        manual: await draw(filmComposite, { ...composite, film: manual }),
+        histogram: await draw(filmComposite, { ...composite, meter: bins }, ['HISTOGRAM']),
+        exposure: await draw(filmExposure, { image }),
       },
     }
   })
@@ -100,14 +95,14 @@ export const surfaces = (api: Api) =>
     const size = { width, height }
     return {
       ao: [
-        ...(await drawScreen(owner, modernOcclusion, size, {
+        ...(await drawScreen(owner, physicalOcclusion, size, {
           inputs: { depth, film, normals: normal },
           choice: { features: ['NORMALS'] },
         })),
       ],
-      water: [...(await drawScreen(owner, modernWater, size, { inputs }))],
+      water: [...(await drawScreen(owner, physicalWater, size, { inputs }))],
       caustics: [
-        ...(await drawScreen(owner, modernWater, size, {
+        ...(await drawScreen(owner, physicalWater, size, {
           inputs,
           choice: { features: ['CAUSTICS'], parameters: { waves: 6 } },
         })),

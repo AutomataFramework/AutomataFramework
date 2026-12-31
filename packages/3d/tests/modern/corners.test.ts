@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { shellCorners } from '../../src/modern/occlusion/corners.ts'
+import { shellCorners } from '../../src/physical/occlusion/corners.ts'
 
 function quad(x: number, wall = false, length = 1) {
   const corners = [

@@ -3,7 +3,7 @@ import type { RenderOwner } from '@automataframework/core/render'
 import { modernLook } from '../../../src/modern.ts'
 import { qualityPresets } from '../../../src/scene.ts'
 import { definitionOf, type ViewControls } from '../../../src/look-definition/definition.ts'
-import { lightOffset, lightRows } from '../../../src/shaders/modern/frame/layout.ts'
+import { lightOffset, lightRows } from '../../../src/shaders/physical/frame/layout.ts'
 import { frame } from '../render-graph/frame.ts'
 
 test('high quality orthographic nodes pack the light grid beside a single shadow cascade', async () => {

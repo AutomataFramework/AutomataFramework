@@ -2,14 +2,14 @@ import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { materialSlots } from '../../../src/shaders/material/slots.ts'
-import { filmSlots, modernLightSlots } from '../../../src/shaders/modern/frame/slots.ts'
-import { modernSceneSlots } from '../../../src/shaders/modern/forward/slots.ts'
-import { probeSlots } from '../../../src/shaders/modern/figures/slots.ts'
-import { pondSlots } from '../../../src/shaders/modern/water/slots.ts'
-import { atmosphereSlots, vintageLightSlots } from '../../../src/shaders/vintage/light/slots.ts'
-import { vintageSceneSlots } from '../../../src/shaders/vintage/scene/slots.ts'
-import { figureSlots, probeLobes } from '../../../src/shaders/vintage/figures/slots.ts'
-import { screenSlots } from '../../../src/shaders/vintage/screen/slots.ts'
+import { filmSlots, physicalLightSlots } from '../../../src/shaders/physical/frame/slots.ts'
+import { physicalSceneSlots } from '../../../src/shaders/physical/forward/slots.ts'
+import { probeSlots } from '../../../src/shaders/physical/figures/slots.ts'
+import { pondSlots } from '../../../src/shaders/water/slots.ts'
+import { atmosphereSlots, retroLightSlots } from '../../../src/shaders/retro/light/slots.ts'
+import { retroSceneSlots } from '../../../src/shaders/retro/scene/slots.ts'
+import { figureSlots, probeLobes } from '../../../src/shaders/retro/figures/slots.ts'
+import { screenSlots } from '../../../src/shaders/retro/screen/slots.ts'
 
 const rawSlot =
   /\b(?:(?:draw|film|lights|settings)(?:\.element)?\s*\(|matrixAt\s*\(\s*(?:draw|film|lights|settings)\s*,|rows\s*\([^)]*\)\s*\()\s*\d+\s*\)/g
@@ -47,13 +47,13 @@ test('creating a layout never reads an unused uniform', () => {
   const layouts = [
     materialSlots,
     filmSlots,
-    modernLightSlots,
-    modernSceneSlots,
+    physicalLightSlots,
+    physicalSceneSlots,
     probeSlots,
     pondSlots,
     atmosphereSlots,
-    vintageLightSlots,
-    vintageSceneSlots,
+    retroLightSlots,
+    retroSceneSlots,
     figureSlots,
     (row: typeof unusedRow) => probeLobes(row, 'x'),
     screenSlots,

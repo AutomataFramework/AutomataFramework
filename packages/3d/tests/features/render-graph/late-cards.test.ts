@@ -13,11 +13,11 @@ import { filmLength } from '../../../src/shaders/shared/layout.ts'
 import { orderedCards } from '../../../src/render-graph/order/pass.ts'
 import { orderedNodes } from '../../../src/render-graph/order/order.ts'
 import { renderLines } from '../../../src/appearance/lines.ts'
-import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
-import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
+import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import type { NodeContext, RenderNode, ScenePass } from '../../../src/render-graph/types.ts'
 import { lateCards } from '../../../src/render-graph/late.ts'
-import { modernCards } from '../../../src/render-graph/cards/modern.ts'
+import { filmCards } from '../../../src/render-graph/cards/film.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -188,7 +188,7 @@ test('Vintage late cards follow the active lineDistance viewport as the camera m
     texture: () => ({ write() {}, destroy() {} }),
     programs: { program: () => ({ inputs: [], material: { id: 1 } }) },
   } as unknown as RenderOwner
-  const nodes = vintageNodes(owner, { ...vintageDefaults, edges: true }, null, passes, true, gridLines)
+  const nodes = retroStages(owner, { ...retroDefaults, edges: true }, null, passes, true, gridLines)
   const late = nodes.find((node) => node.name === 'late-cards')!
   let pass: ScenePass | undefined
   late.build({
@@ -310,7 +310,7 @@ test('a custom card layer is released once whether or not it ever draws', () => 
 
 test('Modern skips empty frames and clears only the card colour while sharing native depth below a scaled display', () => {
   const { graph, pictures, clears, renders, displayTargets, bound } = cardGraph((scene) =>
-    modernCards('finish', scene, qualityPresets.medium, new Float32Array(filmLength * 4), true, false),
+    filmCards('finish', scene, qualityPresets.medium, new Float32Array(filmLength * 4), true, false),
   )
   const view = frame(32, 32)
   try {

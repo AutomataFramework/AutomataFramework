@@ -1,18 +1,18 @@
 import { pipelineEntry } from '@automataframework/core/render'
-import { forwardChoice } from '../../../src/render-graph/modern/lighting/lighting.ts'
-import { waterChoice } from '../../../src/render-graph/modern/nodes.ts'
-import { modernWater } from '../../../src/shaders/modern/water/surface.ts'
+import { forwardChoice } from '../../../src/render-graph/stages/lighting/lighting.ts'
+import { waterChoice } from '../../../src/render-graph/stages/nodes.ts'
+import { physicalWater } from '../../../src/shaders/water/surface.ts'
 import { modernLook } from '../../../src/modern.ts'
-import { physicalNodes } from '../../../src/modern/look/nodes.ts'
+import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
 import { calibrationBox } from '../../fixtures/calibration/box.ts'
-import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import type { PassSettings } from '../../../src/appearance/types.ts'
 import { unpackOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { qualityPresets } from '../../../src/appearance/passes.ts'
-import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
-import { modernScene } from '../../../src/shaders/modern/forward/scene.ts'
+import { filmStages } from '../../../src/render-graph/stages/nodes.ts'
+import { physicalScene } from '../../../src/shaders/physical/forward/scene.ts'
 import { bindings, lamps, geometryFor, drawData } from '../shaders/modern-draw.ts'
 import { frame } from './frame.ts'
 
@@ -20,8 +20,8 @@ export const tiers = (api: Api) =>
   withOwner(api, async (owner) => {
     const { targets } = owner
     const resources = bindings(owner)
-    const geometry = geometryFor(modernScene)
-    const surface = { geometry, id: 513, inputs: { ...resources, draw: drawData(modernScene, 1) } }
+    const geometry = geometryFor(physicalScene)
+    const surface = { geometry, id: 513, inputs: { ...resources, draw: drawData(physicalScene, 1) } }
     const results = []
     for (const [tier, preset] of Object.entries(qualityPresets)) {
       const { passes: settings } = modernLook().fit(owner.gpu, preset)
@@ -35,7 +35,7 @@ export const tiers = (api: Api) =>
       for (const library of [false, true]) {
         targets.destroy()
         targets.resize(64, 64)
-        const nodes = modernNodes(owner, settings, view, library, 32 / settings.shadowSize)
+        const nodes = filmStages(owner, settings, view, library, 32 / settings.shadowSize)
         const graph = createRenderGraph3D(owner, nodes)
         for (const photo of [true, false])
           for (const fading of [true, false]) {
@@ -80,7 +80,7 @@ export const tiers = (api: Api) =>
         surfaces: [surface],
         shadowViews: Array.from({ length: 3 }, () => new Float32Array(resources.lightView)),
       }
-      const nodes = modernNodes(owner, settings, view, true, 32 / settings.shadowSize)
+      const nodes = filmStages(owner, settings, view, true, 32 / settings.shadowSize)
       const graph = createRenderGraph3D(owner, nodes)
       const widths = ['ambient', 'horizontal', 'occlusion'].map((name) =>
         graph.names.includes('blur-y') ? targets.get(name).description.width : 0,
@@ -92,11 +92,11 @@ export const tiers = (api: Api) =>
     })
     geometry.dispose()
     const programs = owner.programs
-    programs.add([modernScene, modernWater])
+    programs.add([physicalScene, physicalWater])
     async function text(water: boolean, change: Partial<PassSettings>) {
       const settings = { ...qualityPresets.high, ...change }
       const entry = pipelineEntry(
-        water ? modernWater : modernScene,
+        water ? physicalWater : physicalScene,
         water
           ? {
               choice: waterChoice(settings),
@@ -105,7 +105,7 @@ export const tiers = (api: Api) =>
               state: { depth: { test: false, write: false } },
             }
           : {
-              choice: forwardChoice(settings, modernScene),
+              choice: forwardChoice(settings, physicalScene),
               geometry: 'mesh',
               targets: ['rgba16float', 'rg16float', 'rgba16float', 'rgba8unorm', 'depth24plus'],
             },
@@ -130,8 +130,8 @@ export const restart = (api: Api) =>
     renderer.setSize(64, 64, false)
     targets.resize(64, 64)
     const scene = { meshes: [calibrationBox({ x: 0, y: 0, z: 0.45 }, 0.5, 'brick', 7)] }
-    const settings = { splatLod: vintageDefaults.splatLod, film: { jitter: false } }
-    const nodes = physicalNodes(owner, qualityPresets.medium, settings, scene)
+    const settings = { splatLod: retroDefaults.splatLod, film: { jitter: false } }
+    const nodes = physicalStages(owner, qualityPresets.medium, settings, scene)
     const graph = createRenderGraph3D(owner, nodes)
     const view = frame(64, 64)
     view.draws.projection.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])

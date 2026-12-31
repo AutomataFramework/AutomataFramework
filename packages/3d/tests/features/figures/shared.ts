@@ -1,12 +1,12 @@
 import { clothFrame } from '../../lib/cloth.ts'
-import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
+import { retroLightLength, retroLightRows } from '../../../src/shaders/retro/light/layout.ts'
 import { figureRows } from '../../../src/shaders/shared/layout.ts'
 import { splatPixel } from '../../../src/shaders/splat/constants.ts'
 import type { RenderOwner } from '@automataframework/core/render'
-import { vintageMesh } from '../../../src/shaders/vintage/figures/figure.ts'
-import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
-import { modernMesh } from '../../../src/shaders/modern/figures/figure.ts'
-import { modernSplat } from '../../../src/shaders/modern/figures/splat.ts'
+import { retroMesh } from '../../../src/shaders/retro/figures/figure.ts'
+import { retroSplat } from '../../../src/shaders/retro/figures/splat.ts'
+import { physicalMesh } from '../../../src/shaders/physical/figures/figure.ts'
+import { physicalSplat } from '../../../src/shaders/physical/figures/splat.ts'
 import { picture as fixturePicture } from '../shaders/modern-fixture.ts'
 import { bindings, lamps } from '../shaders/modern-draw.ts'
 import { createSimulationHost } from '@automataframework/core'
@@ -79,8 +79,8 @@ async function robot({ draw, hardware, lighting }: Fixture, bytes: string) {
 function looks(owner: RenderOwner) {
   const { film, shadows, sky, grid } = bindings(owner)
   const environment = fixturePicture(owner, 'environment', Array.from({ length: 16 }, () => [64, 80, 96, 255]).flat())
-  const lights = new Float32Array(vintageLightLength * 4)
-  lights[vintageLightRows.sunTintAmbient.w] = 1
+  const lights = new Float32Array(retroLightLength * 4)
+  lights[retroLightRows.sunTintAmbient.w] = 1
   const identity = compose(origin)
   function data(transform: Float32Array, rows: number) {
     const draw = new Float32Array(rows * 4)
@@ -95,13 +95,13 @@ function looks(owner: RenderOwner) {
   }
   type Look = NonNullable<Parameters<Draw>[0]['look']>
   const vintage: Look = {
-    mesh: vintageMesh,
-    splat: vintageSplat,
+    mesh: retroMesh,
+    splat: retroSplat,
     inputs: (_, transform) => ({ draw: data(transform, 24), lights, shadow: shadows, environment }),
   }
   const modern: Look = {
-    mesh: modernMesh,
-    splat: modernSplat,
+    mesh: physicalMesh,
+    splat: physicalSplat,
     inputs: (_, transform) => ({ draw: data(transform, 32), film, lights: lamps(4), shadows, sky, grid }),
   }
   return { vintage, modern }

@@ -25,10 +25,10 @@ const namedImports = {
         node.specifiers?.length &&
         node.specifiers.every(({ type }) => type === 'ImportSpecifier' || type === 'ExportSpecifier')
       const effect =
-        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/modern/candidates.ts') &&
+        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/stages/candidates.ts') &&
         /^three\/addons\/tsl\/display\/(GTAO|GaussianBlur|TRAA|Bloom)Node\.js$/.test(String(entry))
       const lighting =
-        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/modern/lighting/clustered.ts') &&
+        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/stages/lighting/clustered.ts') &&
         entry === 'three/addons/lighting/ClusteredLighting.js'
       if (!named || (entry !== 'three/webgpu' && entry !== 'three/tsl' && !effect && !lighting))
         context.report({ node, message })

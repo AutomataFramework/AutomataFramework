@@ -1,0 +1,306 @@
+import { cloudLayer } from '../../clouds/layer.ts'
+import { orderedCards } from '../../render-graph/order/pass.ts'
+import { lateState } from '../../render-graph/late.ts'
+import { paneSides } from '../../surfaces/world.ts'
+import { surfaceWeather } from '../../look/weather/uniforms.ts'
+import type { FrameLook3D } from '../../look/adapter.ts'
+import { physicalSprite } from '../../shaders/physical/figures/sprite.ts'
+import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
+import { drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
+import { materialOffset } from '../../shaders/physical/lighting/layout.ts'
+import { sceneOffset } from '../../shaders/physical/forward/layout.ts'
+import { physicalMesh } from '../../shaders/physical/figures/figure.ts'
+import { physicalSplat } from '../../shaders/physical/figures/splat.ts'
+import { physicalScene, physicalPond } from '../../shaders/physical/forward/scene.ts'
+import { Scene } from 'three/webgpu'
+import { setInputs, type RenderOwner } from '@automataframework/core/render'
+import { surfaceCache, clearState, type Surface } from '../../render-graph/geometry/surfaces.ts'
+import { linearForward } from '../../render-graph/stages/lighting/lighting.ts'
+import { filmStages } from '../../render-graph/stages/nodes.ts'
+import type { BuiltScene, PassSettings } from '../../index.ts'
+import type { PhysicalSettings } from '../../physical/materials/settings.ts'
+import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
+import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
+import { figures3D } from '../../physical/figures/splats.ts'
+import { cameraFrame3D } from '../../film/post/frame.ts'
+import { lights3D } from '../../physical/lights/lights.ts'
+import { pointView3D } from '../../physical/lights/matrices.ts'
+import { poseHistory3D } from '../../physical/vertices/history.ts'
+import { intersects3D } from '../../physical/lights/bounds.ts'
+import { scatteringSky, skyCubes3D } from '../../sky/gradient/cube.ts'
+import { skyClear3D, sunlight3D } from '../../sky/gradient/sky.ts'
+import { sceneCommands3D, updatePond3D } from '../../physical/surface/scene.ts'
+import { neutral3D } from '../../physical/baked-light/atlas.ts'
+import { fogProbes, probeBinding3D, irradianceVolume } from '../../physical/baked-light/field.ts'
+import type { Command3D } from '../../physical/vertices/vertices.ts'
+
+export const sources = [physicalSprite, physicalScene, physicalMesh, physicalSplat, physicalPond] as const
+
+// Geometry and uploaded materials belong to the scene. A change in resolution replaces only the view targets.
+export function physicalAssets(
+  owner: RenderOwner,
+  passes: PassSettings,
+  settings: PhysicalSettings,
+  scene: BuiltScene | null,
+) {
+  const field = settings.lightField && irradianceVolume(settings.lightField, passes.lightFieldCoefficients)
+  const probe = settings.bindProbes ?? probeBinding3D(field)
+  const figure = figures3D(settings, probe)
+  const meshes: Command3D[] = sceneCommands3D(
+    scene?.meshes ?? [],
+    settings,
+    neutral3D,
+    !passes.refraction,
+    scene?.surfaces,
+  )
+  return { cache: surfaceCache(owner, true), figure, meshes, probe, field: settings.bindProbes ? undefined : field }
+}
+
+function surfaceKindsChanged(previous: ReadonlyMap<number, number>, current: ReadonlyMap<number, number>) {
+  let addedKinds = 0
+  for (const [id, mask] of current) {
+    const prior = previous.get(id)
+    if (prior === undefined) addedKinds |= mask
+    else if (prior !== mask) return true
+  }
+  if (!addedKinds) return false
+  let removedKinds = 0
+  for (const [id, mask] of previous) if (!current.has(id)) removedKinds |= mask
+  return removedKinds !== 0 && removedKinds !== addedKinds
+}
+
+export function physicalStages(
+  owner: RenderOwner,
+  passes: PassSettings,
+  settings: PhysicalSettings,
+  scene: BuiltScene | null,
+  library = false,
+  assets?: ReturnType<typeof physicalAssets>,
+  orthographic = false,
+  edges = false,
+  current?: () => FrameLook3D | undefined,
+) {
+  const weather = surfaceWeather(owner)
+  const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
+  const linearSky = passes.hdr || passes.volumetricFog === 'froxel'
+  if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
+  const { width, height } = owner.targets
+  const { cache, figure, meshes, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
+  const { hdr, shadowCascades, skyCubeSize } = passes
+  const lighting = lights3D(passes, settings)
+  const cube = skyCubes3D({})
+  const sky = owner.texture('sky', {
+    width: skyCubeSize,
+    height: skyCubeSize,
+    shape: 'cube',
+    format: 'rgba8unorm',
+    filter: 'linear',
+    mipLevels: Math.log2(skyCubeSize) + 1,
+    use: ['read'],
+  })
+  const extra = linearForward(passes)
+  let previousGradient: ReturnType<typeof cube> | undefined
+  function upload(sun: typeof lighting.sun, target = sky, sample?: Parameters<typeof cube>[2]) {
+    const gradient = cube(skyCubeSize, sun, sample)
+    if (target !== sky) {
+      if (gradient === previousGradient) return
+      previousGradient = gradient
+    }
+    for (const { pixels, face, level } of gradient.faces)
+      if (target === sky || level === 0) target.write(pixels, { layer: face, mipLevel: level })
+  }
+  const clouds = passes.clouds === 'off' ? undefined : cloudLayer(owner, passes.clouds)
+  const input = () => {
+    const look = current?.()
+    return { look, scattering: look?.air.scattering, sun: sunlight3D(settings.sun) }
+  }
+  const gradient =
+    passes.sky === 'gradient'
+      ? (target: typeof sky, sample?: Parameters<typeof cube>[2]) => upload(sunlight3D(settings.sun), target, sample)
+      : undefined
+  const scattering = clouds || !gradient ? scatteringSky(sky, linearSky, extra, input, clouds, gradient) : undefined
+  const refreshSky = scattering ? undefined : upload
+  refreshSky?.(lighting.sun)
+  const camera = cameraFrame3D(settings, passes, width, height)
+  const history = poseHistory3D()
+  let previous: Float32Array | undefined
+  let previousSurfaces = new Map<number, number>()
+  let currentSurfaces = passes.antiAliasing === 'temporal' ? new Map<number, number>() : undefined
+  const film = new Float32Array(filmLength * floatsPerRow)
+  const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
+  function bind(command: Command3D) {
+    const surface = cache.bind(command)
+    const { inputs } = surface
+    Object.assign(inputs, {
+      sky,
+      atlas: cache.picture(command.atlas),
+      grid: cache.picture(),
+      previousAO: cache.picture(),
+    })
+    return surface
+  }
+  const opaque = meshes.filter((command) => !command.blend)
+  const built: Surface[] = []
+  const surfaces: Surface[] = []
+  const transparent = new Scene()
+  const pool = meshPool(transparent)
+  const late = new Scene()
+  const cards = meshPool(late)
+  const clear: [number, number, number, number] = [0, 0, 0, 1]
+  const view: Parameters<typeof filmStages>[2] = {
+    probe,
+    samples:
+      field?.positions3D.length && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
+        ? fogProbes(field)
+        : undefined,
+    tier,
+    fog: () => current?.()?.air.fog ?? settings.film?.fog,
+    film,
+    scattering,
+    lights: lighting.data,
+    shadowViews,
+    surfaces,
+    transparent,
+    late,
+    clear,
+    dynamic: true,
+    edges,
+    orthographic,
+    deband: !!settings.film?.grade?.deband,
+    casters(index, layer) {
+      const command = opaque[index]
+      if (!command) return true
+      if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
+      const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
+      return !light || intersects3D(command, light)
+    },
+  }
+  const nodes = filmStages(owner, passes, view, library)
+  const accumulated =
+    passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
+  const first = nodes.find((node) => !node.when)!
+  const refresh = first.update
+  const close = first.destroy
+  first.update = (frame) => {
+    const {
+      draws,
+      camera: { position3D: eye },
+    } = frame
+    const { projection, data: values } = camera(draws.projection, eye)
+    film.set(values)
+    const look = current?.()
+    weather(
+      look?.air,
+      settings.film?.time ?? (frame.photo ? 0 : look?.seconds),
+      frame.photo ? look?.still : look?.grown,
+      look?.lessMotion,
+    )
+    // A new run can reuse the graph after the owner has discarded its previous pictures.
+    if (accumulated && !owner.targets.previous(accumulated)) {
+      film[filmOffset.hasPreviousFrame] = 0
+      previousSurfaces.clear()
+    }
+    Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, linearSky))
+    const cascades = lighting.update(eye, refreshSky, orthographic ? frame.camera : undefined, width / height)
+    shadowViews.forEach((matrix, index) => {
+      const slot = index - shadowCascades
+      matrix.set(
+        clipTransform(
+          cascades[index] ?? pointView3D(lighting.slots[Math.floor(slot / 6)]!, slot % 6),
+          owner.renderer.coordinateSystem,
+        ),
+      )
+    })
+    currentSurfaces?.clear()
+    const remember = history()
+    cache.begin()
+    pool.begin()
+    cards.begin()
+    surfaces.length = 0
+    const transform = clipTransform(projection, owner.renderer.coordinateSystem)
+    function submit(command: Command3D, prepared?: Surface, after = false) {
+      const { data, shader } = command
+      if (currentSurfaces && (shader === physicalMesh || shader === physicalSplat)) {
+        const id = data[figureOffset.owner]!
+        const bit = shader === physicalMesh ? 1 : 2
+        currentSurfaces.set(id, (currentSurfaces.get(id) ?? 0) | bit)
+      }
+      data.set(transform)
+      if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
+      data.set([eye.x, eye.y, eye.z], drawView.x)
+      data.set(previous ?? draws.projection, figureOffset.previousClip)
+      if (!after && command.rows && extra) command.prior = remember(data, command.rows, command.batch?.geometry)
+      const surface = prepared ?? bind(command)
+      const { inputs, geometry, source } = surface
+      const visible = viewGeometry(command.batch, geometry)
+      if (!after && !command.blend) {
+        surfaces.push(
+          visible === geometry
+            ? surface
+            : visible
+              ? { ...surface, geometry: visible, shadowGeometry: geometry }
+              : { ...surface, shadowOnly: 'both' },
+        )
+        return
+      }
+      if (!visible) return
+      const linear = after ? hdr : extra
+      for (const cull of paneSides(!after && source === physicalScene)) {
+        const program = owner.programs.program(
+          view.fogShader?.(source) ?? source,
+          {
+            features: [
+              ...(orthographic ? ['ORTHOGRAPHIC'] : []),
+              ...(linear ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
+              ...(surface.features ?? []),
+              ...(clouds && !surface.features?.includes('UNLIT') && source.features.includes('CLOUD_SHADOW')
+                ? ['CLOUD_SHADOW']
+                : []),
+              ...(after && source.features.includes('LATE') ? ['LATE'] : []),
+            ],
+            parameters: { lights: passes.lights },
+          },
+          after ? lateState : { ...clearState(surface), cull },
+        )
+        const mesh = (after ? cards : pool).add(visible, program.material)
+        stencilMesh(mesh, surface.stencil)
+        const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
+          ...inputs,
+          lights: lighting.data,
+          film,
+          shadows: owner.targets.get('shadows'),
+          ...(passes.clusteredLights && owner.gpu.api === 'webgpu' && { grid: owner.targets.get('grid') }),
+        }
+        setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!])))
+      }
+    }
+    scene?.meshes.forEach(({ owner: id }, i) => (meshes[i]!.data[sceneOffset.opacity] = scene.opacity?.(id) ?? 1))
+    for (const [index, mesh] of meshes.entries()) submit(mesh, (built[index] ??= bind(mesh)))
+    for (const batch of draws.solid.draws) submit(figure(batch, draws, width, height))
+    for (const group of draws.faded)
+      for (const batch of group.draws) submit(figure(batch, draws, width, height, group.weight))
+    if (draws.late)
+      for (const batch of orderedCards(draws.late, eye))
+        submit(figure(batch, draws, width, height, batch.opacity), undefined, true)
+    cards.finish()
+    pool.finish()
+    if (currentSurfaces) {
+      if (surfaceKindsChanged(previousSurfaces, currentSurfaces)) film[filmOffset.hasPreviousFrame] = 0
+      const reusable = previousSurfaces
+      previousSurfaces = currentSurfaces
+      currentSurfaces = reusable
+    }
+    previous = draws.projection.slice()
+    refresh?.(frame)
+  }
+  first.destroy = () => {
+    previousSurfaces.clear()
+    currentSurfaces?.clear()
+    cards.destroy()
+    pool.destroy()
+    close?.()
+    sky.destroy()
+    if (!assets) cache.destroy()
+  }
+  return nodes
+}

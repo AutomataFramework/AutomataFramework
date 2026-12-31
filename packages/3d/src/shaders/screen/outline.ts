@@ -78,7 +78,7 @@ export const screenFinish: ShaderSource = {
   build: (context) => finish(context, context.choice.features),
 }
 
-export function vintageFinish(features: string[]): ShaderSource {
+export function makeRetroFinish(features: string[]): ShaderSource {
   return {
     name: 'retro finish',
     features: ['LINE_DISTANCE'],
@@ -93,7 +93,7 @@ export function vintageFinish(features: string[]): ShaderSource {
     build: (context) => finish(context, features),
   }
 }
-export const retroFinish: ShaderSource = vintageFinish(['OCCLUSION'])
+export const retroFinish: ShaderSource = makeRetroFinish(['OCCLUSION'])
 
 function finish(context: ShaderContext, features: readonly string[]) {
   const { input } = context

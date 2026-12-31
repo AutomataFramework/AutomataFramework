@@ -6,6 +6,19 @@ import { posix as path } from 'node:path'
 import { modules, moduleName } from '../scripts/check-line-budgets.ts'
 import { destinations, references, rewrite } from '../scripts/module-paths.ts'
 
+test('renaming a module preserves the independent destination of its child module', () => {
+  const root = 'packages/3d/src/'
+  const parent = root + 'graph/nodes.ts'
+  const child = root + 'graph/lighting/light.ts'
+  const moves = destinations({ '3d:rename': { stages: ['graph'], 'light/shared': ['graph/lighting'] } }, [
+    parent,
+    child,
+  ])
+  expect(moves.get(parent)).toBe(root + 'stages/nodes.ts')
+  expect(moves.get(child)).toBe(root + 'light/shared/light.ts')
+  expect(rewrite(parent, "import './lighting/light.ts'", moves)).toBe("import '../light/shared/light.ts'")
+})
+
 function cycles(edges: Map<string, string[]>) {
   const seen = new Set<string>()
   const stack: string[] = []

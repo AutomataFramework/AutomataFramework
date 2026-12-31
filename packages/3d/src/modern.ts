@@ -1,24 +1,78 @@
 import { laterDefaults, fitLater } from './appearance/later/passes.ts'
 import { qualityPresets } from './appearance/passes.ts'
 import { lookPresets } from './look/appearance-settings.ts'
-export * from './modern/frame/graph.ts'
-export * from './modern/tiers/table.ts'
-export * from './modern/tiers/scale.ts'
-export { gpuTiming } from './modern/tiers/timing.ts'
-export {
-  modernMaterial,
-  surfaceData,
-  contactPool,
-  type ModernSettings,
-  type Material,
-  type PointLight,
-} from './modern/materials/settings.ts'
-export { lightmap, regionLightmaps } from './modern/baked-light/atlas.ts'
-export { irradianceVolume, windowedIrradiance } from './modern/baked-light/field.ts'
+export { renderGraph } from './film/outline/graph.ts'
+import { filmTier, filmTiers } from './film/tiers/table.ts'
+export * from './film/tiers/scale.ts'
+export { gpuTiming } from './film/tiers/timing.ts'
+import { physicalMaterial, type Material, type PointLight } from './physical/materials/settings.ts'
+export { surfaceData, contactPool, type Material, type PointLight } from './physical/materials/settings.ts'
+export { lightmap, regionLightmaps } from './physical/baked-light/atlas.ts'
+export { irradianceVolume, windowedIrradiance } from './physical/baked-light/field.ts'
 import { defineLook3D, type LookDefinition } from './look-definition/definition.ts'
-import type { ModernLookOptions, modernState3D } from './modern/look/look.ts'
+import type { physicalState3D as modernState3D } from './look-engine/physical/look.ts'
 import type { BuiltScene } from './scene.ts'
-export type { ModernLookOptions }
+import type { Vector3D } from '@automataframework/core'
+import type { SplatLod3D } from './figure-draw/render/shared.ts'
+import type { FrameEffects3D } from './film/post/frame.ts'
+import type { BuiltMesh, ContactPool, LightField, TextureSource, LookSettings } from './index.ts'
+
+// Keep the published declarations stable until these entries retire in U1e.
+/** Combines materials and lighting options for modern rendering. */
+export type ModernSettings = FrameEffects3D &
+  Partial<Pick<LookSettings, 'textureFilter' | 'gridLines' | 'passes'>> & {
+    resolutionScale?: number | 'dynamic'
+    shadowCascades?: number | 'tier'
+    contactPools?: readonly ContactPool[]
+    splatSky?: number
+    modelTextures?: Readonly<Record<number, TextureSource>>
+    points?: PointLight[]
+    bindProbes?: (root: Vector3D, data: Float32Array) => void
+    /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
+    adaptive?: boolean
+    now?: () => number
+    timing?: (milliseconds: number) => void
+    touch?: boolean
+    ultra?: boolean
+    fallback?: () => void
+    log?: (step: string) => void
+    lightField?: LightField
+    lightmap?: TextureSource
+    bakedMeshes?: ReadonlyMap<BuiltMesh, TextureSource> | undefined
+    materials?: Record<string, Partial<Material>>
+    splatLod: SplatLod3D
+  }
+/** Configures the modern lighting and display pipeline. */
+export type ModernLookOptions = Partial<
+  Omit<
+    ModernSettings,
+    'resolutionScale' | 'shadowCascades' | 'textureFilter' | 'film' | 'passes' | 'gridLines' | 'splatSky'
+  >
+> & {
+  film?: Pick<NonNullable<ModernSettings['film']>, 'time' | 'manualEV100'>
+  palette?: Readonly<Record<string, TextureSource>>
+}
+/** Names a modern rendering quality tier. */
+export type ModernTier = 'low' | 'medium' | 'high' | 'ultra'
+/** Lists the quality settings for modern rendering tiers. */
+export const modernTiers = filmTiers
+/**
+ * Chooses a modern tier for the requested quality and backend.
+ * @param quality - Requested quality.
+ * @param webgpu - Whether WebGPU is available.
+ */
+export function modernTier(quality: 1 | 2 | 3, webgpu: boolean) {
+  return filmTier(quality, webgpu)
+}
+/**
+ * Resolves a mesh's physical material from scene settings.
+ * @param mesh - Mesh to shade.
+ * @param settings - Material definitions and overrides.
+ */
+export function modernMaterial(mesh: BuiltMesh, settings: ModernSettings) {
+  return physicalMaterial(mesh, settings)
+}
+
 /** Exposes controls for modern rendering. */
 export type ModernControls = import('./look-definition/definition.ts').ViewControls &
   Pick<ReturnType<typeof modernState3D>, 'update' | 'frameTime'>
@@ -35,8 +89,8 @@ export function modernLook(
     lookPresets.modern,
     scene,
     async (view) => {
-      const { modernState3D } = await import('./modern/look/look.ts')
-      const state = modernState3D(settings)
+      const { physicalState3D } = await import('./look-engine/physical/look.ts')
+      const state = physicalState3D(settings)
       ready?.({ ...view, update: state.update, frameTime: state.frameTime })
       return { ...state, environment: (lightField) => state.update({ lightField }) }
     },
@@ -60,8 +114,8 @@ export function modernLook(
     },
   )
 }
-export { type Film } from './modern/post/grade.ts'
-export { ev100, referenceEV } from './modern/post/meter.ts'
-export type { Water } from './modern/water-low/pond.ts'
-export type { HeightFog } from './modern/pbr/fog.ts'
-export type { ExposureArea } from './modern/post/meter.ts'
+export { type Film } from './film/post/grade.ts'
+export { ev100, referenceEV } from './film/post/meter.ts'
+export type { Water } from './water/pond.ts'
+export type { HeightFog } from './physical/vertices/fog.ts'
+export type { ExposureArea } from './film/post/meter.ts'

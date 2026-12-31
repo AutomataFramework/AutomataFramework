@@ -2,10 +2,10 @@ import { Fn, If, Loop, dot, float, instanceIndex, int, mix, storage, storageText
 import type { BufferAttribute, TextureNode } from 'three/webgpu'
 import { recordAt } from '../shaders/shared/records.ts'
 import { cellNoise } from '../shaders/shared/hash.ts'
-import { densityAt } from '../shaders/modern/fog/sample.ts'
-import { modernLightSlots } from '../shaders/modern/frame/slots.ts'
-import { sunlight } from '../shaders/modern/shadow/filter.ts'
-import { clusterMask } from '../shaders/modern/lighting/light.ts'
+import { densityAt } from '../shaders/fog/sample.ts'
+import { physicalLightSlots } from '../shaders/physical/frame/slots.ts'
+import { sunlight } from '../shaders/physical/shadow/filter.ts'
+import { clusterMask } from '../shaders/physical/lighting/light.ts'
 import type { Grid } from './grid.ts'
 
 export function inject(
@@ -18,7 +18,7 @@ export function inject(
 ) {
   const buffer = storage(records, 'vec4').toReadOnly()
   const field = probes && storage(probes, 'vec4').toReadOnly()
-  const lights = modernLightSlots((index) => buffer.element(index))
+  const lights = physicalLightSlots((index) => buffer.element(index))
   const { medium, light, forward, ambient, orthographic } = grid
   const data = { lights, limit, orthographic, grid: clusters && recordAt(clusters) }
   return Fn(() => {

@@ -7,7 +7,7 @@ import { crc32, deflateSync, inflateSync } from 'node:zlib'
 import { buildExamples, prepareCrate } from '../../../../../scripts/environment-examples.ts'
 import { readRgba } from '../../../src/bake/read.ts'
 import { readLightField } from '../../../src/light/field.ts'
-import { decode } from '../../../src/modern/baked-light/atlas.ts'
+import { decode } from '../../../src/physical/baked-light/atlas.ts'
 
 function chunk(type: string, bytes: Buffer) {
   const result = Buffer.alloc(12 + bytes.length)

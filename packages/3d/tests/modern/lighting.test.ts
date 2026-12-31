@@ -2,14 +2,21 @@ import { lantern, lampPower } from '../../src/light/lamps.ts'
 import { qualityPresets } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
-import { lights3D } from '../../src/modern/lights/lights.ts'
-import { skyCubes3D } from '../../src/modern/sky/cube.ts'
-import { intersects3D } from '../../src/modern/lights/bounds.ts'
-import { sunlight3D, sky3D, skyClear3D } from '../../src/modern/sky/sky.ts'
-import { filmData3D } from '../../src/modern/post/grade.ts'
+import { lights3D } from '../../src/physical/lights/lights.ts'
+import { skyCubes3D } from '../../src/sky/gradient/cube.ts'
+import { intersects3D } from '../../src/physical/lights/bounds.ts'
+import { sunlight3D, sky3D, skyClear3D } from '../../src/sky/gradient/sky.ts'
+import { filmData3D } from '../../src/film/post/grade.ts'
 import { directionalEnergy3D } from '../../src/materials/energy.ts'
-import { cascade3D, pointView3D } from '../../src/modern/lights/matrices.ts'
-import type { Command3D } from '../../src/modern/pbr/vertices.ts'
+import { cascade3D, pointView3D } from '../../src/physical/lights/matrices.ts'
+import type { Command3D } from '../../src/physical/vertices/vertices.ts'
+test('sky cubes are cached per owner, including frozen settings', () => {
+  const settings = Object.freeze({})
+  const sun = sunlight3D()
+  const cube = skyCubes3D(settings)(8, sun)
+  expect(skyCubes3D(settings)(8, sun)).toBe(cube)
+  expect(skyCubes3D({})(8, sun)).not.toBe(cube)
+})
 const environment = skyCubes3D({})
 const origin = { x: 0, y: 0, z: 0 }
 const point = { ...lantern(origin, 'none', 400, 2, [1, 0.5, 0.2]), shadow: true }

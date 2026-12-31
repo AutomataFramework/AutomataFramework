@@ -20,10 +20,13 @@ for (const [file, target] of moves) {
   execFileSync('git', ['mv', file, target])
 }
 for (const [file, after] of edits) writeFileSync(file, after)
-for (const { target, entry, modules } of groups(plan)) {
+for (const { target, entry, modules, rename } of groups(plan)) {
   const file = 'packages/' + target + '/modules.json'
-  const order: string[] = entry ? JSON.parse(readFileSync(file, 'utf8')) : []
-  order.push(...Object.keys(modules).map((name) => (entry ? entry + '/' : '') + name))
+  const order: string[] = entry || rename ? JSON.parse(readFileSync(file, 'utf8')) : []
+  if (rename) {
+    const names = new Map(Object.entries(modules).map(([name, [origin]]) => [origin, name]))
+    for (const [index, name] of order.entries()) order[index] = names.get(name) ?? name
+  } else order.push(...Object.keys(modules).map((name) => (entry ? entry + '/' : '') + name))
   writeFileSync(file, JSON.stringify(order, null, 2) + '\n')
   execFileSync('bun', ['fmt', file])
 }

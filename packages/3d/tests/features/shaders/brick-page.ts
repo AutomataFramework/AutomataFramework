@@ -6,12 +6,12 @@ import { evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader
 import type { BuiltMesh, Material, TextureSource } from '../../../src/index.ts'
 import { loadStockTextures } from '../../../src/look/textures.ts'
 import { surfaceCache } from '../../../src/render-graph/geometry/surfaces.ts'
-import { sceneCommands3D } from '../../../src/modern/surface/scene.ts'
-import { neutral3D } from '../../../src/modern/baked-light/atlas.ts'
-import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
-import { passes3D, prepareMaterial3D } from '../../../src/vintage/figures/order.ts'
-import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
-import type { Command3D } from '../../../src/vintage/scene/scene.ts'
+import { sceneCommands3D } from '../../../src/physical/surface/scene.ts'
+import { neutral3D } from '../../../src/physical/baked-light/atlas.ts'
+import { retroLightLength, retroLightRows } from '../../../src/shaders/retro/light/layout.ts'
+import { passes3D, prepareMaterial3D } from '../../../src/retro/figures/order.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
+import type { Command3D } from '../../../src/retro/scene/scene.ts'
 import { drawFixture, frame } from '../render-graph/frame.ts'
 import { bindings, lamps } from './modern-draw.ts'
 import { identity } from './modern-screen.ts'
@@ -47,21 +47,21 @@ view.draws.projection.set(identity)
 type Pictures = Record<string, TextureSource>
 function vintageCommand(material: Material, pictures: Pictures) {
   const surface = prepareMaterial3D(wall, material, pictures)
-  const prepare = passes3D([surface], vintageDefaults)
+  const prepare = passes3D([surface], retroDefaults)
   const commands: Command3D[] = []
   prepare(view.draws, view.camera, 256, 256, (command) => commands.push(command))
   return commands[0]!
 }
 function wallDraw(owner: RenderOwner, physical: boolean) {
   const resources = bindings(owner)
-  const lights = physical ? lamps(4) : new Float32Array(vintageLightLength * 4)
-  if (!physical) lights[vintageLightRows.sunTintAmbient.w] = 1
+  const lights = physical ? lamps(4) : new Float32Array(retroLightLength * 4)
+  if (!physical) lights[retroLightRows.sunTintAmbient.w] = 1
   const cache = surfaceCache(owner, physical)
   const target = owner.renderTexture('wall', { width: 256, height: 256, colour: 'rgba8unorm', depth: true })
   async function draw(material: Material, pictures: Pictures) {
     const files = { materials: { brick: material }, pictures }
     const command = physical
-      ? sceneCommands3D([wall], { splatLod: vintageDefaults.splatLod }, neutral3D, false, files)[0]!
+      ? sceneCommands3D([wall], { splatLod: retroDefaults.splatLod }, neutral3D, false, files)[0]!
       : vintageCommand(material, pictures)
     const { geometry, inputs, source } = cache.bind(command)
     if (physical) {

@@ -1,10 +1,10 @@
 import { corridorLightmap } from './corridor.ts'
 import { calibrationBox } from '../fixtures/calibration/box.ts'
 import { calibrationSphere } from '../fixtures/calibration/sphere.ts'
-import { shadowAtlas } from '../../src/render-graph/modern/lighting/lighting.ts'
-import { sceneCommands3D } from '../../src/modern/surface/scene.ts'
-import { neutral3D } from '../../src/modern/baked-light/atlas.ts'
-import { frameClock3D } from '../../src/modern/tiers/time.ts'
+import { shadowAtlas } from '../../src/render-graph/stages/lighting/lighting.ts'
+import { sceneCommands3D } from '../../src/physical/surface/scene.ts'
+import { neutral3D } from '../../src/physical/baked-light/atlas.ts'
+import { frameClock3D } from '../../src/film/tiers/time.ts'
 import { test, expect } from 'bun:test'
 import {
   regionLightmaps,

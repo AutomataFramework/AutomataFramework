@@ -9,9 +9,9 @@ import { drawing3D } from '../../../src/draw/draw.ts'
 import { figureList } from '../../../src/figure-draw/frame.ts'
 import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
-import { physicalNodes } from '../../../src/modern/look/nodes.ts'
-import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
-import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
+import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
+import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
+import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { pickingView } from '../../../src/picking/view.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
@@ -73,11 +73,11 @@ export const hairCards = (api: Api) =>
       targets.resize(size, size)
       const passes = { ...qualityPresets.low, antiAliasing: 'off' as const }
       const nodes = retro
-        ? vintageNodes(owner, { ...vintageDefaults, edges: true, bloom: false }, null, passes, true)
-        : physicalNodes(
+        ? retroStages(owner, { ...retroDefaults, edges: true, bloom: false }, null, passes, true)
+        : physicalStages(
             owner,
             passes,
-            { splatLod: vintageDefaults.splatLod, film: { manualEV100: referenceEV, jitter: false } },
+            { splatLod: retroDefaults.splatLod, film: { manualEV100: referenceEV, jitter: false } },
             null,
             false,
             undefined,

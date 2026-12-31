@@ -1,4 +1,4 @@
-import { vintageDefaults } from '../packages/3d/src/vintage/settings/settings.ts'
+import { retroDefaults } from '../packages/3d/src/look-engine/grid/settings.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import {
@@ -19,20 +19,20 @@ import { kindOf, text } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
 import { loadStockTextures } from '../packages/3d/src/look/textures.ts'
 import { stockMaterial } from '../packages/3d/src/look/stock.ts'
-import { vintageSceneOffset } from '../packages/3d/src/shaders/vintage/scene/layout.ts'
+import { retroSceneOffset } from '../packages/3d/src/shaders/retro/scene/layout.ts'
 import { surfaceMaterials } from '../packages/3d/src/built-scene/material.ts'
 import { calibrationSphere } from '../packages/3d/tests/fixtures/calibration/sphere.ts'
 import { materialBinding } from '../packages/3d/src/material-draw/bind.ts'
 import { mapRows } from '../packages/3d/src/shaders/shared/layout.ts'
-import { physicalSurface } from '../packages/3d/src/modern/materials/file.ts'
-import { surfaceData } from '../packages/3d/src/modern/materials/settings.ts'
-import { passes3D, prepareMaterial3D } from '../packages/3d/src/vintage/figures/order.ts'
-import { adapter3D } from '../packages/3d/src/vintage/settings/adapter.ts'
+import { physicalSurface } from '../packages/3d/src/physical/materials/file.ts'
+import { surfaceData } from '../packages/3d/src/physical/materials/settings.ts'
+import { passes3D, prepareMaterial3D } from '../packages/3d/src/retro/figures/order.ts'
+import { adapter3D } from '../packages/3d/src/look-engine/grid/adapter.ts'
 import { lookLamps } from '../packages/3d/src/light/lamps.ts'
-import { lighting3D } from '../packages/3d/src/vintage/light/sun.ts'
+import { lighting3D } from '../packages/3d/src/retro/light/sun.ts'
 import { physicalSun } from '../packages/3d/src/materials/light.ts'
 import { suns } from '../packages/3d/tests/modern/presets.ts'
-import { type Sun } from '../packages/3d/src/modern/sky/sky.ts'
+import { type Sun } from '../packages/3d/src/sky/gradient/sky.ts'
 
 for (const [name, sample] of [
   ['material3D', 'blue-clay'],
@@ -71,7 +71,7 @@ for (const name of ['look3D', 'atmosphere3D'] as const) {
 const origin = { x: 0, y: 0, z: 0 }
 const eye = { x: 0, y: 0, z: 3 }
 function vintage(surface: ReturnType<typeof prepareMaterial3D>) {
-  const draw = passes3D([surface], vintageDefaults)
+  const draw = passes3D([surface], retroDefaults)
   const program = { pass: 'mesh', vertex: '', fragment: '', wgsl: '' } as const
   const frame = { projection: new Float32Array(16), solid: { program, background: [], draws: [] }, faded: [] }
   const blocks: Float32Array[] = []
@@ -125,7 +125,7 @@ test('Both looks bind the same 22 stock materials at every wear level', async ()
     expect(checkProject(files, projectKinds(sceneKinds))).toEqual([])
     for (const condition of ['pristine', 'weathered', 'worn'] as const) {
       const mesh = { ...calibrationSphere(origin, 1, name, 1), condition }
-      const settings = { splatLod: vintageDefaults.splatLod }
+      const settings = { splatLod: retroDefaults.splatLod }
       const prepared = prepareMaterial3D(mesh, file, pictures)
       const bound = vintage(prepared)
       expect(bound.material).toMatchObject({
@@ -134,7 +134,7 @@ test('Both looks bind the same 22 stock materials at every wear level', async ()
         metallic: file.metallic,
         bump: file.normalStrength,
       })
-      expect(bound.uniforms![vintageSceneOffset.metallic]).toBeCloseTo(file.metallic)
+      expect(bound.uniforms![retroSceneOffset.metallic]).toBeCloseTo(file.metallic)
       expect(bound.vertices[15]).toBe(['pristine', 'weathered', 'worn'].indexOf(condition))
       if (file.maps.colour) {
         expect(prepared.maps?.image).toBe(pictures[file.maps.colour])

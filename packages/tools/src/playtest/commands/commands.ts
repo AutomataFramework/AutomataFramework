@@ -7,12 +7,14 @@ import { commandRuns, through } from '../../game-browser/open.ts'
 import { startInput } from '../../game-runner/runs.ts'
 import type { Command, Io } from '../../lib/command-types.ts'
 import { usesDevelopment } from '../../lib/development-commands.ts'
-import { fail, ok } from '../../lib/result.ts'
-import { runEntropy, type EntropyResult } from '../entropy/entropy.ts'
-import { runFairness, type FairnessResult, type IncidentReport, type Proof } from '../fairness/fairness.ts'
+import { fail } from '../../lib/result.ts'
+import { runEntropy, entropyTable } from '../entropy/entropy.ts'
+import { runFairness, fairnessTable } from '../fairness/fairness.ts'
+import { build, humanReport } from '../packs/humans.ts'
+import { inspectPack } from '../packs/pack.ts'
 import { actionsOf } from '../personas/actions.ts'
-import { writePlaytestReport, type Finding, type PlaytestReport } from '../report.ts'
-import { secondsPerMinute, type RiskResult } from '../risk/frontier.ts'
+import { finishReport, type Finding, type PlaytestReport } from '../report.ts'
+import { secondsPerMinute, riskTable } from '../risk/frontier.ts'
 import { runRisk } from '../risk/risk.ts'
 import { openLab, type Lab } from '../timeline.ts'
 
@@ -40,6 +42,8 @@ const input = z.object({
   output: z.string().min(1).default('playtests').describe('Report folder inside the game.'),
 })
 const fairnessInput = input.extend({
+  pack: z.string().min(1).optional().describe('Inspect a saved playtest pack inside the game.'),
+  attempt: count.optional().describe('Attempt number starting at 1. Defaults to the latest attempt.'),
   play: z.string().min(1).optional().describe('Inspect one recorded play file inside the game.'),
   tick: count.optional().describe('Inspect only incidents at this tick of the recorded play.'),
 })
@@ -47,75 +51,6 @@ const riskInput = input.extend({
   forkEvery: count.default(600).describe('Ticks between branches.'),
   branchSeconds: count.default(10).describe('Seconds per branch.'),
 })
-
-function entropyTable({
-  normalisedEntropy,
-  dominantSymbolShare,
-  passive,
-  oneButton,
-  coverage,
-  pathDiversity,
-  campingShare,
-}: EntropyResult) {
-  const lines = [
-    '',
-    '## Input variety',
-    '',
-    ...Object.entries(normalisedEntropy).map(([name, value]) => '- ' + name + ' entropy ' + value.toFixed(3)),
-    '- Dominant symbol share ' + dominantSymbolShare.toFixed(3),
-  ]
-  if (coverage !== undefined)
-    lines.push('- Coverage ' + coverage + ', path diversity ' + pathDiversity + ', camping share ' + campingShare)
-  lines.push(
-    '',
-    '## Passive and one-button play',
-    '',
-    `- Survival rate ${passive.surviveRate}`,
-    `- Win rate ${passive.winRate}`,
-    `- Median progress ${passive.medianProgress}`,
-    `- First incident tick ${passive.firstIncidentTick ?? 'none'}`,
-    '',
-    '| Action | Mode | Score share | Win rate |',
-    '| --- | --- | --- | --- |',
-    ...oneButton.map(({ action, mode, scoreShare, winRate }) => `| ${action} | ${mode} | ${scoreShare} | ${winRate} |`),
-    '',
-  )
-  return lines.join('\n')
-}
-
-function table(risk: RiskResult) {
-  return [
-    '',
-    '## Risk and reward',
-    '',
-    '| Persona | Clear rate | Median score | Unscathed rate | Incidents per minute |',
-    '| --- | --- | --- | --- | --- |',
-    ...risk.whole.map(
-      ({ persona, clearRate, medianScore, unscathedRate, incidentsPerMinute }) =>
-        `| ${persona} | ${clearRate} | ${medianScore} | ${unscathedRate} | ${incidentsPerMinute.toFixed(2)} |`,
-    ),
-    '',
-  ].join('\n')
-}
-
-function fairnessTable({ incidents, cheapRate }: FairnessResult) {
-  const checks = ['telegraph', 'escape', 'input'] as const
-  return [
-    '',
-    '## Fairness',
-    '',
-    `${incidents.length} incidents, ${(100 * cheapRate).toFixed(1)}% with a violation.`,
-    '',
-    '| Check | Proven | Violated | Unproven |',
-    '| --- | --- | --- | --- |',
-    ...checks.map((check) => {
-      const total = (proof: Proof) =>
-        incidents.filter((incident: IncidentReport) => incident[check].proof === proof).length
-      return `| ${check} | ${total('proven')} | ${total('violated')} | ${total('unproven')} |`
-    }),
-    '',
-  ].join('\n')
-}
 
 // openTestState has validated the paths and replayed the prefix. Keep those inputs in the evidence.
 function prefix(cwd: string, id: string, tick: number) {
@@ -157,6 +92,8 @@ async function playtest(
 ) {
   const { state, output, seeds, seconds, budget } = options
   try {
+    if (options.pack && (options.play || state)) throw Error('Choose one pack, play or test state.')
+    if (options.attempt && !options.pack) throw Error('Choose a pack with --attempt.')
     const play = options.play ? readPlay(io.cwd, options.play) : undefined
     if (play && state) throw Error('Choose either a play or a test state.')
     if (options.tick !== undefined && (!play || options.tick > play.end.tick))
@@ -164,6 +101,10 @@ async function playtest(
     const development =
       (play && usesDevelopment(play)) || (state && stateUsesDevelopment(io.cwd, state)) ? io.say : undefined
     using lab = await openLab(io.cwd, development)
+    if (options.pack) {
+      const result = inspectPack(lab, io.cwd, options.pack, options.attempt, { budget, now })
+      return finishReport(io, output, result.report, result.evidence, fairnessTable(result.fairness))
+    }
     const context = { game: lab.game, host: lab.main, manifest: { id: lab.about.game } }
     const opened = state ? openTestState(io.cwd, state, context) : undefined
     if (opened && !opened.ok) return opened
@@ -197,17 +138,16 @@ async function playtest(
           players: start.players,
           runs: [...start.runs, ...recording.runs],
         })
-    const written = writePlaytestReport(io.cwd, output, report, evidence, section)
-    const problems: core.Problem[] = []
-    for (const finding of written.findings) {
-      const message = `${finding.level} ${finding.id} ${JSON.stringify(finding.evidence)}`
-      if (finding.level === 'fail')
-        problems.push({ file: join(output, 'report.json'), line: 1, message, fix: finding.fix })
-      else io.say(message + ' ' + finding.fix)
-    }
-    return problems.length ? fail(problems) : ok(written)
+    return finishReport(io, output, report, evidence, section)
   } catch (error) {
-    return fail([{ file: '', line: 1, message: String(error), fix: 'Check the game, probe and report folder.' }])
+    return fail([
+      {
+        file: '',
+        line: 1,
+        message: error instanceof Error ? error.message : String(error),
+        fix: 'Check the game, probe and report folder.',
+      },
+    ])
   }
 }
 
@@ -221,14 +161,14 @@ export const playtestCommands = [
       return playtest(options, io, now, (lab, settings) => {
         const { forkEvery, branchSeconds } = options
         const result = runRisk(lab, { ...settings, forkEvery, branchSeconds })
-        return { ...result, section: table(result.risk) }
+        return { ...result, section: riskTable(result.risk) }
       })
     },
   },
   {
     name: 'playtest fairness',
     tool: 'playtest_fairness',
-    summary: 'Check warnings, escape routes and evasive inputs across seeds or in a recorded play.',
+    summary: 'Check warnings, escape routes and evasive inputs in seeded runs, recorded plays or packs.',
     input: fairnessInput,
     run(options: z.output<typeof fairnessInput>, io: Io, now?: () => number) {
       return playtest(options, io, now, (lab, settings) => {
@@ -249,4 +189,6 @@ export const playtestCommands = [
       })
     },
   },
+  { name: 'playtest build', tool: 'playtest_build', ...build },
+  { name: 'playtest humans', tool: 'playtest_humans', ...humanReport },
 ] as const satisfies readonly Command[]

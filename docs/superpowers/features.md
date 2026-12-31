@@ -52,6 +52,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Save a local replay pack with `?playtest=1` | `packages/shell/tests/journeys/playtest-recorder.spec.ts` | "V-6 saves a loss and a checkpoint retry win locally with one Save button" |
 | Ship a game without the recorder | `packages/shell/tests/journeys/playtest-recorder.spec.ts` | "V-7 excludes the recorder from the built and exported 2D starter" |
+| Replay the downloaded loss and retry win | `packages/tools/tests/features/playtest/packs.test.ts` | "V-8 accepts the loss and retry win downloaded from the V-6 Save button" |
+| Replay a Save pack with `playtest fairness --pack <file> --attempt 1` | `packages/tools/tests/features/playtest/packs.test.ts` | "V-8 replays Save packs from start and a gzip checkpoint and proves every incident" |
+| Reject a mismatched replay before analysis | `packages/tools/tests/features/playtest/packs.test.ts` | "V-8 refuses a changed end hash before reading any probe or writing a report" |
+| Review retries, quits, pauses and learning | `packages/tools/tests/features/playtest/packs.test.ts` | "playtest humans: command line reports four signals from ten packs and exits one" |
+| Build a game for local recording | `packages/tools/tests/features/playtest/packs.test.ts` | "playtest build: command line includes the recorder only in dist-playtest" |
 | Inspect a recorded death | `packages/tools/tests/features/playtest/fairness.test.ts` | "playtest fairness inspects a recorded incident and writes replay evidence" |
 | Export a game for the web or itch.io | `packages/tools/tests/features/commands/export.test.ts` | "export: command line applies target and game tags and keeps only playable files" |
 | Discover local and installed extensions | `packages/tools/tests/features/commands/extensions.test.ts` | "discovery reads a named package and local flags without executing them and refreshes the generated list" |

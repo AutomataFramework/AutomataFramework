@@ -171,3 +171,38 @@ export function runEntropy<GameState>(lab: Lab<GameState>, options: Options) {
   }
   return { report, entropy, evidence }
 }
+
+export function entropyTable({
+  normalisedEntropy,
+  dominantSymbolShare,
+  passive,
+  oneButton,
+  coverage,
+  pathDiversity,
+  campingShare,
+}: EntropyResult) {
+  const lines = [
+    '',
+    '## Input variety',
+    '',
+    ...Object.entries(normalisedEntropy).map(([name, value]) => '- ' + name + ' entropy ' + value.toFixed(3)),
+    '- Dominant symbol share ' + dominantSymbolShare.toFixed(3),
+  ]
+  if (coverage !== undefined)
+    lines.push('- Coverage ' + coverage + ', path diversity ' + pathDiversity + ', camping share ' + campingShare)
+  lines.push(
+    '',
+    '## Passive and one-button play',
+    '',
+    `- Survival rate ${passive.surviveRate}`,
+    `- Win rate ${passive.winRate}`,
+    `- Median progress ${passive.medianProgress}`,
+    `- First incident tick ${passive.firstIncidentTick ?? 'none'}`,
+    '',
+    '| Action | Mode | Score share | Win rate |',
+    '| --- | --- | --- | --- |',
+    ...oneButton.map(({ action, mode, scoreShare, winRate }) => `| ${action} | ${mode} | ${scoreShare} | ${winRate} |`),
+    '',
+  )
+  return lines.join('\n')
+}

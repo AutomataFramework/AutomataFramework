@@ -13,11 +13,13 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | --- | --- | --- |
 | `npm run bake` | `bake_figures` | Make 3D splats. Use `npm run bake -- hero` for one figure. |
 | `npm run map bake` | `map_bake` | Bake level geometry or navmeshes into static map files. |
-| `npm run check` | `check_game` | Find mistakes or use `--graph` to see references. |
+| `npm run check` | `check_game` | Find errors. Use `--graph` for references or `--fix` to restore framework skills. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
 | `npm run playtest risk` | `playtest_risk` | Compare cautious, greedy and novice play across seeds. |
-| `npm run playtest fairness` | `playtest_fairness` | Forensics for unfair or cheap deaths across seeds. |
+| `npm run playtest fairness` | `playtest_fairness` | Inspect deaths across seeds or use `--pack <file> --attempt 1`. |
 | `npm run playtest entropy` | `playtest_entropy` | Check input variety, paths and one-button exploits. |
+| `npm run playtest build` | `playtest_build` | Open dist-playtest/ with `?playtest=1` and choose Save. |
+| `npm run playtest humans` | `playtest_humans` | Review retries, quits and pauses in playtests/packs/. |
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
@@ -27,15 +29,12 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | `npm run delete` | `delete_content` | Edit references first. Try `npm run delete -- palette dusk`. |
 | `npm run new` | `scaffold_code` | Start a system, shader or module. Try `npm run new -- system collect`. |
 | `npm run rename` | `rename_content` | Rename an id and its references. Review any code mentions first. |
-| `npm run shot` | `take_screenshot` | After `npm run build`, save a picture of the game. |
+| `npm run shot` | `take_screenshot` | Capture the build. For 2D, use `--pipelines` to log shaders, then rebuild. |
 | `npm run smooth` | `check_smoothness` | After `npm run build`, measure frames. “Not measured” is not a pass. |
 | `npm run export` | `export_game` | Use `npm run export -- web` or `-- itch`. Only publish on request. |
 | `npm run docs` | `search_docs` | Find pages with `--action search --query light`, then `--action read --path`. |
 | `npm run link` | `make_link` | Only on request. Sign in first. Everything in the folder becomes public. |
 | `npm run team` | `show_team` | See whether one agent or a team builds the game, and who plays each role. |
-
-For 2D, `npm run shot -- --pipelines` also records which shaders to prepare during loading. Build again to use it.
-Run `npm run check -- --fix` to restore the framework's missing or changed skills.
 
 ## Assets and optional 3D commands
 2D games can brief, fetch and generate assets. For 3D, list @automataframework/world-builder in `automata.config.ts`.

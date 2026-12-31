@@ -120,3 +120,18 @@ export function frontier(whole: Sample[], branches: Sample[], measured: boolean)
   }
   return { risk, findings, evidence }
 }
+
+export function riskTable(risk: RiskResult) {
+  return [
+    '',
+    '## Risk and reward',
+    '',
+    '| Persona | Clear rate | Median score | Unscathed rate | Incidents per minute |',
+    '| --- | --- | --- | --- | --- |',
+    ...risk.whole.map(
+      ({ persona, clearRate, medianScore, unscathedRate, incidentsPerMinute }) =>
+        `| ${persona} | ${clearRate} | ${medianScore} | ${unscathedRate} | ${incidentsPerMinute.toFixed(2)} |`,
+    ),
+    '',
+  ].join('\n')
+}

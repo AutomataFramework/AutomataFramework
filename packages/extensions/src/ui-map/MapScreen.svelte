@@ -6,17 +6,23 @@
   import { getHost, type TabProps } from '@automataframework/shell/kit'
   import { createRuleManager, type Vector2D, clamp, length2D } from '@automataframework/core'
   import type { MapFile } from '../maps/schema.ts'
+  import { mapWaypoint } from '../maps/waypoint.ts'
   import { canTravel, placeFound, mapPins } from '../maps/maps.ts'
+  import { playerUp } from './minimap/radar.ts'
   import Drawing from './drawing/Drawing.svelte'
-  import { currentMap } from './drawing/plan.ts'
+  import { currentMap } from './plan/plan.ts'
   let { tab, screen, short }: TabProps = $props()
   const host = getHost()
-  const { game, t, parts, assetUrl, drawnTick } = host
+  const { game, t, parts, assetUrl, drawnTick, settings, hud } = host
   const { playerPosition } = parts
   const { depth } = game
   const plan = $derived(currentMap(host, String(tab.map)))
   const file = $derived(plan.file!)
   const player = $derived(screen.player)
+  const rotating = $derived.by(() => {
+    const item = $hud?.items.find((one) => one.type === 'minimap' && (!one.map || one.map === file.id))
+    return playerUp($settings.minimapHeading, item?.type === 'minimap' && item.heading)
+  })
   const memory = () => game.memory(player)
   const kinds = $derived.by(() => {
     void $drawnTick
@@ -34,18 +40,22 @@
     center = $state<Vector2D>(),
     revision = $state(0)
   let drawing: Drawing
-  let selection = $state.raw<{
-    point: Vector2D
-    place?: MapFile['places'][number] | undefined
-    slot?: number | undefined
-  }>()
+  type Place = MapFile['places'][number]
+  let selection = $state.raw<{ point: Vector2D; place?: Place | undefined; slot?: number | undefined }>()
+  const waypoint = $derived.by(() => {
+    void $drawnTick
+    void revision
+    return mapWaypoint(file, memory())
+  })
+  const selectedWaypoint = $derived(waypoint && selection?.point.x === waypoint.x && selection.point.y === waypoint.y)
   const place = $derived(selection?.place)
   const rules = createRuleManager()
   const travel = $derived(place && canTravel(file, memory(), place.id, rules, { tick: $drawnTick, player }))
   const asking = $derived($depth > 1 && place)
-  function choose(point: Vector2D, target?: MapFile['places'][number], slot?: number) {
+  const view = $derived({ plan, player, hidden, center, zoom, waypoint, revision })
+  function choose(point: Vector2D, target?: Place, slot?: number) {
     selection = { point, place: target, slot }
-    if (target) {
+    if (target && !selectedWaypoint) {
       center = point
       zoom = Math.max(zoom, 1.5)
     }
@@ -87,7 +97,7 @@
         if (!event.detail || !moved) choose(event.detail ? local(event) : drawing.world())
       }}
     ></button>
-    <Drawing bind:this={drawing} selected={place?.id} {plan} {player} {hidden} {center} {zoom} {choose} {revision} />
+    <Drawing bind:this={drawing} selected={place?.id} {choose} {...view} />
     <nav>
       <button
         aria-label={$t('findMe')}
@@ -117,13 +127,20 @@
       {#if place}
         <strong>{$t(place.name)}</strong>
         {#if place.travel}
-          <button class="primary" disabled={!travel} onclick={game.card}
+          <button data-travel disabled={!travel} onclick={game.card}
             >{!travel ? '🔒 ' : ''}{$t('travelHere')}{#if !travel}<br /><small>{$t('travelLocked')}</small>{/if}</button
           >
         {/if}
-      {:else if selection.slot !== undefined}
-        <button onclick={() => command('unpin', { slot: selection!.slot! })}>{$t('removePin')}</button>
+      {/if}
+      {#if selectedWaypoint}
+        <button class="primary" onclick={() => command('unwaypoint', {})}>{$t('clearWaypoint')}</button>
       {:else}
+        <button class="primary" onclick={() => command('waypoint', { ...selection!.point })}>{$t('setWaypoint')}</button
+        >
+      {/if}
+      {#if selection.slot !== undefined}
+        <button onclick={() => command('unpin', { slot: selection!.slot! })}>{$t('removePin')}</button>
+      {:else if !place && !selectedWaypoint}
         <button disabled={mapPins(file, memory()).length >= 8} onclick={() => command('pin', { ...selection!.point })}
           >{$t('addPin')}</button
         >
@@ -131,6 +148,10 @@
     </article>
   {:else}
     <aside>
+      {#if waypoint}<button onclick={() => command('unwaypoint', {})}>{$t('clearWaypoint')}</button>{/if}
+      <button data-part="chip" aria-pressed={rotating} onclick={() => host.set('minimapHeading', rotating ? 1 : 2)}
+        >{$t('rotateMinimap')}</button
+      >
       {#each kinds as kind}
         {@const on = !hidden.includes(kind.id)}
         <button
@@ -239,7 +260,7 @@
   button:disabled {
     border: 2px dashed;
   }
-  [aria-pressed='false'] {
+  [aria-pressed='false']:not([data-part='chip']) {
     text-decoration: line-through;
   }
   article {
@@ -266,7 +287,7 @@
     border: 2px solid;
   }
   [role='dialog'] strong,
-  .short article .primary {
+  .short article :is(.primary, [data-travel]) {
     grid-column: 1/-1;
   }
   .short :is(article, aside) {

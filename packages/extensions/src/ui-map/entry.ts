@@ -1,5 +1,5 @@
 import type { ShellExtension } from '@automataframework/shell/kit'
-import Mini from './Mini.svelte'
+import Mini from './minimap/Mini.svelte'
 import MapScreen from './MapScreen.svelte'
 /** Provides the map tab and minimap HUD item. */
 export const mapsUi: ShellExtension = {

@@ -42,6 +42,7 @@
 /** @typedef {{}} Checkpointreached1Inputs */
 /** @typedef {{}} Choiceclosed1Inputs */
 /** @typedef {{}} ChosenInputs */
+/** @typedef {{}} Clearwaypoint1Inputs */
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
 /** @typedef {{}} Clickright1Inputs */
@@ -333,6 +334,7 @@
 /** @typedef {{}} Roomcode1Inputs */
 /** @typedef {{}} Roomopen1Inputs */
 /** @typedef {{}} Roomsays1Inputs */
+/** @typedef {{}} Rotateminimap1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
 /** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Rowposition1Inputs */
 /** @typedef {{}} RumbleInputs */
@@ -369,6 +371,7 @@
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} Selectmenu1Inputs */
 /** @typedef {{}} SellInputs */
+/** @typedef {{}} Setwaypoint1Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
@@ -519,6 +522,7 @@ export const changecolour1: (inputs: Changecolour1Inputs) => LocalizedString;
 export const checkpointreached1: (inputs: Checkpointreached1Inputs) => LocalizedString;
 export const choiceclosed1: (inputs: Choiceclosed1Inputs) => LocalizedString;
 export const chosen: (inputs: ChosenInputs) => LocalizedString;
+export const clearwaypoint1: (inputs: Clearwaypoint1Inputs) => LocalizedString;
 export const clickleft1: (inputs: Clickleft1Inputs) => LocalizedString;
 export const clickmiddle1: (inputs: Clickmiddle1Inputs) => LocalizedString;
 export const clickright1: (inputs: Clickright1Inputs) => LocalizedString;
@@ -810,6 +814,7 @@ export const rightstickup2: (inputs: Rightstickup2Inputs) => LocalizedString;
 export const roomcode1: (inputs: Roomcode1Inputs) => LocalizedString;
 export const roomopen1: (inputs: Roomopen1Inputs) => LocalizedString;
 export const roomsays1: (inputs: Roomsays1Inputs) => LocalizedString;
+export const rotateminimap1: (inputs: Rotateminimap1Inputs) => LocalizedString;
 export const rowback1: (inputs: Rowback1Inputs) => LocalizedString;
 export const rowposition1: (inputs: Rowposition1Inputs) => LocalizedString;
 export const rumble: (inputs: RumbleInputs) => LocalizedString;
@@ -846,6 +851,7 @@ export const seethecode2: (inputs: Seethecode2Inputs) => LocalizedString;
 export const seeing: (inputs: SeeingInputs) => LocalizedString;
 export const selectmenu1: (inputs: Selectmenu1Inputs) => LocalizedString;
 export const sell: (inputs: SellInputs) => LocalizedString;
+export const setwaypoint1: (inputs: Setwaypoint1Inputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const shakestrength1: (inputs: Shakestrength1Inputs) => LocalizedString;
 export const share: (inputs: ShareInputs) => LocalizedString;
@@ -1016,6 +1022,7 @@ export type Changecolour1Inputs = {};
 export type Checkpointreached1Inputs = {};
 export type Choiceclosed1Inputs = {};
 export type ChosenInputs = {};
+export type Clearwaypoint1Inputs = {};
 export type Clickleft1Inputs = {};
 export type Clickmiddle1Inputs = {};
 export type Clickright1Inputs = {};
@@ -1405,6 +1412,7 @@ export type Rightstickup2Inputs = {};
 export type Roomcode1Inputs = {};
 export type Roomopen1Inputs = {};
 export type Roomsays1Inputs = {};
+export type Rotateminimap1Inputs = {};
 export type Rowback1Inputs = {
     action: NonNullable<unknown>;
 };
@@ -1452,6 +1460,7 @@ export type Seethecode2Inputs = {};
 export type SeeingInputs = {};
 export type Selectmenu1Inputs = {};
 export type SellInputs = {};
+export type Setwaypoint1Inputs = {};
 export type SettingsInputs = {};
 export type Shakestrength1Inputs = {};
 export type ShareInputs = {};

@@ -1,4 +1,4 @@
-import { addItem, marker, notice, signpost } from '@automataframework/core'
+import { addItem, faceFrom, hostOf, marker, notice, signpost } from '@automataframework/core'
 import { goalsUi } from '@automataframework/extensions/ui/goals'
 import { itemsUi } from '@automataframework/extensions/ui/items'
 import { journalUi } from '@automataframework/extensions/ui/journal'
@@ -16,6 +16,13 @@ const context = new URLSearchParams(location.search)
 game.systems!.onTick = [
   (simulation) => {
     const { tick, game: state } = simulation.state
+    if (context.has('radar')) {
+      faceFrom(hostOf(simulation.state), {
+        position2D: { x: 48, y: 178 },
+        degrees: Number(document.documentElement.dataset['heading'] ?? 0),
+      })
+      marker(simulation, { kind: 'entity', position2D: { x: 80, y: 162 } })
+    }
     if (context.has('markers')) {
       marker(simulation, { kind: 'waypoint', label: 'northGate', position2D: { x: 220, y: 26 } })
       marker(simulation, { kind: 'entity', glyph: 'key', label: 'ore', position2D: { x: 430, y: 250 } })

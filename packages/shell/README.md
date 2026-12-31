@@ -135,7 +135,7 @@ Keys and gamepads keep their own row with **Next**.
 
 ## Goals and the minimap
 
-Top-left text, counts and bars share one row in file order. The goal sits below it, or beside it in a game box
+Top-left values, counts and bars share one row in file order. The goal sits below it, or beside it in a game box
 up to 240 pixels tall. Top-right chips sit below the system buttons. Other slots keep their positions.
 
 With the goals and maps extensions and their UI entries enabled, try this HUD in a game with a score.
@@ -392,7 +392,8 @@ An optional `choices` list lets the checker verify translations and warns once p
 
 Any text chip can use `heart`, `star`, `circle` or `flag` in place of its visible label.
 Screen readers still hear the label and value. With `"icon": "flag"`, start with a verb, as in *Buy bread*.
-Keep instructions short enough for two lines at Bigger text 2. The top bar follows the same language
+Keep instructions short enough for two lines at Bigger text 2. Top-left instructions sit below the stats,
+or beside them in a game box up to 240 pixels tall. The top bar follows the same language
 choice and uses the name in `automata.json` when the game has no `gameName` message.
 
 ## Presentation flags

@@ -976,12 +976,15 @@ for (const axis of ['horizontal', 'vertical', undefined] as const)
       // Synthetic WebKit touches cannot capture a pointer. Start in the forgiving area just outside the disc.
       const start = browserName === 'webkit' && !vertical ? { x: at.x, y: at.y - home.radius - 8 } : at
       await finger.press(1, start)
-      await finger.move(1, { x: at.x + home.radius + 2, y: at.y - home.radius - 2 })
+      // The first touch switches the desktop banner to its shorter touch slide and moves the fixed ring.
+      await expect(page.locator('.automata-controls-banner')).toHaveAttribute('data-slide', 'touch')
+      const centre = vertical ? at : (await circles(page))[0]!
+      await finger.move(1, { x: centre.x + home.radius + 2, y: centre.y - home.radius - 2 })
       await frames(page, 3)
       const knob = await ring.locator('b').boundingBox()
       if (!knob) throw new Error('Missing knob')
-      const dx = knob.x + knob.width / 2 - at.x
-      const dy = knob.y + knob.height / 2 - at.y
+      const dx = knob.x + knob.width / 2 - centre.x
+      const dy = knob.y + knob.height / 2 - centre.y
       await finger.lift(1)
       if (axis) {
         expect(Math.abs(vertical ? dx : dy)).toBeLessThan(2)

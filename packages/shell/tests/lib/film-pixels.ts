@@ -23,9 +23,12 @@ export async function compare({ paint, browser }: { paint: string; browser: stri
     if (delta > 64) over64++
   }
   const parts = [
-    ...document.querySelectorAll('.chip.text,.chip.bar,.chip.count,.temporary.warn,.signpost,.caption,.hit-edge'),
+    ...document.querySelectorAll(
+      '[data-part=stats],.chip.bar > .bar,.temporary.warn > .bar,.words-chip,.chip.count,.signpost,.caption,.hit-edge',
+    ),
   ].map((node) => {
     const box = node.getBoundingClientRect()
+    const name = node.getAttribute('data-part') ?? node.closest('.chip')?.className ?? node.className
     // Compare the two edges of each centre scan using the strongest nearby colour change.
     const edges = (image: ImageData) =>
       [box.left, box.right, box.top, box.bottom].map((edge, index) => {
@@ -45,26 +48,30 @@ export async function compare({ paint, browser }: { paint: string; browser: stri
             at = place
           }
         }
-        if (best < 20) throw new Error('Missing edge ' + node.className + ' ' + index)
+        if (best < 20) throw new Error('Missing edge ' + name + ' ' + index)
         return at
       })
     const reference = edges(expected)
     return {
-      name: node.className,
+      name,
       delta: Math.max(...edges(actual).map((at, index) => Math.abs(at - reference[index]!))),
     }
   })
-  // A missing flag is too small to trip the full-frame threshold.
-  const flag = document.querySelector('.words-chip .picture')!.getBoundingClientRect()
-  let changed = 0
-  for (let y = Math.floor(flag.top); y < flag.bottom; y++)
-    for (let x = Math.floor(flag.left); x < flag.right; x++) {
-      const offset = 4 * (y * actual.width + x)
-      if (Math.abs(actual.data[offset]! - expected.data[offset]!) > 64) changed++
-    }
+  // A missing flag or timer can be too small to trip the full-frame threshold.
+  function difference(selector: string) {
+    const box = document.querySelector(selector)!.getBoundingClientRect()
+    let changed = 0
+    for (let y = Math.floor(box.top); y < box.bottom; y++)
+      for (let x = Math.floor(box.left); x < box.right; x++) {
+        const offset = 4 * (y * actual.width + x)
+        if (Math.abs(actual.data[offset]! - expected.data[offset]!) > 64) changed++
+      }
+    return changed / (box.width * box.height)
+  }
   const pixels = actual.width * actual.height
   return {
-    flagDifference: changed / (flag.width * flag.height),
+    flagDifference: difference('.words-chip .picture'),
+    timerDifference: difference('[data-part=stat] .chip.text'),
     fraction: over16 / pixels,
     strong: over64 / pixels,
     parts,

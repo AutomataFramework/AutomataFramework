@@ -1,0 +1,44 @@
+{
+  "format": 2,
+  "id": "controls",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "move",
+      "label": "Move",
+      "kind": "stick",
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:left"
+      ]
+    },
+    {
+      "id": "jump",
+      "label": "Jump",
+      "kind": "button",
+      "keys": [
+        "Space"
+      ],
+      "pad": [
+        "button:0"
+      ]
+    },
+    {
+      "id": "fire",
+      "label": "Fire",
+      "kind": "button",
+      "keys": [
+        "KeyF"
+      ],
+      "pad": [
+        "button:1"
+      ]
+    }
+  ],
+  "players": []
+}

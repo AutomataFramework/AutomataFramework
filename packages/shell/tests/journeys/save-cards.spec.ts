@@ -541,16 +541,16 @@ test('7: the damaged cards and their question are whole at each size, text size 
 }, info) => {
   test.setTimeout(300_000)
   const copy = await withSaveList(served.built)
-  // A real example's page shape (its banner, the top bar and the controls bar), so the game's box is 212 px tall in a
-  // 640 by 360 page (card critic, I1 and N3).
+  // The 52px top bar and 34px touch strip leave 274px for the game on a 640 by 360 page.
   const example = await framed(copy.dir, { controlsBanner: true, topBar: {} }, { start: 'own' })
   await seedDamaged(page)
   await open(page, copy.url)
   const looks = [{ url: copy.url, size: page.viewportSize() }]
-  // The small phone upright, sideways in a real example's 212 px game box, and a bare 640 by 212 page.
+  // Keep the framed and bare 212px cases alongside the sideways phone.
   if (info.project.name === 'small-phone')
     looks.push(
       { url: example.url, size: { width: 640, height: 360 } },
+      { url: example.url, size: { width: 640, height: 298 } },
       { url: copy.url, size: { width: 640, height: 212 } },
     )
   const found: string[] = []
@@ -578,6 +578,10 @@ test('7: the damaged cards and their question are whole at each size, text size 
       await screenIs(page, 'saves')
       await page.evaluate(() => document.fonts.ready)
       await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      if (url === example.url) {
+        const box = await page.locator('.automata-shell').boundingBox()
+        expect(box?.height).toBe(size?.height === 360 ? 274 : 212)
+      }
       const shape = url === example.url ? ' example' : ''
       const at = `${size?.width}x${size?.height}${shape} ${language} text ${textSize}${readableFont ? ' letters' : ''}`
       for (const problem of await layoutProblems(page)) found.push(`${at} list: ${problem}`)

@@ -240,7 +240,8 @@ test("every command and MCP tool is in the tools skill and the game's scripts", 
       rows.some((line) => line.startsWith(`| \`npm run ${name}\` | \`${tool}\` |`)),
       name,
     ).toBe(true)
-    expect(scripts[name]).toBe(`automata ${name}`)
+    const script = name.split(' ')[0]!
+    expect(scripts[script]).toBe(`automata ${script}`)
   }
 })
 

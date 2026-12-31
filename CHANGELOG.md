@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Map waypoints
+
+- Choose **Set waypoint** on the Map to follow a saved destination. **Clear waypoint** returns to the tracked goal. Both views trace the route, and the minimap points to targets beyond its edge.
+- Use `setWaypoint`, `mapWaypoint` and `clearWaypoint` from `@automataframework/extensions/maps` or send the player commands `map.waypoint` and `map.unwaypoint`.
+
+<!-- Public API: 608f3bf7f50a8ac094318fa15e7e4647c7fe83c6cb64e64efefaa30471034e66 -->
+
+### Minimap radar
+
+- The radar follows the player and uses the shared `parts.facing` heading. Without an explicit heading, it infers direction after one unit of movement, even across several ticks.
+- Set `Settings.minimapHeading` to follow the game default (0), keep north up (1) or keep the player facing up (2). Read the active HUD from `Host.hud`.
+
+<!-- Public API: ea3e0523e83197ddc64a5d3147c9e87eb1137e4fcc5f99c75a20ac4f3b4ee130 -->
+
+### Headless playtest probes
+
+- Games can export a typed `PlaytestProbe` from `src/playtest.ts` to describe progress, health, rewards and threats without adding test code to the game bundle.
+
+<!-- Public API: 31cacf69ef80730be6cb5363429f18458c9723dacdc89b76aba250195cd9f4f3 -->
+
 ### Map markers
 
 - Both map views label rooms and show doors, checkpoints and signs from the level. Set `markers.rooms` or `markers.places` to `false` to hide either layer. Discovered places can use any of the 18 legend glyphs.

@@ -45,6 +45,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Checkpointreached1Inputs */
 /** @typedef {{}} Choiceclosed1Inputs */
 /** @typedef {{}} ChosenInputs */
+/** @typedef {{}} Clearwaypoint1Inputs */
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
 /** @typedef {{}} Clickright1Inputs */
@@ -336,6 +337,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Roomcode1Inputs */
 /** @typedef {{}} Roomopen1Inputs */
 /** @typedef {{}} Roomsays1Inputs */
+/** @typedef {{}} Rotateminimap1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
 /** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Rowposition1Inputs */
 /** @typedef {{}} RumbleInputs */
@@ -372,6 +374,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} Selectmenu1Inputs */
 /** @typedef {{}} SellInputs */
+/** @typedef {{}} Setwaypoint1Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
@@ -1114,6 +1117,21 @@ export const chosen = /** @type {((inputs?: ChosenInputs, options?: { locale?: "
 	if (locale === "es") return __es.chosen(inputs)
 	return __en.chosen(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Clear waypoint" |
+*
+* @param {Clearwaypoint1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const clearwaypoint1 = /** @type {((inputs?: Clearwaypoint1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Clearwaypoint1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.clearwaypoint1(inputs)
+	return __en.clearwaypoint1(inputs)
+});
+export { clearwaypoint1 as "clearWaypoint" }
 /**
 * | output |
 * | --- |
@@ -5433,6 +5451,21 @@ export { roomsays1 as "roomSays" }
 /**
 * | output |
 * | --- |
+* | "Rotate minimap" |
+*
+* @param {Rotateminimap1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const rotateminimap1 = /** @type {((inputs?: Rotateminimap1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Rotateminimap1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.rotateminimap1(inputs)
+	return __en.rotateminimap1(inputs)
+});
+export { rotateminimap1 as "rotateMinimap" }
+/**
+* | output |
+* | --- |
 * | "Put {action} back" |
 *
 * @param {Rowback1Inputs} inputs
@@ -5964,6 +5997,21 @@ export const sell = /** @type {((inputs?: SellInputs, options?: { locale?: "en" 
 	if (locale === "es") return __es.sell(inputs)
 	return __en.sell(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Set waypoint" |
+*
+* @param {Setwaypoint1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const setwaypoint1 = /** @type {((inputs?: Setwaypoint1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Setwaypoint1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.setwaypoint1(inputs)
+	return __en.setwaypoint1(inputs)
+});
+export { setwaypoint1 as "setWaypoint" }
 /**
 * | output |
 * | --- |

@@ -1,4 +1,5 @@
 import { test, expect, framed, open, frames, padStandIn, padPress } from '../lib/fixture.ts'
+import { changeFile } from '../lib/change-file.ts'
 import { addMap } from '../lib/map.ts'
 import { keep } from '../lib/notice-page.ts'
 
@@ -141,7 +142,7 @@ for (const language of ['en', 'es']) {
       await screen.locator('article button').last().click()
       await expect(screen.locator('.pin')).toHaveCount(0)
       await north.click()
-      await expect(screen.locator('article .primary')).toBeDisabled()
+      await expect(screen.locator('article [data-travel]')).toBeDisabled()
       await shots('map-locked')
       await fit.click()
       if (info.project.name === 'computer') await east.press('Enter')
@@ -150,7 +151,7 @@ for (const language of ['en', 'es']) {
         await padPress(page, 0)
       } else await east.tap()
       await shots('map-place')
-      const travel = screen.locator('article .primary')
+      const travel = screen.locator('article [data-travel]')
       if (info.project.name === 'computer') await travel.press('Enter')
       else if (info.project.name === 'tablet') {
         await travel.focus()
@@ -193,6 +194,7 @@ test('B48 B49 · always-on map shows a saved pin and an in-view flag', async ({ 
     await expect(page.locator('[data-part=minimap]')).toHaveCSS('opacity', '1')
     await mini.click()
     const screen = page.locator('.game-screen')
+    await screen.getByRole('button', { name: 'Find me' }).click()
     await screen.locator('.surface').press('Enter')
     await screen.locator('article button').last().click()
     await screen.locator('[data-tab-bar] > button').last().click()
@@ -205,6 +207,56 @@ test('B48 B49 · always-on map shows a saved pin and an in-view flag', async ({ 
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem('automata:test-game:save:2')))
       .toContain('map.town.pin.0')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('a waypoint leads around a wall and clearing it restores the tracked goal', async ({ page, served }, info) => {
+  const copy = await framed(served.built, {})
+  try {
+    addMap(copy.dir, true)
+    changeFile(copy.dir, 'roads.json', () => ({
+      kind: 'paths',
+      format: 2,
+      id: 'roads',
+      grid: {
+        cellSize: 100,
+        diagonals: false,
+        rows: ['.....#.....', '.....#.....', '.....#.....', '...........', '...........', '...........'],
+      },
+    }))
+    await keep(page, { language: 'en' })
+    await open(page, copy.url, '?wayfind&touch')
+    const mini = page.locator('[data-part=minimap] button:visible, [data-action=map]:visible')
+    await mini.click()
+    const screen = page.locator('.game-screen')
+    const route = screen.locator('[data-layer="route"]')
+    const goal = await route.getAttribute('d')
+    expect(goal).toMatch(/L450 350L550 350L650 350.*L1050 140$/)
+    await expect(route).toHaveAttribute('stroke-dasharray', '7 6')
+    await screen.getByRole('button', { name: 'East gate' }).click()
+    const set = screen.getByRole('button', { name: 'Set waypoint' })
+    await set.click()
+    await expect(route).toHaveAttribute('d', /L450 350L550 350L650 350.*L930 225$/)
+    const marker = screen.locator('[data-kind=waypoint]')
+    await expect(marker.locator('circle')).toBeVisible()
+    await page.screenshot({ path: info.outputPath('waypoint.png'), scale: 'css' })
+    await screen.locator('[data-tab-bar] > button').last().click()
+    await page.setViewportSize({ width: 1000, height: 720 })
+    await expect(mini.locator('[data-layer=route]')).toHaveAttribute('stroke-dasharray', '3 3')
+    await expect(mini.locator('[data-layer=route]')).toHaveAttribute('d', /L930 225$/)
+    await expect(mini.locator('[data-objective]')).toBeVisible()
+    await mini.click()
+    await marker.click()
+    await screen.locator('article').getByRole('button', { name: 'Clear waypoint' }).click()
+    await expect(marker).toHaveCount(0)
+    await expect(route).toHaveAttribute('d', goal!)
+    await screen.locator('.surface').press('Enter')
+    await set.click()
+    await expect(route).toHaveAttribute('d', /L550 260$/)
+    await screen.locator('aside').getByRole('button', { name: 'Clear waypoint' }).click()
+    await expect(route).toHaveAttribute('d', goal!)
   } finally {
     await copy.close()
   }

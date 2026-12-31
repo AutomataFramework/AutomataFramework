@@ -11,6 +11,8 @@ import { geminiImagen } from '../asset-adapters/image/gemini-imagen.ts'
 import { meshy } from '../asset-adapters/model/meshy.ts'
 import { tripo } from '../asset-adapters/model/tripo.ts'
 import { rodin } from '../asset-adapters/model/rodin.ts'
+import { fal } from '../asset-adapters/router/fal.ts'
+import { replicate } from '../asset-adapters/router/replicate.ts'
 
 export const builtinAdapters: readonly AssetAdapter[] = [
   ambientcg,
@@ -24,6 +26,8 @@ export const builtinAdapters: readonly AssetAdapter[] = [
   stableAudio,
   synth,
   soundfont,
+  fal,
+  replicate,
 ]
 
 const text = z.string().trim().min(1)

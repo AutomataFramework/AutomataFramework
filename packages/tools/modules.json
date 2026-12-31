@@ -6,6 +6,7 @@
   "asset-adapters/stock",
   "asset-adapters/image",
   "asset-adapters/model",
+  "asset-adapters/router",
   "asset-adapters/bridges",
   "asset-acquire",
   "extensions",

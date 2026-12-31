@@ -4,7 +4,7 @@ import { delimiter, dirname, join } from 'node:path'
 import { z } from 'zod'
 import { readBrief } from '../asset-adapters/brief.ts'
 import { provenanceSchema, type AssetAdapter, type GenerateOptions } from '../asset-adapters/contract/contract.ts'
-import { readLedger, writeLedger } from '../asset-adapters/ledger.ts'
+import { readLedger, saved, writeLedger } from '../asset-adapters/ledger.ts'
 import { gate, meter } from '../asset-adapters/spend.ts'
 import type { Io } from '../lib/command-types.ts'
 import { nodeFolder } from '../lib/node-folder.ts'
@@ -32,18 +32,6 @@ export function readiness(adapter: AssetAdapter, settings: Settings, io: Io) {
   return 'ready'
 }
 const digest = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex')
-const common = { hash: z.string(), seed: z.int() }
-const saved = z.union([
-  z.object({ ...common, status: z.literal('pending'), taskId: z.string().min(1) }),
-  z.object({
-    ...common,
-    status: z.enum(['fetched', 'prepared']),
-    files: z.array(z.string()),
-    rawSha256: z.array(z.string()),
-    provenance: provenanceSchema,
-    at: z.iso.date(),
-  }),
-])
 type Session = Io & { adapters: readonly AssetAdapter[]; settings: Settings }
 
 export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof input>, io: Session) {
@@ -83,6 +71,7 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
     return ok(results.flat())
   }
   const key = id + '.' + outputs[0]!.class
+  const vector = 'intake/vectors/' + id + '.svg'
   const folder = nodeFolder(cwd)
   const path = join(cwd, 'intake/.acquire', key + '.json')
   if ([dirname(path), path].some((file) => lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()))
@@ -141,7 +130,8 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
       const valid = await Promise.all(
         files.map(async (file, index) => {
           const target = outputs[index]!.file
-          if (file !== target && file.replace(/\.(ogg|mp3)$/, '.wav') !== target) return false
+          const svg = capability === 'image' && file === vector
+          if (!svg && file.replace(/\.(ogg|mp3)$/, '.wav') !== target) return false
           return digest(await folder.read(file)) === rawSha256[index]
         }),
       ).catch((error) => {
@@ -172,7 +162,7 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
       const file = result.files.find((item) => item.class === output.class)
       if (!file) throw Error('Missing ' + output.class + ' file.')
       const format = extension(capability, file.bytes)
-      return { path: output.file.replace(/\.wav$/, '.' + format), bytes: file.bytes }
+      return { path: format === 'svg' ? vector : output.file.replace(/\.wav$/, '.' + format), bytes: file.bytes }
     })
     const record = {
       files: data.map((item) => item.path),
@@ -191,11 +181,15 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
   for (const output of outputs)
     ledger.assets[id + '.' + output.class] = { ...provenance, at, adapter: adapter.name, rawSha256 }
   await writeLedger(cwd, ledger, settings.redact)
+  const summary = { adapter: adapter.name, files, prepared: false, provenance, costUsd: provenance.costUsd }
+  if (files[0] === vector) {
+    say('Saved ' + vector + '.')
+    return ok(summary)
+  }
   const clearance = stock
     ? 'LICENSE: CC0-1.0. ' + adapter.label + ' ' + provenance.sourceUrl + ' fetched ' + at + '.'
     : (values.clearance ?? io.env.CLEARANCE ?? settings.adapters[adapter.name]?.clearance)?.replaceAll('{date}', today)
   if (clearance && settings.redact(clearance) !== clearance) throw Error('Remove secrets from the clearance.')
-  const summary = { adapter: adapter.name, files, prepared: !!clearance, provenance, costUsd: provenance.costUsd }
   for (const [index, { prepare, commands }] of preparation.entries()) {
     const file = files[index]!
     if (!clearance) say('Saved ' + file + '. Prepare it with: ' + commands[0]!.replace(outputs[index]!.file, file))
@@ -214,5 +208,5 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
   const check = await io.command!('check')!({})
   if (!check.ok) return check
   save({ ...record, status: 'prepared' })
-  return ok(summary)
+  return ok({ ...summary, prepared: true })
 }

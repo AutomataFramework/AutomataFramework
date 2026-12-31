@@ -13,6 +13,8 @@ import type { Outside } from '../asset-adapters/contract/outside.ts'
 import type { loadAdapterSettings } from '../asset-adapters/settings.ts'
 import type { Io } from '../lib/command-types.ts'
 import type { Json } from '@automataframework/core'
+import { extension, limit } from '../asset-adapters/contract/format.ts'
+export { extension }
 
 const real: Outside = {
   send: (request) => fetch(request),
@@ -35,22 +37,6 @@ const real: Outside = {
     )
     return client
   },
-}
-
-const limit = 512 * 1024 * 1024
-export function extension(capability: AssetCapability, bytes: Uint8Array) {
-  if (!(bytes instanceof Uint8Array) || bytes.length > limit) throw Error('Expected at most 512 MB of asset data.')
-  const head = Buffer.from(bytes.subarray(0, 12)).toString('latin1')
-  if (capability === 'model3D') {
-    if (head.startsWith('glTF')) return 'glb'
-  } else if (['image', 'pbr', 'hdri'].includes(capability)) {
-    if (head.startsWith('\x89PNG\r\n\x1a\n') || /^(\xff\xd8\xff|RIFF.{4}WEBP)/s.test(head)) return 'png'
-  } else {
-    if (head.length >= 12 && head.startsWith('RIFF') && head.slice(8, 12) === 'WAVE') return 'wav'
-    if (head.startsWith('OggS')) return 'ogg'
-    if (/^(ID3|\xff[\xe0-\xff])/.test(head)) return 'mp3'
-  }
-  throw Error('Unexpected file format for ' + capability + '.')
 }
 
 export type Settings = ReturnType<typeof loadAdapterSettings>

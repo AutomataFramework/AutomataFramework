@@ -1,3 +1,4 @@
+import { rememberColours } from '../geometry/vertex-colour.ts'
 import { readClips } from './clips.ts'
 import { type Result, normalize3D, cross, dot, subtract3D } from '@automataframework/core'
 import { type Matrix4, compose, multiply, transform } from '../geometry/matrix.ts'
@@ -184,6 +185,7 @@ export function vertices3D({ positions, normals, coordinates, colours, indices, 
       corner * 11,
     )
   }
+  rememberColours(vertices, colours, indices, positions.length / 3, material.factor)
   return vertices
 }
 export function readPrimitives3D<Part>(

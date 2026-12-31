@@ -1,8 +1,15 @@
+import { paintedVertices } from '../../geometry/vertex-colour.ts'
 import type { BuiltMesh } from '../../built-scene/types.ts'
 import type { Material } from '../../materials/material.ts'
 import type { TextureSource } from '../../geometry/batches.ts'
 import { wearLevels } from '../../materials/stock.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
+
+export function surfaceVertices(mesh: BuiltMesh) {
+  const vertices = new Float32Array(mesh.sky.length * 17)
+  if (mesh.paintedLight) paintedVertices.set(vertices, mesh.paintedLight)
+  return vertices
+}
 
 export function surfaceMaps(file: Material, mesh: BuiltMesh, pictures: Readonly<Record<string, TextureSource>>) {
   const { maps, repeat, tintMask, normalStrength, roughness } = file

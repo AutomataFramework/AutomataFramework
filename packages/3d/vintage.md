@@ -84,3 +84,27 @@ The inspection stage draws at tick zero with seed 7. It shifts the projection ri
 number of native pixels and reads 640 × 360 RGBA, 16-bit owners and linear depth. Counts cover the
 active sun and up to 32 point lights, plus geometry draws and triangles in the colour pass.
 The command releases the stage. Direct callers should call `release()` when finished.
+
+## Painted light
+
+Open `/looks/?vertexLight=both` to see amber pools on the cobbles and a cool rim above the eaves. Painted modes start at night. Add `&atmosphere=day` to compare all four modes under the same sky. The example fills the stream directly so the normal courtyard bake stays unchanged.
+
+With `painted`, vertex RGB replaces static daylight and lamps add light per pixel. With `both`, lamps add light at vertices instead. The sum multiplies the surface texture. Emission stays additive. Meshes without a stream keep daylight. Use `lamps` for daylight with vertex lamps or `off` for the original lighting.
+
+Each stroke has a stable id. Append it with `sceneKind3D().ops.addPaintedLight(file, scene.paintedLight, stroke)` and remove it with `removePaintedLight(file, scene.paintedLight, stroke.id)`. Apply the returned operation through the editor like any other content change.
+
+```json
+{
+  "id": "window",
+  "position3D": [2, 1, 3],
+  "radius": 4,
+  "colour": [1.25, 0.82, 0.4],
+  "strength": 0.75,
+  "mode": "add",
+  "sector": "hall"
+}
+```
+
+The first stroke starts every vertex at dark grey (0.25 per channel, byte 32). Strokes run in file order with linear falloff over the radius in metres. Use `add` for pools of light, `multiply` to darken creases and `replace` to set a colour at full strength. Omit `sector` to paint across boundaries. Byte 128 preserves the texture at full brightness and 255 gives almost twice that light. Scenes without strokes have no stream.
+
+A single scene and plan pair automatically. For multiple files the build looks for the scene matching the plan id. You can also pass `paintedLight: scene.paintedLight` directly to `bakeLight`. For an imported mesh, set the material's `vertexColour` to `tint` to multiply its base colour by `COLOR_0`, or to `light` to use it as the Vintage stream. Plain and Modern omit that light and record the omission in the trace.

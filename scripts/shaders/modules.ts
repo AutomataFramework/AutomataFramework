@@ -176,7 +176,11 @@ const choices = (features: readonly string[]) =>
   Array.from({ length: 2 ** features.length }, (_, mask) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
-    if (set.includes('CLOUD_SHADOW') && (set.includes('DEPTH_ONLY') || set.includes('UNLIT'))) return false
+    if (
+      set.some((name) => ['PAINTED_LIGHT', 'VERTEX_LAMPS', 'CLOUD_SHADOW'].includes(name)) &&
+      set.some((name) => name === 'DEPTH_ONLY' || name === 'UNLIT')
+    )
+      return false
     if (set.includes('CARD') && !set.includes('LATE')) return false
     if (
       set.includes('RADIAL') &&

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Painted light in Vintage
+
+- Set `vertexLight` to `painted` to replace daylight with vertex RGB and add local lights per pixel. Use `both` to add those lights at vertices or `lamps` to keep daylight with vertex lamps. Existing looks start with this setting off.
+- Add scene strokes through `sceneKind3D().ops` and pass the scene's `paintedLight` to `bakeLight`. The [courtyard](packages/3d/vintage.md#painted-light) shows the same stream format.
+- Choose `vertexColour: "tint"` for imported colour or `"light"` for Vintage illumination. Modern and Plain report omitted light in the frame trace.
+
+<!-- Public API: 422b91cd8965fd1372f7a338d29cb0a078c50f8c20d1e20ee584e01444b9f282 -->
+
 ### Clouds and sun shadows
 
 - Set `passes.medium.clouds` to `layer` for clouds in Modern's sky cube. High and Ultra also support `volume` on WebGPU. WebGL2 draws the layer instead. All presets keep clouds off.

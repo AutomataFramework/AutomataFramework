@@ -155,6 +155,19 @@ export const contactWeight = Fn(([world, pool, settings]: [Triple, Row, Row]) =>
   return settings.x.mul(edge).mul(edge).div(lift.mul(lift).add(1))
 })
 
+export function contactShade(lights: Lighting['lights'], world: Triple, normal: Triple) {
+  const contact = float(0).toVar()
+  Loop(contactLimit, ({ i }) => {
+    const region = lights.contact(i),
+      pool = region.positionRadius.toVar()
+    If(pool.w.lessThanEqual(0), () => {
+      Break()
+    })
+    contact.addAssign(contactWeight(world, pool, region.strengthAspect))
+  })
+  return contact.min(0.42).mul(normal.y.max(0)).oneMinus()
+}
+
 export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient: Triple, weight: Scalar) =>
   Fn(() => {
     const { lights } = data
@@ -162,25 +175,12 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
       sun = lights.sunDirectionStrength,
       tint = lights.sunTintAmbient
     const cosine = dot(normal, sun.xyz).max(0).toVar()
-    const direct = tint.rgb
-      .mul(sun.w)
-      .mul(cosine)
-      .mul(weight)
-      .mul(data.cloud(world, visibility(data, world, cosine)))
-    const contact = float(0).toVar()
-    Loop(contactLimit, ({ i }) => {
-      const region = lights.contact(i),
-        pool = region.positionRadius.toVar()
-      If(pool.w.lessThanEqual(0), () => {
-        Break()
-      })
-      contact.addAssign(contactWeight(world, pool, region.strengthAspect))
-    })
-    const total = ambient
-      .mul(tint.w)
-      .add(direct)
-      .add(pointLights(data, world, normal))
-    return total.mul(contact.min(0.42).mul(normal.y.max(0)).oneMinus())
+    const sunLight = tint.rgb.mul(sun.w).mul(cosine).mul(weight)
+    const direct = sunLight.mul(data.cloud(world, visibility(data, world, cosine)))
+    const shade = contactShade(lights, world, normal)
+    const daylight = ambient.mul(tint.w).add(direct)
+    const total = daylight.add(data.lamps ?? pointLights(data, world, normal))
+    return total.mul(shade)
   })()
 export const skyLight = Fn(([sky, tint]: [Triple, Triple]) => {
   const z = sky.y.abs().oneMinus().sub(sky.z.abs())

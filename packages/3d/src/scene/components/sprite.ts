@@ -1,6 +1,6 @@
 import { field, sceneFields } from '@automataframework/core'
 import { z } from 'zod'
-import { id } from '../materials/colour.ts'
+import { id } from '../../materials/colour.ts'
 
 const layer = field(id, { label: 'Sorting layer' })
 export const sortingLayers = z.array(layer).optional()

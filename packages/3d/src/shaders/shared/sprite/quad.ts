@@ -15,7 +15,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { recordAt } from './records.ts'
+import { recordAt } from '../records.ts'
 import { LinearFilter, type Node, type TextureNode } from 'three/webgpu'
 
 export const spriteInputs: readonly ShaderInput[] = [

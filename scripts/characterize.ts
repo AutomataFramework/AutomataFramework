@@ -29,6 +29,8 @@ const changedProgram = (line: string) => {
     /^(vintage|modern) (sprite|scene|mesh|decal|rain|pond|clear and water|light clusters)/.test(name)
   )
 }
+const parallelComposite = (line: string) =>
+  line.includes(' | modern composite | ') && line.includes(' | ORTHOGRAPHIC | ')
 const cloud = (line: string) => line.includes(' | CLOUD_SHADOW | ')
 const pixel = (line: string) => line.includes(' | vintage pixel | ') || line.includes(' | PIXEL_GRID | ')
 const paletteVariant = (line: string) =>
@@ -102,7 +104,13 @@ if (mode === '--times' && output) {
       check('frames-m4a-0', { ...current, chromium })
       const atmosphere: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-1.snap'), 'utf8'))
       compare('cloud shadows', atmosphere.filter(cloud), shaders.filter(cloud))
-      const earlier = shaders.filter((line) => !pixel(line) && !cloud(line))
+      // Without a fog binding both camera projections must produce identical composite programs.
+      const earlier = shaders.filter((line) => !pixel(line) && !cloud(line) && !parallelComposite(line))
+      compare(
+        'orthographic composite without fog',
+        earlier.filter((line) => line.includes(' | modern composite | ')),
+        shaders.filter(parallelComposite).map((line) => line.replace(' | ORTHOGRAPHIC', '')),
+      )
       const previous: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-a-24d.snap'), 'utf8'))
       const original: string[] = JSON.parse(readFileSync(join(baseline, 'shaders.snap'), 'utf8'))
       compare(

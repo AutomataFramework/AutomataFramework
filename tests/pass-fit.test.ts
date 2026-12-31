@@ -23,6 +23,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
   const baseline = [
     'views',
     'sky',
+    'volumetricFog',
     'clouds',
     'paletteTable',
     'translucentSplats',
@@ -95,6 +96,9 @@ for (const [tier, ceiling] of Object.entries({ low: 1, medium: 1, high: 2, ultra
 for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
   test(tier + ' keeps the gradient and caps the scattering sky', () => {
     const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].volumetricFog).toBe('off')
+    expect(schema.parse({}).volumetricFog).toBe('off')
+    expect(schema.safeParse({ volumetricFog: 'froxel' }).success).toBe(tier !== 'low')
     expect(qualityPresets[tier].sky).toBe('gradient')
     expect(schema.parse({}).sky).toBe('gradient')
     expect(schema.safeParse({ sky: 'scattering' }).success).toBe(tier !== 'low')
@@ -116,6 +120,18 @@ test('only missing float targets lower scattering to the gradient', () => {
     ])
   }
   expect(traceTable.sky).toEqual({ plain: 'unread', retro: 'unread', physical: 'read' })
+})
+
+test('only compute draws froxels and the fallback preserves the height fog request', () => {
+  const requested = { ...qualityPresets.medium, volumetricFog: 'froxel' } as const
+  for (const look of [modernLook(), vintageLook()]) {
+    expect(look.fit(webgpu, requested).lowered).toEqual([])
+    const fitted = look.fit(webgl2, requested)
+    expect(fitted.passes.volumetricFog).toBe('froxel')
+    expect(fitted.lowered).toContainEqual(
+      expect.objectContaining({ pass: 'volumetricFog', from: 'froxel', to: 'analytic' }),
+    )
+  }
 })
 
 for (const tier of ['low', 'medium', 'high', 'ultra'] as const)

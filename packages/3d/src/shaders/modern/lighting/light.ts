@@ -185,7 +185,7 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
 }
 
 // One normalized RGBA texel carries the four bytes of a cluster word on both backends.
-function clusterMask(data: Lighting, point: Triple) {
+export function clusterMask(data: Pick<Lighting, 'grid' | 'lights' | 'orthographic' | 'limit'>, point: Triple) {
   const { grid } = data
   if (!grid) return
   const relative = data.orthographic

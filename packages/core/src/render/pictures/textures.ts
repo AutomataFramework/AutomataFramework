@@ -11,6 +11,7 @@ import {
   RenderTarget,
   RepeatWrapping,
   StorageTexture,
+  Storage3DTexture,
   type Texture,
 } from 'three/webgpu'
 import { formats, isDepth, textureBytes } from './formats.ts'
@@ -80,7 +81,12 @@ function target({ width, height, format, shape = 'flat', mipLevels = 1 }: Textur
 
 function create(description: TextureDescription) {
   if (description.use.includes('target')) return { texture: target(description) }
-  if (description.use.includes('storage')) return { texture: new StorageTexture(description.width, description.height) }
+  if (description.use.includes('storage')) {
+    const { width, height, layers } = description
+    return {
+      texture: layers && layers > 1 ? new Storage3DTexture(width, height, layers) : new StorageTexture(width, height),
+    }
+  }
   return picture(description)
 }
 

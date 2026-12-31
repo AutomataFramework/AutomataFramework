@@ -17,7 +17,7 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 const hasRenderer = (surface: { rendererName3D(): string }) => surface.rendererName3D() !== 'none'
 
-function solarDay() {
+function solarDay(atmosphere: 'day' | 'sunmist') {
   const clock = { latitude: 42, day: 81, north: 0 }
   const noon = studio.atmospherePresets.day!
   const dusk = studio.atmospherePresets.dusk!
@@ -67,7 +67,7 @@ function solarDay() {
     const evening = studio.blendAtmosphere(goldenHour, sunset, (0.04 - direction.y) / 0.02)
     const air = morning ? studio.blendAtmosphere(dawn, noon, share) : studio.blendAtmosphere(noon, evening, share)
     Object.assign(sun, air.sun, { direction })
-    stage.setLook({ atmosphere: 'day', filters: [{ id: 'grade', name: 'grade', on: true, settings: air.grade }] })
+    stage.setLook({ atmosphere, filters: [{ id: 'grade', name: 'grade', on: true, settings: air.grade }] })
     stage.setWeather(morning ? 'night' : 'dusk', morning ? (1 - share) * 0.42 : share)
     // Weather blends stock presets. Apply the custom bounce and meter from the solar keyframes.
     film.lighting = { ...air.gains, lux: air.meter }
@@ -84,7 +84,12 @@ async function start() {
   const materials: Record<string, Partial<modern.Material>> = await (await readAsset('content/materials.json')).json()
   const { owners } = await (await readAsset('built/hall/world.json')).json()
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
-  const position = at(7.76, 1.45, 3.45)
+  const preview = new URLSearchParams(globalThis.location?.search)
+  const previewFog = preview.get('fog') === 'froxel'
+  const solar = preview.get('time') === 'day' ? solarDay(previewFog ? 'sunmist' : 'day') : undefined
+  const clouds = preview.get('clouds')
+  const previewClouds = clouds === 'layer' || clouds === 'volume'
+  const position = previewFog ? at(5.86, 1.86, 0.38) : at(7.76, 1.45, 3.45)
   const points = [{ ...pointLight(position, 'interior', 2300, 4.2, [1, 0.36, 0.09]), shadow: true }]
   const film: modern.Film = {}
   const contactPools = [modern.contactPool(at(4.5, 0, -0.62)), modern.contactPool(at(8.6, 0, -2.5), 1)]
@@ -99,11 +104,14 @@ async function start() {
   let monitor: Awaited<ReturnType<typeof securityMonitor>> | undefined
   const tier = () => modern.modernTier(stage.quality3D(), stage.rendererName3D() === 'webgpu')
   const moods = ['day', 'dusk', 'night', 'rain', 'fog']
-  const currentSky = () => stage.look3D().atmosphere.replace(/^vintage-/, '')
-  const query = new URLSearchParams(globalThis.location?.search)
-  const solar = query.get('time') === 'day' ? solarDay() : undefined
-  const clouds = query.get('clouds')
-  const previewClouds = clouds === 'layer' || clouds === 'volume'
+  const currentSky = () => {
+    const sky = stage.look3D().atmosphere
+    return sky === 'sunmist' ? 'fog' : sky.replace(/^vintage-/, '')
+  }
+  function atmosphere(mood: string) {
+    if (controls.active() === 'vintage') return 'vintage-' + mood
+    return previewFog && controls.active() === 'modern' && mood === 'fog' ? 'sunmist' : mood
+  }
   function sizeLook() {
     if (!hasRenderer(stage)) return
     const limit = controls.active() !== 'plain' && stage.rendererName3D() === 'webgl2'
@@ -112,13 +120,19 @@ async function start() {
       if (limit) cell.pixelRatio = 1.5
       cell.views = 1
     }
-    if (controls.active() === 'modern' && (solar || query.get('sky') === 'scattering'))
+    if (controls.active() === 'modern' && (solar || preview.get('sky') === 'scattering'))
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
+    const fog = controls.active() === 'modern' && previewFog
+    if (fog)
+      for (const level of ['medium', 'high', 'ultra'] as const) {
+        passes[level].volumetricFog = 'froxel'
+        if (preview.get('hdr') === 'false') passes[level].hdr = false
+      }
     if (previewClouds) {
       passes.medium.clouds = 'layer'
       passes.high.clouds = passes.ultra.clouds = clouds
     }
-    stage.setLook({ passes })
+    stage.setLook({ passes, ...(fog && { atmosphere: atmosphere('fog') }) })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
   const initial = () => ({ ...view, station: 'Bay', walking: false, speed: { x: 0, y: 0 } })
@@ -160,7 +174,7 @@ async function start() {
             const grade =
               controls.active() === 'vintage' || mood === 'day' ? { sharpness: 0 } : mood === 'night' ? night : {}
             stage.setLook({
-              atmosphere: controls.active() === 'vintage' ? 'vintage-' + mood : mood,
+              atmosphere: atmosphere(mood),
               filters: [{ id: 'grade', name: 'grade', on: true, settings: grade }],
             })
           }
@@ -275,7 +289,11 @@ async function start() {
             stage.quality = quality
             quality((path.quality = clouds === 'volume' ? 3 : 2))
           }
-        } else if (!previewClouds) stage.quality = (level) => quality(path.quality ?? level)
+        } else if (!previewClouds) {
+          stage.quality = (level) =>
+            quality(path.quality ?? (previewFog && controls.active() === 'modern' && level === 1 ? 2 : level))
+          if (previewFog) stage.quality(stage.quality3D())
+        }
         const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })
         stage.hudValues = () => ({ mood: currentSky(), ...style() })
         Object.assign(tools, { look: controls.modern, points, read, renderer, film, path, stage, tier })

@@ -1,6 +1,8 @@
 import type { RenderOwner } from '@automataframework/core/render'
 import { attachment } from '../geometry/attachment.ts'
 
+export const computeEnabled = attachment<object, () => boolean>()
+export const skyRebuilt = attachment<object, () => boolean>()
 export const buildingNode = attachment<RenderOwner, string>()
 
 export function building<Result>(owner: RenderOwner, name: string, build: () => Result) {

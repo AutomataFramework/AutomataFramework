@@ -708,5 +708,10 @@
   "webgpu | clouds volume cloud-volume | a9e39cd5b6eee8b6b0de2ce41e2504d077c2ba23d498814814a9bd36a4c72e1d",
   "webgpu | clouds volume sky-faces | 5705d8fb55f6f792ed7d90fe0558a4ec9c1fd421cde98c03bac0b520b4e2518d",
   "webgpu | clouds gradient volume sky-faces | bc4724add735d63db91a9366362ede1d60b8ce7996a919c000a3443b77bb8baf",
-  "webgl2 | clouds layer sky-faces | bf232dc8b7ac1a28d4b1ca938b1052d71274f2f1ddeb5b8b2e095902376a8861 1f3e483b8c0ce2dfd505d5d3b5a3abfe452482e6a5d3f57d4586df09d3c17f78"
+  "webgl2 | clouds layer sky-faces | bf232dc8b7ac1a28d4b1ca938b1052d71274f2f1ddeb5b8b2e095902376a8861 1f3e483b8c0ce2dfd505d5d3b5a3abfe452482e6a5d3f57d4586df09d3c17f78",
+  "webgpu | fog inject | 395d97e89a1add6ecfae3621832c87880ff54f4849ad348fd13477b7b6e21bb5",
+  "webgpu | fog blend | b533620ba942b22b011c6c420c8c94499558135dd40375f9d48ab6050d5ee2ce",
+  "webgpu | fog integrate | 9afadaefbb72b2b549d4a0d850c06c3cddd62126f4910c1db8a4efb3ad3c0c28",
+  "webgpu | fog modern scene froxel | HDR | lights=16 | blend none | cull none | depth test | depth write | b587db2e00612c8d17fb1226782975ef2b8b554fbbc657f04badb34c5d116577 275e98ff1abf811d71a6e156d884fe9b986e348203c99f57357c428306234671",
+  "webgl2 | fog modern scene height fog | lights=4 | blend none | cull none | depth test | depth write | 5f60694fcfdab25866256b8871b823d874a4b066c346b106ddbd3df28c1e9cd2 2eeb8e2171093e8659cefff0f0f5249ef13ffd8953545db974f5eaa4cab94445"
 ]

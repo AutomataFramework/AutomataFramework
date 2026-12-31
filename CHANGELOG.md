@@ -7,7 +7,14 @@
 - Use `sunDirection(time, clock)` for the direction toward the sun at a local solar hour. A clock on an atmosphere steers its live sun while the baked light keys stay in place. Try `/modern/?time=day` to watch sunrise through sunset in one minute.
 - `blendAtmosphere` now blends scattering, fog, clouds, snow, wetness and clock settings. North follows the shorter arc. Wetness follows rain when omitted.
 
-<!-- Public API: a17be5208bb4a1a0da814d5e6ff02ed4dd9846c837100062054196bba7bae09f -->
+<!-- Public API: 83df499b2d9f547c879e88166d59c94964609e61cfa1007d6a764f3953b9f0b6 -->
+
+### Volumetric fog in Modern
+
+- Set `volumetricFog` to `froxel` at Medium or above to scatter sunlight and lamps in Modern fog. WebGL2 uses analytic height fog. All presets keep the setting off.
+- Set `fog.height` to the elevation where fog has its specified density. Use `scatter`, `forward` and `reach` to tune the light and distance of the WebGPU grid.
+
+<!-- Public API: fe9ea89677aa3b188d082748f900543ab29c335d09d6360f08df55b69d9fcb1e -->
 
 ### The Gauntlet loop in new games
 
@@ -34,7 +41,7 @@
 ### Scattering skies in Modern
 
 - Set `passes.medium.sky`, `passes.high.sky` or `passes.ultra.sky` to `scattering` to light the sky cube from the atmosphere. Every preset still uses `gradient`, as do devices without float render targets.
-- Tune Rayleigh and Mie scattering, ozone and ground colour in `atmosphere3D.scattering`. The optional clock, cloud, snow, wetness and additional fog settings are stored for later rendering passes.
+- Tune Rayleigh and Mie scattering, ozone and ground colour in `atmosphere3D.scattering`. The optional clock, cloud, snow, and wetness settings are stored for later rendering passes.
 
 <!-- Public API: deff913b268fcfb1225598745d63619834db55df8fd66a17a4d743e7496f053a -->
 

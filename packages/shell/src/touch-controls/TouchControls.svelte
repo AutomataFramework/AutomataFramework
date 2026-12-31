@@ -1,18 +1,21 @@
 <script lang="ts">
-  import { aside } from '../touch-layout/aside.ts'
-  import { getContext, onMount, tick } from 'svelte'
+  import { aside, type ClearPlace } from '../touch-layout/aside.ts'
+  import { getContext, onMount, tick, type Snippet } from 'svelte'
   import { SvelteMap } from 'svelte/reactivity'
   import type { Host } from '../host/host.ts'
   import { fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
   import { type Spot, controlMeant } from '../touch-layout/nearest.ts'
   import { returnStick, stickHome, stickPlace, stickTakes } from './floating.ts'
-  import { pxOf, sizeLevel } from '../touch-layout/places.ts'
+  import { padStyle, sizeLevel } from '../touch-layout/places.ts'
   import { stickPush } from '../touch-layout/push.ts'
-  import { fitWord } from './word.ts'
 
   /** `editing` is the move-and-resize panel: a drag moves a control instead of pressing it. */
-  let { editing = false }: { editing?: boolean } = $props()
+  let {
+    editing = false,
+    children,
+    clearPlace,
+  }: { editing?: boolean; clearPlace: ClearPlace; children: Snippet<[typeof attributes, Snippet<[number]>]> } = $props()
   const host = getContext<Host>('host')
   const { t, touchControls, touchDrawn, touchPick, settings } = host
   const sizeWords = ['sizeSmall', 'sizeNormal', 'sizeBig', 'sizeBiggest']
@@ -33,7 +36,9 @@
   const followed = new Map<number, { action: string; kind: 'button' | 'stick' }>()
   let floatOrigin: [number, number]
   let floatAt: [number, number] | null = $state(null)
-  const placement = $derived(editing ? null : { store: host.signBox, controls: $touchDrawn, floating: !!floatAt })
+  const placement = $derived(
+    editing ? null : { clearPlace, store: host.signBox, controls: $touchDrawn, floating: !!floatAt },
+  )
 
   // The editor works on a draft: opened, it copies what is kept; left without Save, it keeps nothing.
   onMount(() => {
@@ -122,10 +127,10 @@
     if (point[0] < 0 || point[1] < 0 || point[0] > r.width || point[1] > r.height) return
     const buttons = pads()
     const all = buttons.map((pad) => middleOf(pad.getBoundingClientRect(), r))
-    const controls = host.touchControls.get()
+    const controls = buttons.map((button) => $touchDrawn[Number(button.dataset['index'])]!)
     const at = controls.findIndex((control) => control.kind === 'stick')
-    const stick = $touchDrawn[at]
-    if (stick && host.touchStick === 'floating') all[at] = stickHome(stick, r)
+    const stick = controls[at]
+    if (stick && host.touchStick === 'floating' && $settings.touch.length) all[at] = stickHome(stick, r)
     const home = host.touchStick === 'floating' ? all[at] : undefined
     const floats = home && stickTakes(point, r, home, all)
     if (floatAt && pressed === buttons[at]) return event.stopPropagation()
@@ -195,69 +200,62 @@
       for (const [name, then] of Object.entries(heard)) window.removeEventListener(name, then as EventListener, true)
     }
   })
+  function attributes(index: number, grid = false) {
+    const control = $touchDrawn[index]!
+    const { action, kind } = control
+    const floating = kind === 'stick' ? floatAt : null
+    return {
+      class: ['pad', kind, index === main && 'main', editing && index === $touchPick && 'picked'],
+      tabindex: editing ? 0 : -1,
+      'aria-label': $t(control.label),
+      'data-index': index,
+      'data-floating': floating ? '' : undefined,
+      'data-held': holding.has(action) ? '' : undefined,
+      style: grid ? '' : padStyle(control, !editing && !$settings.touch.length, floating),
+      onpointerdown: (event: PointerEvent) => down(event, index, action, kind),
+      onpointermove: (event: PointerEvent) => move(event, index, action, kind),
+      onpointerup: () => up(action, kind),
+      onpointercancel: () => up(action, kind),
+      onclick: () => editing && touchPick.set(index),
+    }
+  }
 </script>
 
-<div class="touch" class:editing bind:this={box} use:aside={placement}>
+<div
+  class="touch"
+  class:editing
+  data-standard={!editing && !$settings.touch.length ? '' : undefined}
+  bind:this={box}
+  use:aside={placement}
+  data-film="out"
+>
   {#if editing}<div class="grid" aria-hidden="true"></div>{/if}
-  <!-- Each control's middle is measured from a bottom corner of the safe box, held whole inside it. -->
-  {#each $touchDrawn as control, index (control.action)}
-    {@const px = pxOf(control)}
-    {@const at = control.place}
+  {#snippet pad(index: number)}
+    {@const control = $touchDrawn[index]!}
     {@const push = pushes[control.action] ?? [0, 0]}
-    <button
-      class="pad {control.kind}"
-      class:main={index === main}
-      class:picked={editing && index === $touchPick}
-      tabindex={editing ? 0 : -1}
-      aria-label={$t(control.label)}
-      style:width="{px}px"
-      style:height="{px}px"
-      data-held={holding.has(control.action) ? '' : undefined}
-      style:left={floatAt && control.kind === 'stick'
-        ? `${floatAt[0]}px`
-        : `clamp(${px / 2}px, ${at.from === 'left' ? `${at.across}px` : `100% - ${at.across}px`}, 100% - ${px / 2}px)`}
-      style:top={floatAt && control.kind === 'stick'
-        ? `${floatAt[1]}px`
-        : `clamp(${px / 2}px, 100% - ${at.up}px, 100% - ${px / 2}px)`}
-      onpointerdown={(e) => down(e, index, control.action, control.kind)}
-      onpointermove={(e) => move(e, index, control.action, control.kind)}
-      onpointerup={() => up(control.action, control.kind)}
-      onpointercancel={() => up(control.action, control.kind)}
-      onclick={() => editing && touchPick.set(index)}
-    >
-      {#if control.kind === 'stick'}
-        <b style:transform="translate({push[0] * px * 0.3}px, {push[1] * px * 0.3}px)"></b>
-        {#if control.axis}
-          {@const heads = 'M17 40 9 50 17 60 M83 40 91 50 83 60'}
-          <svg
-            aria-hidden="true"
-            class="absolute inset-0 size-full pointer-events-none"
-            viewBox="0 0 100 100"
-            fill="none"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <g transform={control.axis === 'vertical' ? 'rotate(90 50 50)' : undefined}>
-              <path d={heads} stroke="black" stroke-width="7" />
-              <path d={heads} stroke="white" stroke-width="3.4" />
-            </g>
-          </svg>
-        {/if}
-      {:else}
-        <span
+    {#if control.kind === 'stick'}
+      <b data-part="knob" style:transform="translate({push[0] * 70}%, {push[1] * 70}%)"></b>
+      {#if control.axis}
+        {@const heads = 'M17 40 9 50 17 60 M83 40 91 50 83 60'}
+        <svg
           aria-hidden="true"
-          use:fitWord={{
-            word: $t(control.label),
-            ring: px,
-            looks: [$settings.textSize, $settings.readableFont],
-            report: (face) => host.touchFaces.setKey(control.action, face),
-          }}
-        ></span>
+          class="absolute inset-0 size-full pointer-events-none"
+          viewBox="0 0 100 100"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <g transform={control.axis === 'vertical' ? 'rotate(90 50 50)' : undefined}>
+            <path d={heads} stroke="black" stroke-width="7" />
+            <path d={heads} stroke="white" stroke-width="3.4" />
+          </g>
+        </svg>
       {/if}
-      {#if editing && index === $touchPick}
-        {@const kept = $touchControls[index]?.place ?? control.place}
-        <span class="size">{$t(control.label)} · {$t(sizeWords[sizeLevel(kept)] ?? 'sizeNormal')}</span>
-      {/if}
-    </button>
-  {/each}
+    {/if}
+    {#if editing && index === $touchPick}
+      {@const kept = $touchControls[index]?.place ?? control.place}
+      <span class="size">{$t(control.label)} · {$t(sizeWords[sizeLevel(kept)] ?? 'sizeNormal')}</span>
+    {/if}
+  {/snippet}
+  {@render children(attributes, pad)}
 </div>

@@ -244,6 +244,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Draw a player between ticks in 2D | `packages/2d/tests/module.test.ts` | "store paths blend from the last tick while list items draw in place with one note" |
 | Draw a player between ticks in 3D | `packages/3d/tests/motion.test.ts` | "a stored placement and the player scene object blend through catch-up and reset on load" |
 | Move either starter player by name | `tests/starter-scene.test.ts` | "both starter players keep their path and store notices when placed by name" |
+| Jump, use the current action and open Quick items by touch | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "the touch arc follows the available action and never draws a placeholder" |
+| Show the current Use binding on keys and pad | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "keyboard and gamepad show the bound prompt beside a 48px quick slot" |
+| Keep extra touch buttons clear in both reading directions | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "extra buttons clear the touch arc in both directions and at every box size" |
+| Change HUD and menu paint without moving controls or text | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "themes leave every element and text run fixed across the forty scenes" |
 | Group stats and open the map from the HUD | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "only a roomy game box shows the full map" |
 | Read a pickup and dismiss a sign by its countdown strip | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "the pickup and sign mirror in RTL and the entire countdown strip dismisses" |
 | Read a score on the HUD | `packages/shell/tests/features/hud/read-path.test.ts` | "HUD store paths repaint on notice and plain paths compare after each frame" |

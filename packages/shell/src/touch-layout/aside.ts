@@ -1,6 +1,6 @@
 import { waapi } from 'animejs/waapi'
 import type { ReadableAtom } from 'nanostores'
-import { drawnBox, type Placed } from './places.ts'
+import { drawnBox, type Placed, type Rect } from './places.ts'
 import { shortBoxHeight } from './arcs.ts'
 import { easeOf } from '../theme/moves.ts'
 
@@ -12,7 +12,13 @@ export function rise(group: Bounds[], card: Pick<DOMRect, 'left' | 'right' | 'to
   return Math.ceil(Math.max(0, ...hits.map((pad) => pad.bottom - card.top + 8)))
 }
 
-type Placement = { store: ReadableAtom<HTMLElement | null>; controls: readonly Placed[]; floating: boolean }
+export type ClearPlace = (home: Rect, bounds: Rect, obstacles: Rect[]) => Rect
+type Placement = {
+  clearPlace: ClearPlace
+  store: ReadableAtom<HTMLElement | null>
+  controls: readonly Placed[]
+  floating: boolean
+}
 export function aside(box: HTMLElement, placement: Placement | null) {
   if (!placement) return
   const shell = box.closest('.automata-shell')!
@@ -48,10 +54,18 @@ export function aside(box: HTMLElement, placement: Placement | null) {
     const homes = (kind: Placed['kind']) =>
       current.controls.filter((pad) => pad.kind === kind).map((pad) => drawnBox(pad, area))
     const stick = homes('stick')
-    const arc = homes('button')
+    const disc = box.querySelector<HTMLElement>('[data-standard] [data-part=stick]')
+    if (disc && stick.length) {
+      const edge = parseFloat(getComputedStyle(box).getPropertyValue('--pad')) + 2
+      const side = disc.offsetWidth
+      stick[0] = { left: edge, right: edge + side, top: area.height - edge - side, bottom: area.height - edge }
+    }
+    const cluster = box.querySelector<HTMLElement>('[data-part=arc]')
     const lane = card?.parentElement
     const narrow = shell.clientWidth <= 520
-    const lift = card && narrow ? Math.max(0, card.offsetHeight - 44) : 0
+    const adaptive = cluster?.querySelector('[data-part=interact], [data-part=quick]')
+    const lift = card && narrow && !adaptive ? Math.max(0, card.offsetHeight - 44) : 0
+    const arc = cluster ? arrange(cluster, area, stick) : homes('button')
     if (lane) {
       lastLane = lane
       const top = Math.min(area.height, ...[...stick, ...arc].map((pad) => pad.top))
@@ -64,10 +78,66 @@ export function aside(box: HTMLElement, placement: Placement | null) {
     move(pads('.pad.stick'), lift)
     const rect = card?.getBoundingClientRect()
     const sign = rect && { left: rect.left - area.left, right: rect.right - area.left, top: rect.top - area.top }
-    move(pads('.pad.button'), !narrow && sign ? rise(arc, sign) : lift)
+    move(pads(':scope > .pad.button'), !narrow && sign && !adaptive ? rise(arc, sign) : lift)
   }
-  const resize = new ResizeObserver(place)
+  function arrange(cluster: HTMLElement, area: DOMRect, stick: ReturnType<typeof drawnBox>[]) {
+    const bounds = { left: 8, top: 8, right: area.width - 8, bottom: area.height - 8 }
+    const rtl = box.hasAttribute('data-standard') && getComputedStyle(box).direction === 'rtl'
+    const relative = (node: Element) => {
+      const rect = node.getBoundingClientRect()
+      return {
+        left: rect.left - area.left,
+        top: rect.top - area.top,
+        right: rect.right - area.left,
+        bottom: rect.bottom - area.top,
+      }
+    }
+    const mirror = (item: ReturnType<typeof drawnBox>) => ({
+      ...item,
+      left: area.width - item.right,
+      right: area.width - item.left,
+    })
+    const rect = relative(cluster)
+    const arc = [rect]
+    const obstacles = [
+      rect,
+      ...(rtl ? stick.map(mirror) : stick),
+      ...Array.from(
+        shell.querySelectorAll('[data-part=system-bar], [data-part=stats], [data-part=objective]'),
+        relative,
+      ),
+    ]
+    for (const pad of pads(':scope > .pad.button')) {
+      const control = current.controls[Number(pad.dataset['index'])]!
+      const home = drawnBox(control, area)
+      const placed = current.clearPlace(rtl ? mirror(home) : home, bounds, obstacles)
+      obstacles.push(placed)
+      arc.push(placed)
+      pad.style.marginLeft = (placed.left + placed.right - home.left - home.right) / 2 + 'px'
+      pad.style.marginTop = (placed.top + placed.bottom - home.top - home.bottom) / 2 + 'px'
+      pad.style.width = pad.style.height = placed.right - placed.left + 'px'
+    }
+    if (rtl) return arc.map(mirror)
+    return arc
+  }
+  // Moving the caption can resize its lane. Apply a resize outside the observer delivery loop.
+  let frame = 0
+  const resize = new ResizeObserver(() => {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(place)
+  })
   resize.observe(box)
+  let cluster: HTMLElement | null = null
+  function watch() {
+    if (cluster) resize.unobserve(cluster)
+    cluster = box.querySelector('[data-part=arc]')
+    if (cluster) resize.observe(cluster)
+    place()
+  }
+  const moved = new MutationObserver(watch)
+  moved.observe(box, { childList: true })
+  moved.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] })
+  watch()
   const stop = placement.store.subscribe((next) => {
     if (card) resize.unobserve(card)
     card = next
@@ -81,7 +151,9 @@ export function aside(box: HTMLElement, placement: Placement | null) {
     },
     destroy() {
       stop()
+      moved.disconnect()
       resize.disconnect()
+      cancelAnimationFrame(frame)
       const lane = card?.parentElement ?? lastLane ?? shell.querySelector<HTMLElement>('.caption-lane')
       for (const name of ['--controls', '--stick-edge', '--arc-edge']) lane?.style.removeProperty(name)
     },

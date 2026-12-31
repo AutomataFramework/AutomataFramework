@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { interaction, type Offer } from '../touch-arc/roles.ts'
   import HintButton from './hint-button/HintButton.svelte'
   import { getContext } from 'svelte'
   import { type Hint, nextHoldTicks } from '@automataframework/core'
@@ -20,7 +21,7 @@
    * buttons are for, and its actions as buttons by the right thumb. A tap is `next` presses then `use` (`tap.ts`); keys
    * and pads press `use` and `next` themselves. The game never learns where the bar was, so a play replays anywhere.
    */
-  let { touch }: { touch: boolean } = $props()
+  let { touch, offer = $bindable() }: { touch: boolean; offer: Offer | undefined } = $props()
   const host = getContext<Host>('host')
   const { t, controls, usingPad } = host
   const read = hintsReader(host.hints)
@@ -39,6 +40,8 @@
       $controls.find((row) => row.id === id),
       $usingPad,
     )
+  // Games with Next keep their stable row even when only one choice is in reach.
+  const cycling = $derived($controls.some((row) => row.id === 'next'))
   const ringSize = $derived(touch ? 44 : 22)
   /** A button's box, or off the screen (still measured) when it is not in the group shown. */
   const at = (rect: { left: number; top: number; bottom: number } | undefined): string =>
@@ -47,7 +50,10 @@
   /** The newest list, the tap carried on, and every box measured where it is drawn now. */
   function frame(): void {
     const now = read()
-    if (now.list !== list) list = now.list
+    if (now.list !== list) {
+      list = now.list
+      offer = !cycling && list.length === 1 && list[0]?.hold === undefined ? interaction(list) : undefined
+    }
     heard = named(reach, heard)
     held = now.nextHeld
     if (tap) {
@@ -104,6 +110,7 @@
       id = requestAnimationFrame(each)
     })
     return () => {
+      offer = undefined
       cancelAnimationFrame(id)
       for (const pad of document.querySelectorAll<HTMLElement>('.touch .pad')) pad.style.visibility = ''
     }
@@ -150,7 +157,7 @@
         />
       {/if}
     {/each}
-    {#if thing}
+    {#if thing && !offer}
       <div class="bar" role="group" aria-label={thing.name ? $t(thing.name) : undefined}>
         {#each thing.hints as one, index (index)}
           {@const shown = place && index >= place.from && index < place.from + place.count}
@@ -235,9 +242,13 @@
   }
   .sr-only {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
+    inset: 0;
+    margin: 0;
+    width: auto;
+    height: auto;
+    white-space: normal;
+    overflow: visible;
+    pointer-events: none;
     clip-path: inset(50%);
   }
 </style>

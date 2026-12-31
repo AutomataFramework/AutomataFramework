@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { setContext } from 'svelte'
+  import { setContext, type Snippet } from 'svelte'
   import type { ReadableAtom as Readable } from 'nanostores'
   import type { Hud as HudFile, Theme } from '../formats/screen-schemas.ts'
   import Turn from '../turns/Turn.svelte'
@@ -11,7 +11,10 @@
   import { enter, moves } from '../theme/moves.ts'
   import { levelStyle } from '../settings/settings.ts'
   import type { Host, View } from '../host/host.ts'
-  import TouchControls from '../touch-controls/TouchControls.svelte'
+  import Face from '../action-hints/Face.svelte'
+  import { faceOf } from '../action-hints/face.ts'
+  import Arc from '../touch-arc/Arc.svelte'
+  import type { Offer } from '../touch-arc/roles.ts'
   import ActionHints from '../action-hints/ActionHints.svelte'
   import PlayOverlays from '../overlays/play-overlays/PlayOverlays.svelte'
   import Dialog from '../parts/Dialog.svelte'
@@ -61,9 +64,17 @@
     },
   })
   // svelte-ignore state_referenced_locally
-  const { settings, t, turn } = host
+  const { settings, t, turn, controls, usingPad } = host
   // svelte-ignore state_referenced_locally
   const { open, talk, held } = host.game
+  let quick = $state<Snippet>()
+  setContext('automata-quick', (slot: Snippet) => {
+    quick = slot
+    return () => {
+      quick = undefined
+    }
+  })
+  let offer = $state<Offer>()
   let sign = $state<Extract<Feedback, { type: 'sign' }>>()
   const playing = $derived($view.kind === 'play' && !$open)
   const gameKeys = $derived(playing && $talk === null)
@@ -145,6 +156,20 @@
     style:--warn={signals['--warn']}
     class="layer isolate absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
   >
+    {#snippet buttons()}
+      {#if playing && !$held}
+        <Arc touch={$touchShown} {quick} {offer}>
+          {#snippet keycap()}
+            <Face
+              face={faceOf(
+                $controls.find((row) => row.id === 'use'),
+                $usingPad,
+              )}
+            />
+          {/snippet}
+        </Arc>
+      {/if}
+    {/snippet}
     <div data-part="hud" inert={paused} hidden={!hudVisible} aria-hidden={$filming ? true : undefined}>
       {#if playing}
         {#key $hud}
@@ -153,18 +178,19 @@
       {:else if $view.kind === 'replay' && $hud}
         <Hud hud={$hud} values={hudValues} players={$players} replaying />
       {/if}
+      {#if hudVisible}{@render buttons()}{/if}
       <ToastLane showing={gameKeys && !modal} />
       <Signpost sign={showHud ? sign : undefined} dismiss={() => (sign = undefined)} />
     </div>
     {#if playing}
-      {#if !$held && $touchShown}<TouchControls />{/if}
-      {#if !$held}<ActionHints touch={$touchShown} />{/if}
+      {#if !hudVisible}{@render buttons()}{/if}
+      {#if !$held}<ActionHints touch={$touchShown} bind:offer />{/if}
     {:else if $view.kind === 'replay'}
       {#if !modal}<SaveButtons />{#if $filming}<SavingBar />{:else}<ReplayBar />{/if}{/if}
     {:else if (!modal || returning) && ($view.kind === 'screen' || $view.kind === 'ask')}
       <!-- Preserve menu position while the full-screen card hides it. -->
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}
-      {#if editing}<TouchControls editing />{/if}
+      {#if editing}<Arc editing />{/if}
       <div inert={returning} class={[screenClasses(screen.layout), returning && 'invisible']}>
         {#if screen.layout !== 'splash' && screen.layout !== 'panel'}<div
             class="scrim absolute inset-0 bg-(--scrim)"

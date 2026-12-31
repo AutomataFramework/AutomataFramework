@@ -654,6 +654,10 @@ a save or a replay. Sounds are named in the game's manifest.
   within 0.1 s plays once; each copy is a little higher or lower. `{ pitch: 0 }` plays it as it is (a voice line, a
   tune), and `{ pitch: 0.2 }` lets it vary more, up to 0.5.
 
+For a synthesized effect, add up to four layers to its voice. Give each layer a unique `id` and a wave.
+For example, `"layers": [{ "id": "echo", "wave": "triangle", "delay": 0.1, "gain": 0.3 }]` repeats the
+voice's sweep and envelope after a tenth of a second at 30% gain.
+
 Ask for the music every step, from the state, not only when something changes: asking for the track that already
 plays does nothing, and after a load, a Continue or a retry the right track then plays by itself.
 

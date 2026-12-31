@@ -583,14 +583,20 @@ test('waves and seeded noise give equal nonzero samples on repeated offline rend
 test('playSound uses a voice without fetching a recording and respects its mix', async ({ page }) => {
   await wake(page)
   const mix = await page.evaluate(async () => {
-    const { playSound, firstUid } = await import('/core.js' as string)
+    const { playSound, playMusic, firstUid } = await import('/core.js' as string)
     const { audio, audioSimulation, made, sources } = window
     await audio.define({
       format: 1,
       kind: 'sound',
       uid: firstUid('sound', 'alert'),
       id: 'alert',
-      voice: { wave: 'triangle', hertz: { from: 320, to: 640 }, seconds: { attack: 0, hold: 0.1, release: 0 } },
+      voice: {
+        wave: 'triangle',
+        hertz: { from: 320, to: 640 },
+        seconds: { attack: 0, hold: 0.1, release: 0 },
+        layers: [{ id: 'noise', wave: 'noise', delay: 0.25, gain: 0.2, seed: 7 }],
+      },
+      loop: { start: 0.25, end: 0.32 },
       gain: 0.5,
       bus: 'background',
       pitchSpread: 0,
@@ -605,12 +611,22 @@ test('playSound uses a voice without fetching a recording and respects its mix',
     audio.playQueued(audioSimulation)
     await window.settled()
     const source = sources[0]!.node
+    const samples = source.buffer!.getChannelData(0)
+    const rate = source.buffer!.sampleRate
+    playMusic(audioSimulation, 'alert')
+    audio.playQueued(audioSimulation)
+    const music = sources.at(-1)!.node
     return [
-      source.buffer!.getChannelData(0).some(Boolean),
+      samples.slice(0, rate * 0.1).some(Boolean),
       source.playbackRate.value,
       made[4]!.gain.value,
       destinations.includes(made[3]!),
+      samples.slice(rate * 0.15, rate * 0.24).some(Boolean),
+      samples.slice(rate * 0.26).some(Boolean),
+      music.loop,
+      music.loopStart,
+      music.loopEnd,
     ]
   })
-  expect(mix).toEqual([true, 1, 0.25, true])
+  expect(mix).toEqual([true, 1, 0.25, true, false, true, true, 0.25, 0.32])
 })

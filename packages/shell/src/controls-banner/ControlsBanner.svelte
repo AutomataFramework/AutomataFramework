@@ -1,18 +1,19 @@
 <script lang="ts">
   import { compactLabel } from '../touch-layout/word.ts'
+  import FloatingHint from '../hints/FloatingHint.svelte'
   import { pages } from '../hints/pages.ts'
   import { keyName } from '../remap/remap.ts'
   import PlayerChip from '../local-input/PlayerChip.svelte'
   import { deviceName } from '../local-input/local.ts'
-  import type { ReadableAtom } from 'nanostores'
+  import type { ReadableAtom, WritableAtom } from 'nanostores'
   import type { Device } from '../devices/device.ts'
   import type { Host } from '../host/host.ts'
   import { type Place, type Slide, hintsFor, slideOf, slides } from '../hints/hints.ts'
   import { padPicture } from '../hints/pad-pictures.ts'
 
   /** The strip under the game: one slide per way to play, on the device in use, with the controls for where it is. */
-  let { host, device, place, height, box, waiting, paginate }: Props & Extra = $props()
-  type Extra = { box: HTMLElement; waiting: ReadableAtom<boolean>; paginate: boolean }
+  let { host, device, place, showing, height, box, waiting, paginate }: Props & Extra = $props()
+  type Extra = { showing: WritableAtom<Slide>; box: HTMLElement; waiting: ReadableAtom<boolean>; paginate: boolean }
   type Props = { host: Host; device: ReadableAtom<Device>; place: ReadableAtom<Place>; height: ReadableAtom<number> }
   // svelte-ignore state_referenced_locally
   const { t, controls, touchControls, touchFaces, settings } = host
@@ -40,9 +41,8 @@
   const names: Record<Slide, string> = { touch: 'deviceTouch', pad: 'devicePad', desk: 'deviceDesk' }
 
   let scroller: HTMLElement | undefined = $state()
-  // svelte-ignore state_referenced_locally
-  let showing: Slide = $state(slideOf(device.get()))
-  const at = $derived(slides.indexOf(showing))
+  const compact = $derived($height === 34)
+  const at = $derived(slides.indexOf($showing))
   const inUse = $derived(
     active ? (active.pad !== undefined ? 'pad' : active.keys !== undefined ? 'desk' : 'touch') : slideOf($device),
   )
@@ -52,9 +52,11 @@
   /** Goes to a slide: smoothly, or at once with Less motion or the browser's reduced motion. */
   function go(slide: Slide | undefined, smooth = true): void {
     if (!slide || !scroller) return
-    showing = slide
+    // Removing or restoring the arrows changes the snap positions during a smooth scroll.
+    const resizes = !host.local && (slide === 'touch' || showing.get() === 'touch')
+    showing.set(slide)
     const left = slides.indexOf(slide) * scroller.clientWidth
-    scroller.scrollTo({ left, behavior: smooth && !still() ? 'smooth' : 'instant' })
+    scroller.scrollTo({ left, behavior: smooth && !resizes && !still() ? 'smooth' : 'instant' })
   }
   let section: HTMLElement | undefined = $state()
   /** One slide along. At an end its button goes dim and drops the focus, so the other one takes it. */
@@ -62,7 +64,8 @@
     const kept = section?.contains(document.activeElement) === true
     if (more(step)) pager?.turn(step)
     else go(slides[at + step])
-    if (kept && !more(step) && slides[at + step] === undefined)
+    if (kept && compact) scroller?.focus({ preventScroll: true })
+    else if (kept && !more(step) && slides[at + step] === undefined)
       section?.querySelectorAll<HTMLElement>('.turn')[step < 0 ? 1 : 0]?.focus()
   }
   let previous: Slide | undefined
@@ -72,7 +75,7 @@
   })
   $effect(() => {
     if (!scroller) return
-    const sizes = new ResizeObserver(() => go(showing, false))
+    const sizes = new ResizeObserver(() => go(showing.get(), false))
     sizes.observe(scroller)
     return () => sizes.disconnect()
   })
@@ -80,7 +83,8 @@
   /** After a swipe, the slide it settled on. */
   function settled(): void {
     if (!scroller || scroller.clientWidth === 0) return
-    showing = slides[Math.round(scroller.scrollLeft / scroller.clientWidth)] ?? showing
+    const slide = slides[Math.round(scroller.scrollLeft / scroller.clientWidth)]
+    if (slide) showing.set(slide)
   }
   const scrollSettleMs = 150
   let quiet: ReturnType<typeof setTimeout> | undefined
@@ -96,13 +100,6 @@
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     turn(event.key === 'ArrowLeft' ? -1 : 1)
-  }
-
-  /** Until the first press (`waiting`) the hint floats in `box`, read with "Tap to try"; the strip is blank (D7). */
-  function inBox(bar: HTMLElement) {
-    box.append(bar)
-    box.querySelector('.automata-press-to-start')?.setAttribute('aria-describedby', bar.id)
-    return { destroy: () => bar.remove() }
   }
 
   /** A line too long for its slide fades at its right edge while there is more of it to scroll to. */
@@ -191,43 +188,45 @@
 <section
   class="automata-controls-banner"
   bind:this={section}
+  class:compact
   class:tall={$height > 64}
   style="height:{$height}px"
   style:font-family={$settings.readableFont && host.readableFont ? host.look.fonts.readable : undefined}
   aria-label={$t('controls')}
   data-device={$device}
-  data-slide={showing}
+  data-slide={$showing}
   onkeydown={keydown}
 >
-  {@render arrow(-1)}
-  <div class="slides" bind:this={scroller} onscroll={scrolled} onscrollend={settled}>
+  {#if !compact}{@render arrow(-1)}{/if}
+  <div class="slides" tabindex="-1" bind:this={scroller} onscroll={scrolled} onscrollend={settled}>
     {#each slides as slide (slide)}
-      {@const paged = (host.local || (paginate && slide !== 'touch')) && slide === showing}
+      {@const paged = (host.local || (paginate && slide !== 'touch')) && slide === $showing}
       <div
         class="slide"
-        inert={slide !== showing}
+        inert={slide !== $showing}
         role="group"
         aria-roledescription="slide"
         aria-label={$t(names[slide])}
         aria-current={slide === inUse ? 'true' : undefined}
       >
-        <span class="name"
-          >{#if active && player !== undefined && slide === inUse}<span
-              class="owner"
-              style:--ink={colours.player[player]}
-              style:--page={colours.page}
-              style:color={colours.words}
-              ><PlayerChip
-                {player}
-                shape={host.look.playerMarks[player] ?? 'circle'}
-                label={$t('player', { number: player + 1 })}
-              /></span
-            >{deviceName(active, $t)}{:else}{$t(names[slide])}{/if}{#if slide === inUse}<span
-              class="dot"
-              role="img"
-              aria-label={$t('deviceInUse')}
-            ></span>{/if}</span
-        >
+        {#if !compact}<span class="name"
+            >{#if active && player !== undefined && slide === inUse}<span
+                class="owner"
+                style:--ink={colours.player[player]}
+                style:--page={colours.page}
+                style:color={colours.words}
+                ><PlayerChip
+                  {player}
+                  shape={host.look.playerMarks[player] ?? 'circle'}
+                  label={$t('player', { number: player + 1 })}
+                /></span
+              >{deviceName(active, $t)}{:else}{$t(names[slide])}{/if}{#if slide === inUse}<span
+                class="dot"
+                role="img"
+                aria-label={$t('deviceInUse')}
+              ></span>{/if}</span
+          >
+        {/if}
         {#key paged}
           <span
             class="line"
@@ -242,12 +241,10 @@
       </div>
     {/each}
   </div>
-  {@render arrow(1)}
+  {#if !compact}{@render arrow(1)}{/if}
 </section>
 {#if $waiting}
-  <div id="automata-floating-hint" class="automata-floating-hint" use:inBox role="note">
-    <i aria-hidden="true"></i>{@render hints(inUse)}
-  </div>
+  <FloatingHint {box}>{@render hints(inUse)}</FloatingHint>
 {/if}
 
 <style>
@@ -285,7 +282,7 @@
     fill: var(--ink) !important;
   }
   .automata-controls-banner,
-  .automata-floating-hint {
+  :global(.automata-floating-hint) {
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -308,53 +305,6 @@
     background: #14141c;
     color: #fff;
     border-top: 1px solid #2e2e3a;
-  }
-  /* Board 7: a white pill at the bottom middle of the game's box, over the dimmed picture; taps go through to it. */
-  .automata-floating-hint {
-    position: absolute;
-    z-index: 31;
-    left: 50%;
-    bottom: 10px;
-    transform: translateX(-50%);
-    pointer-events: none;
-    box-sizing: border-box;
-    max-width: calc(100% - 16px);
-    min-height: 44px;
-    padding: 8px 18px 8px 10px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    white-space: nowrap;
-    overflow: hidden;
-    border-radius: 999px;
-    background: #fff;
-    color: #131a22;
-    box-shadow: 0 6px 24px #0006;
-    font-weight: 600;
-  }
-  .automata-floating-hint:has(.hint + .hint) {
-    width: max-content;
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 4px;
-    border-radius: 24px;
-  }
-  .automata-floating-hint .hint {
-    max-width: 100%;
-    white-space: normal;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .automata-floating-hint i {
-    flex: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 2px solid;
-  }
-  /* "Tap to try" keeps clear of the bar: its middle moves up by the bar's room. */
-  :global(.automata-press-to-start:has(~ .automata-floating-hint)) {
-    padding-bottom: 64px;
   }
   .turn {
     -webkit-tap-highlight-color: transparent;
@@ -519,5 +469,28 @@
   .picture :global(.cut) {
     fill: #14141c;
     font-family: inherit;
+  }
+  .compact {
+    --inset: sign(var(--automata-safe-bottom, 0px));
+    --row: calc(24px - 10px * var(--inset));
+    padding-inline: calc(4px + var(--automata-safe-left, 0px)) calc(4px + var(--automata-safe-right, 0px));
+  }
+  .compact .slide {
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .compact .slide .line {
+    margin-top: calc(4px - 1px * var(--inset));
+    height: var(--row);
+    font-size: calc(15px - 3px * var(--inset));
+    line-height: var(--row);
+    flex-wrap: nowrap;
+    padding: 0;
+  }
+  .compact .line kbd.face {
+    height: var(--row);
+    font-size: inherit;
+    line-height: 1;
+    border-width: calc(1px - 1px * var(--inset));
   }
 </style>

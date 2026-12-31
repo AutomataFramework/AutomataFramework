@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { safeBoxOf, safeSides } from '../../../src/page/safe-box.ts'
 
 test("on the page itself each side is the page's own word for it, else the device's notch, else 0", () => {
-  expect(safeSides({ page: true, covered: { top: false, bottom: false } })).toEqual({
+  expect(safeSides(true, false, 0)).toEqual({
     '--safe-top': 'var(--automata-safe-top, 0px)',
     '--safe-right': 'var(--automata-safe-right, 0px)',
     '--safe-bottom': 'var(--automata-safe-bottom, 0px)',
@@ -13,18 +13,13 @@ test("on the page itself each side is the page's own word for it, else the devic
 })
 
 test('a game in part of a page keeps no room for a notch on any side', () => {
-  expect(Object.values(safeSides({ page: false, covered: { top: false, bottom: false } }))).toEqual([
-    '0px',
-    '0px',
-    '0px',
-    '0px',
-  ])
+  expect(Object.values(safeSides(false, false, 0))).toEqual(['0px', '0px', '0px', '0px'])
 })
 
-test('a side the top bar or the controls strip meets is 0: the bar or the strip is what meets that edge', () => {
-  const sides = safeSides({ page: true, covered: { top: true, bottom: true } })
+test('the top bar clears the notch and the strip absorbs its own height of the bottom inset', () => {
+  const sides = safeSides(true, true, 34)
   expect(sides['--safe-top']).toBe('0px')
-  expect(sides['--safe-bottom']).toBe('0px')
+  expect(sides['--safe-bottom']).toBe('max(0px, var(--automata-safe-bottom, 0px) - 34px)')
   expect(sides['--safe-left']).toContain('--automata-safe-left')
   expect(sides['--safe-right']).toContain('--automata-safe-right')
 })

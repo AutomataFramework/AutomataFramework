@@ -3,22 +3,13 @@ import { type ReadableAtom, atom } from 'nanostores'
 /** A place in the game box's pixels. */
 export type SafeBox = { left: number; top: number; width: number; height: number }
 
-type Side = 'top' | 'right' | 'bottom' | 'left'
-
-/**
- * The four variables. On the page itself a side is the page's own word for it (`--automata-safe-top`, for a wrapped
- * app or a test), else the device's notch. A game in part of a page, or a side the top bar or the controls strip
- * meets, keeps no room: the page or the bar is what meets that edge.
- */
-export function safeSides(where: { page: boolean; covered: { top: boolean; bottom: boolean } }) {
-  const side = (name: Side): string =>
-    !where.page || (name === 'top' && where.covered.top) || (name === 'bottom' && where.covered.bottom)
-      ? '0px'
-      : `var(--automata-safe-${name}, 0px)`
+/** The top bar starts below the notch. Only the part of the bottom inset above the strip reaches the game. */
+export function safeSides(page: boolean, topBar: boolean, stripHeight: number) {
+  const side = (name: string) => (page ? `var(--automata-safe-${name}, 0px)` : '0px')
   return {
-    '--safe-top': side('top'),
+    '--safe-top': topBar ? '0px' : side('top'),
     '--safe-right': side('right'),
-    '--safe-bottom': side('bottom'),
+    '--safe-bottom': page && stripHeight ? `max(0px, ${side('bottom')} - ${stripHeight}px)` : side('bottom'),
     '--safe-left': side('left'),
   }
 }
@@ -44,8 +35,8 @@ export function openSafeBox(box: HTMLElement, page: boolean): { safeBox: Readabl
   box.prepend(probe)
   const safeBox = atom<SafeBox>(safeBoxOf(box.getBoundingClientRect(), probe.getBoundingClientRect()))
   const measure = (): void => {
-    const covered = { top: parseFloat(box.style.top || '0') > 0, bottom: parseFloat(box.style.bottom || '0') > 0 }
-    for (const [name, value] of Object.entries(safeSides({ page, covered }))) box.style.setProperty(name, value)
+    const sides = safeSides(page, box.style.top !== '0px', parseFloat(box.style.bottom))
+    for (const [name, value] of Object.entries(sides)) box.style.setProperty(name, value)
     const now = safeBoxOf(box.getBoundingClientRect(), probe.getBoundingClientRect())
     const was = safeBox.get()
     if (now.left !== was.left || now.top !== was.top || now.width !== was.width || now.height !== was.height)

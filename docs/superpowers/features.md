@@ -1670,7 +1670,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | The touch slide shows the button’s initial until the ring has been measured | `packages/shell/tests/journeys/controls-banner.spec.ts` | "9: each screen shows its own controls" |
 | The touch slide reads the initial once when a label starts with that letter and a middle dot | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "touch rings and their labels stay readable on white" |
 | Without touch controls the slide says “Use the buttons on the screen” | `packages/shell/tests/features/controls-banner/hints.test.ts` | "a game with no controls file shows the screen hint on touch" |
-| The touch strip lists the translated names of the on-screen controls. They fit the 96 px strip in a 310 px frame in every shell language | `packages/shell/tests/journeys/framed-example.spec.ts` | "touch hints fit in the strip in ${language}" |
+| The touch strip lists the translated names of the on-screen controls. They fit the 34 px strip in a 310 px frame in every shell language | `packages/shell/tests/journeys/framed-example.spec.ts` | "touch hints fit in the strip in ${language}" |
 | Enter on Click to try starts the game with no mouse | `packages/shell/tests/journeys/top-bar.spec.ts` | "Enter on Click to try starts it, with no mouse" |
 | Mute in the bar is the game's own Mute all sound, and both follow each other | `packages/shell/tests/journeys/top-bar.spec.ts` | "Mute in the bar is the game's own Mute all sound: both show it, and the sound goes quiet" |
 | Full screen in the bar takes the bar and the game full screen, and back | `packages/shell/tests/journeys/top-bar.spec.ts` | "Full screen in the bar takes the bar and the game full screen, and back" |
@@ -1687,7 +1687,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Page through whole keyboard hints on narrow screens | `packages/shell/tests/journeys/controls-banner.spec.ts` | "Paged controls keep keyboard hints whole and reachable on a narrow screen" |
 | A game that does not ask has no strip and the whole page | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: not asked for, there is no strip and the game has the whole page" |
 | A game played in a part of a page has its strip in that part | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: a game played in a part of the page has its strip in that part, under the game" |
-| The strip sits under the game, never over it, at one height whatever the slide, screen or language | `packages/shell/tests/journeys/controls-banner.spec.ts` | "2, 3: under the game and never over it, at a fixed height that no slide, screen or language changes" |
+| The strip sits under the game, never over it, at a height set by the slide and width | `packages/shell/tests/journeys/controls-banner.spec.ts` | "2, 3: under the game and never over it, at a height set by the slide and width" |
+| The top bar clears the notch and the compact touch legend clears the home indicator | `packages/shell/tests/journeys/ui-v2-frame.spec.ts` | "host bars and safe game frame on" |
+| Keyboard, gamepad and local multiplayer keep full controls | `packages/shell/tests/journeys/ui-v2-frame.spec.ts` | "local seats keep the full touch slide" |
 | With no room for it the strip gives way and the game takes the room | `packages/shell/tests/journeys/controls-banner.spec.ts` | "4: with no room for it, there is no strip and the game takes the room" |
 | The strip follows the device in use, live, and the Controls screen's key caps agree | `packages/shell/tests/journeys/controls-banner.spec.ts` | "6, 15: the strip follows the device as it is used, and the Controls screen agrees" |
 | Using the strip is not using a device and leaves no focus, so Space plays the game | `packages/shell/tests/journeys/controls-banner.spec.ts` | "7: using the strip is not using a device, leaves no focus, and Space then plays the game" |

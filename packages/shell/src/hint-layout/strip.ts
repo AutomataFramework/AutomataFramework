@@ -5,7 +5,7 @@ import type { PageFile } from '../formats/screen-schemas.ts'
 import { needsTurning } from '../page/sideways.ts'
 import type { Host, View } from '../host/host.ts'
 import ControlsBanner from '../controls-banner/ControlsBanner.svelte'
-import { asksFirst, layoutOf, placeOf } from '../hints/hints.ts'
+import { asksFirst, layoutOf, placeOf, slideOf } from '../hints/hints.ts'
 
 /** The strip's own page part, made first, so the device watcher and the remap can be told to ignore what lands on it. */
 export function bannerHolder(): { holder: HTMLElement; onStrip(event: Event): boolean } {
@@ -43,20 +43,22 @@ export function openControlsBanner(parts: {
     holder.style.cssText = `position:${body ? 'fixed' : 'absolute'};left:0;right:0;bottom:0;z-index:20`
     root.append(holder)
   }
+  const showing = atom(slideOf(parts.device.get()))
   const height = atom(96)
   const resized = atom(0)
   const fit = (): void => {
     resized.set(resized.get() + 1)
     const sized = into ?? (body ? document.documentElement : root)
-    const room = into ? Number.POSITIVE_INFINITY : sized.clientHeight - parts.barHeight
-    const layout = layoutOf(sized.clientWidth, room)
+    const top = body && parts.barHeight ? box.offsetTop : parts.barHeight
+    const room = into ? Number.POSITIVE_INFINITY : sized.clientHeight - top
+    const layout = layoutOf(sized.clientWidth, room, showing.get() === 'touch' && host.local === undefined)
     holder.hidden = !layout.shown
     height.set(layout.height)
     if (!into) box.style.bottom = `${layout.shown ? layout.height : 0}px`
   }
   if (body) window.addEventListener('resize', fit)
   else new ResizeObserver(fit).observe(into ?? root)
-  fit()
+  showing.subscribe(fit)
   const { page, manifest } = parts.game
   const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches === true
   const turned = (): boolean => needsTurning(manifest, { width: innerWidth, height: innerHeight, coarse })
@@ -95,6 +97,6 @@ export function openControlsBanner(parts: {
   cover.observe(box, { childList: true })
   waiting.listen((now) => void (now || cover.disconnect()))
   const paginate = page.controlsBanner === 'paged'
-  const props = { host, device: parts.device, place, height, box, waiting, paginate }
+  const props = { host, device: parts.device, place, showing, height, box, waiting, paginate }
   mount(ControlsBanner, { target: holder, props })
 }

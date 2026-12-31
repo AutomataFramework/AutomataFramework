@@ -8,6 +8,48 @@ import { lookPresets } from '../../src/look/appearance-settings.ts'
 import { makeTexture } from '../../../core/src/render/pictures/textures.ts'
 import type { RenderOwner, GpuTexture } from '@automataframework/core/render'
 import { reference } from './fog-reference.ts'
+import { NodeMaterial } from 'three/webgpu'
+import { physicalAssets, physicalNodes } from '../../src/modern/look/nodes.ts'
+import { defaultSplatLod } from '../../src/figure-draw/render/shared.ts'
+import { batchFloats } from '../../src/shaders/shared/layout.ts'
+import { frame } from '../features/render-graph/frame.ts'
+
+test('temporal LDR draws bind the previous joint pose for a moving figure', () => {
+  const view = frame(32, 32)
+  const owner = {
+    globalUniforms: { declare() {}, set() {} },
+    gpu: { api: 'webgl2', limits: { maxTextureSize: 16384 } },
+    renderer: { domElement: view },
+    texture: () => ({ write() {}, destroy() {} }),
+    programs: { program: () => ({ material: new NodeMaterial(), inputs: [] }) },
+    targets: { width: 32, height: 32, add() {}, get: () => ({}), previous: () => ({}) },
+  } as unknown as RenderOwner
+  const passes = { ...qualityPresets.low, hdr: false, antiAliasing: 'temporal', shadowCascades: 0 } as const
+  const settings = { splatLod: defaultSplatLod }
+  const assets = physicalAssets(owner, passes, settings, null)
+  const nodes = physicalNodes(owner, passes, settings, null, false, assets)
+  const { bind } = assets.cache
+  const poses: number[][] = []
+  assets.cache.bind = (command) => {
+    const surface = bind(command)
+    const { boneRows, priorRows } = surface.inputs
+    poses.push([(boneRows as Float32Array)[3]!, (priorRows as Float32Array)[3]!])
+    return surface
+  }
+  const geometry = { vertices: new Float32Array(3 * 11) }
+  for (const x of [1, 2, 4]) {
+    const joints = new Float32Array([1, 0, 0, x, 0, 1, 0, 0, 0, 0, 1, 0])
+    view.draws.solid.draws = [{ geometry, joints, uniforms: new Float32Array(batchFloats) }]
+    for (const node of nodes) node.update?.(view)
+  }
+  for (const node of nodes) node.destroy?.()
+  assets.cache.destroy()
+  expect(poses).toEqual([
+    [1, 1],
+    [2, 1],
+    [4, 2],
+  ])
+})
 
 test('medium halves each froxel dimension and slices grow exponentially to reach', () => {
   expect(gridSize('medium')).toEqual({ width: 80, height: 45, depth: 32 })

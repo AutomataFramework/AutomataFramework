@@ -236,7 +236,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     if (view.fogShader || linear) {
       const source = fogComposite(false, linear)
       const sky = {
-        name: fast ? 'sky-fog' : 'present',
+        name: fast ? (view.fogShader ? 'sky-fog' : 'grade') : 'present',
         source: view.fogShader?.(source) ?? source,
         inputs: { image, film, depth: 'depth' },
         choice: { features },

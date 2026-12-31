@@ -4,7 +4,16 @@ import { actions } from '../maps/actions.ts'
 import { z } from 'zod'
 import { tab, id } from '../lib/tab.ts'
 import { check } from '../maps/check.ts'
-export * from '../maps/schema.ts'
+export {
+  mapKind,
+  mapGeometryKind,
+  mapSchema,
+  mapGeometrySchema,
+  mapsProblems,
+  type MapFile,
+  type MapGeometryFile,
+  type MapReferences,
+} from '../maps/schema.ts'
 export * from '../maps/glyphs.ts'
 export { resolveMap } from '../map-geometry/resolve.ts'
 export * from '../maps/maps.ts'

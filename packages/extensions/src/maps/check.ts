@@ -1,25 +1,27 @@
 import type { Extension } from '@automataframework/core'
 import { resolveMap } from '../map-geometry/resolve.ts'
+import { fileIssues } from '../lib/file-issues.ts'
 import { values, placed, parameter, hasId } from '../lib/check.ts'
-import { type MapFile, mapSchema, mapsProblems } from './schema.ts'
-import type { PathsFile } from '../paths/schema.ts'
-import type { PlacesFile } from '../levels/schema.ts'
-const current = (file: MapFile) => (file.format === 3 ? file : mapSchema.parse(file))
+import { type MapFile, type MapReferences, mapKind, upgradeInput, mapsProblems } from './schema.ts'
+function current(file: MapFile) {
+  if (file.format === 3) return file
+  return mapKind.schema.safeParse(upgradeInput(file)).data
+}
 export const check: NonNullable<Extension['check']> = {
   warnings(files, warn) {
     const content = { files: Object.fromEntries(files.map(({ value }) => [(value as { id: string }).id, value])) }
-    const maps = values<MapFile>(files, 'map').map(current)
+    const maps = values<MapFile>(files, 'map').flatMap((file) => current(file) ?? [])
     for (const map of maps) content.files[map.id] = map
     const requests = maps.map(({ id, level }) => ({ item: { map: id }, level }))
     const automatic = values<{ items: { type: string; map?: string }[] }>(files, 'hud').some((hud) =>
       hud.items.some((item) => item.type === 'minimap' && !item.map),
     )
-    const levels = values<PlacesFile>(files, 'places').map((file) => file.id)
+    const levels = values<{ id: string }>(files, 'places').map((file) => file.id)
     const defaults = automatic ? (levels.length ? levels : [undefined]).map((level) => ({ item: {}, level })) : []
     const reported = new Set<string>()
     for (const { item, level } of [...requests, ...defaults]) {
       const { geometry, diagnostic, source, map } = resolveMap(content, item, level)
-      const key = diagnostic ?? map.id ?? source?.id
+      const key = diagnostic ?? source?.id ?? map.id
       if (!key || reported.has(key)) continue
       reported.add(key)
       if (diagnostic) warn(diagnostic)
@@ -31,16 +33,18 @@ export const check: NonNullable<Extension['check']> = {
     }
   },
   files(files) {
-    const references = {
-      paths: values<PathsFile>(files, 'paths'),
-      places: values<PlacesFile>(files, 'places'),
-      ...Object.fromEntries(
-        ['mapGeometry', 'sectors3D', 'scene2D', 'tilemap2D'].map((kind) => [kind, values(files, kind)]),
-      ),
+    const references: MapReferences = {
+      paths: values(files, 'paths'),
+      places: values(files, 'places'),
+      mapGeometry: values(files, 'mapGeometry'),
+      sectors3D: values(files, 'sectors3D'),
+      scene2D: values(files, 'scene2D'),
+      tilemap2D: values(files, 'tilemap2D'),
     }
     return files.flatMap((file) => {
       if (file.kind !== 'map') return []
-      return placed(file, mapsProblems(current(file.value as MapFile), references))
+      const map = current(file.value as MapFile)
+      return placed(file, map ? mapsProblems(map, references) : fileIssues(mapKind, file.value))
     })
   },
   *words(file) {

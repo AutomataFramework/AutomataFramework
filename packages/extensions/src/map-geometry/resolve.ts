@@ -6,9 +6,7 @@ import { geometryOfSectors } from './sectors.ts'
 import { geometryOfTilemap, type TilemapSource } from './tilemap.ts'
 
 const priority = ['mapGeometry', 'sectors3D', 'scene2D', 'tilemap2D', 'paths'] as const
-type File = { kind: string; id: string }
-type Source = Record<string, unknown> & { type: string; layers?: string[] }
-type Chart = { id?: string; level?: string; picture?: string; source?: Source; legend: unknown[]; places: unknown[] }
+export const sourceKey = (type: string) => type.replace(/[23]D$/, '')
 type Drawing =
   | ({ kind: 'mapGeometry' } & MapGeometry)
   | ({ kind: 'sectors3D' } & Parameters<typeof geometryOfSectors>[0])
@@ -23,13 +21,17 @@ type Drawing =
  * @param level - Current level id, when known.
  */
 export function resolveMap(content: Pick<Content, 'files'>, item: { map?: string }, level?: string) {
-  const files = Object.values(content.files) as File[]
-  const empty = { legend: [], places: [] }
-  const maps = files.filter((file) => file.kind === 'map') as (File & Chart)[]
-  const map: Chart = maps.find((file) => (item.map ? file.id === item.map : level && file.level === level)) ?? empty
+  const files = Object.values(content.files) as { kind: string; id: string; level?: string }[]
+  const maps = files.filter((file) => file.kind === 'map')
+  const selectedMap = maps.find((file) => (item.map ? file.id === item.map : level && file.level === level))
+  const map = (selectedMap ?? { legend: [], places: [] }) as { id?: string; level?: string; picture?: string } & {
+    source?: Record<string, unknown> & { type: string; layers?: string[] }
+    legend: unknown[]
+    places: unknown[]
+  }
   const { picture, source } = map
-  const draw = (selected?: File, diagnostic?: string) => {
-    const file = selected as (File & Drawing) | undefined
+  const draw = (selected?: { kind: string; id: string }, diagnostic?: string) => {
+    const file = selected as Drawing | undefined
     let geometry: MapGeometry | undefined
     if (file?.kind === 'mapGeometry') geometry = file
     if (file?.kind === 'sectors3D') geometry = geometryOfSectors(file)
@@ -41,17 +43,15 @@ export function resolveMap(content: Pick<Content, 'files'>, item: { map?: string
   if (picture) return draw()
   if (source) {
     const kind = source.type === 'geometry' ? 'mapGeometry' : source.type
-    return draw(files.find((file) => file.kind === kind && file.id === source[source.type]))
+    return draw(files.find((file) => file.kind === kind && file.id === source[sourceKey(source.type)]))
   }
   for (const kind of priority) {
     const candidates = files.filter((file) => file.kind === kind)
     if (!candidates.length) continue
     const match = candidates.find((file) => file.id === level)
     if (match || candidates.length === 1) return draw(match ?? candidates[0])
-    return draw(
-      undefined,
-      `The minimap cannot tell which of the ${candidates.length} ${kind} files is this level. Add a map file with "level" and "source".`,
-    )
+    const diagnostic = `The minimap cannot tell which of the ${candidates.length} ${kind} files is this level. Add a map file with "level" and "source".`
+    return draw(undefined, diagnostic)
   }
   return draw()
 }

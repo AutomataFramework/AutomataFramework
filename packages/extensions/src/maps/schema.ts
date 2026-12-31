@@ -1,18 +1,10 @@
+import { sourceKey } from '../map-geometry/resolve.ts'
 import { glyphName } from './glyphs.ts'
 import { z } from 'zod'
 import type { PlacesFile } from '../levels/schema.ts'
 import type { PathsFile } from '../paths/schema.ts'
-import {
-  changeEach,
-  changeFields,
-  conditionList,
-  envelope,
-  field,
-  kind,
-  nameConditions,
-  uniqueIds,
-  upgrade,
-} from '@automataframework/core'
+import { conditionList, envelope, field, kind, uniqueIds } from '@automataframework/core'
+import { changeEach, changeFields, nameConditions, upgrade } from '@automataframework/core'
 
 const id = z.string().min(1)
 const ownId = field(id, { label: 'Id' })
@@ -91,12 +83,12 @@ const type = <Name extends string>(name: Name) => field(z.literal(name), { label
 const mapSource = z.discriminatedUnion('type', [
   z.strictObject({
     type: type('tilemap2D'),
-    tilemap2D: field(id, { label: 'Tilemap', reference: 'tilemap2D' }),
+    tilemap: field(id, { label: 'Tilemap', reference: 'tilemap2D' }),
     layers: field(z.array(id).optional(), { label: 'Layers' }),
   }),
-  z.strictObject({ type: type('scene2D'), scene2D: field(id, { label: 'Scene', reference: 'scene2D' }) }),
+  z.strictObject({ type: type('scene2D'), scene: field(id, { label: 'Scene', reference: 'scene2D' }) }),
   z.strictObject({ type: type('paths'), paths: field(id, { label: 'Paths', reference: 'paths' }) }),
-  z.strictObject({ type: type('sectors3D'), sectors3D: field(id, { label: 'Sectors', reference: 'sectors3D' }) }),
+  z.strictObject({ type: type('sectors3D'), sectors: field(id, { label: 'Sectors', reference: 'sectors3D' }) }),
   z.strictObject({ type: type('geometry'), geometry: field(id, { label: 'Geometry', reference: 'mapGeometry' }) }),
 ])
 const picture = field(id.optional(), { label: 'Picture', reference: 'image' })
@@ -109,6 +101,7 @@ const markers = z.strictObject({
   places: field(z.boolean().optional(), { label: 'Show places' }),
   rooms: field(z.boolean().optional(), { label: 'Show rooms' }),
 })
+const mapFloor = z.strictObject({ ...band, label, picture })
 const map = z.strictObject({
   ...envelope('map', 3, id),
   level: field(id.optional(), { label: 'Level', reference: 'places' }),
@@ -116,10 +109,7 @@ const map = z.strictObject({
   routes: field(id.optional(), { label: 'Routes', reference: 'paths' }),
   picture,
   bounds2D: bounds2D.optional(),
-  floors: z
-    .array(z.strictObject({ ...band, label, picture }))
-    .superRefine(uniqueIds)
-    .optional(),
+  floors: z.array(mapFloor).superRefine(uniqueIds).optional(),
   fog: fogSettings.optional(),
   markers: markers.optional(),
   legend: z.array(
@@ -138,7 +128,18 @@ export type MapFile = z.input<typeof map> & { size?: { width: number; height: nu
 export type MapReferences = {
   paths: readonly PathsFile[]
   places: readonly PlacesFile[]
-} & Partial<Record<'mapGeometry' | 'sectors3D' | 'scene2D' | 'tilemap2D', readonly { id: string }[]>>
+  mapGeometry?: readonly { id: string; floors?: MapGeometryFile['floors'] }[]
+  sectors3D?: readonly { id: string; sectors?: readonly { region: string; walkable?: boolean | undefined }[] }[]
+  scene2D?: readonly { id: string; objects?: readonly { id: string; components?: Record<string, unknown> }[] }[]
+  tilemap2D?: readonly { id: string }[]
+}
+
+function hasRooms(target: NonNullable<MapReferences[keyof MapReferences]>[number]) {
+  if ('floors' in target)
+    return target.floors.some(({ areas }) => areas.some((surface) => surface.kind === 'floor' && surface.room))
+  if ('sectors' in target) return target.sectors.some((sector) => sector.walkable !== false && sector.region)
+  return 'objects' in target && target.objects.some((object) => object.id && object.components?.['area2D'])
+}
 
 function bandProblems(floors: { from: number; to: number }[]) {
   return floors.flatMap(({ from, to }, index) => {
@@ -163,17 +164,20 @@ export function mapsProblems(file: MapFile, references?: MapReferences) {
   if (file.picture && !file.bounds2D && !source)
     issue(['bounds2D'], 'is missing for the picture', 'Set bounds2D or supply a source.')
   if (fog?.mode === 'radius' && !fog.radius) issue(['fog', 'radius'], 'is missing', 'Set a positive radius.')
-  if (fog?.mode === 'room' && (!source || source.type === 'paths' || source.type === 'tilemap2D'))
-    issue(['fog', 'mode'], 'needs rooms', 'Use a scene, sectors or geometry with rooms.')
   problems.push(...bandProblems(file.floors ?? []))
   for (const [index, row] of file.legend.entries())
     if (row.icon && row.glyph) issue(['legend', index, 'glyph'], 'duplicates the icon', 'Choose an icon or a glyph.')
+  let rooms = source && source.type !== 'paths' && source.type !== 'tilemap2D'
   if (references && source) {
     const sourceKind = source.type === 'geometry' ? 'mapGeometry' : source.type
-    const target = Reflect.get(source, source.type)
-    if (!references[sourceKind]?.some((one) => one.id === target))
-      issue(['source', source.type], `names an unknown ${sourceKind} file "${target}"`, 'Choose a listed file.')
+    const key = sourceKey(source.type)
+    const targetId = Reflect.get(source, key)
+    const target = references[sourceKind]?.find((one) => one.id === targetId)
+    if (!target) issue(['source', key], `names an unknown ${sourceKind} file "${targetId}"`, 'Choose a listed file.')
+    else if (fog?.mode === 'room') rooms = hasRooms(target)
   }
+  if (fog?.mode === 'room' && !rooms)
+    issue(['fog', 'mode'], 'needs rooms', 'Use a scene, sectors or geometry with rooms.')
   const paths = references?.paths.find((one) => one.id === routes)
   if (references && routes && !paths)
     issue(['routes'], `names an unknown paths file "${routes}"`, 'Use the id of a listed paths file.')
@@ -236,11 +240,9 @@ export const mapKind = kind({
   upgrades: { 1: changeFields({ places: changeEach(nameTravel) }), 2: upgradeMap },
 })
 
+export function upgradeInput(file: unknown) {
+  const result = upgrade('map', file, mapKind.upgrades)
+  return result.ok ? result.value : file
+}
 /** Reads maps written in code, including older formats, and exposes the current fields to other schemas. */
-export const mapSchema = Object.assign(
-  z.preprocess((value) => {
-    const result = upgrade('map', value, mapKind.upgrades)
-    return result.ok ? result.value : value
-  }, currentMap),
-  { shape: currentMap.shape },
-)
+export const mapSchema = Object.assign(z.preprocess(upgradeInput, currentMap), { shape: currentMap.shape })

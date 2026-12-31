@@ -7,7 +7,7 @@
 - Use `resolveMap(content, item, level)` to select a picture or geometry for a level. A `mapGeometry` file can store a baked plan. Legend entries can name a built-in glyph instead of an image.
 - Read older maps with `contentValue(mapKind, file)`. The upgrade moves `paths` to both `source` and `routes` and converts `size` to `bounds2D` at the origin. For a picture without a source or size, supply the world bounds.
 
-<!-- Public API: 0d44668e793a7e708d4664eb58c3ed97c2e5e3dea8d677dffa77b6a9fa9446c7 -->
+<!-- Public API: f8a0e4437d0cc434545140d46d8a715e7148776893463994662367b1ebdafb6e -->
 
 ### Camera limits, stick keys and sound effects
 

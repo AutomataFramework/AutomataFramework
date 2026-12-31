@@ -71,9 +71,13 @@ test('an exact level id breaks ties and ambiguity stops the search', () => {
 })
 
 test('explicit sources select tile layers and never fall through to a different kind', () => {
-  const chart = { ...map, source: { type: 'tilemap2D', tilemap2D: 'tiles', layers: ['roof'] } }
+  const chart = { ...map, source: { type: 'tilemap2D', tilemap: 'tiles', layers: ['roof'] } }
   expect(resolveMap(content(chart, tiles, baked), {}, 'town').geometry?.bounds2D.width).toBe(0)
   expect(resolveMap(content(chart, baked), {}, 'town').geometry).toBeUndefined()
+  const yard = { ...map, source: { type: 'scene2D', scene: scene.id } }
+  const dock = { ...map, source: { type: 'sectors3D', sectors: sectors.id } }
+  expect(resolveMap(content(yard, scene, tiles, baked), {}, 'town').source).toBe(scene)
+  expect(resolveMap(content(dock, sectors, baked), {}, 'town').source).toBe(sectors)
   const named = { ...map, source: { type: 'geometry', geometry: 'plan' } }
   expect(resolveMap(content(named, baked), {}, 'town').geometry).toBe(baked)
 })
@@ -88,7 +92,12 @@ test('the point warning counts outlines, holes and segment endpoints per floor a
     areas: [{ loops2D: [Array.from({ length: vertices }, () => ({ ...point })), [point, point, point]] }],
   })
   expect(warnings(map, { ...baked, floors: [floor(8183), floor(8183)] })).toEqual([])
-  expect(warnings(map, { ...baked, floors: [floor(8183), floor(8184)] })).toEqual([
-    "This level's map has 8193 points. Bake it to a picture or a geometry file.",
-  ])
+  const hud = { id: 'display', kind: 'hud', items: [{ type: 'minimap' }] }
+  const explicit = { ...map, source: { type: 'geometry', geometry: baked.id } }
+  const large = { ...baked, floors: [floor(8183), floor(8184)] }
+  const expected = ["This level's map has 8193 points. Bake it to a picture or a geometry file."]
+  expect(warnings(map, large)).toEqual(expected)
+  expect(warnings(explicit, large)).toEqual(expected)
+  expect(warnings(hud, large)).toEqual(expected)
+  expect(warnings(explicit, hud, large)).toEqual(expected)
 })

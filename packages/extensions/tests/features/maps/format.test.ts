@@ -68,14 +68,42 @@ test('pictures need bounds or a source and room fog needs room-capable geometry'
   expect(problems({ picture: 'paper', source: paths })).toEqual([])
   expect(problems({ fog: { mode: 'radius' } })).toEqual([['fog', 'radius']])
   expect(problems({ fog: { mode: 'radius', radius: 5 } })).toEqual([])
-  for (const source of [undefined, paths, { type: 'tilemap2D', tilemap2D: 'tiles' } as const])
+  for (const source of [undefined, paths, { type: 'tilemap2D', tilemap: 'tiles' } as const])
     expect(problems({ source, fog: { mode: 'room' } })).toEqual([['fog', 'mode']])
   for (const source of [
-    { type: 'scene2D', scene2D: 'scene' },
-    { type: 'sectors3D', sectors3D: 'dock' },
+    { type: 'scene2D', scene: 'scene' },
+    { type: 'sectors3D', sectors: 'dock' },
     { type: 'geometry', geometry: 'plan' },
   ] as const)
     expect(problems({ source, fog: { mode: 'room' } })).toEqual([])
+})
+
+test('room fog needs a room on a floor in the referenced drawing', () => {
+  const floor = plan.floors[0]!
+  const area = floor.areas[0]!
+  const geometry = { type: 'geometry', geometry: plan.id }
+  const scene = { type: 'scene2D', scene: 'yard' }
+  const sectors = { type: 'sectors3D', sectors: 'dock' }
+  const fog = { mode: 'room' }
+  function check<Drawing extends { id: string; kind: string }>(source: object, drawing: Drawing) {
+    const file = contentValue(mapKind, { ...base, source, fog })
+    const files = [file, drawing].map((value) => ({ kind: value.kind, path: value.id + '.json', value }))
+    return maps.check!.files!(files, {} as Manifest).map((issue) => issue.path)
+  }
+  const baked = (kind: string, room?: string) => ({ ...plan, floors: [{ ...floor, areas: [{ ...area, kind, room }] }] })
+  const yard = { kind: 'scene2D', id: 'yard', objects: [{ id: 'gate', components: { area2D: {} } }] }
+  const dock = (walkable: boolean) => ({
+    kind: 'sectors3D',
+    id: sectors.sectors,
+    sectors: [{ region: 'bay', walkable }],
+  })
+  expect(check(geometry, baked('floor'))).toEqual([['fog', 'mode']])
+  expect(check(geometry, baked('solid', 'hall'))).toEqual([['fog', 'mode']])
+  expect(check(geometry, plan)).toEqual([])
+  expect(check(scene, { ...yard, objects: [] })).toEqual([['fog', 'mode']])
+  expect(check(scene, yard)).toEqual([])
+  expect(check(sectors, dock(false))).toEqual([['fog', 'mode']])
+  expect(check(sectors, dock(true))).toEqual([])
 })
 
 test('floor bands may touch but never overlap, even when written out of order', () => {
@@ -98,9 +126,11 @@ test('each legend row accepts one icon, one built-in glyph or neither', () => {
 
 test('map checks look up drawings and routes independently and by kind', () => {
   const empty = { paths: [], places: [] }
-  for (const type of ['tilemap2D', 'scene2D', 'paths', 'sectors3D', 'geometry']) {
-    const file = contentValue(mapKind, { ...base, source: { type, [type]: 'plan' }, routes: 'missing' })
-    expect(mapsProblems(file, empty).map((issue) => issue.path)).toEqual([['source', type], ['routes']])
+  const keys = { tilemap2D: 'tilemap', scene2D: 'scene', paths: 'paths', sectors3D: 'sectors', geometry: 'geometry' }
+  for (const [type, key] of Object.entries(keys)) {
+    if (key !== type) expect(mapSchema.safeParse({ ...base, source: { type, [type]: 'plan' } }).success).toBe(false)
+    const file = contentValue(mapKind, { ...base, source: { type, [key]: 'plan' }, routes: 'missing' })
+    expect(mapsProblems(file, empty).map((issue) => issue.path)).toEqual([['source', key], ['routes']])
   }
   const listed = [chart, plan].map((value) => ({ kind: value.kind, path: value.id + '.json', value }))
   expect(maps.check!.files!(listed, {} as Manifest)).toEqual([])
@@ -114,6 +144,17 @@ test('the file checker upgrades routes before checking old map positions', () =>
     const map = { ...base, format, paths: 'roads', legend: [{ ...legend, icon: 'gate' }], places: [place] }
     const listed = [map, roads].map((value) => ({ kind: value.kind, path: value.id + '.json', value }))
     expect(maps.check!.files!(listed, {} as Manifest)).toMatchObject([{ path: ['places', 0, 'position2D'] }])
+  }
+})
+
+test('malformed legacy maps do not interrupt file checks or warnings', () => {
+  for (const format of [1, 2]) {
+    const value = { ...base, format, picture: 'paper' }
+    const files = [{ kind: 'map', value, path: 'town.json' }]
+    expect(maps.check!.files!(files, {} as Manifest)).toMatchObject([{ path: ['bounds2D'] }])
+    expect(() => maps.check!.warnings!(files, () => {})).not.toThrow()
+    const broken = [{ kind: 'map', value: { ...value, places: null }, path: 'broken.json' }]
+    expect(maps.check!.files!(broken, {} as Manifest)).toMatchObject([{ path: ['places'] }])
   }
 })
 

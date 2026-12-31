@@ -2,6 +2,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { compactShellMessages } from './src/words/compact-packs.ts'
 import { debugLicence } from './src/debug/licence.ts'
 
 // `dist/index.js`, the Vite plugin `dist/vite.js`, the Node-safe kinds `dist/kinds.js` and the dev-only `dist/live.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
@@ -9,7 +10,7 @@ import { debugLicence } from './src/debug/licence.ts'
 // splash moves too) stay outside it, so a game has one copy of each.
 export const external = [
   // The preview's local relay belongs to the dev-only live entry. Games need no room package to load it.
-  /^@automataframework\/(?!rooms\/same-browser$)/,
+  /^@automataframework\/(?!rooms\/same-browser$|shell\/messages\/(es|pt|ja|zh|ko)\.json$)/,
   /^svelte(\/.*)?$/,
   'zod',
   /^animejs(\/.*)?$/,
@@ -42,7 +43,7 @@ export default defineConfig({
   // The consuming game decides whether to include development tools.
   define: { 'import.meta.env.DEV': 'import.meta.env.DEV' },
   resolve: { alias: debugAliases },
-  plugins: [tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
+  plugins: [compactShellMessages(), tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
   build: {
     lib: {
       entry: {

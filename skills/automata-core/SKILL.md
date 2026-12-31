@@ -60,5 +60,6 @@ Use `search_docs` with `{"action":"search","query":"sharedDeepMap"}` and then
 | Fit BVH motion to a figure | `import-a-clip` |
 | Animate actors and speech | `direct-a-performance` |
 | Inspect pictures before sharing | `inspect-before-showing` |
+| Compare the game with a bar and improve it | `run-the-gauntlet` |
 
 After a change, run `npm run check`, play the affected move, replay, build and inspect a screenshot.

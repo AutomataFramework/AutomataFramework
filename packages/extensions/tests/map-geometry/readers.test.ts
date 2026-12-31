@@ -70,6 +70,18 @@ test('every surface in the solid table contributes to the merged outline', () =>
   expect(geometry.bounds2D.width).toBe(20)
 })
 
+test('paths require a grid or graph', () => {
+  expect(() => geometryOfPaths({})).toThrow('Paths need a grid or graph.')
+})
+
+test('graph edges must reference known places', () => {
+  const graph = {
+    places: [{ id: 'gate', position2D: { x: 0, y: 0 } }],
+    edges: [{ from: 'gate', to: 'tower' }],
+  }
+  expect(() => geometryOfPaths({ graph })).toThrow('Unknown place on edge gate to tower')
+})
+
 test('empty grid rows produce an empty floor', () => {
   for (const rows of [[], ['']]) {
     const geometry = geometryOfPaths({ grid: { rows, cellSize: 3 } })
@@ -116,6 +128,18 @@ test('graph includes isolated places in five percent margins and draws each link
     { a2D: start, b2D: end },
     { a2D: far, b2D: end },
   ])
+})
+
+test('a scene rejects an unknown tilemap', () => {
+  expect(() => geometryOfScene({ objects: [], tilemaps: ['yard'] }, {})).toThrow('Unknown tilemap yard')
+})
+
+test('a scene rejects a cycle in the parent chain of a room', () => {
+  const objects = [
+    { id: 'hall', parent: 'house', components: { area2D: {} } },
+    { id: 'house', parent: 'hall' },
+  ]
+  expect(() => geometryOfScene({ objects }, {})).toThrow('Loop in scene at hall')
 })
 
 test('starter yard has no colliders, rooms or maps', () => {
@@ -265,6 +289,17 @@ test('simplification cleans outlines, holes and all segment lists without mutati
     lines2D: [link],
   })
   expect(geometry).toEqual(original)
+})
+
+test('simplification drops an exactly collinear vertex even with zero width and height', () => {
+  const outline = corners(0, 0, 2, 2)
+  const loop = [outline[0]!, { x: 1, y: 0 }, ...outline.slice(1)]
+  const geometry = geometryOfPaths({ grid: { rows: ['.'], cellSize: 2 } })
+  const floor = geometry.floors[0]!
+  const areas = [{ ...floor.areas[0]!, loops2D: [loop] }]
+  const bounds2D = { x: 0, y: 0, width: 0, height: 0 }
+  const result = simplifyMapGeometry({ ...geometry, bounds2D, floors: [{ ...floor, areas }] })
+  expect(result.floors[0]!.areas[0]!.loops2D).toEqual([outline])
 })
 
 test('simplification keeps the original loop if fewer than three corners would survive', () => {

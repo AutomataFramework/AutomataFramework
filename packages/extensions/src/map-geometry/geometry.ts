@@ -85,7 +85,7 @@ export function simplify(geometry: MapGeometry): MapGeometry {
       const before = points.at(index - 1)!
       const after = points[(index + 1) % points.length]!
       const cross = (x - before.x) * (after.y - y) - (y - before.y) * (after.x - x)
-      return Math.abs(cross) >= tolerance
+      return Math.abs(cross) > tolerance
     })
     return corners.length >= 3 ? corners : loop
   }

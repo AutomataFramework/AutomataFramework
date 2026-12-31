@@ -6,7 +6,7 @@
 
 - Use `geometryOfTilemap`, `geometryOfPaths` and `geometryOfScene` from `@automataframework/extensions/maps` to read map polygons and routes without a renderer. `simplifyMapGeometry` removes redundant vertices and zero-length segments.
 
-<!-- Public API: c38375b21b7616687314ae97ea7e052dae1133fa5428642299032fd624e7f347 -->
+<!-- Public API: 6ab566f73766577394a85c51a470a8c95430a852f45406cc3f3768eb83a3ed1c -->
 
 ### Time of day
 

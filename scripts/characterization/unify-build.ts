@@ -6,6 +6,11 @@ export function unifyBuild(source: string, id: string) {
   }
   if (id.endsWith('/3d/src/render-graph/execution/graph.ts'))
     return replace('node: node.name,', 'node: node.name, reads: node.reads, writes: node.writes,')
+  if (id.endsWith('/3d/src/modern/look/look.ts'))
+    return replace(
+      'look = frame',
+      'look = window.unifyScattering ? { ...frame, air: { ...frame.air, scattering: window.unifyScattering } } : frame',
+    )
   if (id.endsWith('/3d/src/modern.ts'))
     return replace(
       'const state = modernState3D(settings)',

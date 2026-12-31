@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { serve } from '../../../shell/tests/lib/test-game.ts'
@@ -13,6 +13,17 @@ test.use({
   launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? renderLaunchOptions() : {}),
 })
 test.setTimeout(180000)
+
+function checkMacBaseline(name: string, presented: string) {
+  const directory = process.env.AUTOMATA_MAC_BASELINE_DIR ?? '.automata/mac-baseline/dual-look'
+  const path = join(directory, name.replaceAll('/', '-') + '.sha256')
+  if (process.env.AUTOMATA_RECORD_MAC_BASELINE === '1') {
+    mkdirSync(directory, { recursive: true })
+    writeFileSync(path, presented + '\n')
+  } else if (existsSync(path)) {
+    expect(presented, path).toBe(readFileSync(path, 'utf8').trim())
+  }
+}
 
 const scenes = [
   ['courtyard', 'looks', buildLooks],
@@ -48,7 +59,7 @@ for (const [scene, game, build] of scenes) {
 
     for (const backend of ['webgpu', 'webgl2'])
       for (const look of ['vintage', 'modern'] as const)
-        test(backend + ' repeats the ' + look + ' Medium frame', async ({ page }) => {
+        test(backend + ' repeats the ' + look + ' Medium frame', async ({ page, browserName }) => {
           const errors: string[] = []
           page.on('console', (message) => {
             if (message.type() === 'error') errors.push(message.location().url + ' ' + message.text())
@@ -60,6 +71,10 @@ for (const [scene, game, build] of scenes) {
           expect(first[0]!.frame).toMatchObject({ renderer: backend, width: 640, height: 360 })
           expect(await read()).toEqual(first)
           expect(errors).toEqual([])
+          if (process.platform === 'darwin' && browserName === 'webkit') {
+            const { name, frame } = first[0]!
+            checkMacBaseline(name, frame.presented)
+          }
         })
   })
 }

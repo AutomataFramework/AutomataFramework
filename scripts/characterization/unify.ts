@@ -24,10 +24,19 @@ export function views(games: string[]) {
       query: 'vertexLight=' + mode,
       tiers: ['medium'],
     })
+  for (const pixel of ['low', 'high'])
+    result.push({
+      game: 'looks',
+      look: 'vintage',
+      variant: '0d/vintage-' + pixel + '-pixel',
+      query: 'pixel=' + pixel,
+      tiers: ['medium'],
+    })
   function gallery(variant: string, query: string, tier: Tier, settings?: Run['gallery']) {
     result.push({ game: 'modern', look: 'modern', variant, query, tiers: [tier], gallery: settings })
   }
   gallery('1e/ultra', 'clouds=volume&sky=scattering', 'ultra')
+  for (const sky of ['day', 'sun', 'air']) gallery('1a/' + sky, 'sky=scattering', 'medium')
   gallery('1b/morning', 'time=day', 'medium', { tick: 0 })
   gallery('1b/noon', 'time=day', 'medium', { tick: 1800 })
   gallery('1b/sunset', 'time=day', 'medium', { tick: 3600 })
@@ -54,6 +63,20 @@ export async function capture(page: Page, url: string, backend: string, view: Vi
   const { game, look, tiers, variant, query, gallery } = view
   await page.goto(url + '?look=' + look + (query ? '&' + query : ''))
   await page.waitForFunction(() => !!window.corpus)
+  if (query === 'sky=scattering') {
+    await page.evaluate(async (sky) => {
+      const direction = { x: sky === '1a/day' ? 0 : 0.5, y: 0.25, z: -1 }
+      await window.unifyModern!.update({ sun: { direction, lux: 100000 } })
+      if (sky === '1a/air')
+        Reflect.set(window, 'unifyScattering', {
+          rayleigh: [0.02, 0.01, 0.005],
+          mie: 0.005,
+          mieDirection: 0.75,
+          ozone: 1,
+          ground: [0.1, 0.2, 0.3],
+        })
+    }, variant)
+  }
   // The cloud preview consumes the shell's first quality selection before accepting player choices.
   if (query?.includes('clouds=')) await page.evaluate(() => window.corpus.stage.looks!.setQuality('medium'))
   const frames = []

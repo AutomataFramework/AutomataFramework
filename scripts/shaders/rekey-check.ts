@@ -37,26 +37,31 @@ export function changes(before: string, after: string) {
   const original = inventory(before)
   const current = inventory(after)
   const differences: string[] = []
+  const renames: string[] = []
   for (const tuple of new Set([...original.keys(), ...current.keys()])) {
     const left = original.get(tuple) ?? []
     const right = [...(current.get(tuple) ?? [])]
-    if (left.length === right.length) continue
+    const report = left.length === right.length ? renames : differences
     const missing = []
     for (const key of left) {
       const index = right.indexOf(key)
       if (index < 0) missing.push(key)
       else right.splice(index, 1)
     }
-    for (const key of missing) differences.push('- ' + key + ' | ' + tuple)
-    for (const key of right) differences.push('+ ' + key + ' | ' + tuple)
+    for (const key of missing) report.push('- ' + key + ' | ' + tuple)
+    for (const key of right) report.push('+ ' + key + ' | ' + tuple)
   }
-  return differences
+  return { differences, renames }
 }
 
 if (import.meta.main) {
   const [before, after, extra] = process.argv.slice(2)
   if (!before || !after || extra) throw Error('Usage: node scripts/shaders/rekey-check.ts <before> <after>')
-  const differences = changes(before, after)
-  for (const line of differences) console.error(line)
-  if (differences.length) process.exitCode = 1
+  const { differences, renames } = changes(before, after)
+  if (differences.length) {
+    for (const line of differences) console.error(line)
+    process.exitCode = 1
+  } else {
+    for (const line of renames) console.log(line)
+  }
 }

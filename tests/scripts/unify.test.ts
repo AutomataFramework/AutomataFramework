@@ -1,10 +1,31 @@
 import { expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { compare } from '../../scripts/characterization/compare.ts'
+import { views } from '../../scripts/characterization/unify.ts'
 
 const snapshot = (name: string) => JSON.parse(readFileSync('tests/characterization/' + name + '-unify.snap', 'utf8'))
 
-test('U1a locks every 3D game, preset, tier and M4B view on both backends', () => {
+test('the recorder includes both M4B pixel grids and all three standalone scattering skies', () => {
+  const scenes = views(['looks', 'modern'])
+  for (const pixel of ['low', 'high'])
+    expect(scenes).toContainEqual({
+      game: 'looks',
+      look: 'vintage',
+      variant: '0d/vintage-' + pixel + '-pixel',
+      query: 'pixel=' + pixel,
+      tiers: ['medium'],
+    })
+  for (const sky of ['day', 'sun', 'air'])
+    expect(scenes).toContainEqual({
+      game: 'modern',
+      look: 'modern',
+      variant: '1a/' + sky,
+      query: 'sky=scattering',
+      tiers: ['medium'],
+    })
+})
+
+test('U1a locks every 3D game, preset, tier and recorded M4B view on both backends', () => {
   const games = readdirSync('packages/examples-3d').filter((name) =>
     existsSync('packages/examples-3d/' + name + '/src/main.ts'),
   )

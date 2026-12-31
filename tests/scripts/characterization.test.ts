@@ -216,11 +216,14 @@ test('unified and VC pictures name the recording unit and the hash they replace'
         const hash = typeof picture.frame === 'string' ? picture.frame : (picture.frame?.presented ?? picture.presented)
         if (check) {
           expectProvisional(picture, label)
-          expect(picture.unit, label).toMatch(/\S/)
+          expect(picture.unit, label).toMatch(/^(U\d+[a-z]\d*|VC\.\d+)$/)
           expect(hash, label).toMatch(/^[a-f0-9]{64}$/)
           const previous = prior.get(name)
           if (previous && previous !== hash) expect(picture.replaces, label).toBe(previous)
-          if ('replaces' in picture) expect(picture.replaces, label).toMatch(/^[a-f0-9]{64}$/)
+          if ('replaces' in picture) {
+            expect(picture.replaces, label).toMatch(/^[a-f0-9]{64}$/)
+            expect(picture.replaces, label).not.toBe(hash)
+          }
         }
         if (hash) prior.set(name, hash)
       }

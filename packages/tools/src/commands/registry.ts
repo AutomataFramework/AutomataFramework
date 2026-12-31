@@ -15,7 +15,8 @@ function isSwitch(field: z.ZodType): boolean {
   return inner.def.type === 'boolean'
 }
 
-const optionName = (name: string) => (name === 'codeReviewed' ? 'code-reviewed' : name)
+const optionName = (name: string) =>
+  ({ codeReviewed: 'code-reviewed', dryRun: 'dry-run', skipStock: 'skip-stock' })[name] ?? name
 
 /** Help in plain words: the list of what to do, or one command with its flags. */
 const help = (commands: Command[], c?: Command): string =>

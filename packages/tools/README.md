@@ -305,6 +305,24 @@ in two files. `notes` cannot be a language.
 setting a tag cannot replace. It suggests the closest known tags for a misspelling. It knows the built-in tags, each
 registered target and its tags, and the tags in [`public/config/export.json`](../../docs/examples/export.json).
 
+## Find or generate an asset
+
+With the world-builder pack installed, register adapters in a tool module's `adapters` list in
+`automata.config.ts`. Run `automata asset adapters` to check setup. No providers ship by default.
+
+1. Run `automata asset brief albedo oak --subject "dry oak"` and `automata asset fetch oak`.
+2. Choose a CC0 result by repeating the search with `--pick source:id`. The runner records the licence and prepares it.
+3. To generate instead, run `automata asset generate oak --estimate`. Both `--estimate` and `--dry-run` work offline.
+   Set `budgetUsd` in your user adapters.json and pass `--confirm <dollars>` only for an approved expense.
+   Generation stops if a free match exists or the search fails. Use `--skip-stock` to opt out of the search.
+4. Supply dated permission with `--clearance` to prepare a generated file. Otherwise it stays in intake.
+   Repeat the same request to resume a task or reuse verified files. Use `--again` for a fresh request.
+
+Keep keys in the environment, a gitignored .env.local or the user file at
+`$XDG_CONFIG_HOME/automata/adapters.json` (default `~/.config/automata/adapters.json`, mode 600).
+The project file `automata.adapters.json` holds preferences and limits. Keep raw files and task state in
+`intake/` and keep `SOURCE.provenance.json` with the game's source records.
+
 ## Keep asset settings
 
 List a sprite in `public/automata.json` and run `automata asset prepare hero.png` from the game folder.

@@ -37,8 +37,7 @@ Run `npm run check -- --fix` to restore the framework's missing or changed skill
 
 ## Optional 3D command packs
 
-List modules in `automata.config.ts`. See `npx automata --help`. MCP announces command changes.
-With @automataframework/world-builder, use these commands to build and inspect a scene.
+List @automataframework/world-builder in `automata.config.ts`. See `npx automata --help`. MCP announces changes.
 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
@@ -48,6 +47,9 @@ With @automataframework/world-builder, use these commands to build and inspect a
 | `automata anatomy list` | `anatomy_list` | Find kits and their limits. |
 | `automata anatomy audit` | `anatomy_audit` | Find gaps and overlaps. |
 | `automata asset brief` | `asset_brief` | Describe a model, picture or sound to make. |
+| `automata asset adapters` | `asset_adapters` | Check provider setup and costs. |
+| `automata asset fetch` | `asset_fetch` | Search CC0 files or save one by source and id. |
+| `automata asset generate` | `asset_generate` | Estimate the cost or generate an asset from a brief. |
 | `automata asset prepare` | `asset_prepare` | Prepare an exported file for the game. |
 | `automata asset inspect` | `asset_inspect` | Check an asset's size and origin. |
 | `automata asset place` | `asset_place` | Place an asset in a sector. |
@@ -72,9 +74,7 @@ and `automata figure pose keeper`. To bake splats, use the figure id as in `auto
 | `automata figure pose` | `figure_pose` | Check joint positions during a motion. |
 
 ## Try a move
-
-There are 60 ticks in a second. Each input gives a number of ticks and what the player does for that long.
-For a game with a button called `right`, `[[30, { "down": ["right"] }], [10, {}]]` holds it for 30 ticks,
-then lets go for 10. This starter uses a stick called `move`. Walk right to the first yellow square with
+At 60 ticks per second, `[[30, { "down": ["right"] }], [10, {}]]` holds right for 30 ticks, then lets go for 10.
+Use the starter?s `move` stick to walk to the first yellow square with
 `npm run play -- --inputs '[[80,{"sticks":{"move":[1,0]}}]]'`.
 Use the same flag with `npm run record`. For MCP, send the JSON as text in the `inputs` field.

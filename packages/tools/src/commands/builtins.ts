@@ -71,7 +71,7 @@ function withCommands(io: Io, commands: readonly Command[]): Io {
 export async function loadCommands(cwd: string): Promise<Command[]> {
   const commands = await commandsFor(cwd, builtins)
   function bind(item: Command): Command {
-    if (!['check', 'press', 'export'].includes(item.name)) return item
+    if (!['check', 'press', 'export', 'asset fetch', 'asset generate'].includes(item.name)) return item
     return { ...item, run: (input, io) => item.run(input, withCommands(io, commands)) }
   }
   return commands.map(bind)

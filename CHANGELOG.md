@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Asset acquisition
+
+- Use `asset adapters`, `asset fetch` and `asset generate` with a brief and a registered provider. Tests can supply `Io.outside` to run offline with a fixed clock.
+
+<!-- Public API: e9f0fd898979daaf631fdd4d777992569c378d402bf62c5871f6d866c193a4f7 -->
 
 ### Map format 3 and automatic drawing sources
 

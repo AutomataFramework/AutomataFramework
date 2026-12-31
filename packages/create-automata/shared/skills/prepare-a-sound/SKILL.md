@@ -11,6 +11,7 @@ Change fields with `npm run edit` (`edit_content`), ids and references with `npm
 Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
 Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
 
+Use `automata asset fetch <id>` with `--pick` or `automata asset generate <id>` to save a file in intake/sounds.
 Save one dry event per WAV in intake/sounds at 44,100 samples a second or higher.
 Choose emitter, interface or voice for mono and ambience or music for stereo.
 

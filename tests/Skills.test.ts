@@ -9,6 +9,7 @@ import { scene2D } from '../packages/2d/src/index.ts'
 import { figureKinds, sceneKinds } from '../packages/3d/src/scene.ts'
 import { appearanceKinds, commands as characters } from '../packages/characters/src/author.ts'
 import { commands as builder, sectorsKinds } from '../packages/world-builder/src/index.ts'
+import { assetCommands } from '../packages/tools/src/asset-acquire/command.ts'
 import { loadCommands } from '../packages/tools/src/commands/builtins.ts'
 import { publicApi } from '../scripts/characterization/inventory.ts'
 import { destinations, marker, outputs } from '../scripts/sync-skills.ts'
@@ -106,7 +107,7 @@ test('every skill teaches real command pairs first and names public exports, kin
   create(starter, 'packages/create-automata/template', '1.0.0')
   const scripts = JSON.parse(read(starter + '/package.json')).scripts
   const builtins = await loadCommands(resolve(starter))
-  const commands = [...builtins, ...characters, ...builder]
+  const commands = [...builtins, ...characters, ...builder, ...assetCommands([])]
   const api = publicApi()
   const symbols = new Set(Object.values(api).flat())
   const kinds = new Set(

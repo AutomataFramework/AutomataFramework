@@ -1,4 +1,5 @@
 import type { Result } from '@automataframework/core'
+import type { Outside } from '../asset-adapters/contract/outside.ts'
 import type { z } from 'zod'
 
 type Page = {
@@ -18,6 +19,7 @@ export type Io = {
   say(line: string): void
   colour?: boolean
   command?(name: string): ((input: unknown) => Promise<Result<unknown>>) | undefined
+  outside?: Outside
   browser?(): Promise<Page>
 }
 

@@ -1174,6 +1174,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Match window, door and perimeter vertices across the shell | `packages/world-builder/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
 | Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
+| Estimate an asset without sending a request | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-5 planning makes no requests or writes and redacts the prompt" |
+| Resume a paid generation from a checkpoint | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-10 a pending task resumes without a second submission" |
+| Fetch and prepare a CC0 texture | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-11 fetch prepares a licensed texture and passes check" |
+| Run the same asset commands over MCP | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-13 MCP runs the same fetch and generate commands as the CLI" |
+| List project adapters and reject duplicates | `packages/tools/tests/features/assets/adapters/plugin.test.ts` | "T-16 project adapters appear once and duplicate names stop loading" |
 | Combine material briefs and read individual requests | `packages/tools/tests/features/assets/adapters/brief-and-ledger.test.ts` | "AA-2 read one written brief or combine only the requested material maps" |
 | Refuse private adapter settings in a game | `packages/tools/tests/features/assets/adapters/settings.test.ts` | "T-3 automata check rejects private settings without echoing values" |
 | Read the requested voice and texture options and the arguments for preparation | `packages/tools/tests/features/commands/packs.test.ts` | "AA-1 voice and texture briefs separate requests from preparation flags" |

@@ -1,6 +1,7 @@
 import type { Scene3D } from '@automataframework/3d/scene'
-import type { PrepareSystem, SimulationView, Vector3D } from '@automataframework/core'
+import type { Engine, PrepareSystem, SimulationView, SoundOcclusion, Vector3D } from '@automataframework/core'
 import { box, type Portal } from './boxes.ts'
+import { connectSoundOcclusion, soundThroughWalls } from './sound.ts'
 import { boundaries, walk, type Sector } from './walk.ts'
 
 /** Presentation queries over a built world's sector boundaries and switchable boxes. */
@@ -9,6 +10,14 @@ export type SectorOcclusionIndex = {
   wallsBetween(from3D: Vector3D, to3D: Vector3D): number
   sectorsSeenFrom(sector: string): ReadonlySet<string>
   setBox(id: string, open: boolean): void
+}
+
+/**
+ * Halves sound transmission for each wall down to a minimum of 6%. A 2D place lies at z = 0.
+ * @param index - Sector boundaries and current door and partition states.
+ */
+export function sectorSoundOcclusion(index: SectorOcclusionIndex): SoundOcclusion {
+  return soundThroughWalls(index)
 }
 
 type Geometry = { sectors: Sector[]; portals: Portal[] }
@@ -60,10 +69,16 @@ type Facts = { closed: Readonly<Record<string, boolean>>; broken: readonly strin
 export function sectorPresentation(scene: Scene3D, { sectors, portals }: Geometry) {
   Object.defineProperty(scene, geometry, { value: { sectors, portals } })
   const switches = portals.filter(({ door, kind }) => door || kind === 'partition')
-  return (read: (view: SimulationView) => Facts, show: (index: SectorOcclusionIndex) => void): PrepareSystem => {
+  return (
+    read: (view: SimulationView) => Facts,
+    show?: (index: SectorOcclusionIndex) => void,
+    engine?: Engine,
+  ): PrepareSystem => {
     const runs = new WeakMap<object, { index: SectorOcclusionIndex; previous: Map<string, boolean> }>()
+    let active: SectorOcclusionIndex | undefined
     return (view) => {
       let run = runs.get(view.state)
+      let changed = !run
       if (!run) {
         const previous = new Map(switches.map(({ id, door }) => [id, door ? !door.closed : false]))
         run = { index: createSectorOcclusionIndex(scene), previous }
@@ -75,8 +90,13 @@ export function sectorPresentation(scene: Scene3D, { sectors, portals }: Geometr
         if (run.previous.get(id) === open) continue
         run.index.setBox(id, open)
         run.previous.set(id, open)
+        changed = true
       }
-      show(run.index)
+      if (engine && (changed || active !== run.index)) {
+        active = run.index
+        connectSoundOcclusion(engine, run.index)
+      }
+      show?.(run.index)
     }
   }
 }

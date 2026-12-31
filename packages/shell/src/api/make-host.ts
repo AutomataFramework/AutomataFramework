@@ -4,7 +4,6 @@ import {
   type Bindings,
   type Layout,
   type createSaves,
-  takeFacing,
   createSimulationHost,
 } from '@automataframework/core'
 import { type ReadableAtom, atom, computed, map } from 'nanostores'
@@ -53,6 +52,7 @@ export function makeHost(parts: {
   /** True while the saving sign shows. */
   saving: ReadableAtom<boolean>
   navigator: {
+    hud: Host['hud']
     counting: Host['counting']
     notice: ReadableAtom<string>
     saveInto(slot: string): boolean
@@ -118,7 +118,8 @@ export function makeHost(parts: {
   return {
     t,
     device: parts.device,
-    facing: () => takeFacing(hints.own),
+    hud: navigator.hud,
+    facing: () => parts.parts.facing.get(),
     readPath: (path) => readPath(session.state(), path),
     round: session.round,
     ui: parts.ui,

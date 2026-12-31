@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getHost } from '@automataframework/shell/kit'
-  import { markerBounds, projection } from './projection.ts'
+  import { type Camera, markerBounds, projection } from './projection.ts'
   import { floorPaths } from './paths.ts'
   import type { mapPlan } from './plan.ts'
   import type { Vector2D } from '@automataframework/core'
@@ -10,6 +10,7 @@
   type Props = {
     plan: ReturnType<typeof mapPlan>
     player?: number | undefined
+    camera?: Camera | undefined
     zoom?: number
     center?: Vector2D | undefined
     hidden?: string[]
@@ -17,7 +18,7 @@
     selected?: string | undefined
     revision?: number
   }
-  let { plan, player, zoom = 1, center, hidden = [], choose, selected, revision = 0 }: Props = $props()
+  let { plan, player, camera, zoom = 1, center, hidden = [], choose, selected, revision = 0 }: Props = $props()
   const { game, assetUrl, parts, drawnTick } = getHost()
   const { markers, playerPosition } = parts
   const file = $derived(plan.file)
@@ -40,7 +41,7 @@
   let width = $state(0),
     height = $state(0)
   const bounds2D = $derived(plan.bounds2D ?? markerBounds(points))
-  const map = $derived(projection(width, height, bounds2D, choose ? 24 : 6, zoom, center))
+  const map = $derived(projection(width, height, bounds2D, choose ? 24 : 6, zoom, center, camera))
   export function world(x?: number, y?: number) {
     return map.world(x, y)
   }

@@ -193,6 +193,7 @@ test('B48 B49 · always-on map shows a saved pin and an in-view flag', async ({ 
     await expect(page.locator('[data-part=minimap]')).toHaveCSS('opacity', '1')
     await mini.click()
     const screen = page.locator('.game-screen')
+    await screen.getByRole('button', { name: 'Find me' }).click()
     await screen.locator('.surface').press('Enter')
     await screen.locator('article button').last().click()
     await screen.locator('[data-tab-bar] > button').last().click()

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Minimap radar
+
+- The radar follows the player and uses the shared `parts.facing` heading. Without an explicit heading, it infers direction after one unit of movement, even across several ticks.
+- Set `Settings.minimapHeading` to follow the game default (0), keep north up (1) or keep the player facing up (2). Read the active HUD from `Host.hud`.
+
+<!-- Public API: ea3e0523e83197ddc64a5d3147c9e87eb1137e4fcc5f99c75a20ac4f3b4ee130 -->
+
 ### Headless playtest probes
 
 - Games can export a typed `PlaytestProbe` from `src/playtest.ts` to describe progress, health, rewards and threats without adding test code to the game bundle.

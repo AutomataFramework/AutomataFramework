@@ -472,6 +472,7 @@
   "zoomOut": "縮小",
   "findMe": "現在地",
   "fitMap": "全体表示",
+  "rotateMinimap": "ミニマップを回転",
   "addPin": "ピンを追加",
   "removePin": "ピンを消す",
   "travelHere": "ここへ移動",

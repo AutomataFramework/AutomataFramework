@@ -7,16 +7,21 @@
   import { createRuleManager, type Vector2D, clamp, length2D } from '@automataframework/core'
   import type { MapFile } from '../maps/schema.ts'
   import { canTravel, placeFound, mapPins } from '../maps/maps.ts'
+  import { playerUp } from './minimap/radar.ts'
   import Drawing from './drawing/Drawing.svelte'
   import { currentMap } from './drawing/plan.ts'
   let { tab, screen, short }: TabProps = $props()
   const host = getHost()
-  const { game, t, parts, assetUrl, drawnTick } = host
+  const { game, t, parts, assetUrl, drawnTick, settings, hud } = host
   const { playerPosition } = parts
   const { depth } = game
   const plan = $derived(currentMap(host, String(tab.map)))
   const file = $derived(plan.file!)
   const player = $derived(screen.player)
+  const rotating = $derived.by(() => {
+    const item = $hud?.items.find((one) => one.type === 'minimap' && (!one.map || one.map === file.id))
+    return playerUp($settings.minimapHeading, item?.type === 'minimap' && item.heading)
+  })
   const memory = () => game.memory(player)
   const kinds = $derived.by(() => {
     void $drawnTick
@@ -131,6 +136,9 @@
     </article>
   {:else}
     <aside>
+      <button data-part="chip" aria-pressed={rotating} onclick={() => host.set('minimapHeading', rotating ? 1 : 2)}
+        >{$t('rotateMinimap')}</button
+      >
       {#each kinds as kind}
         {@const on = !hidden.includes(kind.id)}
         <button
@@ -239,7 +247,7 @@
   button:disabled {
     border: 2px dashed;
   }
-  [aria-pressed='false'] {
+  [aria-pressed='false']:not([data-part='chip']) {
     text-decoration: line-through;
   }
   article {

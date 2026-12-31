@@ -16,7 +16,9 @@ import { z } from 'zod'
 import { inspect, type Page } from '../inspection/capture.ts'
 import { inspectCompare } from '../inspection/compare.ts'
 
-type Io = { cwd: string; say(line: string): void; browser?(): Promise<Page> }
+type Io = { cwd: string; say(line: string): void; browser?(): Promise<Page> } & {
+  command?(name: string): ((input: Record<string, unknown>) => Promise<Result<unknown>>) | undefined
+}
 const folder = z.string().regex(/^[\w-]+(?:\/[\w-]+)*\/?$/)
 const captureInput = z.object({
   id: z.string().min(1).optional().describe('The plan or figure to inspect.'),
@@ -44,8 +46,15 @@ export const commands = [
         return failure(new Error('Run npx playwright-core install chromium in the game folder to install a browser.'))
       const page = await io.browser()
       try {
-        const frames = await inspect(page, io.cwd, route, output, id)
-        io.say('Saved ' + frames.join(', ') + ' in ' + output + '.')
+        let frames = await inspect(page, io.cwd, route, output, id)
+        if (!frames) {
+          const shot = io.command?.('shot')
+          if (!shot) throw Error('Provide inspection stations and looks with simple names in the built game.')
+          const result = await shot({ stations: 'auto', sizes: 'computer,phone', route, output })
+          if (!result.ok) return result
+          frames = z.array(z.string()).parse(result.value)
+          io.say('No inspect hook found. Captured stations with shot instead.')
+        } else io.say('Saved ' + frames.join(', ') + ' in ' + output + '.')
         return { ok: true, value: frames }
       } catch (error) {
         return failure(error)

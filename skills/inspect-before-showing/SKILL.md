@@ -15,6 +15,9 @@ Open the native picture and its enlarged copy for every station and look under `
 Read each inspect.json alongside the picture. Compare the bands, palette, owner shares, silhouette contrast,
 black and white, depth, lights, triangles and draw calls with what you see.
 
+A hand-made scene gets pictures at stations along a kept play.
+Those reports have no layer numbers, so answer the eleven questions by eye.
+
 Read both parts of the flicker number. Still counts pixels that changed during a hold. Slide measures the
 average mismatch after allowing for camera motion. Watch the same slow move and find the source of any shimmer.
 

@@ -1,28 +1,14 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join, posix, sep } from 'node:path'
-import {
-  type Play,
-  type Problem,
-  type TestStateFile,
-  hashState,
-  newState,
-  replayPlay,
-  step,
-  testStateSchema,
-} from '@automataframework/core'
+import type { Play, Problem, Start, TestStateFile } from '@automataframework/core'
+import { hashState, newState, replayPlay, step, testStateSchema } from '@automataframework/core'
 import { z } from 'zod'
 import { openTestState, stateUsesDevelopment } from '../check-game-state/test-states.ts'
 import { loadCode } from '../game-runner/load.ts'
 import { readRuns } from '../game-runner/runs.ts'
-import {
-  commandRuns,
-  through,
-  openGame,
-  sizes,
-  type GameWindow,
-  type SizeName,
-  type Replay,
-} from '../game-browser/open.ts'
+import type { GameWindow, Replay, SizeName } from '../game-browser/open.ts'
+import { commandRuns, through, openGame, sizes } from '../game-browser/open.ts'
+import { captureStations, playSource, stateName } from '../game-browser/stations.ts'
 import { reach } from '../game-browser/enter.ts'
 import { nodeFolder } from '../lib/node-folder.ts'
 import { problem } from '../game-browser/problems.ts'
@@ -34,18 +20,15 @@ export const notBuilt = fail([
   { file: 'dist', line: 1, message: 'The game is not built yet.', fix: 'Run npm run build, then try again.' },
 ])
 
-const name = z
-  .string()
-  .regex(/^[a-z0-9][a-z0-9-]*$/)
-  .optional()
 export const source = {
-  state: name.describe('Open a test state by name.'),
-  play: name.describe('Replay a recording from plays/.'),
+  state: stateName.describe('Open a test state by name.'),
+  play: playSource.describe('Replay a play by name or relative JSON path.'),
   route: z.string().optional().describe('Open this path in the built game.'),
 }
 const profile = z.enum(Object.keys(sizes) as SizeName[])
 const input = z.object({
   ...source,
+  stations: z.string().optional().describe('Capture stations from auto, a JSON list or a file.'),
   pipelines: z.boolean().optional().describe('Save the pipelines in public/config/pipelines.json.'),
   tick: z.coerce.number().int().min(0).max(36_000).default(0).describe('Wait for this tick.'),
   size: profile.default('phone').describe('The screen to look at it on.'),
@@ -63,7 +46,7 @@ function read(cwd: string, path: string) {
   return JSON.parse(readFileSync(file, 'utf8'))
 }
 
-export async function prepare(io: Io, options: Partial<Shot>) {
+export async function prepare(io: Io, options: Partial<Shot>, stationTick?: number) {
   const { cwd } = io
   const { state, play, inputs, seed = 1 } = options
   if ([state, play, inputs].filter((value) => value !== undefined).length > 1)
@@ -77,28 +60,40 @@ export async function prepare(io: Io, options: Partial<Shot>) {
     if (!code.ok) return code
     using host = code.value.host
     const { game } = code.value
-    const target = options.tick || Infinity
+    const target = stationTick ?? (options.tick || Infinity)
+    function simulate(start: Start, sourceRuns: Play['runs']) {
+      const runs = through(sourceRuns, target)
+      let current = newState(game, start, host)
+      for (const [count, values] of runs)
+        for (let index = 0; index < count && !current.outcome; index++) current = step(game, current, values)
+      return ok({ seed: start.seed, tick: current.tick, runs, hash: hashState(current) })
+    }
     const recording = (id: string): Play => read(cwd, id.endsWith('.json') ? id : `plays/${id}.json`)
+    function replay(kept: Play, sourceRuns = kept.runs) {
+      const runs = through(sourceRuns, target)
+      const result = replayPlay(game, { ...kept, runs }, host)
+      return ok({ seed: kept.seed, tick: result.state.tick, runs, hash: result.hash })
+    }
     if (state && from) {
       const opened = openTestState(cwd, state, code.value)
       if (!opened.ok) return opened
       const { tick, seed: initial } = opened.value
-      const runs = 'play' in from ? through(recording(from.play).runs, from.tick) : commandRuns(from, tick)
+      const retime = stationTick !== undefined && stationTick !== tick
+      let runs: Play['runs']
+      if ('play' in from) {
+        const kept = recording(from.play)
+        runs = through(kept.runs, from.tick)
+        if (retime) return replay(kept, runs)
+      } else {
+        runs = commandRuns(from, tick)
+        if (retime) return simulate(from.start, runs)
+      }
       return ok({ seed: initial, tick, runs, hash: hashState(opened.value) })
     }
-    if (play) {
-      const kept = recording(play)
-      const runs = through(kept.runs, target)
-      const result = replayPlay(game, { ...kept, runs }, host)
-      return ok({ seed: kept.seed, tick: result.state.tick, runs, hash: result.hash })
-    }
+    if (play) return replay(recording(play))
     const parsed = readRuns(cwd, inputs, 1)
     if (!parsed.ok) return parsed
-    const runs = through(parsed.value, target)
-    let current = newState(game, { seed, players: 1 }, host)
-    for (const [count, values] of runs)
-      for (let index = 0; index < count && !current.outcome; index++) current = step(game, current, values)
-    return ok({ seed, tick: current.tick, runs, hash: hashState(current) })
+    return simulate({ seed, players: 1 }, parsed.value)
   } catch {
     return fail([problem(`Could not read ${state ?? play ?? 'the inputs'}. Check the file and the game version.`)])
   }
@@ -112,6 +107,10 @@ export const shot = {
     const list = options.sizes === 'all' ? 'phone,tablet,computer' : (options.sizes ?? options.size)
     const selected = profile.array().safeParse([...new Set(list.split(','))])
     if (!selected.success) return fail([problem('Choose sizes from ' + Object.keys(sizes).join(', ') + '.')])
+    if (options.stations !== undefined) {
+      const readList = (cwd: string, text: string) => (text.trim().startsWith('[') ? JSON.parse(text) : read(cwd, text))
+      return captureStations(io, options.stations, selected.data, options, readList, prepare)
+    }
     const single = options.file ?? (options.output?.endsWith('.png') ? options.output : undefined)
     if (single && selected.data.length > 1) return fail([problem('Use --output with a folder for multiple sizes.')])
     const prepared = await prepare(io, options)
@@ -129,7 +128,7 @@ export const shot = {
         seed: replay?.seed ?? options.seed,
       })
       try {
-        problems.push(...(await reach(opened, replay, tick)))
+        problems.push(...(await reach(opened, replay, tick || 1)))
         const file = single ?? posix.join(options.output ?? 'shots', `${size}-${tick}.png`)
         await nodeFolder(io.cwd).writeWhole(file, await opened.page.screenshot())
         files.push(file)

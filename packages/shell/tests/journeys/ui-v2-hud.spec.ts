@@ -125,3 +125,26 @@ test('only a roomy game box shows the full map', async ({ page }) => {
     await game.close()
   }
 })
+
+test('RTL keeps stats on the right and the map and system controls on the left', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+    await open(page, game.hudUrl)
+    await screenIs(page, 'play')
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    const stats = (await page.locator('[data-part=stats]').boundingBox())!
+    const map = (await page.locator('[data-part=minimap]').boundingBox())!
+    const bar = (await page.locator('[data-part=system-bar]').boundingBox())!
+    const width = page.viewportSize()!.width
+    expect(stats.x + stats.width).toBe(width - 16)
+    expect(bar.x).toBe(16)
+    expect(map.x).toBe(bar.x + bar.width + 8)
+    expect(map.x + map.width).toBeLessThan(width / 2)
+    expect(stats.x).toBeGreaterThan(width / 2)
+  } finally {
+    await game.close()
+  }
+})

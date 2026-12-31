@@ -1,0 +1,33 @@
+{
+  "format": 2,
+  "id": "lose",
+  "uid": "uid://f8q72kumvlf8b",
+  "kind": "screen",
+  "title": "loseTitle",
+  "above": "gameName",
+  "items": [
+    {
+      "type": "text",
+      "id": "result",
+      "words": "result",
+      "shows": {
+        "carried": "game.carried",
+        "feathers": "game.feathers",
+        "seconds": "game.seconds"
+      }
+    },
+    {
+      "type": "button",
+      "id": "retry",
+      "label": "tryAgain",
+      "does": "new-game",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
+  ]
+}

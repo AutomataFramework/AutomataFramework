@@ -1,0 +1,264 @@
+{
+  "format": 2,
+  "id": "rillwing",
+  "uid": "uid://5hfmlu4mo465j",
+  "name": "Rillwing",
+  "size": [640, 360],
+  "look3D": "modern",
+  "languages": [
+    "en"
+  ],
+  "start": "menu",
+  "content": [
+    {
+      "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://e343slpuo480t",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "win",
+      "uid": "uid://b4fr5ni42c1is",
+      "kind": "screen",
+      "path": "screens/win.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "controls-screen",
+      "uid": "uid://clb93qca1pfen",
+      "kind": "screen",
+      "path": "screens/controls-screen.json"
+    },
+    {
+      "id": "move-controls",
+      "uid": "uid://58npmqgetvsng",
+      "kind": "screen",
+      "path": "screens/move-controls.json"
+    },
+    {
+      "id": "sound",
+      "uid": "uid://4ocoo8chj9k7h",
+      "kind": "screen",
+      "path": "screens/sound.json"
+    },
+    {
+      "id": "lose",
+      "uid": "uid://f8q72kumvlf8b",
+      "kind": "screen",
+      "path": "screens/lose.json"
+    },
+    {
+      "id": "access",
+      "uid": "uid://0b2cr2rvvk9us",
+      "kind": "screen",
+      "path": "screens/access.json"
+    },
+    {
+      "id": "colours",
+      "uid": "uid://1sebm2e1qc1h7",
+      "kind": "screen",
+      "path": "screens/colours.json"
+    },
+    {
+      "id": "theme",
+      "uid": "uid://9b6lq9rnue368",
+      "kind": "theme",
+      "path": "config/theme.json"
+    },
+    {
+      "id": "canyon-day",
+      "uid": "uid://d1jd56tblpgmk",
+      "kind": "atmosphere3D",
+      "path": "content/canyon-day.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "down-1",
+      "uid": "uid://5vvccq8sl24bv",
+      "kind": "sound",
+      "sha256": "a957b4b6658e08a96e947f85542ec3ba325d15650fcf346873b4345343b62ebe",
+      "bytes": 26504,
+      "path": "sounds/down-1.wav"
+    },
+    {
+      "id": "down-2",
+      "uid": "uid://5vvcdq8sl24pi",
+      "kind": "sound",
+      "sha256": "5781857977ae3eeb5f38b0458964e35e45cf274c279d275c85b8d2efd53a2b6f",
+      "bytes": 26504,
+      "path": "sounds/down-2.wav"
+    },
+    {
+      "id": "down-3",
+      "uid": "uid://5vvceq8sl2575",
+      "kind": "sound",
+      "sha256": "a075881458c6ac0f530d85fa5708179f2ac83ad2fa48ad21971581f82da4ebdf",
+      "bytes": 26504,
+      "path": "sounds/down-3.wav"
+    },
+    {
+      "id": "down-4",
+      "uid": "uid://5vvc7q8sl2280",
+      "kind": "sound",
+      "sha256": "d9c5eee591ae4c74a420d2f1a08269e8258e58f394a46638ca35ef30b9cab1b6",
+      "bytes": 26504,
+      "path": "sounds/down-4.wav"
+    },
+    {
+      "id": "down-5",
+      "uid": "uid://5vvc8q8sl22lj",
+      "kind": "sound",
+      "sha256": "e47910aec8bf229eb161d3ee785b28aaea13251a3664bc9a907f286f76460da3",
+      "bytes": 48554,
+      "path": "sounds/down-5.wav"
+    },
+    {
+      "id": "whoosh",
+      "uid": "uid://71s30mpne6fq7",
+      "kind": "sound",
+      "sha256": "03158fbfaf1461a46a85eea305525ab00812884cd9306efa5c0d22a65b5c7553",
+      "bytes": 48554,
+      "path": "sounds/whoosh.wav"
+    },
+    {
+      "id": "thump",
+      "uid": "uid://cuajre433nual",
+      "kind": "sound",
+      "sha256": "d84f89567643f629cf6c6fdedb0b2383fff73d49d767961d8b716d3716e1ed9e",
+      "bytes": 22094,
+      "path": "sounds/thump.wav"
+    },
+    {
+      "id": "splash",
+      "uid": "uid://2d1346qnv2i6q",
+      "kind": "sound",
+      "sha256": "4870cbd2facffc85cf317305c8be1205b67cb83b4d8f6cd5bdb2d868b94db7e1",
+      "bytes": 30914,
+      "path": "sounds/splash.wav"
+    },
+    {
+      "id": "call",
+      "uid": "uid://9e3ek8fl46qd5",
+      "kind": "sound",
+      "sha256": "3cd32000327f4c8777924c3c572d5a21d87ce05ca39fa6aeb07292669b0cda65",
+      "bytes": 52964,
+      "path": "sounds/call.wav"
+    },
+    {
+      "id": "wind",
+      "uid": "uid://5rguotb7k88db",
+      "kind": "sound",
+      "sha256": "3331ca1baac58e314c50ebc62ceb5fd64a2749301bc97b3aad945db8249542ab",
+      "bytes": 264644,
+      "path": "sounds/wind.wav"
+    },
+    {
+      "id": "river",
+      "uid": "uid://235j1vfktin7l",
+      "kind": "sound",
+      "sha256": "c51f18d7077e8d372d9b546a71b21c1d76097f4a858603827c212584fe3b8a3b",
+      "bytes": 220544,
+      "path": "sounds/river.wav"
+    },
+    {
+      "id": "canyon",
+      "uid": "uid://7aqtr6bmfvem1",
+      "kind": "sound",
+      "sha256": "70e83976ac781c1ffd95eb1269607f81206fb3a6d904e350fb532332a6b58aa2",
+      "bytes": 1411244,
+      "path": "sounds/canyon.wav"
+    },
+    {
+      "id": "cloud-a",
+      "uid": "uid://252fhejvf0tfm",
+      "kind": "image",
+      "sha256": "a50b94969d3ea52ec51b8fcf36705a0fe774242c3d11c43cadb6c253e0205ba5",
+      "bytes": 53257,
+      "path": "pictures/cloud-a.png"
+    },
+    {
+      "id": "cloud-b",
+      "uid": "uid://252fgejvf0t23",
+      "kind": "image",
+      "sha256": "283e3df2fc769960e17cb4af062f2860809242ad84474db9773cf7103c9daba9",
+      "bytes": 50324,
+      "path": "pictures/cloud-b.png"
+    },
+    {
+      "id": "puff",
+      "uid": "uid://0j6sk6h7762g4",
+      "kind": "image",
+      "sha256": "6605da1ef5a98f4d16e2a00440589ee3844966ec32ad187f7fecd61192ee1f43",
+      "bytes": 1913,
+      "path": "pictures/puff.png"
+    },
+    {
+      "id": "streak",
+      "uid": "uid://7ri2b0asuoju9",
+      "kind": "image",
+      "sha256": "0c3f3b299246b351f74418941d1a5eda98bd89b353c278692b7e2c72b018b050",
+      "bytes": 1506,
+      "path": "pictures/streak.png"
+    },
+    {
+      "id": "fall",
+      "uid": "uid://bbk0tfdnkvc6e",
+      "kind": "image",
+      "sha256": "520487e627a43c3a87290995db4010c88f523a23daf012f5ed2c647070ac2532",
+      "bytes": 9970,
+      "path": "pictures/fall.png"
+    },
+    {
+      "id": "down",
+      "uid": "uid://9kfi7hmdhunrr",
+      "kind": "image",
+      "sha256": "fa6a2b4b6bb1f5b438898a55d383e288c8a0525ddc3b3d1e6f9b2681b5c80f0f",
+      "bytes": 13368,
+      "path": "pictures/down.png"
+    },
+    {
+      "id": "feather",
+      "uid": "uid://2eekjjvhe94j6",
+      "kind": "image",
+      "sha256": "b3768aa952739170764240aa8be41a4f647e58c8e29dd12c6c2f8aa635912f73",
+      "bytes": 6175,
+      "path": "pictures/feather.png"
+    }
+  ]
+}

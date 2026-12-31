@@ -1,0 +1,35 @@
+{
+  "format": 2,
+  "id": "hud",
+  "uid": "uid://38edi9pkn1sh0",
+  "kind": "hud",
+  "items": [
+    {
+      "id": "down",
+      "gaps": {
+        "carried": "game.carried"
+      },
+      "shows": "game.tally",
+      "label": "down",
+      "where": "top-left",
+      "type": "text",
+      "as": "words"
+    },
+    {
+      "id": "wind",
+      "shows": "game.wind",
+      "label": "wind",
+      "where": "top-left",
+      "type": "bar"
+    },
+    {
+      "id": "feathers",
+      "icon": "heart",
+      "shows": "game.feathers",
+      "label": "feathers",
+      "where": "top-right",
+      "type": "count",
+      "of": 3
+    }
+  ]
+}

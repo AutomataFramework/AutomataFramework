@@ -26,6 +26,7 @@ import {
   physicsModule3D,
   readRagdoll3D,
 } from '@automataframework/physics'
+import { detachPart3D } from '@automataframework/worlds'
 import { syncCapsuleFigure } from '@automataframework/worlds/play'
 import { snapshotOf } from '../../packages/core/src/content-set/snapshot.ts'
 
@@ -51,6 +52,7 @@ test('a capsule starts physics from the current clip before reach and look adjus
   const figure: Figure = {
     id: 'actor',
     model: 'body',
+    regions: [{ id: 'helmet', index: 9, sockets: [] }],
     surface: 'mesh',
     rig: { joints: [joint] },
     clips: new Map([['walk', { name: 'walk', loop: true, seconds: 1, tracks: [track] }]]),
@@ -75,11 +77,12 @@ test('a capsule starts physics from the current clip before reach and look adjus
   const content = snapshotOf([walk, fall], { walk, fall }, 0)
   const engine = await loadPhysics3D()
   const sync = (run: Simulation) => syncCapsuleFigure(run, actor, capsule)
-  const { plan } = await createEngine()
+  const builder = createEngine()
     .add(module3D({ looks: [plainLook()] }))
     .add(physicsModule3D(engine))
     .systems({ onTick: [group('pose capsule', [sync], { phase: 'late', before: ['step clips 3D'] })] })
-    .build()
+  detachPart3D(builder)
+  const { plan } = await builder.build()
   using simulation = createSimulation(plan, content, { players: 1, seed: 5 })
   giveFigures(new Map([['actor', figure]]), hostOf(simulation.state))
   const actor = spawnFigure(simulation.entities, 'actor')
@@ -91,6 +94,7 @@ test('a capsule starts physics from the current clip before reach and look adjus
   setAnimation3D(simulation, actor, 'amount', 0)
   step(simulation, [])
   expect(readRagdoll3D(simulation, 'actor')).toEqual([])
+  detachPart3D(simulation, 'actor', 'helmet')
   setAnimation3D(simulation, actor, 'amount', 1)
   step(simulation, [])
   const [bone] = readRagdoll3D(simulation, 'actor')

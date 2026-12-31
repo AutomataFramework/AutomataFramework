@@ -695,6 +695,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Travel from a 3D sector on the map | `packages/worlds/tests/features/round-trips/map.test.ts` | "PHY-77 map places are graph sectors and preserve travel" |
 | Place prepared assets and list their uses | `packages/world-builder/tests/place.test.ts` | "place on slopes and protect walls and holes" |
 | Drop crates and barrels with moving contact shadows and read the body count from Bodies: 6 to Bodies: 10 | `packages/examples-3d/physics/tests/physics.spec.ts` | "Cargo drop" |
+| Detach a figure region, release held items once and restore the cap without replaying debris | `packages/worlds/tests/features/detach/mask.test.ts` | "a restored mask keeps the cap, hides mesh and cloud points and leaves loose bodies behind" |
+| Compare 120 simulation ticks with and without presentation physics | `packages/worlds/tests/journeys/detach.spec.ts` | "detached regions match every headless tick across a save and load" |
 | Drop a 12-bone ragdoll, save at tick 300 and compare all 600 ticks across runtimes | `packages/physics/tests/journeys/ragdoll.spec.ts` | "a 12-bone ragdoll matches all ten Node checkpoints before and after a load" |
 | Watch the boxes fall and settle in the physics fixture | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
 | Return to a 3D checkpoint after a fall and walk through a door | `packages/worlds/tests/journeys/play.spec.ts` | "PHY-53 return to the checkpoint and walk through the door" |

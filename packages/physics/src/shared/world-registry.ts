@@ -31,13 +31,13 @@ export function worldRegistry<
   },
 ) {
   const key = Symbol(name)
-  function make(simulation: Simulation, engine: Engine, options: Options) {
+  function make(simulation: Simulation, engine: Engine, options: Options, owner: SimulationHost) {
     const created = adapter.create(...options)
     created.world.timestep = secondsFromTicks(1)
     return {
       ...created,
       engine,
-      owner: physicsHost(simulation),
+      owner,
       ...adapter.roster(),
       content: simulation.content,
       now: () => gameTick(simulation),
@@ -64,9 +64,14 @@ export function worldRegistry<
     adapter.count(current.engine, -1)
     delete owner[key]
   }
-  function start(simulation: Simulation, engine: Engine, ...options: Options): SimulationHost {
-    const owner = slot(simulation)
-    const current = make(simulation, engine, options)
+  function start(
+    source: Simulation | { simulation: Simulation; owner: SimulationHost },
+    engine: Engine,
+    ...options: Options
+  ): SimulationHost {
+    const simulation = 'simulation' in source ? source.simulation : source
+    const owner = slot('owner' in source ? source.owner : simulation)
+    const current = make(simulation, engine, options, owner)
     stop(owner)
     owner[key] = current
     adapter.count(engine, 1)

@@ -47,3 +47,8 @@ test('joint names keep their spatial suffix only at their declared entries', () 
   expect(problems({ [framework + 'physics']: ['OtherJoint3D'] })).toEqual(['OtherJoint3D should be OtherJoint'])
   expect(problems({ [framework + 'worlds']: ['addJoint3D'] })).toEqual(['addJoint3D should be addJoint'])
 })
+
+test('only the worlds entry keeps the spatial suffix on detachPart3D', () => {
+  expect(problems({ [framework + 'worlds']: ['detachPart3D'] })).toEqual([])
+  expect(problems({ [framework + 'worlds/play']: ['detachPart3D'] })).toEqual(['detachPart3D should be detachPart'])
+})

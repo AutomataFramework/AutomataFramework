@@ -118,6 +118,12 @@ export declare function createWalker(map: PathMap3D, place: string, facing3D?: V
 export declare function crossPortal(simulation: Simulation, portal: Environment['portals'][number]): string;
 ```
 
+### `detachPart3D`
+
+```typescript
+export declare function detachPart3D(engine: Engine, figure: string, region: string): void; export declare function detachPart3D(engine: Engine): void; export declare function detachPart3D(simulation: Simulation, figure: string, region: string): void;
+```
+
 ### `environment`
 
 ```typescript

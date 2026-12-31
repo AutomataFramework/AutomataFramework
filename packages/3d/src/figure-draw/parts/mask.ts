@@ -2,6 +2,13 @@ import { attachment } from '../../geometry/attachment.ts'
 import type { Geometry } from '../../geometry/batches.ts'
 import type { FigurePart, FigureMask } from './register.ts'
 
+const cap = Symbol('cap region')
+type Surface = Geometry & { [cap]?: number }
+export const capRegion = (geometry: Surface) => geometry[cap]
+export function setCap(geometry: Surface, region?: number) {
+  if (region === undefined) delete geometry[cap]
+  else geometry[cap] = region
+}
 export const visibility = attachment<Geometry, { bytes: Uint8Array<ArrayBuffer>; discard: boolean }>()
 
 export function maskPart(geometry: Geometry, part: FigurePart, mask: FigureMask) {

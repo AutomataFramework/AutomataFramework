@@ -9,6 +9,8 @@ export type FigurePoints = { joints: Uint16Array; weights: Float32Array; regions
 /** Stores a figure surface as skinned mesh geometry. */
 export type FigureMesh = FigurePoints & {
   kind: 'mesh'
+  /** Region byte whose removal reveals this cap. */
+  capFor?: number
   /** Draws in `late-cards`, blended, after the finish. Its `layer` is its `order` there. Left out, the part is solid. */
   afterFinish?: boolean
   /** Rest-space XYZ deltas per original vertex, keyed by target name. */
@@ -49,7 +51,7 @@ export type FigureUpdate = Partial<
   mask?: FigureMask
   /** Supply model-space coordinates and bypass the rig and deformers. */
   posed?: boolean
-  part?: number
+  part?: number | 'all'
   layerMask?: number
   normals?: Float32Array
 }
@@ -63,6 +65,7 @@ type Prepared = {
 type Live = Prepared & { count: number; parts: FigurePart[]; dirty: Set<number> }
 type Registry = {
   figures: Map<string, Live>
+  regionMasks?: Map<string, Uint32Array>
   prepare?: (id: string, parts: FigurePart[], rig: Rig) => Prepared
 }
 const key = Symbol('live figures')
@@ -95,6 +98,8 @@ export function checkPart(id: string, input: FigurePart, count: number) {
   length(id, 'weights', points * 4, part.weights.length)
   if (part.regions) length(id, 'regions', points, part.regions.length)
   if (part.kind === 'mesh') {
+    if (part.capFor !== undefined && (!Number.isInteger(part.capFor) || part.capFor < 0 || part.capFor > 255))
+      throw new RangeError('Use a region byte from 0 to 255 for a cap.')
     if (part.indices?.length === 0 || (part.indices?.length ?? points) % 3)
       throw new RangeError(`Figure "${id}" needs complete triangles.`)
     for (const [name, values] of Object.entries(part.morphs ?? {})) {

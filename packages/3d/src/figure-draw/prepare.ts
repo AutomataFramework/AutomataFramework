@@ -1,7 +1,9 @@
+import { drawBox } from '../draw/commands.ts'
+import { drawFigure } from './submit.ts'
 import { cardLayer } from './parts/cards.ts'
 import { bindMorphs } from './deform/morphs.ts'
 import { capacity, keepSlot, resized } from './parts/buffers.ts'
-import { maskPart, visibility } from './parts/mask.ts'
+import { setCap, maskPart, visibility } from './parts/mask.ts'
 import type { FigureMask } from './api.ts'
 import { filteredBytes, prepareSplats } from './splats/levels.ts'
 import { posedRows, regionBytes3D } from '../draw/figure.ts'
@@ -16,8 +18,11 @@ import { cloudVertices3D, animatedCloud3D } from '../surfaces/splat.ts'
 import { registry3D } from './api.ts'
 import { type PreparedFigure, surfaceState } from './overlays/overlays.ts'
 import { cloudSurface } from './parts/surface.ts'
+
+const looseDrawing = Symbol.for('@automataframework/3d/loose')
 export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws: Map<string, PreparedFigure>) {
   const registry = registry3D(own)
+  own.parts.set(looseDrawing, { drawFigure, drawBox })
   registry.prepare = (id, inputs, rig) => {
     const count = rig.joints.length
     if (draws.has(id)) throw Error(`Figure "${id}" already exists.`)
@@ -42,6 +47,7 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       if (part.kind === 'mesh') bindMorphs(geometry, part.morphs, part.indices)
       if (part.kind === 'cloud') cloudSurface.set(geometry, part)
       geometry.layer = figureLayer3D(part.layer)
+      setCap(geometry, part.kind === 'mesh' ? part.capFor : undefined)
       if (part.kind === 'mesh' && part.afterFinish)
         cardLayer.set(geometry, { layer: geometry.layer, afterFinish: true })
       else cardLayer.delete(geometry)
@@ -151,6 +157,7 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
     close() {
       for (const live of registry.figures.values()) live.release()
       registry.figures.clear()
+      own.parts.delete(looseDrawing)
       delete registry.prepare
     },
   }

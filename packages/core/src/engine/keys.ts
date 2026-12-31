@@ -99,6 +99,8 @@ export const Events = Object.freeze({
   interacted: event<{ target: string; option: string; subject: Subject; player?: number }>('interacted'),
   clipMarker2D: event<ClipMarker>('clipMarker2D'),
   clipMarker3D: event<ClipMarker>('clipMarker3D'),
+  unavailable: event<{ figure: string; region: string; socket: string }>('unavailable'),
+  lostContact: event<{ figure: string; region: string; socket: string; item: Entity }>('lostContact'),
   teleported: event<void>('teleported'),
   entityAdded: event<{ entity: Entity }>('entityAdded'),
   /** Its traits are gone by now, so the entity only says which one it was. */

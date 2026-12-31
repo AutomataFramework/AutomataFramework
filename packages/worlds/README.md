@@ -45,3 +45,35 @@ The host pauses at that tick. `loadEnvironment(assets, 'port')` reads the built 
 listed in the bake, and the light field. Its `world` includes bodies, navigation and sectors. Only a
 complete group replaces the old one. For manual loads, call the returned `release()` after replacing it.
 The [harbour example](../examples-3d/world/src/main.ts) uses the same loader.
+
+## Detach a figure region
+
+Give the pilot's glove the same region byte on the mesh or cloud and in the figure file.
+List the sockets it carries. The first socket sets the loose body's starting transform.
+An empty list uses the figure root.
+
+```json
+{
+  "regions": [{ "id": "glove", "index": 37, "sockets": ["grip", "wrist"], "radius": 0.1 }]
+}
+```
+
+Register the feature before building the engine. With the 3D and physics modules installed,
+the glove falls against fixed scenery. Set `emitter` on the region to choose a burst.
+For a cap, set `capFor: 37` on a separate mesh part or `automataCapFor` in its primitive extras.
+
+```ts
+import { createEngine, Events, observe } from '@automataframework/core'
+import { detachPart3D } from '@automataframework/worlds'
+
+const engine = createEngine()
+detachPart3D(engine)
+engine.observers(observe(Events.hit, (simulation, hit) => {
+  if (hit.target === 'pilot') detachPart3D(simulation, 'pilot', 'glove')
+}))
+```
+
+To start with the glove missing, call `detachPart3D(engine, 'pilot', 'glove')` instead.
+The first tick that finds the pilot releases each held item. Observe `Events.unavailable`
+on the figure and `Events.lostContact` on the item. Read `gameStore(simulation, 'worlds:detached')`
+for saved regions. Give independently damaged actors distinct figure IDs.

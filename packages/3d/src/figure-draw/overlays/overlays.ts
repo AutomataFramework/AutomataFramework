@@ -8,6 +8,7 @@ import { coveredSkin } from '../parts/layers.ts'
 import type { garmentSamples } from '../parts/surface.ts'
 
 export type PreparedFigure = {
+  selections?: WeakMap<Uint32Array, WeakMap<Float32Array, Geometry>>
   rig?: import('../../rig/rig.ts').Rig
   parts: Geometry[]
   order: number[]

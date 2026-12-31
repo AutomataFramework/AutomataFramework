@@ -21,10 +21,11 @@ export { environment, environmentSchema, type Environment } from './environment/
 export { compileEnvironment } from './environment/compile.ts'
 /** Registers environment content for world modules. */
 export const worldKinds = { environment3D: environmentKind3D }
-export { worldComponents, fairGrow, type Area } from './play/area.ts'
+export { worldComponents, fairGrow, type Area } from './environment/area.ts'
 /** Checks links among environments, brains and areas. */
 export const worldLinks: readonly LinkCheck[] = Object.freeze([environmentCheck3D, brainLinks3D, areaLinks3D])
-export { worldQuestions } from './play/questions.ts'
+export { detachPart3D } from './play/detach.ts'
+export { worldQuestions } from './agents/questions.ts'
 export { readBuiltWorld, type BuiltWorld } from './play/read.ts'
 export { loadEnvironment, crossPortal, environmentLoader } from './play/load.ts'
 export { landingFeelEntries } from './landing/landing.ts'

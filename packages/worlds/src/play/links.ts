@@ -2,7 +2,7 @@ import { resolveScene, type Prefab, type Scene3D, type SceneObject } from '@auto
 import type { LinkCheck, Problem } from '@automataframework/core'
 import type { PlacesFile } from '@automataframework/extensions/levels'
 import type { GoalsFile } from '@automataframework/extensions/goals'
-import type { Area } from './area.ts'
+import type { Area } from '../environment/area.ts'
 
 const locations = Symbol('locations')
 type Prefabs = Record<string, Prefab>

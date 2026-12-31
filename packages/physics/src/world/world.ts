@@ -14,6 +14,7 @@ const registry = worldRegistry('physics3D', {
   missing: "Physics has not started. Add physicsModule3D(engine) to the game's modules.",
   create: (layers: string[], gravity: Vector3D = gravity3D()) => ({
     layers,
+    staticRevision: 0,
     ragdolls: new Map<string, Ragdoll>(),
     worldGravity: gravity.y,
     world: new Rapier.World(gravity),

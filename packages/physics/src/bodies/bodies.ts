@@ -1,6 +1,6 @@
 import { forget } from '../shared/characters.ts'
 import { rigidDescription, requirePosition } from '../shared/body.ts'
-import type { PhysicsSource } from '../world/world.ts'
+import type { LiveWorld, PhysicsSource } from '../world/world.ts'
 import type { Model } from '@automataframework/3d/scene'
 import { type Quaternion, type Vector3D } from '@automataframework/core'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
@@ -9,6 +9,33 @@ import { readBody3D, type BodyDescription3D, type ShapeDescription3D } from '../
 import { liveWorld } from '../world/world.ts'
 
 const defaultBodyDensity = 1000
+
+export function copyFixed(source: LiveWorld, target: LiveWorld) {
+  const fixed: Rapier.RigidBody[] = []
+  target.world.forEachRigidBody((body) => {
+    if (body.isFixed()) fixed.push(body)
+  })
+  for (const body of fixed) target.world.removeRigidBody(body)
+  source.world.forEachRigidBody((body) => {
+    if (!body.isFixed()) return
+    const { x, y, z } = body.translation()
+    const copy = target.world.createRigidBody(
+      Rapier.RigidBodyDesc.fixed().setTranslation(x, y, z).setRotation(body.rotation()),
+    )
+    for (let index = 0; index < body.numColliders(); index++) {
+      const collider = body.collider(index)
+      if (!collider.isEnabled() || collider.isSensor()) continue
+      const offset = collider.translationWrtParent()!
+      const shape = new Rapier.ColliderDesc(collider.shape)
+        .setTranslation(offset.x, offset.y, offset.z)
+        .setRotation(collider.rotationWrtParent()!)
+        .setCollisionGroups(collider.collisionGroups())
+        .setFriction(collider.friction())
+        .setRestitution(collider.restitution())
+      target.world.createCollider(shape, copy)
+    }
+  })
+}
 
 type Models = Record<string, Model>
 export function colliderModel(models: Models | undefined, name: string) {
@@ -106,6 +133,7 @@ export function addBody3D(
   }
   const body = live.world.createRigidBody(settings)
   live.bodies.set(id, body.handle)
+  if (body.isFixed()) live.staticRevision++
   shapes.forEach((shape, index) => {
     const collider = live.world.createCollider(shape, body)
     const key = colliderId(id, index)
@@ -136,6 +164,7 @@ export function removeBody3D(source: PhysicsSource, id: string) {
     live.colliders.delete(colliderId(id, index))
     live.grounds.delete(colliderId(id, index))
   }
+  if (body.isFixed()) live.staticRevision++
   live.world.removeRigidBody(body)
   live.bodies.delete(id)
   forget(live, id)
@@ -198,6 +227,7 @@ export function setBodyAngularVelocity(source: PhysicsSource, id: string, angula
  */
 export function placeBody3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion) {
   const body = bodyOf(source, id)
+  if (body.isFixed()) liveWorld(source).staticRevision++
   body.setTranslation(position3D, true)
   if (rotation3D) body.setRotation(rotation3D, true)
   delete liveWorld(source).saved
@@ -228,6 +258,7 @@ export function setShapeEnabled3D(source: PhysicsSource, id: string, shape: numb
   } else if (!Number.isInteger(shape) || shape < 0 || shape >= body.numColliders())
     throw new Error(`Choose an existing shape on body "${id}".`)
   else body.collider(shape).setEnabled(enabled)
+  if (body.isFixed()) liveWorld(source).staticRevision++
   delete liveWorld(source).saved
 }
 

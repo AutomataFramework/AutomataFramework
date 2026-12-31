@@ -1,6 +1,6 @@
 import type { Vector3D, WorldQuery3D } from '@automataframework/core'
 import type { Blockers } from '@automataframework/extensions/paths'
-import type { PathMap3D } from '../agents/paths.ts'
+import type { PathMap3D } from './paths.ts'
 
 /**
  * Provides spatial queries about sectors and routes.

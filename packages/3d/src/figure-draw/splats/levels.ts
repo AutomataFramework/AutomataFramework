@@ -7,7 +7,7 @@ import type { Geometry } from '../../geometry/batches.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { derived } from '../../geometry/lifetime.ts'
 import { mergeCells } from './moments.ts'
-import { selectRows, splatIndices } from './rows.ts'
+import { preparedLevels, selectRows, splatIndices } from './rows.ts'
 import { splitSplats } from './split.ts'
 
 /** Exact rest-space nearest neighbours. Prune the opposite half when its splitting plane is too far away. */
@@ -197,7 +197,7 @@ function prepareRegion(source: Geometry, { levels, ...bounds }: ReturnType<typeo
   return { ...bounds, full, clear, levels: parts.map((part) => part ?? parts[0]!) }
 }
 
-export const preparedLevels = attachment<Geometry, ReturnType<typeof prepareRegion>[]>()
+export { preparedLevels }
 const storage = attachment<Geometry, number>()
 export const filteredBytes = (source: Geometry) => storage.get(source) ?? 0
 

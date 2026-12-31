@@ -1,4 +1,5 @@
 import { addCameraTargetSource } from '@automataframework/3d/scene'
+import { presentation, startPresentation } from './bodies/presentation.ts'
 import { capsuleCameraTarget } from './movement/capsule.ts'
 import { worldQuery3D } from './bodies/queries.ts'
 import { z } from 'zod'
@@ -156,11 +157,16 @@ export function physicsModule3D(
     const owner = startWorld(simulation, engine, layers, gravity3D)
     try {
       const live = liveWorld(owner)
-      live.onStop = addCameraTargetSource(simulation, (current, subject) => {
+      const release = addCameraTargetSource(simulation, (current, subject) => {
         const name = subject.get(subjectName)?.name
         const capsule = name && live.characters.get(name)?.capsule
         return capsule ? capsuleCameraTarget(current, capsule) : undefined
       })
+      owner.parts.set(presentation, () => startPresentation(simulation, live))
+      live.onStop = () => {
+        owner.parts.delete(presentation)
+        release()
+      }
       return owner
     } catch (error) {
       stopWorld(owner)

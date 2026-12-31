@@ -28,6 +28,20 @@ const socket = z.strictObject({
   position3D: field(vector, notes.position3D),
   rotation3D: field(rotation, notes.rotation3D),
 })
+const region = z.strictObject({
+  id: recordId,
+  index: field(z.int().min(0).max(255), { label: 'Region index', unitless: 'Region byte from 0 to 255' }),
+  sockets: z.array(field(name, { label: 'Socket' })),
+  radius: field(z.number().positive().optional(), { label: 'Loose radius', unit: 'metre' }),
+  emitter: field(name.optional(), { label: 'Emitter', reference: 'emitter' }),
+})
+const clip = z.strictObject({
+  id: recordId,
+  name: field(name, { label: 'Name' }),
+  clip: field(name, { label: 'Clip in the model' }),
+  model: field(id.optional(), { label: 'Model', reference: 'model3D' }),
+  loop: field(z.boolean().default(true), { label: 'Loops' }),
+})
 const density = z.number().min(1).max(16)
 const times = 'Times the density of the body'
 const schema = z.strictObject({
@@ -40,19 +54,9 @@ const schema = z.strictObject({
       joints: field(z.record(name, name).optional(), { label: 'Joints' }),
     })
     .prefault({}),
+  regions: z.array(region).superRefine(uniqueIds).optional(),
   sockets: z.array(socket).superRefine(uniqueIds).optional(),
-  clips: z
-    .array(
-      z.strictObject({
-        id: recordId,
-        name: field(name, { label: 'Name' }),
-        clip: field(name, { label: 'Clip in the model' }),
-        model: field(id.optional(), { label: 'Model', reference: 'model3D' }),
-        loop: field(z.boolean().default(true), { label: 'Loops' }),
-      }),
-    )
-    .superRefine(uniqueIds)
-    .optional(),
+  clips: z.array(clip).superRefine(uniqueIds).optional(),
   bake: z
     .strictObject({
       interpolateBindings: field(z.boolean().optional(), { label: 'Blends joints between points' }),

@@ -1,3 +1,5 @@
+import { selectedParts } from './selection.ts'
+import { registry3D } from './api.ts'
 import { actors } from './view-mask/actors.ts'
 import { stepSecondary, type ClothCollider } from './deform/secondary.ts'
 import { deformFigure } from './deform/deformers.ts'
@@ -19,6 +21,8 @@ export { draws, type Colour }
 export type FigurePose = Entity | { root?: readonly number[]; matrices: readonly number[] }
 /** Overrides material, shading and ownership for a figure. */
 export type FigureOptions = {
+  /** Draw only these region bits as a loose copy, independent of the attached surface. */
+  looseRegions?: Uint32Array
   /** Apply joint corrections. Defaults on with morph targets or registered deformers. */
   flexion?: boolean
   /** Drawing-space collision surfaces for this copy. */
@@ -87,7 +91,12 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
   const drawing = renderer.shared(commands3D)
   const prepared = draws(drawing.own).get(figure)
   if (!prepared) throw new Error(`List ${figure} as a figure3D file in automata.json.`)
-  const { parts, order } = prepared
+  const { order } = prepared
+  const parts = selectedParts(
+    prepared,
+    options.looseRegions ?? registry3D(drawing.own).regionMasks?.get(figure),
+    !!options.looseRegions,
+  )
   const { owner, material, colour = '#ffffff', layerMask = prepared.layerMask, tag } = options
   const mask = wearLayers(parts, layerMask3D(layerMask))
   const entity = typeof source === 'number'

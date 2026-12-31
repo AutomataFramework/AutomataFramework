@@ -28,7 +28,14 @@ import type { ShaderContext } from '@automataframework/core/render'
 import { recordAt, rows, type Scalar, type Triple } from '../../shared/records.ts'
 import { frame, imageAt, onScreen } from '../frame/frame.ts'
 import { localShadow, shadowData, sunlight } from '../shadow/filter.ts'
-import { directLight, eyeDirection, scattering, studioDirection, studioShade, type Surface } from './brdf.ts'
+import {
+  directLight,
+  eyeDirection,
+  scattering,
+  studioDirection,
+  studioShade,
+  type Surface,
+} from '../../surface/brdf.ts'
 
 export function physicalLighting(context: ShaderContext) {
   const { input, choice } = context

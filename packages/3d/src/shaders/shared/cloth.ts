@@ -19,6 +19,9 @@ export function withSheet(source: ShaderSource, sheet?: SheetRows) {
   if (held) return held
   const variant: ShaderSource = {
     ...source,
+    get inputs() {
+      return source.inputs
+    },
     name: source.name + ' sheet ' + sheet.slot,
     build(context) {
       const data = storage(sheet.attribute, 'vec4').toReadOnly()

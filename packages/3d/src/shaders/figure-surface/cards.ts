@@ -12,6 +12,9 @@ export function glancingFade(normal: Triple, toCamera: Triple) {
 export function cutoutCard(source: ShaderSource): ShaderSource {
   return {
     ...source,
+    get inputs() {
+      return source.inputs
+    },
     name: source.name + ' cutout card',
     build(context) {
       const result = source.build(context)

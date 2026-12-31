@@ -1,21 +1,6 @@
-import { lampRows } from '../../shared/lamps.ts'
-import { contactLimit, contactRows, filmLayout, floatsPerRow, lens, uniformRow } from '../../shared/layout.ts'
-export { filmLayout, filmLength } from '../../shared/layout.ts'
-export const filmOffset = {
-  time: lens.y,
-  hasFixedExposure: lens.w,
-  fogDensity: filmLayout.fog.w,
-  hasPreviousFrame: filmLayout.viewport.y,
-  size: filmLayout.viewport.z,
-  eye: filmLayout.eye.x,
-  waterHeight: filmLayout.eye.w,
-  projection: filmLayout.projection.x,
-  jitterX: filmLayout.jitter.x,
-  jitterY: filmLayout.jitter.y,
-  emissionGain: filmLayout.jitter.z,
-} as const
-export const drawView = uniformRow(9)
-
+import { lampRows, pointLimit } from '../../shared/lamps.ts'
+import { contactLimit, contactRows, floatsPerRow, uniformRow } from '../../shared/layout.ts'
+export { filmLayout, filmLength, filmOffset, drawView } from '../../shared/layout.ts'
 export const lightRows = {
   sun: uniformRow(0),
   radiance: uniformRow(1),
@@ -40,7 +25,7 @@ export const lightOffset = {
   ambientStrength: lightRows.eye.w,
 } as const
 export const cascadeRows = 4
-export const pointLimit = 240
+export { pointLimit } from '../../shared/lamps.ts'
 export const contactStart = (limit: number) => lightRows.points.index + Math.min(limit, pointLimit) * lampRows
 export const lightLength = (limit: number) => contactStart(limit) + contactLimit * contactRows
 export const pointOffset = (index: number) => lightRows.points.x + index * lampRows * floatsPerRow

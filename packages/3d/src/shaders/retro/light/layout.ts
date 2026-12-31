@@ -1,4 +1,4 @@
-import { lampRows } from '../../shared/lamps.ts'
+import { lampRows, retroPointLimit } from '../../shared/lamps.ts'
 import { contactLimit, contactRows, floatsPerRow, uniformRow } from '../../shared/layout.ts'
 
 export const atmosphereRows = {
@@ -13,7 +13,7 @@ export const atmosphereOffset = {
 } as const
 
 export const environmentHeader = uniformRow(1)
-export const retroPointLimit = 32
+export { retroPointLimit } from '../../shared/lamps.ts'
 export const pointStride = lampRows * floatsPerRow
 const lampEnd = retroPointLimit * lampRows
 const sunMatrixRows = 4

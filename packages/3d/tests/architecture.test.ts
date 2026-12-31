@@ -163,6 +163,26 @@ const lookParts = new Set(
 const shaderParts = new Set(
   files(join(source, 'shaders')).map((file) => relative(source, dirname(file)).split(sep).join('/')),
 )
+test('each look loads only its own shader family, including lazy renderer imports', () => {
+  const scanner = new Bun.Transpiler({ loader: 'ts' })
+  for (const [entry, mode, other] of [
+    ['vintage', 'retro', 'physical'],
+    ['modern', 'physical', 'retro'],
+  ] as const) {
+    const reachable = new Set([join(source, entry + '.ts')])
+    for (const file of reachable) {
+      if (!file.endsWith('.ts')) continue
+      for (const { path } of scanner.scanImports(read(file)))
+        if (path.startsWith('.')) reachable.add(resolve(dirname(file), path))
+    }
+    expect(reachable).toContain(join(source, 'shaders/forward', mode + '.ts'))
+    const forbidden = join(source, 'shaders', other) + sep
+    expect(
+      [...reachable].filter((file) => file.startsWith(forbidden)),
+      entry,
+    ).toEqual([])
+  }
+})
 test('retro and physical shaders depend only on their own layers and shared helpers', () => {
   const shared = ['splat', 'screen', 'surface', 'figure-surface']
   const groups = [

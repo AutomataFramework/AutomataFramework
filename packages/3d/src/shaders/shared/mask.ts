@@ -12,6 +12,9 @@ export function maskPoint(source: ShaderSource, mode: 'clip' | 'discard' | undef
   if (held) return held
   const shader: ShaderSource = {
     ...source,
+    get inputs() {
+      return source.inputs
+    },
     name: source.name + ' mask ' + mode,
     build(context) {
       const result = source.build(context)

@@ -13,7 +13,7 @@ import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframewor
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
 import type { Rows, Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
-import { eyeDirection } from '../lighting/brdf.ts'
+import { eyeDirection } from '../../surface/brdf.ts'
 import { physicalLighting, illuminateModern } from '../lighting/light.ts'
 import { shadowResult, forwardInputs, projection, surfaceResult } from '../forward/surface.ts'
 

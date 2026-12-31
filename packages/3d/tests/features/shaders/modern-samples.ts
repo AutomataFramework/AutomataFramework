@@ -5,7 +5,7 @@ import { rows, type Rows } from '../../../src/shaders/shared/records.ts'
 import { pondVertex } from '../../../src/shaders/water/waves.ts'
 import { probeLight } from '../../../src/shaders/physical/figures/figure.ts'
 import { studioLobe } from '../../../src/shaders/physical/forward/scene.ts'
-import { studioShade } from '../../../src/shaders/physical/lighting/brdf.ts'
+import { studioShade } from '../../../src/shaders/surface/brdf.ts'
 import { heightFog } from '../../../src/shaders/physical/frame/frame.ts'
 import { samples } from './modern-numbers.ts'
 

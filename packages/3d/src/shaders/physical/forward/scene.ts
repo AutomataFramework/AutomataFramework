@@ -30,7 +30,7 @@ import { recordAt, type Pair, type Row, type Scalar, type Triple } from '../../s
 import { bayerThreshold } from '@automataframework/core/render'
 import { imageAt, pictures } from '../frame/frame.ts'
 import { illuminateModern, localLights, physicalLighting, radiance, type Lighting } from '../lighting/light.ts'
-import { eyeDirection, studioDirection } from '../lighting/brdf.ts'
+import { eyeDirection, studioDirection } from '../../surface/brdf.ts'
 import { pondVertex, pondColour } from '../../water/waves.ts'
 import { shadowResult, forwardInputs, projection, surfaceResult } from './surface.ts'
 

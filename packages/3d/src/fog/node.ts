@@ -21,6 +21,9 @@ function programFog(volume?: import('three/webgpu').Texture) {
     if (held) return held
     const variant: ShaderSource = {
       ...source,
+      get inputs() {
+        return source.inputs
+      },
       name: source.name + (picture ? ' froxel' : ' height fog'),
       build(context) {
         const scoped = { ...context, fog: apply }

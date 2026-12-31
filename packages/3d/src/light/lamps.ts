@@ -2,9 +2,7 @@ import { dot, normalize3D, sine, subtract3D, type Vector3D } from '@automatafram
 import { lightColour, type Light } from '../materials/light.ts'
 import type { LinearColour } from '../materials/colour.ts'
 import type { LoweredPass } from '../look/adapter.ts'
-import { pointLimit } from '../shaders/physical/frame/layout.ts'
-import { retroPointLimit } from '../shaders/retro/light/layout.ts'
-import { lampRows } from '../shaders/shared/lamps.ts'
+import { lampRows, pointLimit, retroPointLimit } from '../shaders/shared/lamps.ts'
 import { floatsPerRow } from '../shaders/shared/layout.ts'
 
 type LampPower = { readonly retro: number; readonly physical: number }

@@ -1,5 +1,5 @@
 import type { ShaderSource } from '@automataframework/core/render'
-import { lightLimit } from '../physical/forward/surface.ts'
+import { lightLimit } from '../shared/lamps.ts'
 
 type Builder = Pick<ShaderSource, 'features' | 'inputs' | 'build'>
 type Mode = 'RETRO' | 'PHYSICAL'

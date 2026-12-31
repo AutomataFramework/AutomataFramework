@@ -1,6 +1,5 @@
 import { activeGrid, depthNormal, contactShadow, gridInput } from '../screen/occlusion.ts'
-import { parallelEye } from '../shared/view-position.ts'
-import type { Film } from '../physical/frame/slots.ts'
+import { parallelEye, worldPosition } from '../shared/view-position.ts'
 import {
   Fn,
   If,
@@ -28,7 +27,8 @@ import {
 import type { Node, TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../shared/records.ts'
-import { filmInput, frame, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../physical/frame/frame.ts'
+import { frame, type Film } from '../screen/slots.ts'
+import { filmInput, imageAt, pictures, pixelAt, sizeOf } from '../shared/screen.ts'
 
 type Plane = {
   film: Film

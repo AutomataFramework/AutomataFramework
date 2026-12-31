@@ -1,5 +1,5 @@
 import { lateCards } from '../late.ts'
-import { filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
+import { filmLength, filmOffset } from '../../shaders/shared/layout.ts'
 import { automataLook } from '../../shaders/plain/automata.ts'
 import automataPalette from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
 import type { RenderOwner } from '@automataframework/core/render'

@@ -1,71 +1,13 @@
 import { lampSlots } from '../../shared/lamps.ts'
-import { lightRows, filmLayout, drawView, cascadeRows, contactStart } from './layout.ts'
+import { lightRows, cascadeRows, contactStart } from './layout.ts'
 import { figureRows } from '../../shared/layout.ts'
 import { mat4, element, vec3, dot } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import { matrixAt, type Triple, type Rows, type Scalar } from '../../shared/records.ts'
-import { filmSharpness } from '../../shared/slots.ts'
+export { filmSlots, type Film } from '../../screen/slots.ts'
 
 export const previousClipTransform = (draw: Rows) => matrixAt(draw, figureRows.previousClip.index)
-export const drawEye = (draw: Rows) => draw(drawView.index).xyz
-
-export const filmSlots = (film: Rows) => ({
-  get sharpness() {
-    return filmSharpness(film)
-  },
-  get projection() {
-    return matrixAt(film, filmLayout.projection.index)
-  },
-  get time() {
-    return film(filmLayout.lens.index).y
-  },
-  get hasFixedExposure() {
-    return film(filmLayout.lens.index).w
-  },
-  get fogColour() {
-    return film(filmLayout.fog.index).rgb
-  },
-  get fogDensity() {
-    return film(filmLayout.fog.index).w
-  },
-  get fogFalloff() {
-    return film(filmLayout.viewport.index).x
-  },
-  get hasPreviousFrame() {
-    return film(filmLayout.viewport.index).y
-  },
-  get eye() {
-    return film(filmLayout.eye.index).xyz
-  },
-  get waterHeight() {
-    return film(filmLayout.eye.index).w
-  },
-  get waterBounds() {
-    return film(filmLayout.waterBounds.index)
-  },
-  get waterFlow() {
-    return film(filmLayout.water.index).xy
-  },
-  get waterDepth() {
-    return film(filmLayout.water.index).z
-  },
-  get hasWater() {
-    return film(filmLayout.water.index).w
-  },
-  get jitter() {
-    return film(filmLayout.jitter.index).xy
-  },
-  get emissionGain() {
-    return film(filmLayout.jitter.index).z
-  },
-  get bloomGain() {
-    return film(filmLayout.jitter.index).w
-  },
-  get bounceGain() {
-    return film(filmLayout.bounce.index).x
-  },
-})
-export type Film = ReturnType<typeof filmSlots>
+export { drawEye } from '../../surface/slots.ts'
 
 type Index = Node<'int'>
 export const physicalLightSlots = (lights: Rows) => ({

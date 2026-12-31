@@ -37,8 +37,8 @@
   --slot-frame: inset 0 0 0 1px var(--hud-line), inset 0 2px 6px #00000080;
   --stick-bg: #080a0e47;
   --stick-frame: inset 0 0 0 1.5px var(--hud-line);
-  --knob-bg: #ffffffcc;
-  --knob-shadow: inset 0 -2px 3px #0c0f1338, 0 2px 8px #00000066;
+  --knob-bg: #fffc;
+  --knob-shadow: inset 0 -2px 3px #0c0f1338, 0 2px 8px #0006;
   --jump-bg: #080a0e75;
   --jump-frame: inset 0 0 0 2px #ffffffeb, inset 0 -4px 8px #0000004d, 0 3px 10px #0000004d;
   --key-bg: #ffffff1a;
@@ -60,7 +60,7 @@
   --fill-1: #ffffff0b;
   --fill-2: #ffffff1a;
   --tile-frame: inset 0 2px 6px #00000080, inset 0 0 0 1px #ffffff0d, inset 0 -1px 0 #ffffff0f;
-  --tile-empty-frame: inset 0 2px 6px #00000066, inset 0 0 0 1px #ffffff09;
+  --tile-empty-frame: inset 0 2px 6px #0006, inset 0 0 0 1px #ffffff09;
   --sel-frame: inset 0 0 0 1px #ffffff4d, inset 0 2px 6px #0000004d;
   --row-sel-frame: inset 0 0 0 1px #ffffff0f;
   --chip-on-frame: inset 0 1px 0 #ffffff14;
@@ -76,7 +76,7 @@
   --float-frame: inset 0 0 0 1px var(--hair);
   --node-bg: var(--menu-bg);
   --node-label-bg: var(--menu-bg);
-  --map-line: #ffffff33;
+  --map-line: #fff3;
   --map-node: #1c2129;
   --map-node-ring: #ffffff80;
   --reticle: #f4f6f9e6;
@@ -116,19 +116,19 @@
   --objective-glow: drop-shadow(0 0 3px #f3bd6b8c);
   --glint: linear-gradient(90deg, #ffe08a4d, #ffe08a00);
   --glint-glow: inset 2px 0 0 #ffe08a;
-  --timer-paint: linear-gradient(#fff0 1px, #ffffffcc 1px 2px, #fff0 2px);
+  --timer-paint: linear-gradient(#fff0 1px, #fffc 1px 2px, #fff0 2px);
   --timer-glow: drop-shadow(0 0 2px #ffffffb3);
-  --owned-core: radial-gradient(circle at 50% 38%, #ffffff 0 28%, #fff0 72%);
-  --owned-frame: inset 0 0 0 1.5px #ffffff, 0 0 0 4px #f4f6f91a, 0 0 20px #f4f6f952;
+  --owned-core: radial-gradient(circle at 50% 38%, #fff 0 28%, #fff0 72%);
+  --owned-frame: inset 0 0 0 1.5px #fff, 0 0 0 4px #f4f6f91a, 0 0 20px #f4f6f952;
   --locked-bg: #0b0d11;
   --locked-frame: inset 0 2px 6px #000000bf, inset 0 0 0 1.5px #8f98a68c, 0 1px 0 #ffffff0d;
   --pulse: 0 0 0 3px #f4f6f929, 0 0 14px #f4f6f938;
-  --edge-lit: #ffffff;
+  --edge-lit: #fff;
   --edge-glow: #f4f6f94d;
   --edge-live: #f4f6f999;
   --edge-dim: #8f98a699;
   --map-grid: #ffffff09;
-  --map-tick: #ffffff33;
+  --map-tick: #fff3;
   --map-compass: #f4f6f9b3;
   --map-route: #f3bd6b;
   --map-route-under: #0c0f13cc;
@@ -165,14 +165,14 @@
   --on-accent: #0d1014;
   --hud-solid: #f6f8fbe6;
   --on-solid: #0d1014;
-  --solid-frame: inset 0 0 0 1px #ffffff99, inset 0 -2px 0 #0d10141f, 0 10px 28px #00000052, 0 0 22px #ffffff29;
+  --solid-frame: inset 0 0 0 1px #fff9, inset 0 -2px 0 #0d10141f, 0 10px 28px #00000052, 0 0 22px #ffffff29;
   --r-key: 7px;
   --r-ctl: 14px;
   --r-card: 18px;
   --r-menu: 26px;
   --hud-bg: #262a3380;
   --hud-bg-strong: #262a339e;
-  --hud-line: #ffffff33;
+  --hud-line: #fff3;
   --hud-frame: var(--glass), 0 8px 24px #00000042;
   --hud-blur: blur(18px) saturate(1.5);
   --hud-text-shadow: 0 1px 1px #00000059;
@@ -180,14 +180,14 @@
   --objective-frame: var(--hud-frame);
   --caption-bg: var(--hud-bg-strong);
   --caption-frame: var(--hud-frame);
-  --caption-timer: #ffffff99;
+  --caption-timer: #fff9;
   --slot-frame: var(--glass), inset 0 3px 10px #00000059, 0 8px 24px #00000042;
   --stick-bg: #262a3357;
   --stick-frame: var(--hud-frame);
   --knob-bg: #ffffffdb;
-  --knob-shadow: inset 0 -2px 4px #0d101433, 0 4px 14px #00000066, 0 0 14px #ffffff2e;
+  --knob-shadow: inset 0 -2px 4px #0d101433, 0 4px 14px #0006, 0 0 14px #ffffff2e;
   --jump-bg: #262a3380;
-  --jump-frame: inset 0 0 0 1.5px #ffffffd9, inset 0 1px 0 #ffffff66, 0 8px 24px #00000042, 0 0 16px #ffffff24;
+  --jump-frame: inset 0 0 0 1.5px #ffffffd9, inset 0 1px 0 #fff6, 0 8px 24px #00000042, 0 0 16px #ffffff24;
   --key-bg: #ffffff1f;
   --key-ink: #f6f8fb;
   --key-frame: inset 0 0 0 1px #ffffff42, inset 0 1px 0 #ffffff4d, inset 0 -2px 0 #00000052, 0 1px 2px #0000004d;
@@ -218,11 +218,11 @@
   --node-label-bg: transparent;
   --map-line: #ffffff42;
   --map-node: #262a33;
-  --map-node-ring: #ffffff99;
-  --reticle: #ffffff;
+  --map-node-ring: #fff9;
+  --reticle: #fff;
   --brk-t: 2px;
   --reticle-glow: drop-shadow(0 0 3px #ffffffbf);
-  --btn-reticle: #ffffff;
+  --btn-reticle: #fff;
   --tab-glow: 0 0 10px #ffffffa6;
   --menu-sheen: var(--grain, none), linear-gradient(#ffffff0f, #fff0 160px);
   --menu-bevel: inset 0 1px 0 #ffffff47, inset 0 0 0 1px #ffffff0f, inset 0 -1px 0 #00000059;
@@ -232,12 +232,12 @@
   --key-face: linear-gradient(#ffffff24, #fff0 65%);
   --cta-sheen:
     linear-gradient(#ffffffe6, #fff0 50%, #0d101412), linear-gradient(100deg, #fff0 30%, #ffffff80 44%, #fff0 58%);
-  --solid-face: linear-gradient(#ffffff99, #fff0 55%);
-  --jump-face: radial-gradient(110% 80% at 50% 0%, #ffffff33, #fff0 62%);
+  --solid-face: linear-gradient(#fff9, #fff0 55%);
+  --jump-face: radial-gradient(110% 80% at 50% 0%, #fff3, #fff0 62%);
   --stick-face: radial-gradient(circle, #fff0 0 45%, #ffffff1f 46% 47.5%, #fff0 48.5%);
   --stick-notch: radial-gradient(circle, #ffffffb3 0 1.5px, #fff0 2px);
-  --knob-face: radial-gradient(circle at 38% 30%, #ffffff, #fff0 62%);
-  --well: radial-gradient(closest-side, #0000 58%, #00000033);
+  --knob-face: radial-gradient(circle at 38% 30%, #fff, #fff0 62%);
+  --well: radial-gradient(closest-side, #0000 58%, #0003);
   --ico-well: inset 0 0 0 1px #ffffff12, inset 0 3px 10px #00000059;
   --pip-food: #f0aa5a;
   --pip-gear: #6cb0f2;
@@ -248,14 +248,14 @@
   --objective-mark: #ffd27a;
   --objective-glow: drop-shadow(0 0 4px #ffd27ab3);
   --glint: linear-gradient(90deg, #ffffff52, #fff0);
-  --glint-glow: inset 2px 0 0 #ffffff;
+  --glint-glow: inset 2px 0 0 #fff;
   --timer-paint: linear-gradient(#fff0 1px, #ffffffe6 1px 2px, #fff0 2px);
   --timer-glow: drop-shadow(0 0 3px #ffffffd9);
-  --owned-core: radial-gradient(circle at 50% 38%, #ffffff 0 30%, #fff0 74%);
-  --owned-frame: inset 0 0 0 1.5px #ffffff, 0 0 0 4px #ffffff1f, 0 0 26px #ffffff6b;
+  --owned-core: radial-gradient(circle at 50% 38%, #fff 0 30%, #fff0 74%);
+  --owned-frame: inset 0 0 0 1.5px #fff, 0 0 0 4px #ffffff1f, 0 0 26px #ffffff6b;
   --locked-bg: #15181e;
   --locked-frame: inset 0 3px 8px #000000b3, inset 0 0 0 1.5px #a3acba80, 0 1px 0 #ffffff0f;
-  --pulse: 0 0 0 3px #ffffff33, 0 0 18px #ffffff57;
+  --pulse: 0 0 0 3px #fff3, 0 0 18px #ffffff57;
   --edge-glow: #ffffff61;
   --edge-live: #f6f8fb9e;
   --edge-dim: #a3acba8c;
@@ -312,14 +312,14 @@
   --stick-bg: var(--navy);
   --stick-frame: var(--window);
   --knob-bg: var(--paper);
-  --knob-shadow: inset 3px 3px 0 #ffffff, inset -3px -3px 0 #a39f86, 2px 2px 0 #000;
+  --knob-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #a39f86, 2px 2px 0 #000;
   --jump-bg: var(--navy);
   --jump-frame:
     inset 0 0 0 2px var(--paper), inset 0 0 0 4px #000, inset 6px 6px 0 0 #4b53a6, inset -6px -6px 0 0 #05061a,
     3px 3px 0 #000;
   --key-bg: var(--paper);
   --key-ink: var(--navy);
-  --key-frame: inset 0 0 0 1px #000, inset 0 2px 0 #ffffff, inset 0 -3px 0 #a39f86;
+  --key-frame: inset 0 0 0 1px #000, inset 0 2px 0 #fff, inset 0 -3px 0 #a39f86;
   --key-acc-bg: var(--navy);
   --key-acc-ink: var(--gold);
   --key-acc-frame: 0 0 #0000;
@@ -413,8 +413,8 @@
   );
   --panel-sheen: linear-gradient(#1c2262, #0c0f2e);
   --edge-scrim:
-    linear-gradient(#0000004d 0 8px, #00000033 8px 16px, #0000001a 16px 24px, #0000 24px),
-    linear-gradient(0deg, #0000004d 0 8px, #00000033 8px 16px, #0000001a 16px 24px, #0000 24px);
+    linear-gradient(#0000004d 0 8px, #0003 8px 16px, #0000001a 16px 24px, #0000 24px),
+    linear-gradient(0deg, #0000004d 0 8px, #0003 8px 16px, #0000001a 16px 24px, #0000 24px);
   --key-face: none;
   --cta-sheen: none;
   --solid-face: none;
@@ -468,15 +468,12 @@
 }
 
 .automata-shell[data-theme].contrast-2 {
-  --ink: #ffffff;
+  --ink: #fff;
   --ink-2: #e6eaf0;
   --ink-3: #c9d0da;
-  --accent: #ffffff;
-  --hud-solid: #ffffff;
   --hud-bg: #05070a;
   --hud-bg-strong: #05070a;
   --hud-line: #ffffffd9;
-  --hud-frame: inset 0 0 0 1px var(--hud-line);
   --hud-blur: none;
   --objective-bg: var(--hud-bg);
   --objective-frame: var(--hud-frame);
@@ -484,15 +481,14 @@
   --caption-frame: var(--hud-frame);
   --slot-frame: var(--hud-frame);
   --stick-bg: var(--hud-bg);
-  --stick-frame: inset 0 0 0 1.5px var(--hud-line);
   --jump-bg: var(--hud-bg);
   --overlay: #000000e6;
-  --menu-bg: #000000;
+  --menu-bg: #000;
   --menu-blur: none;
   --hair: #ffffff8c;
   --menu-frame: 0 0 0 1px var(--hair), 0 24px 80px #00000080;
-  --menu-map: radial-gradient(#ffffff0f 1px, transparent 1px) 0 0 / 24px 24px #000000;
-  --fill-0: #000000;
+  --menu-map: radial-gradient(#ffffff0f 1px, transparent 1px) 0 0 / 24px 24px #000;
+  --fill-0: #000;
   --fill-1: #14171c;
   --fill-2: #2b3038;
   --tile-frame: inset 0 0 0 1px var(--hair);
@@ -500,13 +496,11 @@
   --float-bg: #14171c;
   --float-on-bg: #2b3038;
   --float-frame: inset 0 0 0 1px var(--hair);
-  --node-bg: #000000;
-  --node-label-bg: #000000;
-  --map-line: #ffffff99;
-  --map-node-ring: #ffffff;
-  --reticle: #ffffff;
+  --node-bg: #000;
+  --node-label-bg: #000;
+  --map-line: #fff9;
+  --map-node-ring: #fff;
   --reticle-glow: none;
-  --btn-reticle: #ffffff;
   --menu-sheen: none;
   --menu-ticks: none;
   --panel-sheen: none;
@@ -517,16 +511,19 @@
   --well: none;
 }
 
+.automata-shell[data-theme]:not([data-theme='retro']).contrast-2 {
+  --accent: #fff;
+  --hud-solid: #fff;
+  --hud-frame: inset 0 0 0 1px var(--hud-line);
+  --stick-frame: inset 0 0 0 1.5px var(--hud-line);
+  --reticle: #fff;
+  --btn-reticle: #fff;
+}
+
 .automata-shell[data-theme='retro'].contrast-2 {
-  --accent: var(--gold);
-  --hud-solid: var(--gold);
-  --hud-frame: var(--window);
-  --stick-frame: var(--window);
   --menu-frame: inset 0 0 0 5px #000, 0 0 0 2px #000, 8px 8px 0 2px #000;
   --tile-frame: inset 0 0 0 2px var(--hair);
   --tile-empty-frame: inset 0 0 0 2px var(--hair);
-  --float-frame: inset 0 0 0 2px #ffffff;
-  --reticle: var(--gold);
-  --btn-reticle: #0000;
-  --window: inset 0 0 0 2px #ffffff, 3px 3px 0 #000;
+  --float-frame: inset 0 0 0 2px #fff;
+  --window: inset 0 0 0 2px #fff, 3px 3px 0 #000;
 }

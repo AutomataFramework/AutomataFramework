@@ -100,6 +100,7 @@ test('every style declares or inherits every paint token once and contrast only 
     ".automata-shell[data-theme='modern']",
     ".automata-shell[data-theme='retro']",
     '.automata-shell[data-theme].contrast-2',
+    ".automata-shell[data-theme]:not([data-theme='retro']).contrast-2",
     ".automata-shell[data-theme='retro'].contrast-2",
   ])
 })

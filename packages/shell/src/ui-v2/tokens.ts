@@ -15,9 +15,9 @@ export function namesFromCss(css: string): readonly string[] {
   return css.split('}', 1)[0]!.match(/--[a-z0-9-]+(?=\s*:)/g)!
 }
 
-// Reuse the default rule in production. Node can load the source schema without a CSS loader.
+// Vite defines PROD for both development and production. Node and Bun can read the schema without a CSS loader.
 function readNames(): readonly string[] {
-  if (import.meta.env?.PROD === true) {
+  if (typeof import.meta.env?.PROD === 'boolean') {
     const styles = import.meta.glob<string>('./themes.css', { eager: true, query: '?inline', import: 'default' })
     return namesFromCss(styles['./themes.css']!)
   }

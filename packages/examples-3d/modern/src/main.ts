@@ -29,9 +29,17 @@ function solarDay() {
   }
   const sunset = {
     ...dusk,
-    sun: { ...dusk.sun!, colour: '#ff8e3a', kelvin: 2450, lux: 60000, ambient: 0.46 },
+    sun: { ...dusk.sun!, colour: '#ffb87b', kelvin: 3200, lux: 60000, ambient: 0.46 },
     gains: { ...dusk.gains, bounce: 0.1 },
-    grade: { exposure: -0.32, brilliance: 0.28, temperature: 0.38, tint: 0.06, vibrance: 0.24 },
+    grade: {
+      exposure: -0.95,
+      brilliance: 0.28,
+      temperature: 0.7,
+      tint: 0,
+      vibrance: 0.08,
+      saturation: 0.54,
+      lift: 0.023,
+    },
   }
   const sun = { ...dawn.sun, direction: studio.sunDirection(6, clock) }
   let previousHour = -1

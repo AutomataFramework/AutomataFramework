@@ -16,6 +16,7 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | `npm run check` | `check_game` | Find mistakes or use `--graph` to see references. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
 | `npm run playtest risk` | `playtest_risk` | Compare cautious, greedy and novice play across seeds. |
+| `npm run playtest entropy` | `playtest_entropy` | Check input variety, paths and one-button exploits. |
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
@@ -36,7 +37,6 @@ For 2D, `npm run shot -- --pipelines` also records which shaders to prepare duri
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.
 
 ## Optional 3D command packs
-
 List @automataframework/world-builder in `automata.config.ts`. See `npx automata --help`. MCP announces changes.
 
 | Command | MCP tool | When to use it |

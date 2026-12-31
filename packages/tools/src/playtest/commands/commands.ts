@@ -7,6 +7,7 @@ import { commandRuns, through } from '../../game-browser/open.ts'
 import { startInput } from '../../game-runner/runs.ts'
 import type { Command, Io } from '../../lib/command-types.ts'
 import { fail, ok } from '../../lib/result.ts'
+import { runEntropy, type EntropyResult } from '../entropy/entropy.ts'
 import { actionsOf } from '../personas/actions.ts'
 import { writePlaytestReport } from '../report.ts'
 import { secondsPerMinute, type RiskResult } from '../risk/frontier.ts'
@@ -35,9 +36,46 @@ const input = z.object({
     .describe('Start from tests/states/<id>.json.'),
   budget: z.coerce.number().positive().default(120).describe('Seconds before stopping after the current seed.'),
   output: z.string().min(1).default('playtests').describe('Report folder inside the game.'),
+})
+const riskInput = input.extend({
   forkEvery: count.default(600).describe('Ticks between branches.'),
   branchSeconds: count.default(10).describe('Seconds per branch.'),
 })
+
+function entropyTable({
+  normalisedEntropy,
+  dominantSymbolShare,
+  passive,
+  oneButton,
+  coverage,
+  pathDiversity,
+  campingShare,
+}: EntropyResult) {
+  const lines = [
+    '',
+    '## Input variety',
+    '',
+    ...Object.entries(normalisedEntropy).map(([name, value]) => '- ' + name + ' entropy ' + value.toFixed(3)),
+    '- Dominant symbol share ' + dominantSymbolShare.toFixed(3),
+  ]
+  if (coverage !== undefined)
+    lines.push('- Coverage ' + coverage + ', path diversity ' + pathDiversity + ', camping share ' + campingShare)
+  lines.push(
+    '',
+    '## Passive and one-button play',
+    '',
+    `- Survival rate ${passive.surviveRate}`,
+    `- Win rate ${passive.winRate}`,
+    `- Median progress ${passive.medianProgress}`,
+    `- First incident tick ${passive.firstIncidentTick ?? 'none'}`,
+    '',
+    '| Action | Mode | Score share | Win rate |',
+    '| --- | --- | --- | --- |',
+    ...oneButton.map(({ action, mode, scoreShare, winRate }) => `| ${action} | ${mode} | ${scoreShare} | ${winRate} |`),
+    '',
+  )
+  return lines.join('\n')
+}
 
 function table(risk: RiskResult) {
   return [
@@ -68,7 +106,11 @@ function prefix(cwd: string, id: string, tick: number) {
   }
 }
 
-async function riskCommand(options: z.output<typeof input>, io: Io, now = () => performance.now()) {
+async function playtest(
+  options: z.output<typeof input> | z.output<typeof riskInput>,
+  io: Io,
+  now = () => performance.now(),
+) {
   const { state, output, seeds, ...settings } = options
   try {
     const development = state && stateUsesDevelopment(io.cwd, state) ? io.say : undefined
@@ -79,7 +121,7 @@ async function riskCommand(options: z.output<typeof input>, io: Io, now = () => 
     if (opened?.value.outcome) throw Error('Choose a test state before the game ends.')
     const initial = opened && core.recordRound(opened.value).finish(opened.value)
     const start = state && initial ? prefix(io.cwd, state, initial.first) : undefined
-    const { report, risk, evidence } = runRisk(lab, {
+    const run = {
       ...settings,
       ...(state && { state }),
       ...(initial && { initial }),
@@ -90,7 +132,13 @@ async function riskCommand(options: z.output<typeof input>, io: Io, now = () => 
           : seeds.split(',').map(Number),
       actions: actionsOf(core.contentSet(lab.main)),
       now,
-    })
+    }
+    const result =
+      'forkEvery' in options
+        ? runRisk(lab, { ...run, forkEvery: options.forkEvery, branchSeconds: options.branchSeconds })
+        : runEntropy(lab, run)
+    const { report, evidence } = result
+    const section = 'risk' in result ? table(result.risk) : entropyTable(result.entropy)
     if (state && !start) {
       for (const finding of report.findings) finding.evidence.resumeFromSave = state
     }
@@ -103,7 +151,7 @@ async function riskCommand(options: z.output<typeof input>, io: Io, now = () => 
           players: start.players,
           runs: [...start.runs, ...play.runs],
         })
-    const written = writePlaytestReport(io.cwd, output, report, evidence, table(risk))
+    const written = writePlaytestReport(io.cwd, output, report, evidence, section)
     const problems: core.Problem[] = []
     for (const finding of written.findings) {
       const message = `${finding.level} ${finding.id} ${JSON.stringify(finding.evidence)}`
@@ -122,7 +170,14 @@ export const playtestCommands = [
     name: 'playtest risk',
     tool: 'playtest_risk',
     summary: 'Compare rewards and incidents across cautious, greedy and novice play.',
-    input,
-    run: riskCommand,
+    input: riskInput,
+    run: playtest,
   },
-] satisfies Command[]
+  {
+    name: 'playtest entropy',
+    tool: 'playtest_entropy',
+    summary: 'Check input variety, paths and one-button exploits.',
+    input,
+    run: playtest,
+  },
+] as const satisfies readonly Command[]

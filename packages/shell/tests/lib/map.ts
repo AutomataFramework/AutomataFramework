@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import { writePngChunks } from '@automataframework/core'
+import { writePngChunks } from '../../../core/src/byte-formats/png.ts'
 import { withoutRecordIds } from './change-file.ts'
 import { addPack } from './pack.ts'
 export function addMap(dir: string, always: boolean | 'explore' = false) {

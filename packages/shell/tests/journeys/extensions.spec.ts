@@ -160,7 +160,7 @@ for (const [language, textSize] of [
         }),
       )
       await open(page, copy.url, '?extension')
-      const pair = page.locator('.select-pair')
+      const pair = page.locator('[data-part=system-bar]')
       const menu = page.locator('.game-screen')
       const rows = menu.locator('.items button')
       const tick = () => page.evaluate(() => window['__automata'].state().tick)

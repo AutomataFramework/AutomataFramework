@@ -52,3 +52,14 @@ test('B25: sound pans to the view edges and falls linearly from near to far', as
   expect(place(20, 911)).toEqual({ pan: 0, gain: 0 })
   expect(placeSound2D({ x: 23, y: 14 }, listener, { near: 3, far: 7 })).toEqual({ pan: 0.03, gain: 0.5 })
 })
+
+test('waypoints and entities keep their labels and ids on the map plane', () => {
+  const simulation = testSimulation()
+  const position3D = { x: 4, y: 8, z: -2 }
+  const position2D = { x: 4, y: -2 }
+  const entity = { kind: 'entity', id: 'guide', label: 'Guide', glyph: 'person', position3D } as const
+  const waypoint = { kind: 'waypoint', id: 'next', position2D } as const
+  marker(simulation, entity)
+  marker(simulation, waypoint)
+  expect(takeMarkers(simulation)).toEqual([{ ...entity, position2D }, waypoint])
+})

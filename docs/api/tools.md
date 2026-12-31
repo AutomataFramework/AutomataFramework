@@ -160,6 +160,30 @@ export type Io = { cwd: string; env: Record<string, string | undefined>; say(lin
 export type PixelArtSettings = NonNullable<AssetSettings['pixelArt']>;
 ```
 
+### `PlaytestHazard`
+
+```typescript
+export type PlaytestHazard = PlaytestPlace & { id: string; radius: number; visible?: boolean; };
+```
+
+### `PlaytestPlace`
+
+```typescript
+export type PlaytestPlace = { position2D: Vector2D; position3D?: Vector3D; };
+```
+
+### `PlaytestProbe`
+
+```typescript
+export type PlaytestProbe<GameState = unknown> = { progress?(snapshot: PlaytestSnapshot<GameState>, player: number): number; vitality?(snapshot: PlaytestSnapshot<GameState>, player: number): number; reward?(snapshot: PlaytestSnapshot<GameState>, player: number): number; place?(snapshot: PlaytestSnapshot<GameState>, player: number): PlaytestPlace; hazards?(snapshot: PlaytestSnapshot<GameState>): readonly PlaytestHazard[]; risks?(snapshot: PlaytestSnapshot<GameState>): readonly PlaytestPlace[]; view2D?(snapshot: PlaytestSnapshot<GameState>, player: number): { left: number; top: number; right: number; bottom: number; }; evasive?: readonly string[]; thresholds?: Partial<PlaytestThresholds>; };
+```
+
+### `PlaytestSnapshot`
+
+```typescript
+export type PlaytestSnapshot<GameState = unknown> = { tick: number; seed: number; outcome: 'win' | 'lose' | null; game: GameState; shared?: Record<string, unknown>; };
+```
+
 ### `Provenance`
 
 ```typescript

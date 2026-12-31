@@ -32,7 +32,7 @@ export function subtitleRoom(
       bottom = Math.max(bottom, area.bottom - y + 12)
   }
   let topLimit = 8
-  for (const node of layer.querySelectorAll('.hud .chip,.hud .pausebtn,.hud .select-pair')) {
+  for (const node of layer.querySelectorAll('.hud .chip')) {
     const chip = node.getBoundingClientRect()
     if (
       chip.width &&

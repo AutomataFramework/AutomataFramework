@@ -23,7 +23,7 @@ export async function checkBoard(
       stage: shell.getBoundingClientRect().toJSON() as DOMRect,
       time: boxes('.slot.top .chip')[0]!,
       left: boxes('.slot.top-left .chip'),
-      corners: boxes('.slot.top-left .chip, .slot.top-right .chip, .pausebtn'),
+      corners: boxes('.slot.top-left .chip, .slot.top-right .chip, [data-part=system-bar]'),
       stick: boxes('.touch .stick')[0],
       pads: boxes('.touch .pad'),
       markers: boxes('.marker'),

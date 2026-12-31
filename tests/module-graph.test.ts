@@ -161,7 +161,7 @@ test('Tailwind generates the same classes across moves', () => {
   const names = [...new Set([...css.matchAll(/\.((?:[\w-]|\\.)+)/g)].map((match) => match[1]))].toSorted()
   expect(names.length).toBeGreaterThan(20)
   expect(createHash('sha256').update(names.join('\n')).digest('hex')).toBe(
-    '8500cf988beec4e2c6981c9218c357286428477f9b3b7af1ea3d1eb0a45b36e1',
+    '18a51d7068425ef2094fc1a47e5a9fcd8bf03d6bd304c5b5eb7a7a02c00291c9',
   )
 }, 30000)
 

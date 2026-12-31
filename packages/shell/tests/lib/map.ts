@@ -17,6 +17,8 @@ export function addMap(dir: string, always = false) {
   write('config/controls', controls)
   const hud = read('screens/hud')
   hud.items = [
+    { type: 'text', where: 'top-left', label: 'stars', shows: 'game.score', icon: 'star' },
+    { type: 'text', where: 'top-left', label: 'time', shows: 'game.seconds', icon: 'circle' },
     { type: 'minimap', where: 'top-left', map: 'town', show: always ? { when: ['always'] } : undefined },
     { type: 'goal', goals: 'quest', where: 'top' },
   ]
@@ -76,8 +78,13 @@ export function addMap(dir: string, always = false) {
       id: 'town',
       size: { width: 1100, height: 520 },
       paths: 'roads',
+      level: 'gate',
       places,
-      legend: ['shops', 'gates', 'landmarks'].map((id, index) => ({ id, label: id, icon: index ? 'spark' : 'loaf' })),
+      legend: [
+        { id: 'shops', label: 'shops', glyph: 'shop' },
+        { id: 'gates', label: 'gates', icon: 'spark' },
+        { id: 'landmarks', label: 'landmarks', glyph: 'star' },
+      ],
     },
   ]) {
     manifest.content.push({ id: file.id, kind: file.kind, path: file.id + '.json' })

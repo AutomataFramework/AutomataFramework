@@ -1,6 +1,8 @@
-import type { Marker, Vector2D } from '@automataframework/core'
+import type { RuleMemory, Marker, Vector2D } from '@automataframework/core'
 import type { PlacesFile } from '../../levels/schema.ts'
 import type { MapFloor } from '../../map-geometry/geometry.ts'
+import { containsPoint, type Explored } from '../../map-fog/fog.ts'
+import { placeFound, mapPins } from '../../maps/maps.ts'
 import type { MapFile } from '../../maps/schema.ts'
 
 type Place = MapFile['places'][number]
@@ -56,4 +58,47 @@ export function roomMarkers(floor: MapFloor): MapMarker[] {
   for (const [label, { weight, x, y }] of rooms)
     if (weight > 0) markers.push({ kind: 'room', label, position2D: { x: x / (3 * weight), y: y / (3 * weight) } })
   return markers
+}
+
+export function savedMarkers(
+  file: MapFile,
+  memory: RuleMemory,
+  authored: MapMarker[],
+  hidden: string[],
+  waypoint: Vector2D | null,
+) {
+  const found = authored.filter(
+    ({ place }) => place && !hidden.includes(place.legend) && placeFound(file, memory, place.id),
+  )
+  for (const { slot, position2D } of mapPins(file, memory))
+    found.push({ slot, position2D, kind: 'pin', glyph: 'pin', label: 'removePin' })
+  if (waypoint) {
+    const index = found.findIndex(
+      ({ position2D }) => Math.round(position2D.x) === waypoint.x && Math.round(position2D.y) === waypoint.y,
+    )
+    const [destination] = index < 0 ? [] : found.splice(index, 1)
+    found.push({
+      ...destination,
+      position2D: waypoint,
+      kind: 'waypoint',
+      icon: undefined,
+      label: destination?.place?.name ?? 'clearWaypoint',
+    })
+  }
+  return found
+}
+
+export function onFloor(point: MapMarker) {
+  return point.kind === 'room' || point.kind === 'place'
+}
+
+export function visibleMarkers(points: MapMarker[], fog: Explored) {
+  return points.filter((point) => {
+    if (!onFloor(point)) return false
+    const { x, y } = point.position2D
+    return (
+      fog.rectangles.some((box) => x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height) ||
+      fog.rooms.some((loops) => containsPoint(loops, point.position2D))
+    )
+  })
 }

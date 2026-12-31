@@ -521,7 +521,7 @@ async function build(to: string): Promise<void> {
   const { addMap } = await import('../packages/shell/tests/lib/map.ts')
   const town = join(to, 'map')
   cpSync(built, town, { recursive: true })
-  addMap(town)
+  addMap(town, 'explore')
   setRoundSeconds(town)
   const { bundle } = await import('../tests/lib/bundle.ts')
   for (const route of ['cellar', 'corridor', 'dungeon', 'yard', 'budget']) {

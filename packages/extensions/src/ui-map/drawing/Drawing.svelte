@@ -6,8 +6,8 @@
   import type { mapPlan } from '../plan/plan.ts'
   import type { Vector2D } from '@automataframework/core'
   import Markers from './Markers.svelte'
-  import type { Choose } from '../plan/markers.ts'
-  import { placeFound, mapPins } from '../../maps/maps.ts'
+  import { type Choose, savedMarkers, onFloor, visibleMarkers } from '../plan/markers.ts'
+  import Fog from './Fog.svelte'
   type Props = {
     plan: ReturnType<typeof mapPlan>
     player?: number | undefined
@@ -55,27 +55,15 @@
     void revision
     if (!file) return []
     const memory = game.memory(player)
-    const found = plan.authored.filter(
-      ({ place }) => place && !hidden.includes(place.legend) && placeFound(file, memory, place.id),
-    )
-    for (const { slot, position2D } of mapPins(file, memory))
-      found.push({ slot, position2D, kind: 'pin', glyph: 'pin', label: 'removePin' })
-    if (waypoint) {
-      const index = found.findIndex(
-        ({ position2D }) => Math.round(position2D.x) === waypoint.x && Math.round(position2D.y) === waypoint.y,
-      )
-      const [destination] = index < 0 ? [] : found.splice(index, 1)
-      found.push({
-        ...destination,
-        position2D: waypoint,
-        kind: 'waypoint',
-        icon: undefined,
-        label: destination?.place?.name ?? 'clearWaypoint',
-      })
-    }
-    return found
+    return savedMarkers(file, memory, plan.authored, hidden, waypoint)
+  })
+  const mask = $props.id()
+  const fog = $derived.by(() => {
+    void $drawnTick
+    return layer.readFog?.(game.memory(player))
   })
   const points = $derived([...layer.rooms, ...plan.places, ...contents, ...$markers])
+  const locations = $derived(fog ? visibleMarkers(points, fog) : [])
   let width = $state(0),
     height = $state(0)
   const bounds2D = $derived(plan.bounds2D ?? markerBounds(points))
@@ -86,15 +74,23 @@
 </script>
 
 <div class="drawing" bind:clientWidth={width} bind:clientHeight={height}>
-  <svg aria-hidden="true" width="100%" height="100%">
+  <svg aria-hidden={fog && choose ? undefined : true} width="100%" height="100%">
     <g transform={map.transform} fill="none" fill-rule="evenodd">
-      {#if layer.picture}
-        <image href={assetUrl(layer.picture)} {...bounds2D} preserveAspectRatio="none" />
-      {:else}
-        {#each paths as [kind, d]}
-          <path data-layer={kind} {d} vector-effect="non-scaling-stroke" />
-        {/each}
-      {/if}
+      {#if fog}<Fog id={mask} {fog} {bounds2D} />{/if}
+      <g mask={fog ? 'url(#' + mask + ')' : undefined}>
+        {#if layer.picture}
+          <image href={assetUrl(layer.picture)} {...bounds2D} preserveAspectRatio="none" />
+        {:else}
+          {#each paths as [kind, d]}
+            <path data-layer={kind} {d} vector-effect="non-scaling-stroke" />
+          {/each}
+        {/if}
+        {#if locations.length}
+          <foreignObject {width} {height} transform={map.inverse}>
+            <Markers points={locations} {map} {choose} {selected} />
+          </foreignObject>
+        {/if}
+      </g>
     </g>
     {#if line}
       <g fill="none" stroke-linejoin="round">
@@ -109,7 +105,7 @@
       </g>
     {/if}
   </svg>
-  <Markers {points} {map} {choose} {selected} />
+  <Markers points={fog ? points.filter((point) => !onFloor(point)) : points} {map} {choose} {selected} />
 </div>
 
 <style>

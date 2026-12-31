@@ -695,6 +695,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | See room labels, level places, discoveries and live markers | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "map markers share a drawing but only the Map tab has individual buttons" |
 | Track the player on the same vector floor as the Map screen | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the minimap tracks the player while the Map screen fits the same five paths" |
 | Set a waypoint, follow the detour and return to the goal | `packages/shell/tests/journeys/wayfind.spec.ts` | "a waypoint leads around a wall and clearing it restores the tracked goal" |
+| Reveal explored ground and keep navigation visible through fog | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "a walk reveals a masked wall while the player and navigation stay visible" |
 | Switch the minimap between north up and player up | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the Map chip turns the floor and marker around the player at four headings" |
 | Draw holes and reuse paths between updates | `packages/extensions/tests/features/maps/drawing.test.ts` | "each floor caches at most five paths with closed subpaths for evenodd holes" |
 | Follow a goal, open the minimap, filter places, pin a spot and confirm travel | `packages/shell/tests/journeys/wayfind.spec.ts` | "B46–B50 and B71 · Wayfinding in ${language}" |

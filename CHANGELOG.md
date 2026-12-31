@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Map fog
+
+- Pass geometry as the fifth argument to `updateMap` to reveal nearby cells or whole rooms. Saved games and replays keep explored areas. Four-argument calls still perform discovery alone.
+- Both map views hide unexplored terrain, pictures and place markers. The player, cone, route, waypoint and objective indicator stay visible.
+
+<!-- Public API: dab366137c47913c55972099c35899fda99046cd07ce2a38956dd87befcdc939 -->
+
 ### Map waypoints
 
 - Choose **Set waypoint** on the Map to follow a saved destination. **Clear waypoint** returns to the tracked goal. Both views trace the route, and the minimap points to targets beyond its edge.

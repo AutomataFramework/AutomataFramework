@@ -2,15 +2,17 @@ import type { DeepReadonly, FoundSubject, SecondOrderState2D, Vector2D } from '@
 import * as core from '@automataframework/core'
 import type { Camera2D, Cameras2D } from '../scene/cameras.ts'
 
+type Follow = Omit<SecondOrderState2D, 'value2D'> & { target: string; horizontal: boolean; vertical: boolean }
+export type Viewport = { width: number; height: number }
+export type Frame = Camera2D & { viewport?: Viewport }
+export type Tracking = { follow?: Follow; viewport?: Viewport }
+
 const seconds = core.secondsFromTicks(1)
 const ceiling = core.secondOrderCeiling(1, seconds)
-
 export function followSettings(smoothTicks: number) {
   const frequency = Math.min(ceiling, core.ticksPerSecond / (Math.PI * smoothTicks))
   return { frequency, dampingRatio: 1, initialResponse: 0.5 }
 }
-
-export type Follow = Omit<SecondOrderState2D, 'value2D'> & { target: string; horizontal: boolean; vertical: boolean }
 
 function aim(from: number, target: number, moving = false, size = 0) {
   if (!size) return target
@@ -19,23 +21,25 @@ function aim(from: number, target: number, moving = false, size = 0) {
   if (Math.abs(target - from) > (moving ? inner : half)) return core.clamp(from, target - inner, target + inner)
 }
 
-export function withinLimits({ x, y }: Vector2D, limits: Cameras2D['limits']) {
+export const viewportSize = (size = 0) => (Number.isFinite(size) && size > 0 ? size : 0)
+export function withinLimits({ x, y }: Vector2D, limits: Cameras2D['limits'], viewport?: Viewport, zoom = 1) {
   if (!limits) return { x, y }
   const { left, top, width, height } = limits
-  return { x: core.clamp(x, left, left + width), y: core.clamp(y, top, top + height) }
+  const padX = Math.min(width, viewportSize(viewport?.width) / zoom) / 2
+  const padY = Math.min(height, viewportSize(viewport?.height) / zoom) / 2
+  return { x: core.clamp(x, left + padX, left + width - padX), y: core.clamp(y, top + padY, top + height - padY) }
 }
 
-export function follow(
-  { follow: { stillArea, smoothTicks }, zoom, limits }: DeepReadonly<Cameras2D>,
-  { key, place }: FoundSubject,
-  rig?: { follow?: Follow },
-  previous?: Camera2D,
-): Camera2D {
+export function follow(settings: DeepReadonly<Cameras2D>, target: FoundSubject, rig?: Tracking, previous?: Camera2D) {
+  const { zoom, limits } = settings
+  const { stillArea, smoothTicks } = settings.follow
+  const { key, place } = target
+  const bound = (point: Vector2D) => withinLimits(point, limits, rig?.viewport, zoom)
   const last = rig?.follow
   const origin = previous && (!last || last.target === key) ? previous.position2D : undefined
   const x = origin && aim(origin.x, place.x, last?.horizontal, stillArea?.width)
   const y = origin && aim(origin.y, place.y, last?.vertical, stillArea?.height)
-  const goal = withinLimits(origin ? { x: x ?? origin.x, y: y ?? origin.y } : place, limits)
+  const goal = bound(origin ? { x: x ?? origin.x, y: y ?? origin.y } : place)
   let motion: SecondOrderState2D
   if (origin && smoothTicks > 1) {
     const state = last ? { ...last, value2D: origin } : core.secondOrderState2D(origin)
@@ -44,7 +48,7 @@ export function follow(
   const { value2D, velocity2D, previousTarget2D } = motion
   const horizontal = x !== undefined
   const vertical = y !== undefined
-  const position2D = withinLimits({ x: horizontal ? value2D.x : goal.x, y: vertical ? value2D.y : goal.y }, limits)
+  const position2D = bound({ x: horizontal ? value2D.x : goal.x, y: vertical ? value2D.y : goal.y })
   if (!horizontal || position2D.x !== value2D.x) velocity2D.x = 0
   if (!vertical || position2D.y !== value2D.y) velocity2D.y = 0
   if (rig) rig.follow = { target: key, horizontal, vertical, velocity2D, previousTarget2D }

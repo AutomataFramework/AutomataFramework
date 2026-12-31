@@ -239,6 +239,11 @@ With `"controlsBanner": true`, the strip shows the active player and device. On 
 arrows to read the remaining hints. Set `"controlsBanner": "paged"` to use those arrows for whole
 keyboard and gamepad hints in single-player games too.
 
+Without local seats, the touch slide shows one row in a 34 px strip. Swipe sideways to see the
+gamepad or keyboard controls. These slides and all local multiplayer slides use 96 px below
+720 px wide and 64 px from there. Set `"topBar": {}` alongside `"controlsBanner": true` in the page
+file to show the game name and actions below the screen’s top inset.
+
 For example, with a stick labelled Move and a button labelled Jump, the touch strip pairs the
 stick symbol with Move and the button face with Jump.
 

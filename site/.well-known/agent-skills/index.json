@@ -20,7 +20,7 @@
       "type": "skill-md",
       "description": "Use when starting a game or choosing the commands and skill for the next change.",
       "url": "/skills/automata-core/SKILL.md",
-      "digest": "sha256:1cbe61e23226ef9927ccb290b1c11a69c32986b6243563adc2c5f95dab55688b"
+      "digest": "sha256:19697e4964bd148637713623fe6bb5f0712e22578314429f48426fb608fd342f"
     },
     {
       "name": "brief-an-asset",
@@ -28,6 +28,13 @@
       "description": "Use when asking someone to make a model, reference picture, texture or sound.",
       "url": "/skills/brief-an-asset/SKILL.md",
       "digest": "sha256:d0d974842e5b12a29887e2539f4ab1ecdc9cec1c7d54f5a922af3a500ece31d3"
+    },
+    {
+      "name": "build-a-game",
+      "type": "skill-md",
+      "description": "Use when making a whole game from one request, a wiki link or the pages in the game's wiki folder.",
+      "url": "/skills/build-a-game/SKILL.md",
+      "digest": "sha256:681977e1fdbd93d2fb589ed0c3989a4ce2cfe9db3807e9aec3027c11eba1c41d"
     },
     {
       "name": "build-a-piece",

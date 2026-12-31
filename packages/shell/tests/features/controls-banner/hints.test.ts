@@ -270,6 +270,12 @@ test('a pad binding without a picture shows its words', () => {
   expect(hintsFor('pad', play, [push])[0]).toEqual({ label: 'paint', inputs: [{ cap: 'Left stick up' }] })
 })
 
+test('compact touch keeps at least 120 pixels for play at either width', () => {
+  expect(layoutOf(719, 153, true)).toEqual({ shown: false, height: 34 })
+  expect(layoutOf(719, 154, true)).toEqual({ shown: true, height: 34 })
+  expect(layoutOf(720, 154, true)).toEqual({ shown: true, height: 34 })
+})
+
 test('layoutOf: 64 high from 720 wide, else 96; hidden when the game would be under 120 high', () => {
   expect(layoutOf(719, 600)).toEqual({ shown: true, height: 96 })
   expect(layoutOf(720, 600)).toEqual({ shown: true, height: 64 })

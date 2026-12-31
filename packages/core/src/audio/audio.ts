@@ -2,7 +2,7 @@ import { inspecting } from '../preview-ports/enabled.ts'
 import { listening } from '../audio-preview/listen.ts'
 import { stops } from '../audio-sources/observation.ts'
 import type { SoundFile } from '../audio-content/sound.ts'
-import { source, updateLoop } from './effects/source.ts'
+import { setLoop, source, updateLoop } from './effects/source.ts'
 import { placeSource } from './effects/spatial.ts'
 import { doppler } from './effects/doppler.ts'
 import { renderVoice } from './play-voice.ts'
@@ -108,7 +108,17 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     const buffer = definition?.source ? undefined : ready(id)
     const duration = first?.duration ?? buffer?.duration
     if (duration === undefined && !score) return
-    const volume = (options.volume ?? 1) * (first?.gain ?? definition?.gain ?? 1) * gain
+    const voice =
+      !loop && buffer
+        ? voices.start(
+            id,
+            context.currentTime,
+            options.pitch ?? definition?.pitchSpread ?? pitchSpread,
+            definition?.gainSpread,
+          )
+        : undefined
+    if (buffer && !loop && !voice) return
+    const volume = (options.volume ?? 1) * (first?.gain ?? definition?.gain ?? 1) * gain * (voice?.gain ?? 1)
     if (score) {
       const player = interactive.get(id) ?? createTrackPlayer(context, buses, countStart)
       player.interactive(score, options.clip, tick, context.currentTime, {
@@ -147,17 +157,13 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
       monitor?.update(existing.node, (options.volume ?? 1) * (definition?.gain ?? 1))
       return heard
     }
-    const voice = loop
-      ? undefined
-      : voices.start(id, context.currentTime, options.pitch ?? definition?.pitchSpread ?? pitchSpread)
-    if (!loop && !voice) return
     const output = buses.output(options.bus ?? definition?.bus ?? 'effects')
     const startedSound = source(context, buffer, volume, output, pan ?? (loop ? 0 : undefined))
     countStart()
     const { node } = startedSound
-    node.loop = loop
     copies.add(node)
     if (loop) {
+      setLoop(node, definition?.loop)
       startedSound.distance = distance
       if (distance !== undefined) node.playbackRate.value = doppler(options.playbackRate ?? 1, radialSpeed ?? 0)
       looping.set(id, startedSound)
@@ -190,7 +196,7 @@ export function createAudio(layout?: AudioBusLayout, supplied?: AudioContext | O
     monitor?.simple(
       id,
       options.bus ?? definition?.bus ?? 'effects',
-      (options.volume ?? 1) * (definition?.gain ?? 1),
+      (options.volume ?? 1) * (definition?.gain ?? 1) * (voice?.gain ?? 1),
       startedSound,
     )
     return heard

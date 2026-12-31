@@ -339,6 +339,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Learn who holds the open worlds. | `packages/core/tests/features/engine/lifecycle.test.ts` | "a development build warns at 12 open worlds and refuses the 17th, naming each holder" |
 | Learn everything that failed to stop. | `packages/core/tests/features/engine/lifecycle.test.ts` | "shared things stop newest first, and all their errors come in one" |
 | Follow a subject while it crosses a still area and reaches the camera limits | `packages/2d/tests/camera.test.ts` | "the camera follows once per tick, respects the still area and clamps its centre" |
+| Keep the camera inside the level when one viewport dimension is invalid | `packages/2d/tests/camera.test.ts` | "the rig ignores invalid viewport dimensions independently" |
 | Hold at the stage edge and leave it consistently | `packages/2d/tests/camera.test.ts` | "a stationary subject beyond the limits leaves the camera at rest on odd and even ticks" |
 | Keep following until the subject returns inside 90% of the still area | `packages/2d/tests/camera.test.ts` | "follow continues through the outer tenth of the still area and stops inside it" |
 | Start at rest after a target change or cut | `packages/2d/tests/camera.test.ts` | "changing the subject or cutting to a shot discards follow velocity" |
@@ -978,6 +979,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | A newcomer makes a game with one line, plays it, saves and loads it, and puts it on a link (phone, tablet, computer) | `packages/tools/tests/journeys/newcomer.spec.ts` | "a newcomer makes a game with one line, plays it, and puts it on a link" |
 | Move the starter square only with the move action | `packages/tools/tests/features/commands/starter.test.ts` | "the starter ignores a held pointer and follows the move stick" |
 | A new game gets its name and the packages at their own version | `packages/create-automata/tests/create.test.ts` | "it makes a game with its name and the packages at its own version" |
+| Plan a game in either starter's wiki and track the five ship rows | `packages/create-automata/tests/create.test.ts` | "both starters include a game wiki and five waiting ship rows" |
 | A new game includes its own guide, both sets of skills and the MCP settings | `packages/create-automata/tests/create.test.ts` | "it makes the agent guide, the skills in both places agents look, and the tools' address" |
 | The starter passes the same check from the command line and MCP | `packages/tools/tests/features/check/starter-skills.test.ts` | "check: a game as made has every skill and is all good" |
 | Both starters include the environment skills and restore changed copies with `--fix` | `packages/tools/tests/features/check/starter-skills.test.ts` | "RST-69 check --fix restores changed skills in ${base}" |
@@ -1148,6 +1150,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check a [prop](../examples/prop3D.json) and its attachment points | `tests/kit-kinds.test.ts` | "a prop links its model and each material slot and checks its collider and sockets" |
 | Render repeatable waves and noise | `packages/core/tests/features/audio/audio.spec.ts` | "waves and seeded noise give equal nonzero samples on repeated offline renders" |
 | Play a synthesized effect through its bus | `packages/core/tests/features/audio/audio.spec.ts` | "playSound uses a voice without fetching a recording and respects its mix" |
+| Reject duplicate layer IDs in a synthesized sound | `packages/core/tests/features/audio/layers.test.ts` | "sound files reject duplicate voice layer ids" |
 | Preserve the shell cue in both channels | `packages/shell/tests/features/access/tones.spec.ts` | "the shell cue keeps both pitches, timing, gain envelope and left pan" |
 | Validate a [sound without a recording](../examples/sound-voice.json) | `tests/kit-kinds.test.ts` | "a sound takes exactly one recording or voice and a voice needs no asset" |
 | Link a [sound](../examples/sound.json) to a recording | `tests/kit-kinds.test.ts` | "a sound needs an audio asset even when a content file has the same id" |
@@ -1679,7 +1682,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | The touch slide shows the button’s initial until the ring has been measured | `packages/shell/tests/journeys/controls-banner.spec.ts` | "9: each screen shows its own controls" |
 | The touch slide reads the initial once when a label starts with that letter and a middle dot | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "touch rings and their labels stay readable on white" |
 | Without touch controls the slide says “Use the buttons on the screen” | `packages/shell/tests/features/controls-banner/hints.test.ts` | "a game with no controls file shows the screen hint on touch" |
-| The touch strip lists the translated names of the on-screen controls. They fit the 96 px strip in a 310 px frame in every shell language | `packages/shell/tests/journeys/framed-example.spec.ts` | "touch hints fit in the strip in ${language}" |
+| The touch strip lists the translated names of the on-screen controls. They fit the 34 px strip in a 310 px frame in every shell language | `packages/shell/tests/journeys/framed-example.spec.ts` | "touch hints fit in the strip in ${language}" |
 | Enter on Click to try starts the game with no mouse | `packages/shell/tests/journeys/top-bar.spec.ts` | "Enter on Click to try starts it, with no mouse" |
 | Mute in the bar is the game's own Mute all sound, and both follow each other | `packages/shell/tests/journeys/top-bar.spec.ts` | "Mute in the bar is the game's own Mute all sound: both show it, and the sound goes quiet" |
 | Full screen in the bar takes the bar and the game full screen, and back | `packages/shell/tests/journeys/top-bar.spec.ts` | "Full screen in the bar takes the bar and the game full screen, and back" |
@@ -1696,7 +1699,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Page through whole keyboard hints on narrow screens | `packages/shell/tests/journeys/controls-banner.spec.ts` | "Paged controls keep keyboard hints whole and reachable on a narrow screen" |
 | A game that does not ask has no strip and the whole page | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: not asked for, there is no strip and the game has the whole page" |
 | A game played in a part of a page has its strip in that part | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: a game played in a part of the page has its strip in that part, under the game" |
-| The strip sits under the game, never over it, at one height whatever the slide, screen or language | `packages/shell/tests/journeys/controls-banner.spec.ts` | "2, 3: under the game and never over it, at a fixed height that no slide, screen or language changes" |
+| The strip sits under the game, never over it, at a height set by the slide and width | `packages/shell/tests/journeys/controls-banner.spec.ts` | "2, 3: under the game and never over it, at a height set by the slide and width" |
+| The top bar clears the notch and the compact touch legend clears the home indicator | `packages/shell/tests/journeys/ui-v2-frame.spec.ts` | "host bars and safe game frame on" |
+| Keyboard, gamepad and local multiplayer keep full controls | `packages/shell/tests/journeys/ui-v2-frame.spec.ts` | "local seats keep the full touch slide" |
 | With no room for it the strip gives way and the game takes the room | `packages/shell/tests/journeys/controls-banner.spec.ts` | "4: with no room for it, there is no strip and the game takes the room" |
 | The strip follows the device in use, live, and the Controls screen's key caps agree | `packages/shell/tests/journeys/controls-banner.spec.ts` | "6, 15: the strip follows the device as it is used, and the Controls screen agrees" |
 | Using the strip is not using a device and leaves no focus, so Space plays the game | `packages/shell/tests/journeys/controls-banner.spec.ts` | "7: using the strip is not using a device, leaves no focus, and Space then plays the game" |

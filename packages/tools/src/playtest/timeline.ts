@@ -51,18 +51,17 @@ export function createLab<GameState>(source: core.Playable<GameState>, probe: Pl
   })
 }
 
-async function load(cwd: string) {
-  const result = await loadCode(cwd)
-  if (!result.ok) throw Error(result.problems.map((problem) => problem.message).join('\n'))
-  return result.value
-}
-
-export async function openLab(cwd: string) {
-  const main = await load(cwd)
+export async function openLab(cwd: string, development?: (line: string) => void) {
+  async function load() {
+    const result = await loadCode(cwd, development)
+    if (!result.ok) throw Error(result.problems.map((problem) => problem.message).join('\n'))
+    return result.value
+  }
+  const main = await load()
   try {
     const probe = readProbe(main.probe)
     const about = { game: main.manifest.id, build: core.contentSet(main.host).hash }
-    const scout = await load(cwd)
+    const scout = await load()
     return labOf({ main: main.host, scout: scout.host, game: main.game, scoutGame: scout.game, probe, about })
   } catch (error) {
     main.host.destroy()

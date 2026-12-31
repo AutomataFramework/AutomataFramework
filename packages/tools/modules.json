@@ -25,6 +25,8 @@
   "play-commands",
   "playtest",
   "playtest/personas",
+  "playtest/risk",
+  "playtest/commands",
   "dev",
   "targets",
   "team",

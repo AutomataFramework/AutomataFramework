@@ -41,7 +41,9 @@ export const materials = {
  * @param v - Vertical texture coordinate.
  */
 export function sampleMaterial(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number) {
-  const key = Object.hasOwn(materials, name) ? (name as keyof typeof materials) : 'stone'
+  if (!Object.hasOwn(materials, name))
+    throw Error(`Unknown material "${name}". Choose a material from ${Object.keys(materials).join(', ')}.`)
+  const key = name as keyof typeof materials
   const base = { ...materials[key], wear: surfaceMaterial(key, condition).wear }
   const row = Math.floor(v * 5)
   const column = u * 2 + row * 0.5

@@ -1,3 +1,4 @@
+import type { Mitres } from './trim.ts'
 import { shapes } from '@automataframework/3d/scene'
 export { shapes }
 export type Point3D = [number, number, number]
@@ -28,6 +29,20 @@ function circle(x: number, y: number, z: number, count: number): Point3D[] {
 }
 /** Constructs geometry for the requested primitive shape. */
 export function primitive({ shape, size3D, profile, thickness, count = 4, segments = 16 }: Primitive) {
+  return cutPrimitive({
+    shape,
+    size3D,
+    count,
+    segments,
+    ...(profile && { profile }),
+    ...(thickness !== undefined && { thickness }),
+  })
+}
+
+export function cutPrimitive(
+  { shape, size3D, profile, thickness, count = 4, segments = 16 }: Primitive,
+  cuts?: Mitres,
+) {
   const [width, height, length] = size3D
   const x = width / 2,
     y = height / 2,
@@ -72,16 +87,17 @@ export function primitive({ shape, size3D, profile, thickness, count = 4, segmen
       function section(depth: number, offset: number): Point3D[] {
         const a = x - offset,
           b = y - offset
-        return [
-          [-x + t, -b, depth],
-          [x - t, -b, depth],
-          [a, -y + t, depth],
-          [a, y - t, depth],
-          [x - t, b, depth],
-          [-x + t, b, depth],
-          [-a, y - t, depth],
-          [-a, -y + t, depth],
+        const left = -x + (cuts?.start === undefined ? t : (depth + z) * cuts.start)
+        const right = x - (cuts?.end === undefined ? t : (depth + z) * cuts.end)
+        if (left >= right) throw Error('The trim is too deep for this span.')
+        const loop: Point3D[] = [
+          [left, -b, depth],
+          [right, -b, depth],
         ]
+        if (cuts?.end === undefined) loop.push([a, -y + t, depth], [a, y - t, depth])
+        loop.push([right, b, depth], [left, b, depth])
+        if (cuts?.start === undefined) loop.push([-a, y - t, depth], [-a, -y + t, depth])
+        return loop
       }
       solid(section(-z, t * 0.5), section(-z + t, 0), section(z - t, 0), section(z, t * 0.5))
       break

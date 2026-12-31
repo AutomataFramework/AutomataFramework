@@ -1,5 +1,6 @@
 import { expression } from '../plan/expressions.ts'
-import { kitBuilder } from './build.ts'
+import type { Mitres } from './trim.ts'
+import { createKitBuilder } from './build.ts'
 import { blueprintSchema, type BlueprintNode, type Blueprint } from './schema.ts'
 import type { Point3D } from './geometry.ts'
 type Values = Record<string, number>
@@ -19,6 +20,17 @@ export function compileBlueprint(
   kits: readonly unknown[] = [],
   measured: Values = {},
 ) {
+  return compileKit(blueprint, span, parameters, kits, measured)
+}
+
+export function compileKit(
+  blueprint: unknown,
+  span: number,
+  parameters: Values,
+  kits: readonly unknown[],
+  measured: Values,
+  cuts?: Mitres,
+) {
   if (!Number.isFinite(span) || span <= 0) throw Error('Measure a positive span.')
   const root = blueprintSchema.parse(blueprint)
   const library = new Map([[root.id, root]])
@@ -27,7 +39,7 @@ export function compileBlueprint(
     if (library.has(kit.id)) throw Error('Duplicate kit: ' + kit.id)
     library.set(kit.id, kit)
   }
-  const builder = kitBuilder()
+  const builder = createKitBuilder(cuts)
   const active = new Set<string>()
   const expressions = new Map<Expression, ReturnType<typeof expression>>()
   let remaining = 16384

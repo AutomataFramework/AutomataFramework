@@ -1,3 +1,5 @@
+import { assetCommands } from '../asset-acquire/command.ts'
+import { builtinAdapters } from '../asset-acquire/builtin.ts'
 import { prepareCommand } from '../assets/prepare.ts'
 import { exportTools } from '../targets/targets.ts'
 import { configuration, packs } from '../extensions/configuration.ts'
@@ -18,7 +20,10 @@ function adapt(command: ToolCommand): Command {
 }
 
 export async function commandsFor(cwd: string, builtins: Command[]) {
-  const { modules, targets, claim } = await configuration(cwd, [exportTools])
+  const { modules, targets, adapters, claim } = await configuration(cwd, [
+    exportTools,
+    { name: 'automata', adapters: builtinAdapters },
+  ])
   const commands: Command[] = []
   function add(owner: string, command: Command) {
     if (command.tool.startsWith('automata_'))
@@ -46,6 +51,8 @@ export async function commandsFor(cwd: string, builtins: Command[]) {
     }),
   )
   for (const group of groups) for (const command of group.commands) add(group.owner, command)
+  if (commands.some(({ name }) => name === 'asset brief'))
+    for (const command of assetCommands(adapters)) add('automata', command)
   const index = commands.findIndex((command) => command.name === 'asset prepare')
   const prepare = prepareCommand(cwd, commands[index])
   if (prepare) {

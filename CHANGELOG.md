@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Asset acquisition
+
+- Use `asset adapters`, `asset fetch` and `asset generate` with a brief and a registered provider. Tests can supply `Io.outside` to run offline with a fixed clock.
+
+<!-- Public API: 4fc43c45c8fdb57ef043553957b698eab178e0b6ee6d1e4c6b07bbba07f221d8 -->
+
 ### Shell theme tokens
 
 - Format 1 theme files accept `style` and `tokens`. Choose `base`, `modern` or `retro` and override individual paint values such as `--map-floor`. The shell defaults to `base`, including for pixel art. Existing screens keep their current layout and colours.

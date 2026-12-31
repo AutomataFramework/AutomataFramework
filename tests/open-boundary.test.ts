@@ -35,6 +35,7 @@ for (const folder of readdirSync('packages')) {
 // These are the only network adapters. Local file readers below have narrower exceptions.
 const adapters: Record<string, string> = {
   'rooms/src/index.ts': 'Host the multiplayer room transport.',
+  'tools/src/asset-acquire/outside.ts': 'Send asset adapter requests and download selected files.',
   'tools/src/dev/socket.ts': 'Connect the local development client.',
   'tools/src/dev/network.ts': 'Choose a local port and start the optional tunnel.',
   'tools/src/dev/session.ts': 'Type the development request and socket.',

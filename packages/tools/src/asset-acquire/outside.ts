@@ -1,0 +1,122 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { spawn } from 'node:child_process'
+import { lstatSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout } from 'node:timers/promises'
+import type { AdapterContext, AssetAdapter, AssetCapability } from '../asset-adapters/contract/contract.ts'
+import type { Outside } from '../asset-adapters/contract/outside.ts'
+import type { loadAdapterSettings } from '../asset-adapters/settings.ts'
+import type { Io } from '../lib/command-types.ts'
+import type { Json } from '@automataframework/core'
+
+const real: Outside = {
+  send: (request) => fetch(request),
+  wait: (milliseconds) => setTimeout(milliseconds),
+  now: () => new Date(),
+  start: ([program, ...args], input, options) =>
+    new Promise((resolve, reject) => {
+      const child = spawn(program!, args, { ...options, shell: false, stdio: ['pipe', 'pipe', 'ignore'] })
+      let output = ''
+      child.stdout.setEncoding('utf8').on('data', (text) => {
+        output += text
+      })
+      child.on('error', reject).on('close', (code) => resolve({ code: code ?? 1, output }))
+      child.stdin.on('error', reject).end(input)
+    }),
+  async connect(server) {
+    const client = new Client({ name: 'automata-tools', version: '1' })
+    await client.connect(
+      'url' in server ? new StreamableHTTPClientTransport(new URL(server.url)) : new StdioClientTransport(server),
+    )
+    return client
+  },
+}
+
+const limit = 512 * 1024 * 1024
+export function extension(capability: AssetCapability, bytes: Uint8Array) {
+  if (!(bytes instanceof Uint8Array) || bytes.length > limit) throw Error('Expected at most 512 MB of asset data.')
+  const head = Buffer.from(bytes.subarray(0, 12)).toString('latin1')
+  if (capability === 'model3D') {
+    if (head.startsWith('glTF')) return 'glb'
+  } else if (['image', 'pbr', 'hdri'].includes(capability)) {
+    if (head.startsWith('\x89PNG\r\n\x1a\n') || /^(\xff\xd8\xff|RIFF.{4}WEBP)/s.test(head)) return 'png'
+  } else {
+    if (head.length >= 12 && head.startsWith('RIFF') && head.slice(8, 12) === 'WAVE') return 'wav'
+    if (head.startsWith('OggS')) return 'ogg'
+    if (/^(ID3|\xff[\xe0-\xff])/.test(head)) return 'mp3'
+  }
+  throw Error('Unexpected file format for ' + capability + '.')
+}
+
+export type Settings = ReturnType<typeof loadAdapterSettings>
+export function context(
+  io: Io,
+  settings: Settings,
+  adapter: AssetAdapter,
+  capability: AssetCapability,
+  charge: AdapterContext['charge'],
+  checkpoint: AdapterContext['checkpoint'],
+  signal: AbortSignal = new AbortController().signal,
+): AdapterContext {
+  const outside = io.outside ?? real
+  const { name, label } = adapter
+  const fields: Record<string, Json | undefined> = settings.adapters[name] ?? {}
+  async function send(request: Request) {
+    request.headers.set('User-Agent', 'automata-tools')
+    const response = await outside.send(request)
+    if (!response.ok) {
+      const body = settings
+        .redact(await response.text())
+        .replace(/\?\S+/g, '')
+        .slice(0, 200)
+      throw Error(label + ' answered ' + response.status + '. ' + body)
+    }
+    return response
+  }
+  function secret(key: string) {
+    const value = settings.secret(name, key)
+    if (!value) throw Error(label + ' needs ' + key + '. Set it in .env.local or adapters.json.')
+    return value
+  }
+  return {
+    charge,
+    checkpoint,
+    signal,
+    secret,
+    say: (line) => io.say(settings.redact(line)),
+    now: outside.now,
+    wait: outside.wait,
+    setting: (key) => (Object.hasOwn(fields, key) ? fields[key] : undefined),
+    async http(request) {
+      if (!adapter.hosts.includes(new URL(request.url).host)) throw Error(label + ' requested an undeclared host.')
+      return send(new Request(request, { redirect: 'manual', signal }))
+    },
+    async download(url) {
+      const link = new URL(url)
+      if (link.protocol !== 'https:' || link.username || link.password) throw Error('Use HTTPS without credentials.')
+      const response = await send(new Request(link, { redirect: 'manual', credentials: 'omit', signal }))
+      const chunks: Uint8Array[] = []
+      let size = 0
+      if (Number(response.headers.get('content-length')) > limit) throw Error('Download exceeds 512 MB.')
+      if (response.body)
+        for await (const chunk of response.body) {
+          size += chunk.length
+          if (size > limit) throw Error('Download exceeds 512 MB.')
+          chunks.push(chunk)
+        }
+      const bytes = Buffer.concat(chunks)
+      extension(capability, bytes)
+      return bytes
+    },
+    run(command, input) {
+      const cwd = join(io.cwd, 'intake/.acquire')
+      for (const dir of [join(io.cwd, 'intake'), cwd])
+        if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) throw Error('Remove the intake link.')
+      mkdirSync(cwd, { recursive: true })
+      const env = Object.fromEntries((adapter.secrets ?? []).map((key) => [key, secret(key)]))
+      return outside.start(command, input, { cwd, env: { PATH: io.env.PATH, HOME: io.env.HOME, ...env } })
+    },
+  }
+}

@@ -3,9 +3,9 @@
 import { expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { automataBase } from '../../base-figures/src/index.ts'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { install3D } from '../../tools/tests/lib/install-3d.ts'
 import { cli } from '../../tools/tests/lib/tools.ts'
 import { type Choice, main } from '../src/bin.ts'
@@ -13,19 +13,34 @@ import { copyFigures } from '../template-3d/figure.js'
 
 const fresh = (): string => mkdtempSync(join(tmpdir(), 'create-cli-'))
 type Shown = { question: string; options: Choice[] }
-const io = (cwd: string, terminal: boolean, answer?: string, picked: string | null = '2d') => {
+type Setup = { mode: 'solo' | 'team' | null; answers?: string[] }
+const io = (cwd: string, terminal: boolean, answer?: string, picked: string | null = '2d', setup?: Setup) => {
+  const env = { XDG_CONFIG_HOME: join(cwd, 'config') }
+  const file = join(env.XDG_CONFIG_HOME, 'automata', 'team.json')
+  if (!setup) {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, '{"format":1,"mode":"solo"}')
+  }
   const lines: string[] = []
   const asked: string[] = []
   const shown: Shown[] = []
   return {
+    file,
     lines,
     asked,
     shown,
     io: {
       cwd,
+      env,
       terminal,
-      ask: async (question: string) => (asked.push(question), answer),
-      choose: async (question: string, options: Choice[]) => (shown.push({ question, options }), picked ?? undefined),
+      ask: async (question: string) => {
+        asked.push(question)
+        return setup ? setup.answers?.shift() : answer
+      },
+      choose: async (question: string, options: Choice[]) => {
+        shown.push({ question, options })
+        return (question === 'Who builds this game?' ? setup?.mode : picked) ?? undefined
+      },
       say: (line: string) => lines.push(line),
     },
   }
@@ -186,4 +201,107 @@ test('the real command with no name and no terminal ends at once instead of wait
   expect(done.status).toBe(1)
   expect(done.stdout).toContain('npm create automata my-game')
   expect(Date.now() - started).toBeLessThan(10_000)
+})
+
+const firstRun = (setup: Setup, terminal = true) => io(fresh(), terminal, undefined, '2d', setup)
+
+test('T8: a first game asks who builds it and saves one agent privately', async () => {
+  const run = firstRun({ mode: 'solo' })
+  expect(await main(['my-game'], run.io)).toBe(0)
+  expect(run.shown.map(({ question }) => question)).toEqual(['2D or 3D?', 'Who builds this game?'])
+  expect(run.shown[1]?.options).toEqual([
+    { value: 'solo', label: 'One agent', hint: 'no setup' },
+    { value: 'team', label: 'A team of agents', hint: 'one agent for each role' },
+  ])
+  expect(run.asked).toEqual([])
+  expect(JSON.parse(readFileSync(run.file, 'utf8'))).toEqual({ format: 1, mode: 'solo' })
+  if (process.platform !== 'win32') {
+    expect(statSync(run.file).mode & 0o777).toBe(0o600)
+    expect(statSync(dirname(run.file)).mode & 0o777).toBe(0o700)
+  }
+  expect(run.lines[0]).toStartWith('Made my-game')
+  expect(run.lines[1]).toBe('Saved who builds your games in team.json. In the game, npm run team shows it.')
+})
+
+test('T9: a team saves only named roles and four empty answers mean one agent', async () => {
+  const run = firstRun({ mode: 'team', answers: ['  writer  ', ' ', 'a'.repeat(81), ''] })
+  expect(await main(['my-game', '--2d'], run.io)).toBe(0)
+  expect(run.asked).toEqual(
+    ['designer', 'critic', 'builder', 'reviewer'].map(
+      (role) => `Which agent is the ${role}? Leave it empty for the one you are talking to.`,
+    ),
+  )
+  expect(JSON.parse(readFileSync(run.file, 'utf8'))).toEqual({
+    format: 1,
+    mode: 'team',
+    parallel: 2,
+    roles: { designer: { agent: 'writer' }, builder: { agent: 'a'.repeat(80) } },
+  })
+  const empty = firstRun({ mode: 'team', answers: ['', '', '', ''] })
+  expect(await main(['my-game'], empty.io)).toBe(0)
+  expect(JSON.parse(readFileSync(empty.file, 'utf8'))).toEqual({ format: 1, mode: 'solo' })
+})
+
+test('T10: a saved team skips setup and stays byte for byte the same', async () => {
+  const run = io(fresh(), true)
+  const original = readFileSync(run.file)
+  expect(await main(['my-game'], run.io)).toBe(0)
+  expect(run.shown.map(({ question }) => question)).toEqual(['2D or 3D?'])
+  expect(readFileSync(run.file)).toEqual(original)
+})
+
+test('T11: a pipe makes a game without questions or a config folder', async () => {
+  const run = firstRun({ mode: 'solo' }, false)
+  expect(await main(['my-game'], run.io)).toBe(0)
+  expect(run.asked).toEqual([])
+  expect(run.shown).toEqual([])
+  expect(existsSync(run.io.env.XDG_CONFIG_HOME)).toBe(false)
+  const done = spawnSync('bun', [join(import.meta.dir, '../src/bin.ts'), 'another-game'], {
+    cwd: run.io.cwd,
+    env: { ...process.env, ...run.io.env },
+    input: '',
+    encoding: 'utf8',
+    timeout: 10_000,
+  })
+  expect(done.status, done.stderr).toBe(0)
+  expect(done.stdout).toContain('Made another-game')
+  expect(existsSync(run.io.env.XDG_CONFIG_HOME)).toBe(false)
+}, 15_000)
+
+test('T12: --no-team skips only the team question', async () => {
+  const run = firstRun({ mode: 'solo' })
+  expect(await main(['--no-team', 'my-game'], run.io)).toBe(0)
+  expect(run.shown.map(({ question }) => question)).toEqual(['2D or 3D?'])
+  expect(existsSync(run.io.env.XDG_CONFIG_HOME)).toBe(false)
+})
+
+test('T13: cancelling setup makes the game and leaves the question for next time', async () => {
+  const run = firstRun({ mode: null })
+  expect(await main(['my-game'], run.io)).toBe(0)
+  expect(run.shown.at(-1)?.question).toBe('Who builds this game?')
+  expect(existsSync(join(run.io.cwd, 'my-game', 'package.json'))).toBe(true)
+  expect(existsSync(run.file)).toBe(false)
+  expect(run.lines).toHaveLength(1)
+})
+
+test('T14: a failed save leaves a working game', async () => {
+  const run = firstRun({ mode: 'solo' })
+  writeFileSync(run.io.env.XDG_CONFIG_HOME, 'occupied')
+  expect(await main(['my-game'], run.io)).toBe(0)
+  expect(existsSync(join(run.io.cwd, 'my-game', 'package.json'))).toBe(true)
+  expect(run.lines[0]).toStartWith('Made my-game')
+  expect(run.lines[1]).toBe('I could not save team.json. The game works with one agent.')
+})
+
+test('a failed game creation never saves the team', async () => {
+  const run = firstRun({ mode: 'solo' })
+  expect(await main(['123'], run.io)).toBe(1)
+  expect(existsSync(run.io.env.XDG_CONFIG_HOME)).toBe(false)
+})
+
+test('a terminal without an absolute config path skips setup', async () => {
+  const run = firstRun({ mode: 'solo' })
+  expect(await main(['my-game', '--2d'], { ...run.io, env: {} })).toBe(0)
+  expect(run.shown).toEqual([])
+  expect(run.lines).toHaveLength(1)
 })

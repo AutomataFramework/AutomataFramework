@@ -8,13 +8,8 @@ export function stickTakes([x, y]: [number, number], box: Box, home: Spot, contr
   if (x < 0 || y < 0 || x >= box.width || y >= box.height) return false
   if (home.x < box.width / 2 !== x < box.width / 2) return false
   if (home.y < box.height / 2 !== y < box.height / 2) return false
-  return (
-    controlMeant(
-      [x, y],
-      controls.filter((control) => control !== home),
-      true,
-    ) === undefined
-  )
+  const others = controls.filter((control) => control !== home)
+  return controlMeant([x, y], others, true) === undefined
 }
 
 export function stickPlace([x, y]: [number, number], radius: number, box: Box): [number, number] {
@@ -22,7 +17,13 @@ export function stickPlace([x, y]: [number, number], radius: number, box: Box): 
 }
 
 /** The returning disc can still be over the previous quadrant during a screen rotation. */
-export function stickHome(stick: Placed, box: Box): Spot {
+export function stickHome(stick: Placed, box: Box, standard?: HTMLElement): Spot {
+  if (standard) {
+    const style = getComputedStyle(standard)
+    const radius = standard.offsetWidth / 2
+    const inset = parseFloat(style.getPropertyValue('--pad')) + 2 + radius
+    return { x: style.direction === 'rtl' ? box.width - inset : inset, y: box.height - inset, radius }
+  }
   const { left, right, top, bottom } = drawnBox(stick, box)
   return { x: (left + right) / 2, y: (top + bottom) / 2, radius: (right - left) / 2 }
 }

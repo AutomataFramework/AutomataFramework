@@ -1,7 +1,7 @@
 import { type Page, expect } from '@playwright/test'
 import { ratio, toRgb } from './contrast.ts'
 
-/** Sample the painted ring at its left midpoint and the word across the middle of the primary button. */
+/** Sample the painted ring at its left midpoint and the word below the Jump icon. */
 export async function checkTouchContrast(page: Page, ground: string) {
   await page.locator('.touch').evaluate((touch, colour) => {
     touch.style.background = colour
@@ -28,7 +28,7 @@ export async function checkTouchContrast(page: Page, ground: string) {
       return colours.toSorted((a, b) => a[1] - b[1])
     }
     const ring = pixels(1, middle, 7, 1)
-    const word = pixels(Math.floor(width / 4), middle - 5, Math.floor(width / 2), 10)
+    const word = pixels(Math.floor(width / 4), middle + 4, Math.floor(width / 2), 10)
     return { edge: ring[0]!, border: ring.at(-1)!, stroke: word[0]!, ink: word.at(-1)! }
   }, image.toString('base64'))
   const background = toRgb(ground)

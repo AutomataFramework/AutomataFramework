@@ -6,7 +6,9 @@ export function place(stage: HTMLElement, host: Host) {
   const { canvas, scale, view } = host.hints.view()
   const player = host.parts.playerPosition.get()
   const obstacles = Array.from(
-    stage.closest('.automata-shell')?.querySelectorAll('.pad, [data-quick], .select-pair') ?? [],
+    stage
+      .closest('.automata-shell')
+      ?.querySelectorAll('.pad, [data-quick], [data-part=interact], [data-part=system-bar]') ?? [],
     (node) => {
       const rect = node.getBoundingClientRect()
       return {

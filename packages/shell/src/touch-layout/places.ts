@@ -161,3 +161,19 @@ export function thumbRoom(controls: Placed[], box: Box): number {
   const tops = controls.map((control) => drawnBox(control, box).top)
   return tops.length === 0 ? 0 : Math.min(box.height, box.height - Math.min(...tops) + gridPx)
 }
+
+// Player-edited positions are physical coordinates. A standard stick uses the
+// container's logical start edge until a finger takes it away from home.
+export function padStyle(control: Placed, standard: boolean, floating: [number, number] | null) {
+  const { place, kind } = control
+  const px = pxOf(control)
+  const middle = (value: string) => `clamp(${px / 2}px, ${value}, 100% - ${px / 2}px)`
+  const left = floating
+    ? floating[0] + 'px'
+    : middle(place.from === 'left' ? place.across + 'px' : `100% - ${place.across}px`)
+  const top = floating ? floating[1] + 'px' : middle(`100% - ${place.up}px`)
+  const position = `left:${left};top:${top}`
+  if (standard && kind === 'stick') return floating ? position : ''
+  const size = standard ? `var(--button-size, ${px}px)` : px + 'px'
+  return `width:${size};height:${size};${position}`
+}

@@ -120,10 +120,10 @@ test('B37 and B78 · stick picks, centre cancels and short pads stay apart', asy
           }),
         )
         expect(pads).toEqual([
-          [52, 56, 80],
+          [36, 36, 56],
           [130, 38, 60],
-          [186, 81, 60],
-          [140, 141, 60],
+          [202, 81, 60],
+          height === 183 ? [274, 141, 60] : [140, 153, 60],
         ])
         await page.screenshot({ path: info.outputPath('pads-' + height + '.png') })
         await page.locator('[data-quick]').click()
@@ -324,7 +324,7 @@ for (const level of [0, 1, 2]) {
       const stick = await page.locator('.touch .pad.stick').boundingBox()
       const quick = await page.locator('[data-quick]').boundingBox()
       expect(stick!.width).toBe(104 + 26 * level)
-      expect(stick!.y - quick!.y - quick!.height).toBeGreaterThanOrEqual(8)
+      expect(quick!.x - stick!.x - stick!.width).toBeGreaterThanOrEqual(12)
     } finally {
       await copy.close()
     }

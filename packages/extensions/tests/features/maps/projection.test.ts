@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { projection } from '../../../src/ui-map/geometry.ts'
+import { projection } from '../../../src/ui-map/drawing/projection.ts'
 
 test('keyboard pins use the map centre even before the drawing has a measured size', () => {
   const bounds2D = { x: -100, y: 30, width: 1100, height: 520 }

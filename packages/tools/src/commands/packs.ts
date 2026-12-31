@@ -3,7 +3,7 @@ import { nodeFolder } from '../lib/node-folder.ts'
 import type { Command, Io } from '../lib/command-types.ts'
 import { beside } from '../lib/beside.ts'
 import { fail } from '../lib/result.ts'
-import { openPage, MissingBrowser } from '../play-commands/open.ts'
+import { openPage, MissingBrowser } from '../game-browser/open.ts'
 
 import { figureCommand, type figureFiles, type packs } from '../extensions/configuration.ts'
 

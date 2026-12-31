@@ -4,7 +4,7 @@ import { type Play, type Problem, replayPlay } from '@automataframework/core'
 import { z } from 'zod'
 import { fail, ok } from '../lib/result.ts'
 import { usesDevelopment } from '../lib/development-commands.ts'
-import { loadCode } from './play.ts'
+import { loadCode } from '../game-runner/load.ts'
 import type { Io } from '../lib/command-types.ts'
 
 export const replay = {

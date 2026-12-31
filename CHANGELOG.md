@@ -8,6 +8,13 @@
 
 <!-- Public API: 1ec75c390618c012fc569be9167547dfeb7280b78b2963d05a273b997fdddab5 -->
 
+### Vector maps
+
+- The minimap and Map screen now draw the same floor from tilemaps, scenes, paths, sectors or baked geometry. A map picture uses the same world bounds as its markers and pins.
+- Omit `map` on a minimap to use the current level’s map or an unambiguous drawing source.
+
+<!-- Public API: 3659f94700f318dfafd40c83b0fcf9d7dbdaf65f254905665fc3e2a898f08706 -->
+
 ### Map format 3 and automatic drawing sources
 
 - Use `resolveMap(content, item, level)` to select a picture or geometry for a level. A `mapGeometry` file can store a baked plan. Legend entries can name a built-in glyph instead of an image.
@@ -17,6 +24,7 @@
 
 ### Game team
 
+- Choose one agent or a team the first time you run `npm create automata` in a terminal. Pass `--no-team` to skip setup for this run.
 - Run `npm run team` in either new starter, or use `automata team` or `show_team`, to see who plays each role. Without a personal team file, one agent plays every role.
 - Keep `team.json` in the `automata` folder under `$XDG_CONFIG_HOME` or `$HOME/.config`. The command displays any configured arguments without running them.
 

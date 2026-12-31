@@ -10,7 +10,6 @@ import {
   type EnginePlan,
   type KeyValue,
 } from '@automataframework/core'
-import * as shellMessages from '../../compiled/messages.js'
 import { createLoading } from '../loading/loading.ts'
 import { showLoading } from '../loading/show.ts'
 import { addLook } from '../screens/look.ts'
@@ -20,6 +19,7 @@ import { loadFiles, readBlob, readText } from '../files/page.ts'
 import { openStorage } from '../platform/storage.ts'
 import { browserAsks, levelStyle } from '../settings/settings.ts'
 import { startSettings } from '../startup/startup.ts'
+import { shellMessages } from '../words/built-in.ts'
 import { markLanguage } from '../words/page-language.ts'
 import type { createSafeStart } from '../startup/safe-start.ts'
 
@@ -38,7 +38,7 @@ export async function prepareGame<GameState>(
   holder.style.cssText = 'position:absolute;inset:0;z-index:5;pointer-events:none'
   root.append(holder)
   const device = globalThis.navigator?.language?.toLowerCase().startsWith('es') ? 'es' : 'en'
-  loading.word.set(shellMessages.loading({}, { locale: device }))
+  loading.word.set(shellMessages.loading!({}, { locale: device }))
   const loadingScreen = showLoading(holder, loading)
   let firstList = ''
   const blob = options.read ?? readBlob

@@ -20,7 +20,7 @@
       "type": "skill-md",
       "description": "Use when starting a game or choosing the commands and skill for the next change.",
       "url": "/skills/automata-core/SKILL.md",
-      "digest": "sha256:5ca2ff5eb102a95cc5f0a9674eddead5c281b504fe9f20b3402cb8495b2dff93"
+      "digest": "sha256:cb2c345c8838ed794ddcfd142d1b7c2fcc580369f0daf2bafa109d6018805ac9"
     },
     {
       "name": "brief-an-asset",
@@ -95,9 +95,9 @@
     {
       "name": "make-pixel-art",
       "type": "skill-md",
-      "description": "Use when bringing generated pixel art into a game, including textures embedded in a model.",
+      "description": "Use when drawing or preparing pixel art for sprites, tiles or textures embedded in a model.",
       "url": "/skills/make-pixel-art/SKILL.md",
-      "digest": "sha256:4f587b37d990964b8500ea4523d57955cc997c5afd34627634f10dea5f351604"
+      "digest": "sha256:ec29875f5d66f93627fbe13414e99eba79449144b834360e9cd6b2bb427969f5"
     },
     {
       "name": "prepare-a-prop",

@@ -47,7 +47,7 @@ Use `search_docs` with `{"action":"search","query":"sharedDeepMap"}` and then
 | Check, play, replay, export or use MCP | `use-the-tools` |
 | Find a small working example | `find-an-example` |
 | Stage and light a 2D scene | `author-2d-scene` |
-| Clean and quantize generated images | `make-pixel-art` |
+| Draw pixel art or quantize generated images | `make-pixel-art` |
 | Lay out and light rooms or sectors | `build-an-environment` |
 | Assemble a solid prop from primitives | `build-a-piece` |
 | Add trim, signs and decals | `dress-with-anatomy` |

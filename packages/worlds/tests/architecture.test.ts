@@ -5,6 +5,29 @@ import { resolve } from 'node:path'
 import manifest from '../package.json' with { type: 'json' }
 
 const root = resolve(import.meta.dir, '..')
+
+test('sector occlusion stays on the presentation side of world play', () => {
+  const packages = resolve(root, '..')
+  for (const path of new Bun.Glob('*/src/**/*.ts').scanSync(packages)) {
+    const file = path.replaceAll('\\', '/')
+    const source = readFileSync(resolve(packages, file), 'utf8')
+    if (file.startsWith('worlds/src/occlusion/')) {
+      expect(source, file).not.toMatch(
+        /\b(Simulation|SimulationHost|onTick|sharedAtom|sharedMap|sharedObject)\b|['"]node:/,
+      )
+      continue
+    }
+    const code =
+      file === 'worlds/src/index.ts'
+        ? source.replace(/export \{ createSectorOcclusionIndex, type SectorOcclusionIndex \} from .*\n/, '')
+        : source
+    expect(code, file).not.toMatch(
+      /\b(setBox|SectorOcclusionIndex|createSectorOcclusionIndex|sectorsSeenFrom|wallsBetween)\b/,
+    )
+    if (file !== 'worlds/src/play/read.ts') expect(code, file).not.toMatch(/\b(sectorPresentation|prepareOcclusion)\b/)
+  }
+})
+
 const imports = /(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g
 
 test('PHY-58 main reaches physics only through type imports', () => {

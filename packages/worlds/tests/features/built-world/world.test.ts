@@ -23,7 +23,14 @@ import {
 } from '@automataframework/physics'
 import { buildColliders, buildWorld, compileSectors, type SectorsPlan } from '../../../../world-builder/src/index.ts'
 import example from '../../../../../docs/examples/sectors3D.json' with { type: 'json' }
-import { createWalker, readBuiltWorld, settleWalker, walkerFor, worldQuestions } from '../../../src/index.ts'
+import {
+  createSectorOcclusionIndex,
+  createWalker,
+  readBuiltWorld,
+  settleWalker,
+  walkerFor,
+  worldQuestions,
+} from '../../../src/index.ts'
 import { openBuiltWorld, setPortal } from '../../../src/play.ts'
 import { goals, playRoom, start } from '../../fixtures/play-room/game.ts'
 import { room } from '../../fixtures/play-room/room.ts'
@@ -226,6 +233,9 @@ test('RST-19 a closed door blocks the route around a courtyard hole until opened
     const result = compileSectors(plan)
     if (!result.ok) throw Error(JSON.stringify(result.problems))
     const world = readBuiltWorld(buildWorld(result.value, ['door']), buildColliders(result.value))
+    const index = createSectorOcclusionIndex(world.sceneFile)
+    expect(index.wallsBetween({ x: 2, y: 1, z: 3 }, { x: 6, y: 1, z: 3 })).toBe(2)
+    expect(index.visible({ x: 4, y: 1, z: 3 }, { x: 4, y: -1, z: 3 })).toBe(true)
     openBuiltWorld(own, world)
     const { map, blockers } = world
     const actor = createWalker(map, 'yard')

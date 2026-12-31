@@ -5,9 +5,16 @@
 ### Sound through walls
 
 - Pass a `SoundOcclusion` callback to `setSoundOcclusion` to quiet and muffle positioned sounds between the listener and the source. Return 0 for silence or 1 for clear sound. Pass `null` to remove the effect from active voices.
-- A muffled sound includes the `'wall'` factor in `HeardSound.why`. Simulation hearing stays unchanged.
+- A muffled sound includes the 'wall' factor in `HeardSound.why`. Simulation hearing stays unchanged.
 
-<!-- Public API: 08b061cb61e56a8e6e940f18f56a4e4119e6a3363a20bf4dd8a402c3d82d4262 -->
+<!-- Public API: dd8a911640c518541516bd8c97d140f23da73d3f3ecc20b583d1d68897949f76 -->
+
+### Sector occlusion
+
+- Pass a built world's original `sceneFile` to `createSectorOcclusionIndex`. The returned `SectorOcclusionIndex` checks sight lines, counts walls and finds connected sectors. Open yards have no ceiling.
+- Use `BuiltWorld.prepareOcclusion` to apply door and partition changes before each frame, including the first frame after a restore. Get the world from `readBuiltWorld` or the `world` field of the result from `loadEnvironment`.
+
+<!-- Public API: a0e4fc8cddf8f4d77f71b046264ba5667ca429cd08bf167fafcff05da6192df4 -->
 
 ### Detachable figure regions
 

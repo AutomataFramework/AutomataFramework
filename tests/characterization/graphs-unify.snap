@@ -234,6 +234,234 @@
         ]
       }
     ],
+    "webgpu/looks/vintage/medium/0d/vintage-low-pixel": [
+      {
+        "name": "shadow",
+        "reads": [],
+        "writes": [
+          "shadow"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadow"
+        ],
+        "writes": [
+          "colour",
+          "owner",
+          "depth"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "colour"
+        ]
+      },
+      {
+        "name": "screen",
+        "reads": [
+          "colour",
+          "owner"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "filter:pixel",
+        "reads": [
+          "screen"
+        ],
+        "writes": [
+          "filter:pixel"
+        ]
+      },
+      {
+        "name": "filter:palette",
+        "reads": [
+          "filter:pixel"
+        ],
+        "writes": [
+          "filter:palette"
+        ]
+      }
+    ],
+    "webgl2/looks/vintage/medium/0d/vintage-low-pixel": [
+      {
+        "name": "shadow",
+        "reads": [],
+        "writes": [
+          "shadow"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadow"
+        ],
+        "writes": [
+          "colour",
+          "owner",
+          "depth"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "colour"
+        ]
+      },
+      {
+        "name": "screen",
+        "reads": [
+          "colour",
+          "owner"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "filter:pixel",
+        "reads": [
+          "screen"
+        ],
+        "writes": [
+          "filter:pixel"
+        ]
+      },
+      {
+        "name": "filter:palette",
+        "reads": [
+          "filter:pixel"
+        ],
+        "writes": [
+          "filter:palette"
+        ]
+      }
+    ],
+    "webgpu/looks/vintage/medium/0d/vintage-high-pixel": [
+      {
+        "name": "shadow",
+        "reads": [],
+        "writes": [
+          "shadow"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadow"
+        ],
+        "writes": [
+          "colour",
+          "owner",
+          "depth"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "colour"
+        ]
+      },
+      {
+        "name": "screen",
+        "reads": [
+          "colour",
+          "owner"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "filter:pixel",
+        "reads": [
+          "screen"
+        ],
+        "writes": [
+          "filter:pixel"
+        ]
+      },
+      {
+        "name": "filter:palette",
+        "reads": [
+          "filter:pixel"
+        ],
+        "writes": [
+          "filter:palette"
+        ]
+      }
+    ],
+    "webgl2/looks/vintage/medium/0d/vintage-high-pixel": [
+      {
+        "name": "shadow",
+        "reads": [],
+        "writes": [
+          "shadow"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadow"
+        ],
+        "writes": [
+          "colour",
+          "owner",
+          "depth"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "colour"
+        ]
+      },
+      {
+        "name": "screen",
+        "reads": [
+          "colour",
+          "owner"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "filter:pixel",
+        "reads": [
+          "screen"
+        ],
+        "writes": [
+          "filter:pixel"
+        ]
+      },
+      {
+        "name": "filter:palette",
+        "reads": [
+          "filter:pixel"
+        ],
+        "writes": [
+          "filter:palette"
+        ]
+      }
+    ],
     "webgpu/modern/modern/ultra/1e/ultra": [
       {
         "name": "atmosphere",
@@ -501,6 +729,654 @@
       }
     ],
     "webgl2/modern/modern/ultra/1e/ultra": [
+      {
+        "name": "atmosphere",
+        "reads": [],
+        "writes": [
+          "transmittance",
+          "sky-faces"
+        ]
+      },
+      {
+        "name": "sky-cube",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "name": "shadow-cascade-1",
+        "reads": [],
+        "writes": [
+          "shadows"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadows"
+        ],
+        "writes": [
+          "colour",
+          "depth",
+          "owner"
+        ]
+      },
+      {
+        "name": "present",
+        "reads": [
+          "colour"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "screen"
+        ]
+      }
+    ],
+    "webgpu/modern/modern/medium/1a/day": [
+      {
+        "name": "atmosphere",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "name": "sky-cube",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "name": "light-clusters",
+        "reads": [],
+        "writes": [
+          "grid"
+        ]
+      },
+      {
+        "name": "shadow-cascade-1",
+        "reads": [],
+        "writes": [
+          "shadows"
+        ]
+      },
+      {
+        "name": "shadow-cascade-2",
+        "reads": [],
+        "writes": [
+          "shadows"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadows",
+          "grid"
+        ],
+        "writes": [
+          "colour",
+          "depth",
+          "velocity",
+          "normal",
+          "owner"
+        ]
+      },
+      {
+        "name": "colour-copy",
+        "reads": [
+          "colour"
+        ],
+        "writes": [
+          "copy"
+        ]
+      },
+      {
+        "name": "clear-and-water",
+        "reads": [
+          "copy",
+          "depth",
+          "shadows"
+        ],
+        "writes": [
+          "copy",
+          "water"
+        ]
+      },
+      {
+        "name": "temporal-aa",
+        "reads": [
+          "water",
+          "velocity",
+          "depth"
+        ],
+        "writes": [
+          "resolved"
+        ]
+      },
+      {
+        "name": "exposure",
+        "reads": [
+          "resolved"
+        ],
+        "writes": [
+          "meter"
+        ]
+      },
+      {
+        "name": "bloom-down-1",
+        "reads": [
+          "resolved"
+        ],
+        "writes": [
+          "bloom-down-1"
+        ]
+      },
+      {
+        "name": "bloom-down-2",
+        "reads": [
+          "bloom-down-1"
+        ],
+        "writes": [
+          "bloom-down-2"
+        ]
+      },
+      {
+        "name": "bloom-down-3",
+        "reads": [
+          "bloom-down-2"
+        ],
+        "writes": [
+          "bloom-down-3"
+        ]
+      },
+      {
+        "name": "bloom-up-3",
+        "reads": [
+          "bloom-down-3",
+          "bloom-down-3"
+        ],
+        "writes": [
+          "bloom-up-3"
+        ]
+      },
+      {
+        "name": "bloom-up-2",
+        "reads": [
+          "bloom-up-3",
+          "bloom-down-2"
+        ],
+        "writes": [
+          "bloom-up-2"
+        ]
+      },
+      {
+        "name": "bloom-up-1",
+        "reads": [
+          "bloom-up-2",
+          "bloom-down-1"
+        ],
+        "writes": [
+          "bloom-up-1"
+        ]
+      },
+      {
+        "name": "composite",
+        "reads": [
+          "resolved",
+          "bloom-up-1",
+          "meter"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "screen"
+        ]
+      }
+    ],
+    "webgl2/modern/modern/medium/1a/day": [
+      {
+        "name": "atmosphere",
+        "reads": [],
+        "writes": [
+          "transmittance",
+          "sky-faces"
+        ]
+      },
+      {
+        "name": "sky-cube",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "name": "shadow-cascade-1",
+        "reads": [],
+        "writes": [
+          "shadows"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadows"
+        ],
+        "writes": [
+          "colour",
+          "depth",
+          "owner"
+        ]
+      },
+      {
+        "name": "present",
+        "reads": [
+          "colour"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "screen"
+        ]
+      }
+    ],
+    "webgpu/modern/modern/medium/1a/sun": [
+      {
+        "name": "atmosphere",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "name": "sky-cube",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "name": "light-clusters",
+        "reads": [],
+        "writes": [
+          "grid"
+        ]
+      },
+      {
+        "name": "shadow-cascade-1",
+        "reads": [],
+        "writes": [
+          "shadows"
+        ]
+      },
+      {
+        "name": "shadow-cascade-2",
+        "reads": [],
+        "writes": [
+          "shadows"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadows",
+          "grid"
+        ],
+        "writes": [
+          "colour",
+          "depth",
+          "velocity",
+          "normal",
+          "owner"
+        ]
+      },
+      {
+        "name": "colour-copy",
+        "reads": [
+          "colour"
+        ],
+        "writes": [
+          "copy"
+        ]
+      },
+      {
+        "name": "clear-and-water",
+        "reads": [
+          "copy",
+          "depth",
+          "shadows"
+        ],
+        "writes": [
+          "copy",
+          "water"
+        ]
+      },
+      {
+        "name": "temporal-aa",
+        "reads": [
+          "water",
+          "velocity",
+          "depth"
+        ],
+        "writes": [
+          "resolved"
+        ]
+      },
+      {
+        "name": "exposure",
+        "reads": [
+          "resolved"
+        ],
+        "writes": [
+          "meter"
+        ]
+      },
+      {
+        "name": "bloom-down-1",
+        "reads": [
+          "resolved"
+        ],
+        "writes": [
+          "bloom-down-1"
+        ]
+      },
+      {
+        "name": "bloom-down-2",
+        "reads": [
+          "bloom-down-1"
+        ],
+        "writes": [
+          "bloom-down-2"
+        ]
+      },
+      {
+        "name": "bloom-down-3",
+        "reads": [
+          "bloom-down-2"
+        ],
+        "writes": [
+          "bloom-down-3"
+        ]
+      },
+      {
+        "name": "bloom-up-3",
+        "reads": [
+          "bloom-down-3",
+          "bloom-down-3"
+        ],
+        "writes": [
+          "bloom-up-3"
+        ]
+      },
+      {
+        "name": "bloom-up-2",
+        "reads": [
+          "bloom-up-3",
+          "bloom-down-2"
+        ],
+        "writes": [
+          "bloom-up-2"
+        ]
+      },
+      {
+        "name": "bloom-up-1",
+        "reads": [
+          "bloom-up-2",
+          "bloom-down-1"
+        ],
+        "writes": [
+          "bloom-up-1"
+        ]
+      },
+      {
+        "name": "composite",
+        "reads": [
+          "resolved",
+          "bloom-up-1",
+          "meter"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "screen"
+        ]
+      }
+    ],
+    "webgl2/modern/modern/medium/1a/sun": [
+      {
+        "name": "atmosphere",
+        "reads": [],
+        "writes": [
+          "transmittance",
+          "sky-faces"
+        ]
+      },
+      {
+        "name": "sky-cube",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "name": "shadow-cascade-1",
+        "reads": [],
+        "writes": [
+          "shadows"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadows"
+        ],
+        "writes": [
+          "colour",
+          "depth",
+          "owner"
+        ]
+      },
+      {
+        "name": "present",
+        "reads": [
+          "colour"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "screen"
+        ]
+      }
+    ],
+    "webgpu/modern/modern/medium/1a/air": [
+      {
+        "name": "atmosphere",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "name": "sky-cube",
+        "reads": [],
+        "writes": []
+      },
+      {
+        "name": "light-clusters",
+        "reads": [],
+        "writes": [
+          "grid"
+        ]
+      },
+      {
+        "name": "shadow-cascade-1",
+        "reads": [],
+        "writes": [
+          "shadows"
+        ]
+      },
+      {
+        "name": "shadow-cascade-2",
+        "reads": [],
+        "writes": [
+          "shadows"
+        ]
+      },
+      {
+        "name": "forward",
+        "reads": [
+          "shadows",
+          "grid"
+        ],
+        "writes": [
+          "colour",
+          "depth",
+          "velocity",
+          "normal",
+          "owner"
+        ]
+      },
+      {
+        "name": "colour-copy",
+        "reads": [
+          "colour"
+        ],
+        "writes": [
+          "copy"
+        ]
+      },
+      {
+        "name": "clear-and-water",
+        "reads": [
+          "copy",
+          "depth",
+          "shadows"
+        ],
+        "writes": [
+          "copy",
+          "water"
+        ]
+      },
+      {
+        "name": "temporal-aa",
+        "reads": [
+          "water",
+          "velocity",
+          "depth"
+        ],
+        "writes": [
+          "resolved"
+        ]
+      },
+      {
+        "name": "exposure",
+        "reads": [
+          "resolved"
+        ],
+        "writes": [
+          "meter"
+        ]
+      },
+      {
+        "name": "bloom-down-1",
+        "reads": [
+          "resolved"
+        ],
+        "writes": [
+          "bloom-down-1"
+        ]
+      },
+      {
+        "name": "bloom-down-2",
+        "reads": [
+          "bloom-down-1"
+        ],
+        "writes": [
+          "bloom-down-2"
+        ]
+      },
+      {
+        "name": "bloom-down-3",
+        "reads": [
+          "bloom-down-2"
+        ],
+        "writes": [
+          "bloom-down-3"
+        ]
+      },
+      {
+        "name": "bloom-up-3",
+        "reads": [
+          "bloom-down-3",
+          "bloom-down-3"
+        ],
+        "writes": [
+          "bloom-up-3"
+        ]
+      },
+      {
+        "name": "bloom-up-2",
+        "reads": [
+          "bloom-up-3",
+          "bloom-down-2"
+        ],
+        "writes": [
+          "bloom-up-2"
+        ]
+      },
+      {
+        "name": "bloom-up-1",
+        "reads": [
+          "bloom-up-2",
+          "bloom-down-1"
+        ],
+        "writes": [
+          "bloom-up-1"
+        ]
+      },
+      {
+        "name": "composite",
+        "reads": [
+          "resolved",
+          "bloom-up-1",
+          "meter"
+        ],
+        "writes": [
+          "screen"
+        ]
+      },
+      {
+        "name": "late-cards",
+        "reads": [
+          "depth"
+        ],
+        "writes": [
+          "screen"
+        ]
+      }
+    ],
+    "webgl2/modern/modern/medium/1a/air": [
       {
         "name": "atmosphere",
         "reads": [],

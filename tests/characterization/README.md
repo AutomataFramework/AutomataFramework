@@ -55,6 +55,11 @@ Combine both flags to check three captures before writing either file.
 The provisional reference uses the Windows x64 checkout of `e6d0face`. It leaves the earlier
 Linux locks and approved pictures intact.
 
+The Linux reference supersedes that provisional capture. We recorded 278 frames in
+`frames-unify.snap` and 278 graphs in `graphs-unify.snap` on Ubuntu 24.04 x86-64 under WSL2
+with SwiftShader on both backends. The 640 × 360 viewport includes pixel grids (0d) and
+scattering skies (1a). The low pixel grid renders at 427 × 240.
+
 Keys start with backend, game, preset and requested tier. The courtyard is `looks`, the material
 gallery is `modern` and the hall is `sectors`. The 640 × 360 runs use the same tick sequence,
 Ultra promotion and WebGL2 lowering as the original driver. Only the private build registers

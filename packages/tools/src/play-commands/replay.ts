@@ -46,7 +46,12 @@ export const replay = {
         problems.push({
           file,
           line: 1,
-          message: `It ends differently now: at tick ${again.state.tick}, not ${play.end?.tick}.`,
+          message:
+            again.state.tick !== play.end?.tick
+              ? `It ends differently now: at tick ${again.state.tick}, not ${play.end?.tick}.`
+              : again.hash !== play.end.hash
+                ? `Hash mismatch at tick ${again.state.tick}. Expected ${play.end.hash}, got ${again.hash}.`
+                : `The replay could not apply every recorded edit by tick ${again.state.tick}.`,
           fix: 'If the change was meant, record it again. If not, the change broke something.',
         })
     }

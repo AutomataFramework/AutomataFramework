@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Shell theme tokens
+
+- Format 1 theme files accept `style` and `tokens`. Choose `base`, `modern` or `retro` and override individual paint values such as `--map-floor`. The shell defaults to `base`, including for pixel art. Existing screens keep their current layout and colours.
+
+<!-- Public API: 1ec75c390618c012fc569be9167547dfeb7280b78b2963d05a273b997fdddab5 -->
+
 ### Vector maps
 
 - The minimap and Map screen now draw the same floor from tilemaps, scenes, paths, sectors or baked geometry. A map picture uses the same world bounds as its markers and pins.

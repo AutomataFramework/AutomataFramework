@@ -1,8 +1,9 @@
 import type { Problem } from '@automataframework/core'
 import type { Page } from 'playwright-core'
 
+type Level = 'error' | 'warning'
 export type RunnerProblem = {
-  level: 'error' | 'warning'
+  level: Level
   source: 'console' | 'page' | 'request' | 'game'
   message: string
   url?: string
@@ -13,14 +14,10 @@ export const problem = (message: string, fix = ''): Problem => ({ file: '', line
 
 export function collectProblems(page: Page) {
   const found = new Map<string, RunnerProblem>()
-  function add(
-    source: RunnerProblem['source'],
-    message: string,
-    url?: string,
-    level: RunnerProblem['level'] = 'error',
-  ) {
+  function add(source: RunnerProblem['source'], message: string, url?: string, level: Level = 'error') {
     const key = JSON.stringify([level, source, message, url])
     const previous = found.get(key)
+    if (previous && source === 'game') return
     if (previous) previous.count++
     else found.set(key, { level, source, message, ...(url && { url }), count: 1 })
   }
@@ -35,23 +32,15 @@ export function collectProblems(page: Page) {
   page.on('response', (response) => {
     if (response.status() >= 400) add('request', `HTTP ${response.status()}: ${response.url()}`, response.url())
   })
-  const ranked = () => [...found.values()].toSorted((left, right) => right.count - left.count)
-  const seen = new Set<string>()
+  const ranked = (items: RunnerProblem[]) => items.toSorted((left, right) => right.count - left.count).slice(0, 20)
+  const cards = page.locator('[data-automata="box"][role="alert"], .room .card[role="alert"]')
   return {
-    problems: () => ranked().slice(0, 20),
+    gameError: (message: string) => add('game', message),
+    problems: () => ranked([...found.values()]),
     errors: () =>
-      ranked()
-        .filter(({ level }) => level === 'error')
-        .slice(0, 20)
-        .map(({ message }) => problem(message)),
+      ranked([...found.values()].filter(({ level }) => level === 'error')).map(({ message }) => problem(message)),
     async readCard() {
-      const cards = await page
-        .locator('[data-automata="box"][role="alert"], .room .card[role="alert"]')
-        .allTextContents()
-      for (const text of cards) {
-        if (!seen.has(text)) add('game', text)
-        seen.add(text)
-      }
+      for (const text of await cards.allTextContents()) add('game', text)
     },
   }
 }

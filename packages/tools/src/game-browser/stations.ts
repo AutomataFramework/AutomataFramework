@@ -50,18 +50,28 @@ export async function captureStations(
     const prepared = await prepare(io, item, item.tick)
     if (!prepared.ok) return prepared
     const replay = prepared.value
+    const seed = replay?.seed ?? initial
     for (const size of sizes) {
-      const opened = await openGame(io.cwd, io.env, io.say, { size, route, seed: replay?.seed ?? initial })
+      const opened = await openGame(io.cwd, io.env, io.say, { size, route, seed })
       try {
         const advance = (milliseconds: number) => opened.page.clock.fastForward(Math.min(96, milliseconds))
-        errors.push(...(await reach({ ...opened, advance }, replay, item.tick)))
+        const reached = await reach({ ...opened, advance }, replay, item.tick)
         const png = await opened.page.screenshot()
-        const details = await opened.page.evaluate(() => {
+        const state = await opened.page.evaluate(() => {
           const game = (window as unknown as GameWindow)['__automata']
-          const { tick, seed } = game.state()
-          return { tick, seed, screen: game.screen?.() ?? '', hud: game.hud?.() ?? null }
+          if (!game) return null
+          try {
+            const { tick, seed: actualSeed } = game.state()
+            return { tick, seed: actualSeed, screen: game.screen?.() ?? '', hud: game.hud?.() ?? null }
+          } catch (error) {
+            return error instanceof Error ? error.message : String(error)
+          }
         })
-        if (details.tick !== item.tick) errors.push(problem(`Expected tick ${item.tick} at ${item.station}.`))
+        if (typeof state === 'string') opened.gameError(state)
+        else errors.push(...reached)
+        const details = typeof state === 'object' && state ? state : { tick: null, seed, screen: '', hud: null }
+        if (details.tick !== null && details.tick !== item.tick)
+          errors.push(problem(`Expected tick ${item.tick} at ${item.station}.`))
         await opened.readCard()
         errors.push(...opened.errors())
         const picture = createHash('sha256').update(png).digest('hex')

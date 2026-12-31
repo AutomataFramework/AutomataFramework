@@ -188,8 +188,8 @@ export async function openGame(
     // oxlint-disable no-await-in-loop -- advance only until the first frame or the shell's error card
     while (!(await page.evaluate(() => (window as unknown as GameWindow)['__automata']?.ready))) {
       await found.readCard()
+      if (Date.now() >= until) found.gameError('The game did not draw its first frame in 30 seconds.')
       if (found.errors().length) break
-      if (Date.now() >= until) throw Error('The game did not draw its first frame in 30 seconds.')
       await advance(16)
     }
     // oxlint-enable no-await-in-loop

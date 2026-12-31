@@ -113,3 +113,33 @@ test('inline and file stations compare by picture and retain errors after captur
   const saved = check(cwd, 'shots/inspect', { Gate_1: 1 }, ['computer', 'phone'], 8)
   expect(saved['Gate_1/phone'].problems[0].level).toBe('error')
 })
+
+for (const [failure, html] of [
+  ['Missing game data', '<div data-automata="box" role="alert">Missing game data</div>'],
+  [
+    'State unavailable',
+    "<script>window.__automata = { ready: true, state() { throw Error('State unavailable') } }</script>",
+  ],
+] as const) {
+  test('shot saves station evidence when boot fails with ' + failure, async () => {
+    const cwd = handBuiltGame()
+    writeFileSync(join(cwd, 'dist/index.html'), html)
+    const list = JSON.stringify([{ station: 'boot', tick: 1 }])
+    const result = await cli(cwd, ['shot', '--stations', list, '--seed', '42'], process.env)
+    expect(result.code).toBe(1)
+    expect(result.said).toBe(failure)
+    const folder = join(cwd, 'shots/inspect')
+    const png = readFileSync(join(folder, 'boot/phone/native.png'))
+    expect(png.subarray(1, 4).toString()).toBe('PNG')
+    const frame = JSON.parse(readFileSync(join(folder, 'boot/phone/inspect.json'), 'utf8'))
+    expect(frame).toMatchObject({
+      tick: null,
+      seed: 42,
+      screen: '',
+      hud: null,
+      problems: [{ level: 'error', source: 'game', message: failure }],
+      picture: createHash('sha256').update(png).digest('hex'),
+    })
+    expect(JSON.parse(readFileSync(join(folder, 'inspect.json'), 'utf8')).frames['boot/phone']).toEqual(frame)
+  })
+}

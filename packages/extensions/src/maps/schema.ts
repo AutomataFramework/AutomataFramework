@@ -160,7 +160,7 @@ export function mapsProblems(file: MapFile, references?: MapReferences) {
   const problems: { path: (string | number)[]; message: string; fix: string }[] = []
   const issue = (path: (string | number)[], message: string, fix: string) => problems.push({ path, message, fix })
   const { source, routes, fog } = file
-  if (file.picture && !file.bounds2D && !source)
+  if (!file.bounds2D && !source && (file.picture || file.floors?.some((one) => one.picture)))
     issue(['bounds2D'], 'is missing for the picture', 'Set bounds2D or supply a source.')
   if (fog?.mode === 'radius' && !fog.radius) issue(['fog', 'radius'], 'is missing', 'Set a positive radius.')
   problems.push(...bandProblems(file.floors ?? []))

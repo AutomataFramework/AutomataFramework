@@ -1,7 +1,7 @@
 import { survival, showStars } from './score.ts'
 import { presentationFlagOn } from '@automataframework/core'
 import type { LookPort, Renderer, Simulation, SimulationView } from '@automataframework/core'
-import { registerMapActions } from '@automataframework/extensions/maps'
+import { type MapFile, registerMapActions, updateMap } from '@automataframework/extensions/maps'
 import { createLevels, updateLevels, type Levels } from '@automataframework/extensions/levels'
 import { createLife, type Life } from '@automataframework/extensions/life'
 import { completeGoal } from '@automataframework/extensions/goals'
@@ -223,8 +223,22 @@ export function testGame(colours: () => readonly string[] = () => []) {
         at.x = clamp(at.x, 0, picture.width - size)
         at.y = clamp(at.y, 0, picture.height - size)
       }
-      if (who.number === 0)
-        marker(simulation, { kind: 'player', position2D: { x: at.x + size / 2, y: at.y + size / 2 } })
+      if (who.number === 0) {
+        const center = { x: at.x + size / 2, y: at.y + size / 2 }
+        const town = state.game.travel && simulation.content<MapFile>('map', 'town')
+        const bridge = town?.floors?.find((floor) => floor.id === 'bridge')
+        const height = bridge && center.x >= picture.width / 2 ? bridge.from : 0
+        if (bridge) marker(simulation, { kind: 'player', position3D: { x: center.x, y: height, z: center.y } })
+        else marker(simulation, { kind: 'player', position2D: center })
+        if (state.game.rules && town?.fog && town.source?.type === 'geometry')
+          updateMap(
+            simulation,
+            town,
+            state.game.rules,
+            { ...center, height },
+            simulation.content('mapGeometry', town.source.geometry),
+          )
+      }
       if (isDown(simulation, 'jump', who.number)) who.jumping += 1
     })
   }

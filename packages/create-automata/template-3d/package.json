@@ -8,6 +8,7 @@
     "build": "vite build",
     "check": "automata check",
     "bake": "automata bake",
+    "map": "automata map",
     "play": "automata play",
     "playtest": "automata playtest",
     "record": "automata record",

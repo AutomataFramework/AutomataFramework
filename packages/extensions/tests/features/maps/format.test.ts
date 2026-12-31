@@ -109,8 +109,8 @@ test('room fog needs a room on a floor in the referenced drawing', () => {
 test('floor bands may touch but never overlap, even when written out of order', () => {
   const first = { id: 'ground', from: -1, to: 2 }
   const second = { id: 'roof', from: 2, to: 4, label: 'Roof', picture: 'plan' }
-  expect(problems({ floors: [second, first] })).toEqual([])
-  expect(problems({ floors: [second, { ...first, to: 3 }] })).toEqual([['floors', 1, 'from']])
+  expect(problems({ bounds2D, floors: [second, first] })).toEqual([])
+  expect(problems({ bounds2D, floors: [second, { ...first, to: 3 }] })).toEqual([['floors', 1, 'from']])
   for (const from of [2, 3]) expect(problems({ floors: [{ ...first, from }] })).toEqual([['floors', 0, 'from']])
 })
 

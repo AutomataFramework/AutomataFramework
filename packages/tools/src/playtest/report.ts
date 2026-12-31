@@ -63,8 +63,14 @@ export function writePlaytestReport(
     const play = evidencePlays.get(finding)
     if (!play) return finding
     if (!/^[\w-]+$/.test(finding.id)) throw Error('Invalid evidence id.')
-    const path = `evidence/${finding.id}-${finding.seed ?? play.seed}-${finding.tick ?? play.end.tick}.json`
-    files.set(path, JSON.stringify(play) + '\n')
+    const stem = `evidence/${finding.id}-${finding.seed ?? play.seed}-${finding.tick ?? play.end.tick}`
+    const text = JSON.stringify(play) + '\n'
+    let path = stem + '.json'
+    for (let suffix = 2; files.has(path); suffix++) {
+      if (finding.test === 'fairness' && files.get(path) === text) break
+      path = stem + '-' + suffix + '.json'
+    }
+    files.set(path, text)
     return { ...finding, play: path }
   })
   const result = { ...report, findings }

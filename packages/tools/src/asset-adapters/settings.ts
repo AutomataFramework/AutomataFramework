@@ -4,61 +4,31 @@ import { join, matchesGlob } from 'node:path'
 import { parseEnv } from 'node:util'
 import { z } from 'zod'
 import {
-  capabilities,
+  provenanceSchema,
   type AssetAdapter,
   type AssetBrief,
   type AssetCapability,
   type GenerateOptions,
 } from './contract/contract.ts'
+import { globalSchema, projectSchema, type BridgeConfig } from './contract/settings.ts'
 
-const projectFile = 'automata.adapters.json'
+export type { BridgeConfig } from './contract/settings.ts'
+
+const adapterRecord = globalSchema.shape.adapters.unwrap()
+const [direct, ...bridgeSchemas] = adapterRecord.valueType.options
 const text = z.string().trim().min(1)
-const dollars = z.number().finite().nonnegative()
-const prefer = z.partialRecord(z.enum(capabilities), z.array(text))
-const shared = {
-  format: z.literal(1),
-  prefer: prefer.optional(),
-  budgetUsd: dollars.optional(),
-}
-const projectSchema = z.strictObject({
-  ...shared,
-  off: z.array(text).optional(),
-  models: z.record(text, text).optional(),
-  promptSuffix: z.partialRecord(z.enum(capabilities), text).optional(),
+const directWithAudio = direct.extend({
+  license: provenanceSchema.shape.license.optional(),
+  voices: z.record(text, text).optional(),
+  program: text.optional(),
+  soundFont: text.optional(),
 })
-const command = z.array(text).min(1)
-const httpUrl = z.url({ protocol: /^https?$/ })
-const common = {
-  apiKey: text.optional(),
-  model: text.optional(),
-  clearance: text.optional(),
-  acceptedTerms: z.iso.date().optional(),
-}
-const bridge = {
-  ...common,
-  capabilities: z.array(z.enum(capabilities)).min(1),
-  source: z.enum(['stock', 'generated']).default('generated'),
-  perCallUsd: dollars,
-}
-const adapterSchema = z.union([
-  z.strictObject({
-    ...common,
-    baseUrl: httpUrl.optional(),
-    allowRemote: z.boolean().optional(),
-    workflow: text.optional(),
-    command: command.optional(),
-    perCallUsd: dollars.optional(),
-  }),
-  z.strictObject({ ...bridge, kind: z.literal('cli'), command }),
-  z.strictObject({
-    ...bridge,
-    kind: z.literal('mcp'),
-    server: z.union([z.strictObject({ command }), z.strictObject({ url: httpUrl })]),
-    tool: text,
-    arguments: z.record(text, z.json()),
-  }),
-])
-export type BridgeConfig = Extract<z.output<typeof adapterSchema>, { kind: string }>
+const userSchema = globalSchema.extend({
+  adapters: z.record(adapterRecord.keyType, z.union([directWithAudio, ...bridgeSchemas])).optional(),
+})
+
+const isRouter = (name: string) => name === 'fal' || name === 'replicate'
+const projectFile = 'automata.adapters.json'
 const keys = ['prompt', 'subject', 'seed', 'longest', 'language', 'manner', 'seconds', 'triangles'] as const
 export type TemplateKey = (typeof keys)[number]
 export const placeholder = /\{([^{}]*)\}/g
@@ -69,10 +39,6 @@ export function validateTemplate(value: Json): void {
   } else if (value && typeof value === 'object') Object.values(value).forEach(validateTemplate)
 }
 
-const globalSchema = z.strictObject({
-  ...shared,
-  adapters: z.record(text, adapterSchema).optional(),
-})
 type Environment = Readonly<Record<string, string | undefined>>
 
 function read(path: string) {
@@ -118,7 +84,7 @@ function userSettings(env: Environment) {
     const info = lstatSync(path, { throwIfNoEntry: false })
     if (info && (info.mode & 0o077) !== 0) throw Error('Run chmod 600 on adapters.json.')
   }
-  return settings(path ? read(path) : undefined, globalSchema, 'adapters.json')
+  return settings(path ? read(path) : undefined, userSchema, 'adapters.json')
 }
 
 function localSecrets(root: string): Environment {
@@ -159,6 +125,11 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
         if (entry.kind === 'mcp') validateTemplate(entry.arguments)
         bridges.push({ name, config: entry })
       }
+      if ('models' in entry && entry.models) {
+        if (!isRouter(name)) throw Error('Only fal and replicate accept a model table.')
+        for (const model of Object.values(entry.models))
+          if (!model[name]) throw Error('Provide a ' + name + ' model slug in adapters.json.')
+      }
       if ('baseUrl' in entry && entry.baseUrl)
         validateServer(
           adapters.find((adapter) => adapter.name === name),
@@ -193,15 +164,18 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
       ]
         .filter((adapter) => adapter.capabilities.includes(capability))
         .map((adapter) => adapter.name)
-      return [...new Set([...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? []), ...defaults])]
+        .toSorted((left, right) => Number(isRouter(left)) - Number(isRouter(right)))
+      const preferred = [...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? [])]
+      if (capability === 'music' && defaults.includes('stable-audio')) preferred.push('stable-audio')
+      return [...new Set([...preferred, ...defaults])]
     },
     modelFor(name: string, model?: string) {
       return model ?? project.models?.[name] ?? options[name]?.model
     },
     estimateFor(adapter: AssetAdapter, brief: AssetBrief, generation: GenerateOptions) {
       const entry = options[adapter.name]
-      if (entry?.perCallUsd !== undefined) return entry.perCallUsd
-      if (!adapter.estimateCost) return 0
+      if (!adapter.estimateCost) return entry?.perCallUsd ?? 0
+      if (!isRouter(adapter.name) && entry?.perCallUsd !== undefined) return entry.perCallUsd
       const fields: Record<string, Json | undefined> = entry ?? {}
       return adapter.estimateCost(brief, generation, {
         setting: (name) => (Object.hasOwn(fields, name) ? fields[name] : undefined),

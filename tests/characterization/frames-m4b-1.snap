@@ -160,7 +160,7 @@
       "renderer": "webgpu",
       "width": 160,
       "height": 90,
-      "presented": "faa15fa0904b2a1b9b088ecf6814bd372cb159bb38d649fc0c916c55e6c659a4",
+      "presented": "29d88bad02601de29b72893f41516c9f05bcd8c3eca0fe7585a2e1ca117c9c7a",
       "mode": "volume",
       "passesDrawn": 7
     },
@@ -170,7 +170,7 @@
       "renderer": "webgpu",
       "width": 160,
       "height": 90,
-      "presented": "bdfa24440fcadf8e2a2d63c4d4542c45adf4a8e98dd097b71393933b22dd1fe7",
+      "presented": "3a9c3e99beb3d7b120c619c41ac458727e2dbb9973ccaec77311cb2e7afb38d5",
       "mode": "volume",
       "passesDrawn": 7
     },

@@ -4,9 +4,9 @@ import type { RenderOwner, GpuTexture } from '@automataframework/core/render'
 import type { FrameView3D } from '../render-graph/types.ts'
 import type { SkyInput } from '../sky/tables.ts'
 import { dispatch } from '../shaders/modern/sky/dispatch.ts'
-import { faces, sampleView } from '../shaders/modern/sky/projection.ts'
+import { faces } from '../shaders/modern/sky/projection.ts'
 import { cloudMap } from './shadow.ts'
-import { cloudOrigin, volume } from './march.ts'
+import { cloudOrigin, sampleCloud, volume } from './march.ts'
 import { tile } from './noise.ts'
 
 const index = (value: number) => Math.floor(value * tile) & (tile - 1)
@@ -34,7 +34,7 @@ export function cloudLayer(owner: RenderOwner, mode: 'layer' | 'volume') {
   }
   function shade(ray: Node<'vec3'>, sky: Node<'vec4'>) {
     const uv = origin.xz.add(ray.xz.mul(origin.y.div(ray.y.max(0.02))))
-    const cloud = march ? sampleView(march.view, ray) : vec4(vec3(1), texture(noise, uv).level(float(0)).b)
+    const cloud = march ? sampleCloud(march.view, ray) : vec4(vec3(1), texture(noise, uv).level(float(0)).b)
     const light = march ? cloud.rgb.div(cloud.a.max(0.001)) : vec3(1)
     return vec4(mix(sky.rgb, light, cloud.a.mul(ray.y.smoothstep(0.02, 0.15))), 1)
   }

@@ -23,7 +23,7 @@ export const gradientSun = (api: Api) =>
       return picture
     }
     async function compare(clouds: 'off' | 'layer' | 'volume') {
-      const { settings, look, draw, graph, passes } = setup(owner, 'day', 'gradient', false, clouds)
+      const { settings, look, draw, graph, passes, camera } = setup(owner, 'day', 'gradient', false, clouds)
       look.air = { ...look.air, clouds: { cover: 0.5, base: 40, thickness: 12, density: 0.1, shadow: 0 } }
       async function brightness(x: number) {
         settings.sun.direction = { x, y: 0.25, z: 0 }
@@ -38,8 +38,23 @@ export const gradientSun = (api: Api) =>
       }
       const right = await brightness(1)
       const left = await brightness(-1)
+      let zenithDeviation
+      if (clouds === 'volume') {
+        camera.position3D = { x: 5.65, y: 3.32, z: -0.24 }
+        look.air = { ...look.air, clouds: { cover: 0.46, base: 40, thickness: 12, density: 0.85, shadow: 0 } }
+        await draw()
+        // Face 2 looks along +Y. The four central texels of this 64px face surround the pole.
+        const start = cube.description.width / 2 - 1
+        const target = owner.target([cube])
+        const patch = await owner.renderer.readRenderTargetPixelsAsync(target, start, start, 2, 2, 0, 2)
+        const ring = [0, 4, 8, 12].map(
+          (index) => 0.2126 * patch[index]! + 0.7152 * patch[index + 1]! + 0.0722 * patch[index + 2]!,
+        )
+        const mean = ring.reduce((sum, value) => sum + value, 0) / ring.length
+        zenithDeviation = Math.sqrt(ring.reduce((sum, value) => sum + (value - mean) ** 2, 0) / ring.length)
+      }
       graph.destroy()
-      return { mode: passes.clouds, right, left }
+      return { mode: passes.clouds, right, left, zenithDeviation }
     }
     return [await compare('off'), await compare('layer'), await compare('volume')]
   })

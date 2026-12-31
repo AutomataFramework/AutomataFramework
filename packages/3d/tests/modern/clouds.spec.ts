@@ -13,6 +13,7 @@ test('webgpu clouds keep the gradient sun on the same side in all three modes', 
   expect(errors).toEqual([])
   expect(pictures.map(({ mode }) => mode)).toEqual(['off', 'layer', 'volume'])
   for (const { mode, right, left } of pictures) expect(right, mode).toBeGreaterThan(left + 50)
+  expect(pictures[2]!.zenithDeviation).toBeLessThan(3.5)
 })
 
 for (const api of ['webgpu', 'webgl2'] as const)

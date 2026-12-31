@@ -1,4 +1,4 @@
-import { RepeatWrapping, Vector2, Vector3, type TextureNode, type StorageTexture } from 'three/webgpu'
+import { Vector2, Vector3, type Node, type TextureNode, type StorageTexture } from 'three/webgpu'
 import {
   Fn,
   Loop,
@@ -16,7 +16,18 @@ import {
   vec4,
 } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
-import { sampleView, viewDirection } from '../shaders/modern/sky/projection.ts'
+
+// Stereographic projection puts the zenith at the centre and the horizon on the unit circle.
+function cloudDirection(uv: Node<'vec2'>) {
+  const point = uv.mul(2).sub(1)
+  const radiusSquared = point.dot(point)
+  return vec3(point.x.mul(2), radiusSquared.oneMinus(), point.y.mul(2)).div(radiusSquared.add(1))
+}
+
+export function sampleCloud(view: TextureNode, ray: Node<'vec3'>) {
+  const uv = ray.xz.div(ray.y.max(0).add(1)).mul(0.5).add(0.5).clamp(0, 1)
+  return texture(view, uv).level(float(0))
+}
 
 export function volume({ targets }: RenderOwner, noise: TextureNode, origin: ReturnType<typeof cloudOrigin>) {
   for (const name of ['cloud-volume', 'cloud-history'])
@@ -36,7 +47,7 @@ export function volume({ targets }: RenderOwner, noise: TextureNode, origin: Ret
     const index = uint(instanceIndex),
       width = uint(size.x)
     const pixel = uvec2(index.mod(width), index.div(width))
-    const ray = viewDirection(vec2(pixel).add(0.5).div(size)).toVar()
+    const ray = cloudDirection(vec2(pixel).add(0.5).div(size)).toVar()
     const slope = ray.xz.div(ray.y.max(0.02))
     const through = float(1).toVar(),
       light = float(0).toVar()
@@ -54,7 +65,7 @@ export function volume({ targets }: RenderOwner, noise: TextureNode, origin: Ret
     // The cube is world aligned. Reproject the mid-plane intersection into the last eye's sky.
     const distance = origin.y.add(depth.mul(0.5)).div(ray.y.max(0.02))
     const offset = ray.mul(distance).add(delta)
-    const prior = sampleView(history, offset.div(offset.length().max(0.0001)))
+    const prior = sampleCloud(history, offset.div(offset.length().max(0.0001)))
     textureStore(output, pixel, mix(current, prior, weight))
   })()
     .compute(1)
@@ -65,7 +76,6 @@ export function volume({ targets }: RenderOwner, noise: TextureNode, origin: Ret
     const valid = prior === view.value && previous === key
     previous = key
     flip = !flip
-    target.wrapS = prior.wrapS = RepeatWrapping
     output.value = view.value = target
     history.value = prior
     size.value.set(target.width, target.height)

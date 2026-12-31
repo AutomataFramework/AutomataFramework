@@ -1,7 +1,7 @@
 import { survival, showStars } from './score.ts'
 import { presentationFlagOn } from '@automataframework/core'
 import type { LookPort, Renderer, Simulation, SimulationView } from '@automataframework/core'
-import { registerMapActions } from '@automataframework/extensions/maps'
+import { type MapFile, registerMapActions, updateMap } from '@automataframework/extensions/maps'
 import { createLevels, updateLevels, type Levels } from '@automataframework/extensions/levels'
 import { createLife, type Life } from '@automataframework/extensions/life'
 import { completeGoal } from '@automataframework/extensions/goals'
@@ -223,8 +223,21 @@ export function testGame(colours: () => readonly string[] = () => []) {
         at.x = clamp(at.x, 0, picture.width - size)
         at.y = clamp(at.y, 0, picture.height - size)
       }
-      if (who.number === 0)
-        marker(simulation, { kind: 'player', position2D: { x: at.x + size / 2, y: at.y + size / 2 } })
+      if (who.number === 0) {
+        const center = { x: at.x + size / 2, y: at.y + size / 2 }
+        marker(simulation, { kind: 'player', position2D: center })
+        if (state.game.travel && state.game.rules) {
+          const town = simulation.content<MapFile>('map', 'town')
+          if (town.fog && town.source?.type === 'geometry')
+            updateMap(
+              simulation,
+              town,
+              state.game.rules,
+              center,
+              simulation.content('mapGeometry', town.source.geometry),
+            )
+        }
+      }
       if (isDown(simulation, 'jump', who.number)) who.jumping += 1
     })
   }

@@ -11,6 +11,8 @@ import { context, extension } from '../../../../src/asset-acquire/outside.ts'
 import { assetCommands } from '../../../../src/asset-acquire/command.ts'
 import { runCommand } from '../../../../src/commands/builtins.ts'
 import { fakeOutside, game, image, library, raw, routes, state, studio, token } from '../../../lib/adapters.ts'
+import { polyhaven } from '../../../../src/asset-adapters/stock/polyhaven.ts'
+import { polyhavenRoutes } from './fixtures/polyhaven.ts'
 
 const brief: AssetBrief = {
   id: 'oak',
@@ -39,6 +41,17 @@ type Fixture = {
   waits: number[]
 }
 const fixtures = new Map<AssetAdapter, Fixture>([
+  [
+    polyhaven,
+    {
+      brief,
+      options: { ...options, pick: 'polyhaven:oak' },
+      routes: polyhavenRoutes,
+      read: 'api.polyhaven.com/files/oak',
+      charges: [],
+      waits: [],
+    },
+  ],
   [
     library,
     { brief, options: { ...options, pick: 'library:oak' }, routes, read: 'files.test/oak', charges: [], waits: [] },

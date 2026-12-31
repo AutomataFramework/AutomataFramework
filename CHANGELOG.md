@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Map fog
+
+- Pass geometry as the fifth argument to `updateMap` to reveal nearby cells or whole rooms. Saved games and replays keep explored areas. Four-argument calls still perform discovery alone.
+- Both map views hide unexplored terrain, pictures and place markers. The player, cone, route, waypoint and objective indicator stay visible.
+
+<!-- Public API: dab366137c47913c55972099c35899fda99046cd07ce2a38956dd87befcdc939 -->
+
+### Map waypoints
+
+- Choose **Set waypoint** on the Map to follow a saved destination. **Clear waypoint** returns to the tracked goal. Both views trace the route, and the minimap points to targets beyond its edge.
+- Use `setWaypoint`, `mapWaypoint` and `clearWaypoint` from `@automataframework/extensions/maps` or send the player commands `map.waypoint` and `map.unwaypoint`.
+
+<!-- Public API: 608f3bf7f50a8ac094318fa15e7e4647c7fe83c6cb64e64efefaa30471034e66 -->
+
 ### Minimap radar
 
 - The radar follows the player and uses the shared `parts.facing` heading. Without an explicit heading, it infers direction after one unit of movement, even across several ticks.

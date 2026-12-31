@@ -51,7 +51,14 @@ export function radar(
     north,
     direction: rotate ? 0 : (degrees ?? 0),
     cone: degrees === undefined ? 0 : 0.35 * Math.min(width, height),
+    inverse: `translate(${player.x} ${player.y}) scale(${1 / scale}) rotate(${-turn}) translate(${-center.x} ${-center.y})`,
     transform: `translate(${center.x} ${center.y}) rotate(${turn}) scale(${scale}) translate(${-player.x} ${-player.y})`,
+    edge(target?: Vector2D) {
+      if (!target) return
+      const box = { left: 10, top: 10, width: width - 20, height: height - 20 }
+      const edge = edgePoint2D(box, center, this.screen(target))
+      return edge.inside ? undefined : edge
+    },
     screen(point: Vector2D) {
       const x = (point.x - player.x) * scale
       const y = (point.y - player.y) * scale

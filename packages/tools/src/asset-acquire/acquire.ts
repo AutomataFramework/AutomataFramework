@@ -20,8 +20,12 @@ export function readiness(adapter: AssetAdapter, settings: Settings, io: Io) {
   if (missing) return 'needs ' + missing
   const entry = settings.adapters[name]
   if (entry && 'kind' in entry) return 'ready'
+  if (name === 'soundfont') {
+    if (!entry?.program) return 'needs adapters.soundfont.program'
+    if (!entry.soundFont) return 'needs adapters.soundfont.soundFont'
+  }
   const fallback = adapter.authMode === 'subscription-cli' ? name : undefined
-  const program = entry && 'command' in entry ? entry.command?.[0] : fallback
+  const program = entry?.program ?? entry?.command?.[0] ?? fallback
   const folders = (io.env.PATH ?? '').split(delimiter)
   if (program && !present(program) && !folders.some((folder) => present(join(folder, program))))
     return 'needs ' + program

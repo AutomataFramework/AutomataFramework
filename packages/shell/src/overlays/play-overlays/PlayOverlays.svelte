@@ -10,16 +10,23 @@
   import FrameCounter from '../../hud-bar/FrameCounter.svelte'
   import type { Host, View } from '../../host/host.ts'
   import LevelFade from '../../feedback/level-fade/LevelFade.svelte'
-  import Signpost from '../../feedback/signpost/Signpost.svelte'
   import ResumeCount from '../../credits/resume-count/ResumeCount.svelte'
 
-  let { stats, view, under }: ComponentProps<typeof FrameCounter> & { view: View; under: boolean } = $props()
+  let {
+    stats,
+    view,
+    under,
+    sign = $bindable(),
+  }: ComponentProps<typeof FrameCounter> & {
+    view: View
+    under: boolean
+    sign: Extract<Feedback, { type: 'sign' }> | undefined
+  } = $props()
   const host = getContext<Host>('host')
-  const { settings, t, events, drawnTick, counting } = host
+  const { settings, events, drawnTick, counting } = host
   const { open } = host.game
   const { saving, shown } = host.film
   let fade = $state<Extract<Feedback, { type: 'fade' }>>()
-  let sign = $state<Extract<Feedback, { type: 'sign' }>>()
   const visible = $derived(view.kind === 'play' || view.kind === 'replay' || (view.kind === 'screen' && view.paused))
   function clear() {
     fade = undefined
@@ -65,12 +72,6 @@
     playing={view.kind === 'play' || view.kind === 'replay'}
   />{/key}
 {#if visible && fade}<LevelFade {fade} tick={$drawnTick} motion={$settings.motion} />{/if}
-<Signpost
-  box={host.signBox}
-  corner={host.look.corners.card}
-  label={$t('sign')}
-  words={visible && sign ? $t(sign.words) : ''}
-/>
 {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
 <ExtensionOverlays playing={view.kind === 'play' && !under} replay={view.kind === 'replay'} />
 {#if view.kind === 'play' || view.kind === 'replay'}

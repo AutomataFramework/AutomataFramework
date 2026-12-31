@@ -50,7 +50,7 @@ for (const [language, gameSpeed] of [
       await reach(page, 89, gameSpeed)
       const home = await pads(page)
       expect(home).toHaveLength(3)
-      const sign = page.locator('[role=status] .signpost')
+      const sign = page.locator('[role=status] button[data-part=caption]')
       await expect(sign).toHaveCount(0)
       const before = await page.evaluate(() => performance.now())
       await reach(page, 90, gameSpeed)
@@ -71,7 +71,9 @@ for (const [language, gameSpeed] of [
       const box = await sign.evaluate((node) => node.getBoundingClientRect().toJSON() as DOMRect)
       for (const pad of await pads(page)) {
         expect(Math.min(pad.width, pad.height)).toBeGreaterThanOrEqual(44)
-        expect(pad.bottom <= box.top - 7.9 || pad.right <= box.left - 7.9 || pad.left >= box.right + 7.9).toBe(true)
+        if (page.viewportSize()!.width <= 520) expect(pad.top - box.bottom).toBeGreaterThanOrEqual(12)
+        else
+          expect(pad.bottom <= box.top - 7.9 || pad.right <= box.left - 7.9 || pad.left >= box.right + 7.9).toBe(true)
       }
       expect(await page.evaluate(() => (window as unknown as { changes: string[] }).changes)).toEqual([])
       await reach(page, 270, gameSpeed)
@@ -278,7 +280,8 @@ for (const height of [183, 212]) {
       const home = await pads(page)
       await reach(page, 110)
       const sign = page.locator('.signpost')
-      await expect(sign.locator('svg:not(.shape)')).toBeHidden()
+      await expect(sign.locator('svg:first-child')).toBeHidden()
+      await expect(sign.locator('svg:last-of-type')).toBeVisible()
       const box = await sign.evaluate((node) => node.getBoundingClientRect().toJSON() as DOMRect)
       expect(await pads(page)).toEqual(home)
       expect(box.left).toBeGreaterThanOrEqual(home[0]!.right + 8)

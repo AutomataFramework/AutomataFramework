@@ -2,11 +2,30 @@ import type { Json, Problem } from '@automataframework/core'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join, matchesGlob } from 'node:path'
 import { parseEnv } from 'node:util'
-import type { z } from 'zod'
-import type { AssetAdapter, AssetBrief, AssetCapability, GenerateOptions } from './contract/contract.ts'
+import { z } from 'zod'
+import {
+  provenanceSchema,
+  type AssetAdapter,
+  type AssetBrief,
+  type AssetCapability,
+  type GenerateOptions,
+} from './contract/contract.ts'
 import { globalSchema, projectSchema, type BridgeConfig } from './contract/settings.ts'
 
 export type { BridgeConfig } from './contract/settings.ts'
+
+const adapterRecord = globalSchema.shape.adapters.unwrap()
+const [direct, ...bridgeSchemas] = adapterRecord.valueType.options
+const text = z.string().trim().min(1)
+const directWithAudio = direct.extend({
+  license: provenanceSchema.shape.license.optional(),
+  voices: z.record(text, text).optional(),
+  program: text.optional(),
+  soundFont: text.optional(),
+})
+const userSchema = globalSchema.extend({
+  adapters: z.record(adapterRecord.keyType, z.union([directWithAudio, ...bridgeSchemas])).optional(),
+})
 
 const isRouter = (name: string) => name === 'fal' || name === 'replicate'
 const projectFile = 'automata.adapters.json'
@@ -65,7 +84,7 @@ function userSettings(env: Environment) {
     const info = lstatSync(path, { throwIfNoEntry: false })
     if (info && (info.mode & 0o077) !== 0) throw Error('Run chmod 600 on adapters.json.')
   }
-  return settings(path ? read(path) : undefined, globalSchema, 'adapters.json')
+  return settings(path ? read(path) : undefined, userSchema, 'adapters.json')
 }
 
 function localSecrets(root: string): Environment {
@@ -146,7 +165,9 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
         .filter((adapter) => adapter.capabilities.includes(capability))
         .map((adapter) => adapter.name)
         .toSorted((left, right) => Number(isRouter(left)) - Number(isRouter(right)))
-      return [...new Set([...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? []), ...defaults])]
+      const preferred = [...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? [])]
+      if (capability === 'music' && defaults.includes('stable-audio')) preferred.push('stable-audio')
+      return [...new Set([...preferred, ...defaults])]
     },
     modelFor(name: string, model?: string) {
       return model ?? project.models?.[name] ?? options[name]?.model

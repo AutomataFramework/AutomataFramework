@@ -18,6 +18,6 @@ test('shell and extension markup use registered parts and exercise the HUD zones
       }
     }
   }
-  for (const part of ['hud', 'stats', 'stat', 'objective', 'system-bar', 'hud-button', 'minimap'])
+  for (const part of ['hud', 'stats', 'stat', 'objective', 'system-bar', 'hud-button', 'minimap', 'toast', 'caption'])
     expect(used.has(part), part).toBe(true)
 })

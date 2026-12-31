@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { withoutRecordIds } from './change-file.ts'
 import { addPack } from './pack.ts'
-export function addMap(dir: string, always = false) {
+export function addMap(dir: string, always: boolean | 'explore' = false) {
+  const explore = always === 'explore'
   addPack(dir)
   const read = (id: string) => JSON.parse(readFileSync(join(dir, id + '.json'), 'utf8'))
   const write = (id: string, data: unknown) => writeFileSync(join(dir, id + '.json'), JSON.stringify(data))
@@ -27,7 +28,7 @@ export function addMap(dir: string, always = false) {
     {
       id: 'east',
       name: 'eastGate',
-      position2D: { x: 930, y: 225 },
+      position2D: { x: explore ? 550 : 930, y: 225 },
       legend: 'gates',
       found: true,
       travel: { to: 'gate', arrive: 'door' },
@@ -38,12 +39,13 @@ export function addMap(dir: string, always = false) {
       position2D: { x: 575, y: 60 },
       legend: 'gates',
       found: true,
-      travel: { to: 'gate', arrive: 'door', when: [{ type: 'flag', name: 'open', value: true }] },
+      travel: { to: 'gate', arrive: 'door', when: [{ id: 'unlocked', type: 'flag', name: 'open', value: true }] },
     },
     { id: 'store', name: 'smith', position2D: { x: 300, y: 350 }, legend: 'shops', found: true },
-    { id: 'secret', name: 'forge', position2D: { x: 720, y: 440 }, legend: 'landmarks' },
+    { id: 'secret', name: 'forge', position2D: explore ? { x: 415, y: 290 } : { x: 720, y: 440 }, legend: 'landmarks' },
   ]
   for (const file of [
+    ...(explore ? [streetPlan()] : []),
     {
       kind: 'goals',
       id: 'quest',
@@ -76,8 +78,14 @@ export function addMap(dir: string, always = false) {
     {
       kind: 'map',
       id: 'town',
-      size: { width: 1100, height: 520 },
-      paths: 'roads',
+      ...(explore
+        ? {
+            format: 3,
+            source: { type: 'geometry', geometry: 'plan' },
+            routes: 'roads',
+            fog: { mode: 'radius', radius: 100 },
+          }
+        : { size: { width: 1100, height: 520 }, paths: 'roads' }),
       level: 'gate',
       places,
       legend: [
@@ -91,4 +99,27 @@ export function addMap(dir: string, always = false) {
     write(file.id, { format: 1, ...file })
   }
   write('automata', manifest)
+}
+
+function streetPlan() {
+  const bounds2D = { x: 0, y: 0, width: 640, height: 360 }
+  const outline = [
+    { x: 0, y: 0 },
+    { x: 640, y: 0 },
+    { x: 640, y: 360 },
+    { x: 0, y: 360 },
+  ]
+  const floor = {
+    id: 'street',
+    from: 0,
+    to: 1,
+    areas: [{ id: 'town', kind: 'floor', loops2D: [outline] }],
+    walls2D: [120, 230, 340, 450, 560].flatMap((x) => [
+      { a2D: { x, y: 30 }, b2D: { x, y: 160 } },
+      { a2D: { x, y: 200 }, b2D: { x, y: 320 } },
+    ]),
+    doors2D: [],
+    lines2D: [{ a2D: { x: 0, y: 180 }, b2D: { x: 640, y: 180 } }],
+  }
+  return { kind: 'mapGeometry', id: 'plan', bounds2D, unit: 'pixel', floors: [floor] }
 }

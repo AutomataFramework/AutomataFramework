@@ -1,3 +1,4 @@
+import { changeFile } from '../lib/change-file.ts'
 import type { MapGeometryFile } from '../../../extensions/src/entries/maps.ts'
 import type { Locator } from '@playwright/test'
 import { uiGame } from '../fixtures/ui-v2/game.ts'
@@ -45,12 +46,22 @@ const geometry: MapGeometryFile = {
 
 async function checkFloor(container: Locator, padding: number) {
   const svg = container.locator(':scope > svg')
-  await expect(svg.locator('path')).toHaveCount(5)
+  await expect(svg.locator('g[transform] path')).toHaveCount(5)
+  await expect(svg.locator('[data-layer="route-under"]')).toHaveCount(1)
+  await expect(svg.locator('[data-layer="route"]')).toHaveCount(1)
   await expect(svg.locator('rect, line, image')).toHaveCount(0)
   const error = await svg.evaluate(
     (element, { bounds, inset }) => {
       const drawing = element as SVGSVGElement
-      const box = drawing.getBBox()
+      const group = drawing.querySelector('g')!
+      const local = group.getBBox()
+      const scaleMatrix = drawing.getScreenCTM()!.inverse().multiply(group.getScreenCTM()!)
+      const box = {
+        x: local.x * scaleMatrix.a + scaleMatrix.e,
+        y: local.y * scaleMatrix.d + scaleMatrix.f,
+        width: local.width * scaleMatrix.a,
+        height: local.height * scaleMatrix.d,
+      }
       const { clientWidth, clientHeight } = drawing.parentElement!
       const tracking = drawing.closest('.hud') !== null
       const scale = tracking
@@ -120,7 +131,8 @@ test('8192 points stay within the build and tick budgets', async ({ page }) => {
     await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
     await open(page, game.url + '&measure-map')
     await expect(page.locator('.hud .drawing > svg image')).toHaveCount(1)
-    await expect(page.locator('.hud .drawing > svg path')).toHaveCount(0)
+    await expect(page.locator('.hud .drawing > svg g[transform] path')).toHaveCount(0)
+    await expect(page.locator('.hud .drawing [data-layer="route"]')).toHaveAttribute('d', 'M48 178L1050 140')
     await page.waitForFunction(() => 'measureMap' in window)
     const result = await page.evaluate(
       (file) => (window as Window & typeof globalThis & { measureMap: typeof measureMap }).measureMap(file),
@@ -247,6 +259,23 @@ test('the Map chip turns the floor and marker around the player at four headings
             ),
           )
           .toBeLessThanOrEqual(0.5)
+        const angle = Math.atan2(-38, 1002) - ((rotating ? heading : 0) * Math.PI) / 180
+        const chevron = mini.locator('[data-objective]')
+        await expect(chevron).toBeVisible()
+        const error = await chevron.evaluate((element, expected) => {
+          const box = element.getBoundingClientRect()
+          const frame = element.parentElement!
+          const bounds = frame.getBoundingClientRect()
+          const x = box.left + box.width / 2 - bounds.left - frame.clientLeft
+          const y = box.top + box.height / 2 - bounds.top - frame.clientTop
+          const inset = Math.min(x, y, frame.clientWidth - x, frame.clientHeight - y)
+          const bearing = Math.atan2(y - frame.clientHeight / 2, x - frame.clientWidth / 2)
+          const rotation = (parseFloat(getComputedStyle(element).rotate) * Math.PI) / 180
+          return { inset, direction: Math.cos(bearing - expected), rotation: Math.cos(rotation - expected) }
+        }, angle)
+        expect(error.inset).toBeCloseTo(10, 1)
+        expect(error.direction).toBeCloseTo(1, 4)
+        expect(error.rotation).toBeCloseTo(1, 4)
         if (heading === 90)
           await mini.screenshot({ path: info.outputPath(rotating ? 'player-up.png' : 'north-up.png') })
       }
@@ -254,6 +283,111 @@ test('the Map chip turns the floor and marker around the player at four headings
     // oxlint-enable no-await-in-loop
     await turn(false)
     await expect(mini.getByText('N', { exact: true })).toHaveCount(0)
+  } finally {
+    await game.close()
+  }
+})
+
+async function fogPixels(drawing: Locator, path: string) {
+  const source = (await drawing.screenshot({ path, animations: 'disabled' })).toString('base64')
+  return drawing.evaluate(async (root, data) => {
+    const image = new Image()
+    image.src = 'data:image/png;base64,' + data
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    const paint = canvas.getContext('2d')!
+    paint.drawImage(image, 0, 0)
+    const bounds = root.getBoundingClientRect()
+    function sample(x: number, y: number) {
+      const left = Math.round(((x - bounds.left) * image.width) / bounds.width)
+      const top = Math.round(((y - bounds.top) * image.height) / bounds.height)
+      const pixels = paint.getImageData(left - 2, top - 2, 5, 5).data
+      return [0, 1, 2].map((channel) => Math.max(...pixels.filter((_, index) => index % 4 === channel)))
+    }
+    const wall = root.querySelector<SVGPathElement>('[data-layer=wall]')!
+    const point = new DOMPoint(154, 198).matrixTransform(wall.getScreenCTM()!)
+    const player = root.querySelector('[data-kind=player]')!.getBoundingClientRect()
+    return {
+      wall: sample(point.x, point.y),
+      player: sample(player.left + player.width / 2, player.top + player.height / 2),
+    }
+  }, source)
+}
+
+test('a walk reveals a masked wall while the player and navigation stay visible', async ({ page }, info) => {
+  const hall = {
+    ...floor,
+    areas: [floor.areas[0]!],
+    walls2D: [{ a2D: { x: 120, y: 198 }, b2D: { x: 190, y: 198 } }],
+    doors2D: [],
+    lines2D: [],
+  }
+  const game = await uiGame(false, { ...geometry, floors: [hall] })
+  try {
+    changeFile(game.built, 'config/controls.json', (controls) => ({
+      ...controls,
+      actions: [
+        ...(controls['actions'] as unknown[]),
+        {
+          id: 'move',
+          kind: 'stick',
+          label: 'move',
+          keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
+          pad: [],
+          touch: false,
+        },
+      ],
+    }))
+    changeFile(game.built, 'town.json', (town) => ({
+      ...town,
+      source: { type: 'geometry', geometry: 'plan' },
+      fog: { mode: 'radius', radius: 56 },
+      places: [{ id: 'east', name: 'eastGate', legend: 'gates', position2D: { x: 190, y: 178 }, found: true }],
+    }))
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+    await open(page, game.url + '&radar&markers')
+    await page.addStyleTag({ content: '.drawing { --map-fog: #0000ff; --map-wall: #ff0000; --map-player: #00ff00; }' })
+    const mini = page.locator('.hud button:has(.drawing)')
+    const drawing = page.locator('.game-screen .drawing')
+    async function inspect(name: string) {
+      await expect(mini.locator('mask')).toHaveCount(1)
+      await expect(mini.locator(':scope > span')).toBeVisible()
+      await expect(mini.locator('[data-objective]')).toBeVisible()
+      await expect(
+        mini.locator(
+          '[mask] :is([data-kind=player], [data-layer^=route], [data-kind=waypoint], [data-objective], span)',
+        ),
+      ).toHaveCount(0)
+      await mini.click()
+      await expect(drawing.locator('[mask] [data-layer=wall]')).toHaveCount(1)
+      await expect(drawing.locator('mask path')).toHaveCount(1)
+      await expect(
+        drawing.locator('[mask] :is([data-kind=player], [data-layer^=route], [data-kind=waypoint])'),
+      ).toHaveCount(0)
+      await expect(drawing.locator('[data-kind=waypoint]')).toBeVisible()
+      await expect(drawing.locator('[data-layer=route]')).toBeVisible()
+      await frames(page, 4)
+      const pixels = await fogPixels(drawing, info.outputPath(name + '.png'))
+      expect(pixels.player[1]).toBeGreaterThan(240)
+      return pixels.wall
+    }
+    expect(await inspect('before')).toEqual([0, 0, 255])
+    await expect(drawing.getByRole('button', { name: 'East gate' })).toHaveCount(0)
+    await page.locator('.game-screen [data-tab-bar] > button').last().click()
+    await expect(mini).toBeVisible()
+    await page.keyboard.down('ArrowRight')
+    await page.waitForFunction(() => {
+      const route = document.querySelector('.hud [data-layer=route]')?.getAttribute('d')
+      return route && parseFloat(route.slice(1)) >= 240
+    })
+    await page.keyboard.up('ArrowRight')
+    const wall = await inspect('after')
+    expect(wall[0]).toBeGreaterThan(200)
+    await expect(drawing.locator('[mask] [data-kind=place]')).toBeVisible()
+    await drawing.getByRole('button', { name: 'East gate' }).click()
+    await expect(page.locator('.game-screen article')).toBeVisible()
   } finally {
     await game.close()
   }

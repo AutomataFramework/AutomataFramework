@@ -1755,6 +1755,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | A game that does not ask has no strip and the whole page | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: not asked for, there is no strip and the game has the whole page" |
 | A game played in a part of a page has its strip in that part | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: a game played in a part of the page has its strip in that part, under the game" |
 | The strip sits under the game, never over it, at a height set by the slide and width | `packages/shell/tests/journeys/controls-banner.spec.ts` | "2, 3: under the game and never over it, at a height set by the slide and width" |
+| Inspect inventory across sizes and themes with the HUD hidden | `packages/shell/tests/journeys/ui-v2-menus.spec.ts` | "Inventory inspection and HUD isolation on" |
+| Scroll a 24-slot bag and follow hidden edges | `packages/shell/tests/journeys/ui-v2-menus.spec.ts` | "Inventory fades follow 24 slots in landscape" |
+| Keep a valid selection after spending or dropping a stack | `packages/shell/tests/journeys/ui-v2-menus.spec.ts` | "Inventory selects the next stack and clears actions on an empty filter" |
 | Keep menus inside safe edges and the HUD out of reach across themes | `packages/shell/tests/journeys/ui-v2-menus.spec.ts` | "empty menu geometry and HUD isolation on" |
 | Show the first skill and its action together in landscape | `packages/shell/tests/journeys/ui-v2-menus.spec.ts` | "the landscape rail leaves the first skill visible beside its action" |
 | Fade only the hidden edges of scrolling menus | `packages/shell/tests/journeys/ui-v2-menus.spec.ts` | "menu fades follow hidden edges through scrolling and content resizing" |

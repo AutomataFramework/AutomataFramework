@@ -1,200 +1,163 @@
 <script lang="ts">
-  import { getHost, ScrollBar, type TabProps } from '@automataframework/shell/kit'
+  import { getHost, type TabProps } from '@automataframework/shell/kit'
+  import { tick } from 'svelte'
   import { heldItems, type ItemsFile } from '../items/items.ts'
-  import { dock } from '../ui-shared/dock.ts'
-  import ItemTile from '../ui-shared/ItemTile.svelte'
-  let { tab, screen, short, bar }: TabProps = $props()
+
+  let { tab, screen }: TabProps = $props()
   const { game, t, drawnTick, assetUrl } = getHost()
-  const { depth } = game
   const file = $derived(game.file('items', String(tab['items'])) as ItemsFile)
-  let filter = $state(0),
-    selected = $state<string>(),
-    revision = $state(0)
-  const labels = $derived([$t('allKinds'), ...file.kinds.map((kind) => $t(kind.label))])
-  const held = $derived.by(() => {
+  const menu = $derived(game.file('select', screen.id) as { tabs: { type: string; label?: string }[] })
+  const tabNames = $derived(menu.tabs.map((entry) => $t(entry.label ?? entry.type)))
+  const capacity = $derived(Math.max(12, file.items.length))
+  let filter = $state<string>()
+  let selected = $state<string>()
+  let revision = $state(0)
+  let actions = $state<HTMLDivElement>()
+  const bag = $derived.by(() => {
     void $drawnTick
     void revision
-    return heldItems(file, game.memory(screen.player), file.kinds[filter - 1]?.id)
+    return heldItems(file, game.memory(screen.player))
   })
-  const detail = $derived(held.find((row) => row.item.id === selected))
-  $effect(() => {
-    if ($depth > 1 && !detail) {
-      selected = undefined
-      game.back()
-    }
-  })
+  const held = $derived(filter ? bag.filter(({ item }) => item.kind === filter) : bag)
+  const detail = $derived(held.find(({ item }) => item.id === selected) ?? held[0])
+
   function act(name: string, id: string) {
     game.command(name, { id }, screen.player)
     revision++
   }
+
+  async function pick(id: string, event: MouseEvent) {
+    selected = id
+    if (event.detail === 0) {
+      await tick()
+      actions?.querySelector('button')?.focus()
+    }
+  }
 </script>
 
-<div data-pack class:short>
-  {#if short && bar}
-    <button use:dock={bar} disabled={$depth > 1} onclick={() => (filter = (filter + 1) % labels.length)}
-      >{labels[filter]} ▾</button
-    >
-  {:else}
-    <nav inert={$depth > 1}>
-      {#each labels as label, index (index)}
-        <button aria-label={label} aria-pressed={filter === index} onclick={() => (filter = index)}
-          >{filter === index ? '✓ ' : ''}{label}</button
-        >
-      {/each}
-    </nav>
-  {/if}
-  <main inert={$depth > 1}>
-    <section use:ScrollBar={() => {}}>
-      {#each held as row (row.item.id)}
-        <ItemTile
-          {...row}
-          chosen={$depth > 1 && row.item.id === selected}
-          pick={() => {
-            selected = row.item.id
-            game.card()
-          }}
-        />
-      {:else}
-        {#each [1, 2, 3] as id (id)}<i></i>{/each}
-        <strong>{$t('empty')}</strong>
-      {/each}
-    </section>
-  </main>
-  {#if $depth > 1 && detail}
-    {@const { item, count } = detail}
-    <div role="dialog" aria-label={$t(item.name)} tabindex="-1">
-      <div>
-        <header><img src={assetUrl(item.icon)} width="24" height="24" alt="" />{$t(item.name)}<b>×{count}</b></header>
-        {#if item.says}<p>{$t(item.says)}</p>{/if}
+<div data-part="menu-body">
+  <div data-part="master">
+    <header>
+      <div data-part="chips" data-scroller role="group" aria-label={$t('allKinds')}>
+        {#each [{ id: undefined, label: 'allKinds' }, ...file.kinds] as kind (kind.id)}
+          {@const label = $t(kind.label)}
+          <button
+            type="button"
+            data-part="chip"
+            aria-label={tabNames.includes(label) ? label + ' · ' + $t('inventory') : undefined}
+            aria-pressed={filter === kind.id}
+            onclick={() => {
+              filter = kind.id
+              selected = undefined
+            }}><span>{label}</span></button
+          >
+        {/each}
       </div>
-      <footer>
-        {#if item.slot || item.use}<button class="use" onclick={() => act('items.use', item.id)}>{$t('itemUse')}</button
-          >{/if}
-        <button onclick={() => act('items.drop', item.id)}>{$t('itemDrop')}</button>
-      </footer>
+      <output aria-label={$t('countOf', { count: bag.length, most: capacity })}>{bag.length}/{capacity}</output>
+    </header>
+    <div data-part="tiles" data-scroller role="listbox" aria-label={$t('inventory')}>
+      {#each held as { item, count } (item.id)}
+        <button
+          type="button"
+          data-part="tile"
+          role="option"
+          aria-label={$t('itemCount', { name: $t(item.name), count })}
+          aria-selected={detail?.item.id === item.id}
+          onclick={(event) => pick(item.id, event)}
+        >
+          <img src={assetUrl(item.icon)} alt="" />
+          {#if count > 1}<b>×{count}</b>{/if}
+        </button>
+      {/each}
+      {#each Array(capacity - held.length) as _, index (index)}
+        <div data-part="tile" data-empty aria-hidden="true"></div>
+      {/each}
     </div>
-  {/if}
+  </div>
+  <div data-part="detail">
+    {#if detail}
+      {@const { item, count } = detail}
+      {@const usable = item.slot || item.use}
+      <article>
+        <div data-part="detail-icon"><img src={assetUrl(item.icon)} alt="" /></div>
+        <div>
+          <strong>{$t('itemCount', { name: $t(item.name), count })}</strong>
+          <div>{$t(file.kinds.find((kind) => kind.id === item.kind)!.label)}</div>
+        </div>
+        {#if item.says}<p>{$t(item.says)}</p>{/if}
+      </article>
+      <div data-part="actions" bind:this={actions}>
+        {#if usable}
+          <button type="button" data-part="button" data-tone="primary" onclick={() => act('items.use', item.id)}
+            >{$t('itemUse')}</button
+          >
+        {/if}
+        <button
+          type="button"
+          data-part="button"
+          data-tone={usable ? 'quiet' : 'primary'}
+          onclick={() => act('items.drop', item.id)}>{$t('itemDrop')}</button
+        >
+      </div>
+    {:else}
+      <strong>{$t('empty')}</strong>
+    {/if}
+  </div>
 </div>
 
 <style>
-  [data-pack] {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    padding: 10px 6px;
-    gap: 6px;
-  }
-  nav,
-  footer,
-  header,
-  [role='dialog'] {
+  header {
     display: flex;
     align-items: center;
-    gap: 8px;
-  }
-  nav {
-    margin: 0 10px;
-    flex-wrap: wrap;
-  }
-  button {
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: 8px;
-    padding: 0 8px;
-    background: var(--button);
-    color: var(--button-words);
-    font-weight: bold;
-  }
-  button[aria-pressed='true'] {
-    background: var(--page);
-    color: var(--words);
-    box-shadow: inset 0 0 0 2px;
-  }
-  button:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-  }
-  main {
-    position: relative;
-    min-height: 0;
-    flex: 0 1 auto;
-  }
-  section {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(max(5.7em, (100% - 24px) / 3), 1fr));
     gap: 12px;
-    overflow: auto;
-    max-height: 100%;
-    padding: 10px 18px 10px 10px;
-    scroll-padding: 10px;
   }
-  [role='dialog'] {
-    margin: 0 10px;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: space-between;
-    border: 2px solid var(--line);
-    border-radius: 12px;
-    padding: 10px;
-    line-height: 1.2;
+  header [data-part='chips'] {
+    flex: 1;
+    min-width: 0;
+    margin-inline-end: 0;
   }
-  header {
-    font-weight: bold;
+  output,
+  article {
+    font: 500 calc(14px * var(--ts))/1.35 var(--f-main);
+    color: var(--ink-2);
+  }
+  img {
+    width: 55%;
+    aspect-ratio: 1;
+    object-fit: contain;
   }
   b {
-    margin-left: auto;
+    position: absolute;
+    inset-inline-end: 4px;
+    bottom: 2px;
+    font: 700 calc(12px * var(--ts))/1.2 var(--f-main);
   }
-  p {
-    margin: 6px 0;
-    color: var(--muted);
-  }
-  footer button {
-    flex: 1;
-  }
-  .use {
-    background: var(--primary);
-    color: var(--primary-words);
-  }
-  i {
-    border: 2px dashed var(--line);
-    height: 64px;
-    border-radius: 10px;
+  article {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+    overflow: auto;
+    overflow-wrap: anywhere;
   }
   strong {
-    grid-column: 1/-1;
-    text-align: center;
+    color: var(--ink);
+    font-size: calc(16px * var(--ts));
   }
-  .short {
-    flex-direction: row;
-    padding: 4px 6px 8px;
+  p {
+    grid-column: 1 / -1;
+    margin: 0;
   }
-  .short main {
-    flex: 1;
-    min-width: 0;
+  @container (max-inline-size: 520px) and (min-block-size: 421px) {
+    article {
+      width: 100%;
+      max-height: 30cqh;
+    }
   }
-  .short section {
-    max-height: min(100%, 120px);
-    grid-template-columns: repeat(auto-fill, minmax(max(6.7em, (100% - 12px) / 2), 1fr));
-    gap: 12px;
-  }
-  .short [role='dialog'] {
-    flex: 1.2;
-    flex-direction: row;
-    align-items: center;
-    margin: 0 4px;
-    padding: 6px;
-  }
-  .short footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .short header img {
-    display: none;
-  }
-  .short [role='dialog'] > div {
-    flex: 1;
-    min-width: 0;
-    max-height: 100%;
-    overflow: auto;
+  @container (max-block-size: 420px) {
+    [data-part='actions'] [data-part='button'] {
+      padding-inline: 8px;
+    }
   }
 </style>

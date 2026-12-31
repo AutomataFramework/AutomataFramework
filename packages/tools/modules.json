@@ -34,6 +34,7 @@
   "playtest/risk",
   "playtest/fairness",
   "playtest/entropy",
+  "playtest/pacing",
   "playtest/commands",
   "dev",
   "targets",

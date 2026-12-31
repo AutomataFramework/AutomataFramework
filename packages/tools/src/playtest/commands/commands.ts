@@ -10,6 +10,8 @@ import { usesDevelopment } from '../../lib/development-commands.ts'
 import { fail, ok } from '../../lib/result.ts'
 import { runEntropy, type EntropyResult } from '../entropy/entropy.ts'
 import { runFairness, type FairnessResult, type IncidentReport, type Proof } from '../fairness/fairness.ts'
+import type { Window } from '../pacing/heartbeat.ts'
+import { runPacing, type PacingResult } from '../pacing/pacing.ts'
 import { actionsOf } from '../personas/actions.ts'
 import { writePlaytestReport, type Finding, type PlaytestReport } from '../report.ts'
 import { secondsPerMinute, type RiskResult } from '../risk/frontier.ts'
@@ -211,6 +213,29 @@ async function playtest(
   }
 }
 
+function pacingSummary(pacing: PacingResult, marks: ReadonlyMap<Window, string>) {
+  return [
+    '',
+    '## Pacing',
+    '',
+    'Longest stretch without a breather in seconds: ' + pacing.longestWithoutBreatherSeconds,
+    'Median feedback delay in ticks: ' + (pacing.medianResponseTicks ?? 'none'),
+    'Unanswered inputs: ' + pacing.unansweredInputShare,
+    'Near misses: ' + pacing.nearMissRate,
+    'Losses tested for recovery: ' + pacing.snowball.length,
+    '',
+    '## Heartbeat',
+    '',
+    '| Start tick | Pulse (5 seconds) | Mark |',
+    '| --- | --- | --- |',
+    ...pacing.windows.map((window) => {
+      const bar = '█'.repeat(Math.round(window.pulse * 8))
+      return `| ${window.startTick} | ${bar} | ${marks.get(window) ?? ''} |`
+    }),
+    '',
+  ].join('\n')
+}
+
 export const playtestCommands = [
   {
     name: 'playtest risk',
@@ -246,6 +271,18 @@ export const playtestCommands = [
       return playtest(options, io, now, (lab, settings) => {
         const result = runEntropy(lab, settings)
         return { ...result, section: entropyTable(result.entropy) }
+      })
+    },
+  },
+  {
+    name: 'playtest pacing',
+    tool: 'playtest_pacing',
+    summary: 'Check dead air, breathers, feedback and snowballing.',
+    input,
+    run(options: z.output<typeof input>, io: Io, now?: () => number) {
+      return playtest(options, io, now, (lab, settings) => {
+        const result = runPacing(lab, settings)
+        return { ...result, section: pacingSummary(result.pacing, result.marks) }
       })
     },
   },

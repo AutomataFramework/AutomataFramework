@@ -17,6 +17,7 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | `npm run playtest risk` | `playtest_risk` | Compare cautious, greedy and novice play across seeds. |
 | `npm run playtest fairness` | `playtest_fairness` | Forensics for unfair or cheap deaths across seeds. |
 | `npm run playtest entropy` | `playtest_entropy` | Check input variety, paths and one-button exploits. |
+| `npm run playtest pacing` | `playtest_pacing` | Check dead air, breathers, feedback and snowballing. |
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
@@ -35,7 +36,6 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 
 For 2D, `npm run shot -- --pipelines` also records which shaders to prepare during loading. Build again to use it.
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.
-
 ## Assets and optional 3D commands
 2D games can brief, fetch and generate assets. For 3D, list @automataframework/world-builder in `automata.config.ts`.
 

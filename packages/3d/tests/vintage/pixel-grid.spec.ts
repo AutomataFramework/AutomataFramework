@@ -38,6 +38,18 @@ for (const api of ['webgpu', 'webgl2'] as const) {
         expect(before.listeners).toBeGreaterThan(0)
         expect(after, width + 'x' + height + ' at ' + lines).toEqual(before)
       }
+      await test.step('100 look switches keep GPU bytes and listener counts flat', async () => {
+        const switching = await run<typeof Checks, 'switches'>(page, 'switches', api)
+        expect(errors).toEqual([])
+        expect(switching.api).toBe(api)
+        expect(switching.samples).toHaveLength(100)
+        for (const sample of switching.baseline) {
+          expect(sample.textures).toBeGreaterThan(0)
+          expect(sample.listeners).toBeGreaterThan(0)
+        }
+        for (const [index, sample] of switching.samples.entries())
+          expect(sample, String(index)).toEqual(switching.baseline[index % 2])
+      })
     },
   )
 }

@@ -3,7 +3,9 @@ import type { RenderOwner, RenderTexture } from '@automataframework/core/render'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { plainLook } from '../../../src/look-definition/definition.ts'
 import { modernLook } from '../../../src/modern.ts'
-import { physicalState3D } from '../../../src/look-engine/physical/look.ts'
+import * as stages from '../../../src/look-engine/physical/nodes.ts'
+import { lookState } from '../../../src/look-engine/state/state.ts'
+import { lookNodes } from '../../../src/look-engine/graph/graph.ts'
 import { filmFromLook } from '../../../src/film/post/grade.ts'
 import { graphView } from '../../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../../src/stage/pipeline-select/select.ts'
@@ -68,7 +70,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
     }
     const plain = plainLook()
     const modern = modernLook()
-    const state = physicalState3D()
+    const state = lookState({ stages, physical: {}, build: lookNodes })
     const revision = state.revision!()
     const builds: boolean[] = []
     state.secondaryNodes = (_, current) => {

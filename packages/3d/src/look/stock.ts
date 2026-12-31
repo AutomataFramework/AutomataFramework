@@ -57,3 +57,17 @@ export async function stockSceneFiles(
   )
   return { ...scene, surfaces: { materials, pictures: { ...pictures, ...scene.surfaces?.pictures } } }
 }
+
+export function overrideStockMaps(
+  prepared: BuiltScene | null,
+  original: BuiltScene | null,
+  overrides?: Readonly<Record<string, unknown>>,
+) {
+  if (!prepared?.surfaces || !overrides) return prepared
+  const materials = { ...prepared.surfaces.materials }
+  for (const name of Object.keys(overrides)) {
+    const file = materials[name]
+    if (file && !original?.surfaces?.materials[name]) materials[name] = { ...file, maps: {} }
+  }
+  return { ...prepared, surfaces: { ...prepared.surfaces, materials } }
+}

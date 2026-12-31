@@ -112,6 +112,10 @@ const drawingParts = new Set([
   'cameras/drawing',
   'material-draw',
   'look-definition',
+  'look-engine/features',
+  'look-engine/fit',
+  'look-engine/state',
+  'look-engine/graph',
   'figure-draw/parts',
   'figure-draw/cloth',
   'figure-draw/overlays',
@@ -235,6 +239,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           expect(
             [
               ...look,
+              ...(['vintage.ts', 'modern.ts'].includes(part) ? ['look-engine/state', 'look-engine/graph'] : []),
               'index.ts',
               'scene.ts',
               'materials',
@@ -263,6 +268,15 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           (file === join(source, 'look/stock.ts') && filesOfStock.has(path)) ||
             (file === join(source, 'filters/photo.ts') && photoPresets.has(path)) ||
             portable.has(path) ||
+            (part === 'look-engine/state' &&
+              [...retro, ...physical].includes(target) &&
+              read(file)
+                .split('\n')
+                .some(
+                  (line) =>
+                    (line.startsWith('import type ') || line.includes('typeof import(')) &&
+                    line.includes("'" + name + "'"),
+                )) ||
             (sceneParts.has(target) && (path !== lampAdapter || (!scene && !bake))) ||
             (bake && bakeParts.has(target)) ||
             (!scene && !bake && (target === 'shaders' || drawingParts.has(target))),

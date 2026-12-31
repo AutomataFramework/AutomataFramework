@@ -11,7 +11,9 @@ import { look as lookKind, qualityPresets } from '../../../src/scene.ts'
 import { removedScreen } from '../../../src/appearance/schema.ts'
 import type { LoweredPass, LookState } from '../../../src/look-definition/definition.ts'
 import { stageView } from '../../../src/stage/cards/stage.ts'
-import { adapter3D } from '../../../src/look-engine/grid/adapter.ts'
+import * as stages from '../../../src/look-engine/retro/nodes.ts'
+import { lookState } from '../../../src/look-engine/state/state.ts'
+import { lookNodes } from '../../../src/look-engine/graph/graph.ts'
 import { lighting3D } from '../../../src/retro/light/sun.ts'
 import { lights3D } from '../../../src/physical/lights/lights.ts'
 import { lampRows } from '../../../src/shaders/shared/lamps.ts'
@@ -130,7 +132,7 @@ function physical(points: LookLamp[]) {
 test('C4 sun strength, range and independent powers reach the two loops', () => {
   expect(lampPower(800)).toEqual({ retro: 0.8, physical: 800 })
   const sun = { type: 'sun', id: 'sun', lux: 65000, direction3D: { ...focus, y: 1 }, colour: '#ffffff' } as const
-  const vintage = adapter3D({})
+  const vintage = lookState({ stages, retro: {}, build: lookNodes })
   vintage.stageLights([sun], [card])
   expect(vintage.settings.sun?.strength).toBe(0.65)
   expect(physicalSun(sun).power).toBe(0.65)
@@ -204,7 +206,7 @@ test('C7 both arrays carry the spot axis and outer cosine', () => {
     direction3D: { x: 0, y: -2, z: 0 },
     cone: { inner: 0.75, outer: 0.5 },
   }
-  const vintage = adapter3D({})
+  const vintage = lookState({ stages, retro: {}, build: lookNodes })
   vintage.stageLights([spot], [])
   const rows = lighting3D(vintage.settings, focus)
   const other = physical(lookLamps([spot], [], { ...frame, lighting: 'physical' }).lamps)

@@ -40,7 +40,8 @@ import { drawing3D } from '../draw/draw.ts'
 import type { BuiltScene } from '../draw/list.ts'
 import { frameHooks3D, listenFromShot, type FrameHooks } from './frame/listener.ts'
 import { selectLook3D } from './pipeline-select/select.ts'
-import { definitionOf, plainLook, type LookDefinition, type LookState } from '../look-definition/definition.ts'
+import { loadLooks } from './look/load.ts'
+import { plainLook, type LookDefinition, type LookState } from '../look-definition/definition.ts'
 import { stageInspection } from './inspect/inspect.ts'
 import { stageLook } from './look/look.ts'
 import type { RenderNode, NodeTrace } from '../render-graph/types.ts'
@@ -143,38 +144,24 @@ export async function openSurface3D(
       lookKind.fromLegacy!({ format: 1, kind: 'look3D', id: selected.preset, ...selected }),
     )
   }
-  const available = [
-    ...looks,
-    ...['plain', 'automata'].filter((name) => !looks.some((item) => item.name === name)).map((name) => plainLook(name)),
-  ]
-  const {
-    owner,
-    graph,
-    warm,
-    release: releaseView,
-  } = await openView(canvas, nodes, now, filters, renderer, !!photoCamera)
+  const extra = ['plain', 'automata'].filter((name) => !looks.some((item) => item.name === name))
+  const available = [...looks, ...extra.map((name) => plainLook(name))]
+  const view3D = await openView(canvas, nodes, now, filters, renderer, !!photoCamera)
+  const { owner, graph, warm, release: releaseView } = view3D
   const states = new Map<LookDefinition, LookState>()
   const backend = batchStore3D()
   const { begin, drawing, list: batches, load } = drawing3D(renderer, backend)
   const list = figureList(batches)
   try {
     for (const [name, type] of Object.entries(globalUniforms)) owner.globalUniforms.declare(name, type)
-    await Promise.all(
-      available.map(async (look) => {
-        const state = await definitionOf(look)?.load(owner, graph.controls, scene)
-        if (!state) return
-        states.set(look, state)
-        if (light) await state.environment?.(light)
-        await state.prepare?.(scene, options.read, assets)
-      }),
-    )
+    await loadLooks(states, available, owner, graph.controls, light, scene, options.read, assets)
     const definitions = await loadMaterials(
       owner,
       { manifest: assets, read: options.read },
       shaders as readonly import('@automataframework/core/render').ShaderSource[],
     )
     await load(await loadFigureDraws3D(backend, { ...options, manifest: assets }, own), definitions)
-    const lighting = available.flatMap((item) => states.get(item)?.sources ?? [])
+    const lighting = [...new Set(available.flatMap((item) => states.get(item)?.sources ?? []))]
     if (lighting.length) surfaceWeather(owner)()
     await warm(
       owner,
@@ -359,7 +346,7 @@ export async function openSurface3D(
     shutdown() {
       graph.shutdown()
       owner.targets.forget()
-      for (const state of states.values()) state.shutdown?.()
+      for (const state of new Set(states.values())) state.shutdown?.()
     },
     release() {
       if (released) return
@@ -367,7 +354,7 @@ export async function openSurface3D(
       live.close()
       graph.controls.close()
       for (const node of [...graph.head, ...nodes]) node.destroy?.()
-      for (const state of states.values()) state.destroy?.()
+      for (const state of new Set(states.values())) state.destroy?.()
       releaseView()
       if (!options.canvas) canvas.remove()
     },

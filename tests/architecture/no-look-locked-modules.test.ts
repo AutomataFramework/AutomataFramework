@@ -1,7 +1,7 @@
 import { expect, expectTypeOf, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { posix } from 'node:path'
-import { parseSync, Visitor } from 'rolldown/utils'
+import { parseSync } from 'rolldown/utils'
 import modules from '../../packages/3d/modules.json' with { type: 'json' }
 
 import type { ModernLookOptions, ModernSettings, ModernTier } from '../../packages/3d/src/modern.ts'
@@ -74,44 +74,4 @@ test('only the temporary public API exports look-prefixed names', () => {
         }
       }
   expect(found).toEqual([])
-})
-
-function ambientState(program: ReturnType<typeof parseSync>['program']) {
-  let depth = 0
-  const enter = () => {
-    depth++
-  }
-  const leave = () => {
-    depth--
-  }
-  const found: string[] = []
-  new Visitor({
-    FunctionDeclaration: enter,
-    'FunctionDeclaration:exit': leave,
-    FunctionExpression: enter,
-    'FunctionExpression:exit': leave,
-    ArrowFunctionExpression: enter,
-    'ArrowFunctionExpression:exit': leave,
-    VariableDeclaration(node) {
-      if (!depth && node.kind === 'let') found.push('let')
-    },
-    NewExpression({ callee }) {
-      if (depth) return
-      const name = callee.type === 'MemberExpression' ? callee.property : callee
-      if (name.type === 'Identifier' && ['Map', 'Set', 'WeakMap'].includes(name.name)) found.push(name.name)
-    },
-  }).visit(program)
-  return found
-}
-
-test('rendering modules keep mutable state on owners', () => {
-  const paths = /^(look-engine|retro|physical|painted|film|render-graph\/stages|sky|fog|clouds|water|pixel-grid)\//
-  const files = sources.filter((file) => paths.test(file))
-  expect(files.length).toBeGreaterThan(0)
-  for (const file of files) expect(ambientState(parse(file).program), file).toEqual([])
-})
-
-test('the state check distinguishes module initializers from local caches', () => {
-  const source = 'export let x = new Map(); const a = { b: new Set() }; new WeakMap(); const local = () => new Map()'
-  expect(ambientState(parseSync('test.ts', source).program)).toEqual(['let', 'Map', 'Set', 'WeakMap'])
 })

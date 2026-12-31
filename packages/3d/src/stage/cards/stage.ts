@@ -122,7 +122,7 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
       const budget = pipelines.state()?.lampFrame
       const frame =
         source?.readLit?.({
-          lighting: pipelines.selected().lighting,
+          lighting: pipelines.frameLook()?.look.lighting ?? pipelines.selected().lighting,
           quality: pipelines.quality(),
           available:
             Math.min(pipelines.passes().lights, budget?.capacity ?? Infinity) -

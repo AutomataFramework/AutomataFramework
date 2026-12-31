@@ -1,6 +1,3 @@
-import { laterDefaults, fitLater } from './appearance/later/passes.ts'
-import { qualityPresets } from './appearance/passes.ts'
-import { lookPresets } from './look/appearance-settings.ts'
 export { renderGraph } from './film/outline/graph.ts'
 import { filmTier, filmTiers } from './film/tiers/table.ts'
 export * from './film/tiers/scale.ts'
@@ -9,15 +6,13 @@ import { physicalMaterial, type Material, type PointLight } from './physical/mat
 export { surfaceData, contactPool, type Material, type PointLight } from './physical/materials/settings.ts'
 export { lightmap, regionLightmaps } from './physical/baked-light/atlas.ts'
 export { irradianceVolume, windowedIrradiance } from './physical/baked-light/field.ts'
-import { defineLook3D, type LookDefinition } from './look-definition/definition.ts'
+import { definePreset, type LookDefinition } from './look-definition/definition.ts'
 import type { physicalState3D as modernState3D } from './look-engine/physical/look.ts'
 import type { BuiltScene } from './scene.ts'
 import type { Vector3D } from '@automataframework/core'
 import type { SplatLod3D } from './figure-draw/render/shared.ts'
 import type { FrameEffects3D } from './film/post/frame.ts'
 import type { BuiltMesh, ContactPool, LightField, TextureSource, LookSettings } from './index.ts'
-
-// Keep the published declarations stable until these entries retire in U1e.
 /** Combines materials and lighting options for modern rendering. */
 export type ModernSettings = FrameEffects3D &
   Partial<Pick<LookSettings, 'textureFilter' | 'gridLines' | 'passes'>> & {
@@ -72,7 +67,6 @@ export function modernTier(quality: 1 | 2 | 3, webgpu: boolean) {
 export function modernMaterial(mesh: BuiltMesh, settings: ModernSettings) {
   return physicalMaterial(mesh, settings)
 }
-
 /** Exposes controls for modern rendering. */
 export type ModernControls = import('./look-definition/definition.ts').ViewControls &
   Pick<ReturnType<typeof modernState3D>, 'update' | 'frameTime'>
@@ -84,35 +78,15 @@ export function modernLook(
   options: ModernLookOptions & { scene?: BuiltScene; ready?(controls: ModernControls): void } = {},
 ): LookDefinition {
   const { scene, ready, ...settings } = options
-  return defineLook3D(
-    'modern',
-    lookPresets.modern,
-    scene,
-    async (view) => {
-      const { physicalState3D } = await import('./look-engine/physical/look.ts')
-      const state = physicalState3D(settings)
-      ready?.({ ...view, update: state.update, frameTime: state.frameTime })
-      return { ...state, environment: (lightField) => state.update({ lightField }) }
-    },
-    (gpu, passes) => {
-      const result = fitLater(gpu, passes)
-      if (gpu.api === 'webgpu') return result
-      const { passes: fitted } = result
-      const lowered: import('./look/adapter.ts').LoweredPass[] = [...result.lowered]
-      for (const pass of Object.keys(qualityPresets.low) as (keyof typeof passes)[]) {
-        if (Object.hasOwn(laterDefaults, pass)) continue
-        if (pass === 'outlineSeams' || pass === 'bloomKeys') continue
-        if (pass === 'lineDistance' || pass === 'lineScale') continue
-        if (pass === 'pixelRatio' || pass === 'resolutionScale' || pass === 'minimumScale') continue
-        const from = passes[pass],
-          to = qualityPresets.low[pass]
-        if (from === to) continue
-        Object.assign(fitted, { [pass]: to })
-        lowered.push({ pass, from, to, reason: 'A4 limits physical lighting on WebGL2 to the low preset.' })
-      }
-      return { passes: fitted, lowered }
-    },
-  )
+  return definePreset('modern', scene, async (view, built, owner) => {
+    const { lookState } = await import('./look-engine/state/state.ts')
+    const { lookNodes } = await import('./look-engine/graph/graph.ts')
+    const stages = await import('./look-engine/physical/nodes.ts')
+    const state = lookState({ owner, built, stages, build: lookNodes, physical: settings })
+    const update: ModernControls['update'] = (physical) => state.update({ physical })
+    ready?.({ ...view, update, frameTime: state.frameTime! })
+    return state
+  })
 }
 export { type Film } from './film/post/grade.ts'
 export { ev100, referenceEV } from './film/post/meter.ts'

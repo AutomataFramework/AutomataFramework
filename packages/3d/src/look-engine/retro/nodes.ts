@@ -1,7 +1,6 @@
 import { cloudMap } from '../../clouds/shadow.ts'
 import { vertexLightMode } from '../../look/later/notes.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
-import { vertexGrid } from '../../pixel-grid/filter.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'
 import { lateCards, lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
@@ -37,7 +36,7 @@ import type { Command3D } from '../../retro/scene/scene.ts'
 import { rain3D } from '../../retro/scene/rain.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
-
+export { retroDefaults } from '../grid/settings.ts'
 export const sources = [retroSprite, retroScene, retroDecal, retroMesh, retroSplat, retroRain] as const
 
 export function retroStages(
@@ -48,9 +47,8 @@ export function retroStages(
   orthographic = false,
   gridLines = 0,
   current?: () => FrameLook3D | undefined,
-  filters: import('../../appearance/types.ts').LookSettings['filters'] = [],
+  pixelGrid?: Float32Array,
 ): RenderNode[] {
-  const pixelGrid = vertexGrid(filters)
   const clouds = passes && passes.clouds !== 'off' ? cloudMap(owner) : undefined
   const weather = surfaceWeather(owner)
   const { targets, renderer } = owner

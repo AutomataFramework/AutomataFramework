@@ -104,7 +104,9 @@ export function graphView(
     const { width, height } = targets
     const [colour, labels, packed] = await Promise.all([
       nativeColour.get(owner)?.(phase) ??
-        (selection.selected().lighting === 'physical' ? readPhysical(owner, quad) : owner.read(targets.get('colour'))),
+        ((selection.frameLook()?.look.lighting ?? selection.selected().lighting) === 'physical'
+          ? readPhysical(owner, quad)
+          : owner.read(targets.get('colour'))),
       owner.read(targets.get('owner')),
       owner.read(targets.get('depth')),
     ])
@@ -120,10 +122,11 @@ export function graphView(
     const look = selection.selected()
     const state = selection.state()
     const settings = selection.look3D()
+    const lighting = selection.frameLook()?.look.lighting ?? look.lighting
     const passes = selection.passes()
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
     const pixel = enabled.some((entry) => entry.name === 'pixel')
-    grid.gridLines = look.lighting === 'plain' ? 0 : (settings.gridLines ?? look.start.gridLines ?? 0)
+    grid.gridLines = lighting === 'plain' ? 0 : (settings.gridLines ?? look.start.gridLines ?? 0)
     if (!pixel && passes.lineScale === 1 && !passes.lineDistance && across < down) grid.gridLines *= down / across
     const scale = grid.gridLines
       ? mostLines(grid, passes, down) / down
@@ -135,6 +138,7 @@ export function graphView(
     const activeLook = selection.current() === look.name
     const scene = JSON.stringify([
       look.name,
+      lighting,
       activeLook,
       settings.edges,
       passes,
@@ -169,7 +173,7 @@ export function graphView(
             registry.some((item) => item.name === entry.name && item.space === 'scene'),
         ),
     )
-    const appearance = { ...settings, lighting: look.lighting }
+    const appearance = { ...settings, lighting }
     const nodes =
       secondary && state?.secondaryNodes && selection.frameLook()
         ? state.secondaryNodes(owner, () => selection.frameLook()!, orthographic, activeLook)
@@ -198,12 +202,12 @@ export function graphView(
     frameTargets = {
       width,
       height,
-      colour: look.lighting === 'physical' && passes.hdr ? 'rgba16float' : 'rgba8unorm',
+      colour: lighting === 'physical' && passes.hdr ? 'rgba16float' : 'rgba8unorm',
       depth: graph.stencil ? 'depth24plus-stencil8' : 'depth24plus',
       owner: 'rgba8unorm',
       read,
       drawFaded(objects) {
-        if (look.lighting === 'plain') (fade ??= fadedObjects(owner)).draw(objects)
+        if (lighting === 'plain') (fade ??= fadedObjects(owner)).draw(objects)
       },
     }
     key = next
@@ -243,7 +247,7 @@ export function graphView(
       const traces = graph?.trace() ?? []
       if (!traces.length) return traces
       const { unread, omitted } = passNotes3D(
-        { ...selection.look3D(), lighting: selection.selected().lighting },
+        { ...selection.look3D(), lighting: selection.frameLook()?.look.lighting ?? selection.selected().lighting },
         selection.passes(),
         qualityPresets[level],
         takingPhoto,

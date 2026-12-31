@@ -1,5 +1,5 @@
 import type { QualityLevel } from '@automataframework/core'
-import type { LookDefinition, LookState } from '../../look-definition/definition.ts'
+import { definitionOf, type LookDefinition, type LookState } from '../../look-definition/definition.ts'
 import { puddleClock } from '../../look/weather/clock.ts'
 import { adaptLook3D, type Appearance, type FrameLook3D } from '../../look/adapter.ts'
 import {
@@ -9,6 +9,10 @@ import {
   type LookChanges,
   type LookPreset,
 } from '../../look/appearance-settings.ts'
+
+function supports(look: LookDefinition, lighting: LookSettings['lighting']) {
+  return definitionOf(look)?.lightings.includes(lighting) ?? look.lighting === lighting
+}
 
 export function selectLook3D(
   looks: readonly LookDefinition[],
@@ -28,12 +32,16 @@ export function selectLook3D(
   let adapted: FrameLook3D | undefined
   const clock = puddleClock()
   const warned = new Set<string>()
-  function fit(passes: LookSettings['passes'][QualityLevel]) {
-    return gpu ? selected.fit(gpu, passes) : { passes, lowered: [] }
+  function fit(passes: LookSettings['passes'][QualityLevel], look = selected, source = settings) {
+    if (!gpu) return { passes, lowered: [] }
+    const record = definitionOf(look)
+    return record?.lightings.includes(source.lighting)
+      ? record.fit(gpu, passes, source.lighting)
+      : look.fit(gpu, passes)
   }
   let fitted: ReturnType<typeof fit>
   function lowered() {
-    if (settings.lighting === selected.lighting) return fitted.lowered
+    if (supports(selected, settings.lighting)) return fitted.lowered
     const from = settings.lighting
     const suggestion =
       from === 'physical' ? ' Add modernLook() to looks.' : from === 'retro' ? ' Add vintageLook() to looks.' : ''
@@ -43,7 +51,7 @@ export function selectLook3D(
   function configure() {
     fitted = fit(settings.passes[level])
     if (
-      settings.lighting !== selected.lighting &&
+      !supports(selected, settings.lighting) &&
       (import.meta as { env?: { DEV?: boolean } }).env?.DEV &&
       !warned.has(settings.lighting)
     ) {
@@ -54,7 +62,11 @@ export function selectLook3D(
     adapted = undefined
     if (!state?.configure) return
     adapted = adaptLook3D(
-      { ...settings, lighting: selected.lighting, passes: { ...settings.passes, [level]: fitted.passes } },
+      {
+        ...settings,
+        lighting: supports(selected, settings.lighting) ? settings.lighting : selected.lighting,
+        passes: { ...settings.passes, [level]: fitted.passes },
+      },
       level,
       lessMotion,
       files,
@@ -89,8 +101,8 @@ export function selectLook3D(
       value = lookSettings(settings, change)
       configured = true
     }
-    if (value.lighting !== next.lighting)
-      next = candidates.find((item) => item.lighting === value.lighting) ?? candidates[0]!
+    if (!supports(next, value.lighting))
+      next = candidates.find((item) => supports(item, value.lighting)) ?? candidates[0]!
     if (value.atmosphere !== settings.atmosphere) weather = undefined
     settings = value
     selected = next
@@ -115,9 +127,13 @@ export function selectLook3D(
       if (!look) throw Error('Unknown second view look "' + name + '".')
       const source = look === selected ? settings : look.start
       const passes = source.passes[quality]
-      const budget = gpu ? look.fit(gpu, passes).passes : passes
+      const budget = fit(passes, look, source).passes
       const frame = adaptLook3D(
-        { ...source, lighting: look.lighting, passes: { ...source.passes, [quality]: budget } },
+        {
+          ...source,
+          lighting: supports(look, source.lighting) ? source.lighting : look.lighting,
+          passes: { ...source.passes, [quality]: budget },
+        },
         quality,
         lessMotion,
         files,

@@ -21,7 +21,9 @@ import {
 import { camera as drawCamera, drawBox, drawContactPool, module3D, plainLook, render } from '../src/index.ts'
 import { cameraRig3D } from '../src/scene.ts'
 import { defineLook3D } from '../src/look-definition/definition.ts'
-import { adapter3D } from '../src/look-engine/grid/adapter.ts'
+import * as stages from '../src/look-engine/retro/nodes.ts'
+import { lookState } from '../src/look-engine/state/state.ts'
+import { lookNodes } from '../src/look-engine/graph/graph.ts'
 import { commands3D } from '../src/draw/commands.ts'
 import { manifest } from './lib/blockout/game.ts'
 import { openView } from './lib/reference-view.ts'
@@ -223,7 +225,7 @@ test('an edit of a paused scene is drawn at once, and a thing that the run moved
 })
 
 test('a Vintage lamp updated during game preparation is blended before drawing', async () => {
-  const vintage = adapter3D({})
+  const vintage = lookState({ stages, retro: {}, build: lookNodes })
   const look = defineLook3D('plain', plainLook().start, undefined, async () => ({
     nodes: () => [],
     prepareLights: vintage.prepareLights,
@@ -235,13 +237,15 @@ test('a Vintage lamp updated during game preparation is blended before drawing',
     systems: {
       onPrepare: [
         (view) => {
-          vintage.update({
-            pointLights: [
-              {
-                ...lantern({ x: view.state.tick * 4, y: 0, z: 0 }, 'none', 1000, 1, [1, 1, 1]),
-                id: 'torch',
-              },
-            ],
+          void vintage.update({
+            retro: {
+              pointLights: [
+                {
+                  ...lantern({ x: view.state.tick * 4, y: 0, z: 0 }, 'none', 1000, 1, [1, 1, 1]),
+                  id: 'torch',
+                },
+              ],
+            },
           })
         },
       ],

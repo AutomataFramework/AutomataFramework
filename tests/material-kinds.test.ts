@@ -27,7 +27,9 @@ import { mapRows } from '../packages/3d/src/shaders/shared/layout.ts'
 import { physicalSurface } from '../packages/3d/src/physical/materials/file.ts'
 import { surfaceData } from '../packages/3d/src/physical/materials/settings.ts'
 import { passes3D, prepareMaterial3D } from '../packages/3d/src/retro/figures/order.ts'
-import { adapter3D } from '../packages/3d/src/look-engine/grid/adapter.ts'
+import * as stages from '../packages/3d/src/look-engine/retro/nodes.ts'
+import { lookState } from '../packages/3d/src/look-engine/state/state.ts'
+import { lookNodes } from '../packages/3d/src/look-engine/graph/graph.ts'
 import { lookLamps } from '../packages/3d/src/light/lamps.ts'
 import { lighting3D } from '../packages/3d/src/retro/light/sun.ts'
 import { physicalSun } from '../packages/3d/src/materials/light.ts'
@@ -202,7 +204,7 @@ test('Vintage packs exact sun, cone and seeded flicker at rest and in motion', (
     flicker: { amount: 0.21, speed: 1.4, seed: 0.36 },
   } as const
   for (const lessMotion of [true, false]) {
-    const { settings, stageLights } = adapter3D({ time: () => 2.75 })
+    const { settings, stageLights } = lookState({ stages, retro: { time: () => 2.75 }, build: lookNodes })
     settings.lessMotion = lessMotion
     stageLights([lightSchema.parse(sun), lightSchema.parse(spot)], [])
     expect(settings.sun).toEqual({

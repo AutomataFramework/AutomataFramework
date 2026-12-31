@@ -1,6 +1,5 @@
 import { clamp, kind, type ScreenFilter } from '@automataframework/core'
 import { pixelSchema } from '../appearance/pixel.ts'
-import type { LookSettings } from '../appearance/types.ts'
 import type { FrameView3D } from '../render-graph/types.ts'
 
 /** Choose fullscreen nearest, centred whole pixels or sharp bilinear scaling, vertex snap and texture warp. */
@@ -47,11 +46,4 @@ function createPixelFilter(shader?: ScreenFilter['shader']): ScreenFilter {
       return new Float32Array([columns, rows, width, height, factor])
     },
   }
-}
-
-export function vertexGrid(entries: LookSettings['filters']) {
-  const entry = entries.find(({ name, on }) => on && name === 'pixel')
-  if (!entry) return
-  const { snap, warp } = pixelSchema.parse(entry.settings)
-  if (snap || warp) return new Float32Array([0, 0, Number(snap), warp])
 }

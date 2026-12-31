@@ -28,6 +28,7 @@ export {
   type ExportLimits,
   type ExportTarget,
 } from './lib/tool-module.ts'
+export type { PlaytestProbe, PlaytestPlace, PlaytestHazard, PlaytestSnapshot } from './playtest/probe.ts'
 export type { ExportTargetId } from '@automataframework/core'
 export { exportKind, type ExportSettings } from './lib/export-settings.ts'
 export { exportProject as exportGame, checkProject as check } from './commands/builtins.ts'

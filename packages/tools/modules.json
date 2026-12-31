@@ -22,6 +22,7 @@
   "game-runner",
   "game-browser",
   "play-commands",
+  "playtest",
   "dev",
   "targets",
   "team",

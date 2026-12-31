@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Headless playtest probes
+
+- Games can export a typed `PlaytestProbe` from `src/playtest.ts` to describe progress, health, rewards and threats without adding test code to the game bundle.
+
+<!-- Public API: 31cacf69ef80730be6cb5363429f18458c9723dacdc89b76aba250195cd9f4f3 -->
+
 ### Asset acquisition
 
 - Use `asset adapters`, `asset fetch` and `asset generate` with a brief and a registered provider. Tests can supply `Io.outside` to run offline with a fixed clock.

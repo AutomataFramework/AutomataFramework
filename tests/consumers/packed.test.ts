@@ -5,12 +5,14 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import type { ExtensionManifest } from '@automataframework/tools/sync'
 import { packedGame, watchGoal } from './game.ts'
 
 const root = resolve(import.meta.dir, '../..')
 const outside = mkdtempSync(join(tmpdir(), 'consumers-'))
 const compiler = join(root, 'node_modules/typescript/bin/tsc')
 const extension = join(outside, 'external-extension')
+let inspection: ExtensionManifest
 
 afterAll(() => rmSync(outside, { recursive: true, force: true, maxRetries: 3 }))
 
@@ -63,6 +65,7 @@ overrides:
 `,
   )
   execFileSync('pnpm', ['install', '--prefer-offline', '--ignore-scripts'], { cwd: outside })
+  inspection = JSON.parse(run('inspect.ts'))
 }, 90_000)
 
 test('the installed 2D game lists both core palettes in its manifest', async () => {
@@ -205,7 +208,7 @@ test('the saved score restores after load and eight corrected ticks and is refus
 })
 
 test('the presentation flags agree, preserve recorded hashes and reject a retained renderer during ticks', () => {
-  const flags = JSON.parse(run('inspect.ts')).flags
+  const { flags } = inspection
   expect(flags).toEqual([{ id: 'score:stars', label: 'stars', default: true }])
   expect(JSON.parse(run('state.ts', 'flags'))).toEqual(flags)
 })
@@ -223,9 +226,9 @@ test('tick systems cannot read presentation flags through a simulation', async (
 
 test('the packed 3D frame traces the sky node and filter and toggles only the stars', () => {
   const result = JSON.parse(run(join(import.meta.dir, 'frame.ts')))
-  const { offers } = JSON.parse(run('inspect.ts'))
+  const { offers } = inspection
   expect(result.shaders).toEqual(offers.shaders)
-  expect(result.trace).toContain(offers.nodes[0])
+  expect(result.trace).toContain(offers.nodes![0])
   expect(result.trace).toContain('filter:stars')
   expect(result.sky).toEqual([128])
   expect(result.lights.toSorted()).toEqual([0, 255])
@@ -233,7 +236,7 @@ test('the packed 3D frame traces the sky node and filter and toggles only the st
 }, 30_000)
 
 test('the inspector lists metadata before loading the extension and streams a tick through Remote', () => {
-  const { monitors, inspectorActions } = JSON.parse(run('inspect.ts'))
+  const { monitors, inspectorActions } = inspection
   expect(monitors).toEqual([{ id: 'score:points', label: 'Points', type: 'graph', unit: 'count' }])
   expect(inspectorActions).toEqual([
     { on: 'scoreGoal', id: 'reset', label: 'Reset goal', set: [{ path: ['points'], to: 1 }] },

@@ -97,7 +97,7 @@ export type RagdollJoint3D = { readonly type: 'ball'; } | { readonly type: 'hing
 ### `SavedPhysics3D`
 
 ```typescript
-export type SavedPhysics3D = WorldSnapshot & TouchState & { format: 1; characters?: Record<string, Character3D>; movementFiles?: Record<string, string>; };
+export type SavedPhysics3D = WorldSnapshot & TouchState & { format: 1; ragdolls?: [string, Ragdoll][]; characters?: Record<string, Character3D>; movementFiles?: Record<string, string>; };
 ```
 
 ### `ShapeDescription3D`

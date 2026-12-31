@@ -1,5 +1,6 @@
 import { beginSecondary } from './secondary.ts'
-import { motionLevel, type Engine, type Renderer } from '@automataframework/core'
+import { physicalOwners } from '../../animation/solvers/physical-bone.ts'
+import { hostOf, motionLevel, type Engine, type Renderer, type RenderType } from '@automataframework/core'
 import type { DeformFrame, FigureDeformer } from './types.ts'
 import type { Geometry } from '../../geometry/batches.ts'
 import { attachment } from '../../geometry/attachment.ts'
@@ -10,6 +11,7 @@ import { morphTargets, morphs } from './morphs.ts'
 
 type Registration = { deformer: FigureDeformer }
 const registrations = attachment<Engine, Map<string, Registration>>()
+export const renderOwners = attachment<Renderer, RenderType<'owner'>>()
 const current = attachment<Renderer, { tick: number; effects: FigureDeformer[] }>()
 export const frameFor = attachment<Float32Array, { frame: DeformFrame; nodes: FigureDeformer[] }>()
 
@@ -45,6 +47,8 @@ export function beginDeformation(
   tick: number,
   view?: import('@automataframework/core').SimulationView,
 ) {
+  const owner = renderOwners.get(renderer)
+  if (view && owner) physicalOwners.set(hostOf(view.state), owner)
   beginSecondary(engine, renderer, tick, view)
   current.set(renderer, {
     tick,

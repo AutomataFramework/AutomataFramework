@@ -37,6 +37,8 @@ export interface Selection {
 export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/architecture/kept-pass-names.test.ts': '*',
   'tests/architecture/no-look-locked-modules.test.ts': ['3d'],
+  'tests/architecture/ragdoll.test.ts': '*',
+  'tests/architecture/ragdoll-clip.test.ts': ['3d', 'physics', 'worlds'],
   'tests/architecture/second-views.test.ts': ['3d'],
   'tests/consumers/packed.test.ts': [
     'core',

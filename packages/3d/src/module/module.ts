@@ -25,7 +25,6 @@ import {
   loadAssetBundle,
   group,
   gameTick,
-  hostOf,
   rendererShared,
   stageCards2D,
   type ContentKind,
@@ -37,7 +36,6 @@ import {
 } from '@automataframework/core'
 import { commands3D, drawScene, drawBox, queue } from '../draw/commands.ts'
 import { camerasKind } from '../camera-content/settings.ts'
-import { physicalOwners } from '../animation/solvers/physical-bone.ts'
 import { beginClips3D, stepClips3D } from '../animation/animation.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds } from '../figure-content/schema.ts'
@@ -143,7 +141,6 @@ export function drawnCameraFades(renderer: Renderer): Readonly<Record<string, nu
 type Subjects = ReturnType<typeof sceneSubjects3D>
 function begin(simulation: SimulationView, renderer: Renderer, options: ModuleOptions3D, subjects?: Subjects) {
   const stage = renderer.shared(render) as Opened
-  physicalOwners.set(hostOf(simulation.state), stage.views.owner)
   stage.begin()
   faceFromRig(simulation, renderer)
   const weather = simulation.shared(sceneLighting).weather

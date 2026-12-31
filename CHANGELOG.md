@@ -5,9 +5,9 @@
 ### 3D joints and ragdolls
 
 - Connect bodies with ball, fixed or hinge joints. Hinge limits use degrees.
-- Use `physicalBone` with `syncCapsuleFigure` to start a ragdoll from the current clip. Saves preserve its bone order and joint handles. Set its blend to zero to return to animation over six ticks.
+- Use `physicalBone` with `syncCapsuleFigure` to start a ragdoll from the current clip. Saves preserve its bone order and joint handles. Set its blend to zero to return to animation over six ticks, even if the renderer attached after the first pose.
 
-<!-- Public API: 918df2436ec64417d1c825741320c15fb54c5fca1db9013fa178a6db6a497d31 -->
+<!-- Public API: b89f164b8a186c65c5f3303e08f2f435307c4c00f17d2d457250f2c41e52ac79 -->
 
 ### Map fog
 

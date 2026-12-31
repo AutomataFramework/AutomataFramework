@@ -35,6 +35,7 @@ import {
   liveWorld,
   type Character3D,
   type PhysicsSource,
+  type Ragdoll,
   type WorldSnapshot,
   restoreWorld,
   saveWorld,
@@ -94,7 +95,12 @@ const savedWorld = snapshot.extend({
 })
 /** Captures the 3D world, contacts and character state for restoration. */
 export type SavedPhysics3D = WorldSnapshot &
-  TouchState & { format: 1; characters?: Record<string, Character3D>; movementFiles?: Record<string, string> }
+  TouchState & {
+    format: 1
+    ragdolls?: [string, Ragdoll][]
+    characters?: Record<string, Character3D>
+    movementFiles?: Record<string, string>
+  }
 
 function switchCollider(simulation: Simulation, { body, shape, enabled }: z.infer<typeof sceneActionParams.collider>) {
   setShapeEnabled3D(simulation, body, shape, enabled)

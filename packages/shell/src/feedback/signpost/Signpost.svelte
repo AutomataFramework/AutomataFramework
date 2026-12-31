@@ -1,47 +1,89 @@
 <script lang="ts">
-  import type { WritableAtom } from 'nanostores'
-  import { shape, type ShapeSize } from '../../theme/shape.ts'
+  import { getContext } from 'svelte'
+  import type { Feedback } from '@automataframework/core'
+  import type { Host } from '../../host/host.ts'
+  import { captionPosition, playerBox, remaining } from '../lanes.ts'
 
-  let {
-    box,
-    corner,
-    label,
-    words,
-  }: {
-    box: WritableAtom<HTMLElement | null>
-    corner: ShapeSize
-    label: string
-    words: string
-  } = $props()
-  function measure(node: HTMLElement) {
-    box.set(node)
-    return { destroy: () => box.set(null) }
+  let { sign, dismiss }: { sign: Extract<Feedback, { type: 'sign' }> | undefined; dismiss: () => void } = $props()
+  const host = getContext<Host>('host')
+  const { signBox, t, drawnTick, parts } = host
+
+  function measure(button: HTMLElement) {
+    const lane = button.parentElement!
+    const stage = lane.parentElement!
+    const layer = stage.closest('.layer')!
+    const text = button.querySelector<HTMLElement>('.caption-text')!
+    const range = document.createRange()
+    function position() {
+      const player = playerBox(host)
+      const controls = Array.from(
+        layer.querySelectorAll('.pad,.hud .chip,.hud button,[data-part=stats],[data-part=objective],[data-part=toast]'),
+        (control) => control.getBoundingClientRect(),
+      )
+      button.style.translate = ''
+      const rect = button.getBoundingClientRect()
+      const spot = captionPosition(
+        lane.getBoundingClientRect(),
+        rect,
+        controls,
+        player,
+        stage.getBoundingClientRect().top,
+      )
+      button.style.translate = spot ? spot.x + 'px ' + spot.y + 'px' : ''
+      button.style.visibility = spot ? '' : 'hidden'
+    }
+    function fit() {
+      text.style.inlineSize = ''
+      button.removeAttribute('data-compact')
+      if (text.scrollHeight > text.clientHeight) button.setAttribute('data-compact', '')
+      range.selectNodeContents(text)
+      const lines = [...range.getClientRects()]
+      if (lines.length === 2) {
+        const width = Math.ceil(Math.max(...lines.map((line) => line.width))) + 1
+        const room = lane.clientWidth - (button.offsetWidth - text.offsetWidth)
+        text.style.inlineSize = Math.min(room, width + ((room - width) % 2)) + 'px'
+      }
+      position()
+    }
+    signBox.set(button)
+    const resize = new ResizeObserver(fit)
+    resize.observe(lane)
+    const moved = new MutationObserver(position)
+    moved.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] })
+    const stick = layer.querySelector('.touch .stick')
+    if (stick && host.touchStick === 'floating') moved.observe(stick, { attributes: true, attributeFilter: ['style'] })
+    const stop = parts.playerPosition.listen(position)
+    document.fonts.addEventListener('loadingdone', fit)
+    return () => {
+      stop()
+      resize.disconnect()
+      moved.disconnect()
+      document.fonts.removeEventListener('loadingdone', fit)
+      signBox.set(null)
+    }
   }
 </script>
 
-<div role="status" aria-atomic="true" class:sr-only={!words}>
-  {#if words}
-    <div
-      class="absolute -z-1 [inset:var(--safe-top,0px)_var(--safe-right,0px)_var(--safe-bottom,0px)_var(--safe-left,0px)]"
-    >
-      <div
-        class="signpost absolute isolate bottom-7 [@container(max-height:190px)]:bottom-2 left-7 right-7 mx-auto max-w-[22em] flex items-start gap-6 px-10 pt-7 pb-8 font-semibold [@container(max-height:260px)]:px-8 [@container(max-height:260px)]:pt-5.5 [@container(max-height:260px)]:pb-6 [&>.shape_.body]:fill-page [&>.shape_.body]:stroke-words [&>.shape_.body]:[stroke-width:var(--outline)] [&>.shape]:[filter:drop-shadow(0_0.4em_1em_rgba(0,0,0,0.35))]"
-        use:shape={{ corner }}
-        use:measure
+<div role="status" aria-atomic="true" class="caption-lane">
+  {#if sign}
+    {@const words = $t(sign.words)}
+    {#key words}
+      <button
+        type="button"
+        class="signpost"
+        data-part="caption"
+        aria-label={$t('close') + ' ' + $t('sign') + ': ' + words}
+        onclick={dismiss}
+        {@attach measure}
       >
-        <svg
-          class="size-[1.6em] mt-1 flex-none fill-muted [@container(max-height:260px)]:hidden"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <title>{$t('sign')}</title>
           <rect x="11" y="9" width="2.4" height="13" rx="1" />
           <path d="M3.5 3.5h14l3 3-3 3h-14z" />
         </svg>
-        <span class="min-w-0 wrap-anywhere"
-          ><span class="block text-[.8em] text-muted [@container(max-height:260px)]:sr-only">{label}</span>
-          {words}</span
-        >
-      </div>
-    </div>
+        <span class="caption-text">{words}</span>
+        <i aria-hidden="true" style:--remaining={remaining(sign, $drawnTick)}></i>
+      </button>
+    {/key}
   {/if}
 </div>

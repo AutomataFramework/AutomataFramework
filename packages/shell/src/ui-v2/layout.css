@@ -3,12 +3,16 @@
   --pt: var(--pad);
   position: absolute;
   inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
+  color: var(--ink);
+  pointer-events: none;
+}
+.automata-shell [data-part='hud'] > .hud {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: flex-start;
   gap: 8px;
   padding: var(--pt) var(--pad) var(--pad);
-  color: var(--ink);
-  pointer-events: none;
 }
 .automata-shell [data-part='hud'] .slot.top-left {
   position: static;
@@ -180,5 +184,174 @@
   }
   .automata-shell [data-part='system-bar'] :is([data-action='map'], [data-action='map'] + i) {
     display: none;
+  }
+}
+.automata-shell .lane {
+  position: absolute;
+  inset-block-start: calc(var(--pt) + 50px);
+  inset-inline-end: var(--pad);
+  inline-size: 134px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+.automata-shell [data-part='toast']:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-block: 3px;
+  padding-inline: 8px 12px;
+  font: 600 calc(12px * var(--ts))/calc(16px * var(--ts)) var(--f-main);
+  color: var(--ink);
+  text-shadow: var(--hud-text-shadow);
+  background: var(--hud-bg);
+  box-shadow: var(--hud-frame);
+  border-radius: var(--r-card);
+}
+.automata-shell [data-part='toast'] [aria-hidden] {
+  flex: none;
+  inline-size: 14px;
+  text-align: center;
+}
+.automata-shell [data-part='toast'] .name {
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.automata-shell :is([data-part='toast'], [data-part='caption']) {
+  -webkit-backdrop-filter: var(--hud-blur);
+  backdrop-filter: var(--hud-blur);
+}
+.automata-shell .caption-lane {
+  position: absolute;
+  inset-inline: var(--pad);
+  inset-block-end: var(--pad);
+  display: flex;
+  justify-content: center;
+}
+.automata-shell [data-part='caption'] {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 360px;
+  padding-block: 7px 9px;
+  padding-inline: 18px;
+  text-align: start;
+  color: var(--ink);
+  border-radius: var(--r-ctl);
+  background: var(--caption-bg);
+  font: 500 calc(13px * var(--ts))/calc(18px * var(--ts)) var(--f-main);
+  text-shadow: var(--hud-text-shadow);
+}
+.automata-shell [data-part='caption']:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.automata-shell [data-part='caption'] svg {
+  margin-block-start: calc(2px * var(--ts));
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+  fill: var(--ink-2);
+}
+.automata-shell [data-part='caption']::before {
+  content: '';
+  order: 1;
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-block-start: calc(2px * var(--ts));
+  background: var(--ink-2);
+  clip-path: polygon(
+    21% 32%,
+    30% 23%,
+    50% 43%,
+    70% 23%,
+    79% 32%,
+    59% 52%,
+    79% 72%,
+    70% 81%,
+    50% 61%,
+    30% 81%,
+    21% 72%,
+    41% 52%
+  );
+}
+.automata-shell [data-part='caption'][data-compact] svg,
+.automata-shell [data-part='caption'][data-compact]::before {
+  display: none;
+}
+.automata-shell .caption-text {
+  display: -webkit-box;
+  min-inline-size: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.automata-shell [data-part='caption'] i {
+  position: absolute;
+  inset-inline-start: 18px;
+  inset-block-end: 3px;
+  inset-inline-end: 18px;
+  block-size: 3px;
+}
+.automata-shell [data-part='caption'] i::before {
+  content: '';
+  display: block;
+  block-size: 100%;
+  inline-size: calc(100% * var(--remaining));
+  background: var(--caption-timer);
+}
+@container (max-inline-size: 520px) {
+  .automata-shell .caption-lane {
+    inset-block-end: max(var(--pad), calc(var(--controls, 0px) + 12px));
+  }
+}
+@container (min-inline-size: 521px) {
+  .automata-shell .lane {
+    inset-block-start: var(--pt);
+    inset-inline: var(--pad);
+    inline-size: auto;
+    align-items: center;
+  }
+  .automata-shell .caption-lane {
+    inset-inline-start: max(var(--pad), calc(var(--stick-edge, 0px) + 8px));
+    inset-inline-end: max(var(--pad), calc(var(--arc-edge, 0px) + 8px));
+  }
+  /* Saved touch positions are measured from physical screen corners. */
+  .automata-shell .caption-lane:dir(rtl) {
+    inset-inline-start: max(var(--pad), calc(var(--arc-edge, 0px) + 8px));
+    inset-inline-end: max(var(--pad), calc(var(--stick-edge, 0px) + 8px));
+  }
+}
+@container (max-block-size: 260px) {
+  .automata-shell [data-part='caption'] svg {
+    visibility: hidden;
+  }
+}
+@container (max-block-size: 240px) {
+  .automata-shell.text-2 .lane {
+    inset-block-start: calc(var(--pt) + 18px * var(--ts) + 10px);
+  }
+  .automata-shell .lane {
+    inset-block-start: calc(var(--pt) + 10px);
+    inset-inline: var(--pad) calc(var(--pad) + 134px + 12px);
+    inline-size: auto;
+    align-items: flex-end;
+  }
+}
+@container (min-inline-size: 700px) and (min-block-size: 421px) {
+  .automata-shell [data-part='caption'] {
+    max-inline-size: 480px;
   }
 }

@@ -53,8 +53,10 @@ Render one direct child per row inside a tab. The shell supplies the scrolling l
 The [Routes panel](tests/fixtures/test-game/src/Panel.svelte) shows the pattern.
 
 Use core’s `notice` for a counted pickup. Matching notices add up and stay for five
-seconds after the last pickup. Short screens show one at a time. Publish a player
-marker each tick so the shell can keep the lane clear of the player.
+seconds after the last pickup. Short screens show one at a time. A long pickup
+ends in an ellipsis on narrow screens. The live region keeps the complete message.
+Publish a player marker each tick so the shell can keep the [pickup and sign](#show-a-pickup-and-a-sign)
+clear of the player.
 
 Use `shellKindsWith([atlas])` from `@automataframework/shell/kinds` to validate the same files
 without a page. Omit both options for a game with no extensions.
@@ -186,8 +188,9 @@ bright signals on black. The flash and death tint use `bad`.
 A level change fades the picture to black under the HUD. Less motion shortens the visible ramps.
 None cuts straight to the new level. The fade and a sign both follow game ticks, so they stop on pause.
 Use `signpost(simulation, 'bridge', state.tick)` in an update and put `bridge` in the game's messages. The shell
-announces the sign and shows it for 180 ticks. Touch controls slide clear as groups. In boxes up to
-260 px tall the sign uses the space between the groups.
+announces the sign and shows it for 180 ticks. The line below the words shrinks as those ticks pass.
+The caption sits above the controls on narrow screens and between the stick and buttons on wider screens.
+Tap anywhere on the strip or press Enter while it has focus to dismiss it.
 
 Set `"resumeCount": true` on a flow state with `play` or a HUD to count down after Resume or Back from pause.
 The game waits three seconds, or 1.2 seconds at Less motion. Pause interrupts the count. None,
@@ -543,3 +546,17 @@ try {
 The local relay uses the same room protocol as two tabs. Each input packet waits up to `delayTicks`.
 A lost packet retries on the next tick, keeping delivery ordered. `flush()` waits for queued inputs and
 corrections in simulated time. Use `room.dropped` to count the lost attempts.
+
+## Show a pickup and a sign
+
+When the player collects the star at the bridge, show the pickup above the playfield and
+give directions below it. Add `starCaught` and `bridge` to the game's messages.
+
+```ts
+import { notice, signpost, type Simulation } from '@automataframework/core'
+
+export function collectBridgeStar(simulation: Simulation) {
+  notice(simulation, 'starCaught', { icon: 'star' })
+  signpost(simulation, 'bridge', simulation.state.tick, 180)
+}
+```

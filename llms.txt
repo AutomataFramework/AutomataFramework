@@ -42,6 +42,7 @@
 - [author-a-character](skills/author-a-character/SKILL.md): Use when making a character from a base figure and an appearance recipe.
 - [automata-core](skills/automata-core/SKILL.md): Use when starting a game or choosing the commands and skill for the next change.
 - [brief-an-asset](skills/brief-an-asset/SKILL.md): Use when asking someone to make a model, reference picture, texture or sound.
+- [build-a-game](skills/build-a-game/SKILL.md): Use when making a whole game from one request, a wiki link or the pages in the game's wiki folder.
 - [build-a-piece](skills/build-a-piece/SKILL.md): Use when building a reusable solid 3D prop from simple shapes.
 - [build-an-environment](skills/build-an-environment/SKILL.md): Use when making or changing a 3D scene with rooms, paths or outdoor spaces.
 - [choose-a-look](skills/choose-a-look/SKILL.md): Use when choosing Plain, Vintage or Modern for a 3D game, setting the light or changing picture quality.

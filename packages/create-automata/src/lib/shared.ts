@@ -9,6 +9,7 @@ export function copyScreens(folder: string) {
 
 export function copyShared(folder: string) {
   copyScreens(folder)
+  cpSync(join(shared, 'wiki'), join(folder, 'docs/wiki'), { recursive: true, force: false })
   for (const place of ['.agents', '.claude'])
     cpSync(join(shared, 'skills'), join(folder, place, 'skills'), { recursive: true, force: false })
 }

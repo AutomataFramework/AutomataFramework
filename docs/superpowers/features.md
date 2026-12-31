@@ -973,6 +973,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | A newcomer makes a game with one line, plays it, saves and loads it, and puts it on a link (phone, tablet, computer) | `packages/tools/tests/journeys/newcomer.spec.ts` | "a newcomer makes a game with one line, plays it, and puts it on a link" |
 | Move the starter square only with the move action | `packages/tools/tests/features/commands/starter.test.ts` | "the starter ignores a held pointer and follows the move stick" |
 | A new game gets its name and the packages at their own version | `packages/create-automata/tests/create.test.ts` | "it makes a game with its name and the packages at its own version" |
+| Plan a game in either starter's wiki and track the five ship rows | `packages/create-automata/tests/create.test.ts` | "both starters include a game wiki and five waiting ship rows" |
 | A new game includes its own guide, both sets of skills and the MCP settings | `packages/create-automata/tests/create.test.ts` | "it makes the agent guide, the skills in both places agents look, and the tools' address" |
 | The starter passes the same check from the command line and MCP | `packages/tools/tests/features/check/starter-skills.test.ts` | "check: a game as made has every skill and is all good" |
 | Both starters include the environment skills and restore changed copies with `--fix` | `packages/tools/tests/features/check/starter-skills.test.ts` | "RST-69 check --fix restores changed skills in ${base}" |

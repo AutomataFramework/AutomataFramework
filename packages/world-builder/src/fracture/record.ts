@@ -24,7 +24,8 @@ export function encodeShards(shards: Shard[]) {
     offset += 4
   }
   function scalar(value: number) {
-    view.setFloat64(offset, value, true)
+    if (!Number.isFinite(value)) throw Error('Invalid shard number.')
+    view.setFloat64(offset, value === 0 ? 0 : value, true)
     offset += 8
   }
   function point({ x, y, z }: Vector3D) {
@@ -101,7 +102,14 @@ export function decodeShards(bytes: Uint8Array): Shard[] {
       const indices: [number, number, number] = [integer(), integer(), integer()]
       const tag = integer()
       const material = materials[tag >>> 1]
-      if (material === undefined || indices.some((index) => index >= vertexCount)) throw Error('Invalid shard face.')
+      if (
+        material === undefined ||
+        indices.some((index) => index >= vertexCount) ||
+        indices[0] === indices[1] ||
+        indices[1] === indices[2] ||
+        indices[0] === indices[2]
+      )
+        throw Error('Invalid shard face.')
       faces.push({ indices, material, cap: (tag & 1) === 1 })
     }
     shards.push({ centre, volume, vertices, faces })

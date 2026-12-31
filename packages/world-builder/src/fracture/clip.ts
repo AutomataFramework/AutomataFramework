@@ -26,10 +26,13 @@ function cut(polygons: Polygon[], site: Vector3D, other: Vector3D, material: str
   const boundary = new Map<Vector3D, Vector3D>()
   for (const polygon of polygons) {
     const points: Vector3D[] = []
+    let inside = false
     let previous = polygon.points.at(-1)!
     let entry: Vector3D | undefined, exit: Vector3D | undefined
     for (const current of polygon.points) {
-      if (distance(current) <= 0) {
+      const offset = distance(current)
+      if (offset < 0) inside = true
+      if (offset <= 0) {
         if (distance(previous) > 0) {
           entry = crossing(current, previous)
           if (entry !== current) points.push(entry)
@@ -41,9 +44,20 @@ function cut(polygons: Polygon[], site: Vector3D, other: Vector3D, material: str
       }
       previous = current
     }
-    if (points.length >= 3) kept.push({ ...polygon, points })
-    // The clipped face runs from exit to entry. The cap shares that edge in reverse.
-    if (entry && exit && entry !== exit) boundary.set(entry, exit)
+    if (inside && points.length >= 3) kept.push({ ...polygon, points })
+    if (!entry || !exit || entry === exit) continue
+    if (inside) {
+      // The clipped face runs from exit to entry. The cap shares that edge in reverse.
+      boundary.set(entry, exit)
+    } else {
+      // Only the rim survives. Follow it from entry to exit, including any face subdivisions.
+      let index = points.indexOf(entry)
+      while (points[index] !== exit) {
+        const next = (index + 1) % points.length
+        boundary.set(points[index]!, points[next]!)
+        index = next
+      }
+    }
   }
   if (boundary.size) {
     const points: Vector3D[] = []
@@ -91,6 +105,6 @@ export function clipCell(piece: Polygon[], site: Vector3D, sites: Vector3D[], in
       faces.push({ indices: [index(origin), index(start), index(end)], material, cap })
     }
   }
-  if (!(volume > 0)) throw Error('Empty fracture cell.')
+  if (!(volume > 0 && Number.isFinite(volume))) throw Error('Empty fracture cell.')
   return { vertices: [...indices.keys()], faces, centre: add3D(site, scale3D(moment, 1 / volume)), volume }
 }

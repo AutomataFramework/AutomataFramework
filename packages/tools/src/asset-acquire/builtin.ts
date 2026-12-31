@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
+import { meshy } from '../asset-adapters/model/meshy.ts'
+import { tripo } from '../asset-adapters/model/tripo.ts'
+import { rodin } from '../asset-adapters/model/rodin.ts'
 
-export const builtinAdapters: readonly AssetAdapter[] = []
+export const builtinAdapters: readonly AssetAdapter[] = [meshy, tripo, rodin]
 
 const text = z.string().trim().min(1)
 const references = z.union([text, z.array(text)]).optional()

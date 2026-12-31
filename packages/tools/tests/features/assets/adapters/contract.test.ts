@@ -12,6 +12,13 @@ import { assetCommands } from '../../../../src/asset-acquire/command.ts'
 import { runCommand } from '../../../../src/commands/builtins.ts'
 import { fakeOutside, game, image, library, raw, routes, state, studio, token } from '../../../lib/adapters.ts'
 
+import { meshy } from '../../../../src/asset-adapters/model/meshy.ts'
+import { meshyFixture } from './fixtures/meshy.ts'
+import { tripo } from '../../../../src/asset-adapters/model/tripo.ts'
+import { tripoFixture } from './fixtures/tripo.ts'
+import { rodin } from '../../../../src/asset-adapters/model/rodin.ts'
+import { rodinFixture } from './fixtures/rodin.ts'
+
 const brief: AssetBrief = {
   id: 'oak',
   capability: 'pbr',
@@ -39,6 +46,9 @@ type Fixture = {
   waits: number[]
 }
 const fixtures = new Map<AssetAdapter, Fixture>([
+  [meshy, meshyFixture],
+  [tripo, tripoFixture],
+  [rodin, rodinFixture],
   [
     library,
     { brief, options: { ...options, pick: 'library:oak' }, routes, read: 'files.test/oak', charges: [], waits: [] },

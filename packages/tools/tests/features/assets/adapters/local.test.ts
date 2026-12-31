@@ -2,12 +2,13 @@ import { expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type { AssetAdapter } from '../../../../src/index.ts'
+import { builtinAdapters } from '../../../../src/asset-acquire/builtin.ts'
 import { context } from '../../../../src/asset-acquire/outside.ts'
 import { blender } from '../../../../src/asset-adapters/local/blender.ts'
 import { comfyui } from '../../../../src/asset-adapters/local/comfyui.ts'
 import { localSpeech } from '../../../../src/asset-adapters/local/local-speech.ts'
 import { loadAdapterSettings } from '../../../../src/asset-adapters/settings.ts'
-import { game } from '../../../lib/adapters.ts'
+import { game, image, token } from '../../../lib/adapters.ts'
 import { asWritten } from '../../../lib/tools.ts'
 import { blenderFixture } from './fixtures/blender.ts'
 import { comfyuiFixture } from './fixtures/comfyui.ts'
@@ -33,6 +34,44 @@ function setup(project: Project, adapter: AssetAdapter, entry: object) {
     () => {},
   )
 }
+
+test('AA-13 unconfigured local adapters come last by default', () => {
+  using project = game()
+  const settings = loadAdapterSettings(project.cwd, project.io.env, builtinAdapters)
+  expect(settings.orderFor('image')).toEqual(['openai-image', 'gemini-imagen', 'fal', 'replicate', 'comfyui'])
+  expect(settings.orderFor('model3D')).toEqual(['polyhaven', 'meshy', 'tripo', 'rodin', 'fal', 'replicate', 'blender'])
+  expect(settings.orderFor('voice')).toEqual(['elevenlabs', 'local-speech'])
+  expect(settings.orderFor('pbr')).toEqual(['ambientcg', 'polyhaven', 'fal', 'comfyui'])
+})
+
+test('AA-13 configured local adapters precede routers and respect project preferences', () => {
+  using project = game()
+  configure(project, { comfyui: comfyuiFixture.settings(project.cwd) })
+  const settings = () => loadAdapterSettings(project.cwd, project.io.env, builtinAdapters)
+  expect(settings().orderFor('pbr')).toEqual(['ambientcg', 'polyhaven', 'comfyui', 'fal'])
+  project.settings({ prefer: { pbr: ['fal'] } })
+  expect(settings().orderFor('pbr')[0]).toBe('fal')
+})
+
+test('AA-13 a custom Replicate PBR model stays ahead of unconfigured ComfyUI', () => {
+  using project = game()
+  const maps = { replicate: 'custom/maps', capability: 'pbr', output: 'pbr', priceUsd: 0.12 }
+  configure(project, { replicate: { model: 'maps', models: { maps } } })
+  const settings = loadAdapterSettings(project.cwd, project.io.env, builtinAdapters)
+  expect(settings.orderFor('pbr')).toEqual(['ambientcg', 'polyhaven', 'fal', 'replicate', 'comfyui'])
+})
+
+test('AA-13 PBR estimates use fal when ComfyUI is unconfigured', async () => {
+  using project = game()
+  project.configure('')
+  project.io.env.FAL_KEY = token
+  await project.brief('normal')
+  writeFileSync(project.path('oak.png'), image)
+  const result = await project.run('generate', 'oak', '--skip-stock', '--estimate', '--input', 'oak.png')
+  expect(result.code, result.said).toBe(0)
+  expect(JSON.parse(result.said).adapter).toBe('fal')
+  expect(project.requests).toHaveLength(0)
+})
 
 test('AA-13 only the configured local server and port may receive workflow requests', async () => {
   using project = game()

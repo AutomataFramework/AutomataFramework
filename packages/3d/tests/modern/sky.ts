@@ -48,6 +48,7 @@ export function setup(
   const meshes = [roomBox('plaster', { x: 0, y: -0.65, z: 0 }, { x: 4, y: 0.2, z: 3 }, 1)]
   const fitted = modernLook().fit(owner.gpu, { ...qualityPresets.medium, sky: 'scattering', clouds })
   const passes = { ...qualityPresets.low, shadowCascades: 0, clouds: fitted.passes.clouds }
+  if (sky === 'original') Reflect.deleteProperty(passes, 'volumetricFog')
   if (sky === 'scattering') {
     passes.sky = fitted.passes.sky
     passes.hdr = !extra && fitted.passes.hdr

@@ -46,6 +46,7 @@ type Surface = {
   source?: ShaderSource
 }
 export type View = {
+  fogShader?: (source: ShaderSource) => ShaderSource
   scattering?: { mesh: import('three/webgpu').QuadMesh } | undefined
   film: Float32Array
   lights: Float32Array<ArrayBuffer>
@@ -91,17 +92,17 @@ export function clusters(owner: RenderOwner, lights: View['lights'], limit: numb
   }
 }
 
+// The MRT shader writes linear colour alongside normals and velocity, even on an eight-bit target.
+export function linearForward(settings: PassSettings) {
+  const { hdr, contactShadows, antiAliasing, ambientOcclusion } = settings
+  return hdr || contactShadows > 0 || antiAliasing === 'temporal' || ambientOcclusion !== 'off'
+}
+
 export function forwardChoice(settings: PassSettings, source: ShaderSource, shadow = false) {
   const features: string[] = []
   if (shadow) features.push('DEPTH_ONLY')
   else {
-    if (
-      settings.hdr ||
-      settings.contactShadows ||
-      settings.antiAliasing === 'temporal' ||
-      settings.ambientOcclusion !== 'off'
-    )
-      features.push('HDR')
+    if (linearForward(settings)) features.push('HDR')
     if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
       features.push('OCCLUSION')
@@ -164,7 +165,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         if (layer === undefined || feature === 'INSTANCES' || feature === 'LINEAR') choice.features.push(feature)
       if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
       const program = owner.programs.program(
-        source,
+        layer === undefined && view.fogShader ? view.fogShader(source) : source,
         choice,
         surface.shadowOnly === 'front' ? { cull: 'back' } : layer === undefined && stencil ? { stencil } : {},
       )
@@ -191,6 +192,10 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         (reduced || caster) && inputs.draw instanceof Float32Array ? new Float32Array(inputs.draw.length) : undefined
       const occlusion = choice.features.includes('OCCLUSION')
       refresh.push(() => {
+        if (view.fogShader) {
+          if (bindings.shadows) bindings.shadows = targets.get('shadows')
+          if (shared.grid) bindings.grid = targets.get('grid')
+        }
         const current = view.surfaces[index]!
         if (current !== prepared[index]) {
           prepared[index] = current

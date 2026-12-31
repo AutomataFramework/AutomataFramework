@@ -15,30 +15,78 @@ export function irradianceVolume(source: Uint8Array | LightField, count: 4 | 9) 
     coefficients.set(field.coefficients.subarray((i / 12) * 27, (i / 12) * 27 + 12), i)
   return { ...field, coefficients, ...(field.indirectCoefficients && { indirectCoefficients: coefficients }) }
 }
+function nearbyProbes(field: LightField) {
+  const { positions3D, coefficients, sunKeys } = field
+  const count = coefficients.length === positions3D.length * sunKeys.length * 12 ? 4 : 9
+  const key = Math.max(0, sunKeys.indexOf('day'))
+  const size = Math.min(8, positions3D.length)
+  const indices = new Uint32Array(size)
+  const distances = new Float64Array(size)
+  const start = (slot: number) => (indices[slot]! * sunKeys.length + key) * count * 3
+  function select(root: Vector3D) {
+    distances.fill(Infinity)
+    for (let index = 0; index < positions3D.length; index++) {
+      const { x, y, z } = positions3D[index]!
+      const distance = (x - root.x) ** 2 + (y - root.y) ** 2 + (z - root.z) ** 2
+      if (distance >= distances[size - 1]!) continue
+      let slot = size - 1
+      while (slot > 0 && distance < distances[slot - 1]!) {
+        indices[slot] = indices[slot - 1]!
+        distances[slot] = distances[slot - 1]!
+        slot--
+      }
+      indices[slot] = index
+      distances[slot] = distance
+    }
+  }
+  return { select, start, indices, distances, count, size }
+}
+
 export function probeBinding3D(field?: LightField) {
-  const count = field && field.coefficients.length === field.positions3D.length * field.sunKeys.length * 12 ? 4 : 9
+  const probes = field && nearbyProbes(field)
   return (root: Vector3D, data: Float32Array) => {
     for (const offset of probeOffsets) data.fill(0, offset, offset + 3)
-    if (!field) {
-      data.set([4, 4, 4], probeRows.constant.x)
+    if (!field || !probes) {
+      data.fill(4, probeRows.constant.x, probeRows.constant.x + 3)
       return
     }
-    const nearest = field.positions3D
-      .map(({ x, y, z }, index) => ({ index, distance: (x - root.x) ** 2 + (y - root.y) ** 2 + (z - root.z) ** 2 }))
-      .toSorted((a, b) => a.distance - b.distance)
-      .slice(0, 8)
-    const weights = nearest.map((point) => 1 / Math.max(1e-12, point.distance))
-    const sum = weights.reduce((a, b) => a + b, 0)
-    const key = Math.max(0, field.sunKeys.indexOf('day'))
-    for (const [i, { index }] of nearest.entries()) {
-      const start = (index * field.sunKeys.length + key) * count * 3
-      for (const [coefficient, offset] of probeOffsets.slice(0, count).entries())
+    probes.select(root)
+    const { distances, size, count } = probes
+    let sum = 0
+    for (let slot = 0; slot < size; slot++) {
+      const weight = 1 / Math.max(1e-12, distances[slot]!)
+      distances[slot] = weight
+      sum += weight
+    }
+    for (let slot = 0; slot < size; slot++) {
+      const start = probes.start(slot)
+      for (let coefficient = 0; coefficient < count; coefficient++)
         for (let channel = 0; channel < 3; channel++) {
-          const address = offset + channel
-          data[address] = data[address]! + (field.coefficients[start + coefficient * 3 + channel]! * weights[i]!) / sum
+          const address = probeOffsets[coefficient]! + channel
+          data[address] =
+            data[address]! + (field.coefficients[start + coefficient * 3 + channel]! * distances[slot]!) / sum
         }
     }
   }
+}
+
+export function fogProbes(field: LightField) {
+  const probes = nearbyProbes(field)
+  const rows = new Float32Array(probes.size * 8)
+  function update(eye: Vector3D) {
+    probes.select(eye)
+    for (let slot = 0; slot < probes.size; slot++) {
+      const { x, y, z } = field.positions3D[probes.indices[slot]!]!
+      const offset = slot * 8
+      rows[offset] = x
+      rows[offset + 1] = y
+      rows[offset + 2] = z
+      const start = probes.start(slot)
+      for (let channel = 0; channel < 3; channel++)
+        rows[offset + 4 + channel] = field.coefficients[start + channel]! * 0.282095
+    }
+  }
+  return { rows, update }
 }
 // Squared Lanczos weights sinc²(band / 3) suppress ringing near openings while preserving DC.
 /**

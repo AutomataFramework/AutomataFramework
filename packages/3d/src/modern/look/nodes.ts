@@ -15,6 +15,7 @@ import { modernScene, modernPond } from '../../shaders/modern/forward/scene.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, clearState, type Surface } from '../../render-graph/geometry/surfaces.ts'
+import { linearForward } from '../../render-graph/modern/lighting/lighting.ts'
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
 import type { BuiltScene, PassSettings } from '../../index.ts'
 import type { ModernSettings } from '../materials/settings.ts'
@@ -30,7 +31,7 @@ import { scatteringSky, skyCubes3D } from '../sky/cube.ts'
 import { skyClear3D, sunlight3D } from '../sky/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../surface/scene.ts'
 import { neutral3D } from '../baked-light/atlas.ts'
-import { probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
+import { fogProbes, probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
 import type { Command3D } from '../pbr/vertices.ts'
 
 export const sources = [modernSprite, modernScene, modernMesh, modernSplat, modernPond] as const
@@ -43,7 +44,8 @@ export function physicalAssets(
   scene: BuiltScene | null,
 ) {
   const field = settings.lightField && irradianceVolume(settings.lightField, passes.lightFieldCoefficients)
-  const figure = figures3D(settings, settings.bindProbes ?? probeBinding3D(field))
+  const probe = settings.bindProbes ?? probeBinding3D(field)
+  const figure = figures3D(settings, probe)
   const meshes: Command3D[] = sceneCommands3D(
     scene?.meshes ?? [],
     settings,
@@ -51,7 +53,7 @@ export function physicalAssets(
     !passes.refraction,
     scene?.surfaces,
   )
-  return { cache: surfaceCache(owner, true), figure, meshes }
+  return { cache: surfaceCache(owner, true), figure, meshes, probe, field: settings.bindProbes ? undefined : field }
 }
 
 function surfaceKindsChanged(previous: ReadonlyMap<number, number>, current: ReadonlyMap<number, number>) {
@@ -79,9 +81,11 @@ export function physicalNodes(
   current?: () => FrameLook3D | undefined,
 ) {
   const weather = surfaceWeather(owner)
+  const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
+  const linearSky = passes.hdr || passes.volumetricFog === 'froxel'
   if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
-  const { cache, figure, meshes } = assets ?? physicalAssets(owner, passes, settings, scene)
+  const { cache, figure, meshes, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
   const { hdr, shadowCascades, skyCubeSize } = passes
   const lighting = lights3D(passes, settings)
   const cube = skyCubes3D({})
@@ -94,8 +98,7 @@ export function physicalNodes(
     mipLevels: Math.log2(skyCubeSize) + 1,
     use: ['read'],
   })
-  const extra =
-    hdr || passes.contactShadows > 0 || passes.ambientOcclusion !== 'off' || passes.antiAliasing === 'temporal'
+  const extra = linearForward(passes)
   let previousGradient: ReturnType<typeof cube> | undefined
   function upload(sun: typeof lighting.sun, target = sky, sample?: Parameters<typeof cube>[2]) {
     const gradient = cube(skyCubeSize, sun, sample)
@@ -115,7 +118,7 @@ export function physicalNodes(
     passes.sky === 'gradient'
       ? (target: typeof sky, sample?: Parameters<typeof cube>[2]) => upload(sunlight3D(settings.sun), target, sample)
       : undefined
-  const scattering = clouds || !gradient ? scatteringSky(sky, hdr, extra, input, clouds, gradient) : undefined
+  const scattering = clouds || !gradient ? scatteringSky(sky, linearSky, extra, input, clouds, gradient) : undefined
   const refreshSky = scattering ? undefined : upload
   refreshSky?.(lighting.sun)
   const camera = cameraFrame3D(settings, passes, width, height)
@@ -144,32 +147,35 @@ export function physicalNodes(
   const late = new Scene()
   const cards = meshPool(late)
   const clear: [number, number, number, number] = [0, 0, 0, 1]
-  const nodes = modernNodes(
-    owner,
-    passes,
-    {
-      film,
-      scattering,
-      lights: lighting.data,
-      shadowViews,
-      surfaces,
-      transparent,
-      late,
-      clear,
-      dynamic: true,
-      edges,
-      orthographic,
-      deband: !!settings.film?.grade?.deband,
-      casters(index, layer) {
-        const command = opaque[index]
-        if (!command) return true
-        if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
-        const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
-        return !light || intersects3D(command, light)
-      },
+  const view: Parameters<typeof modernNodes>[2] = {
+    probe,
+    samples:
+      field?.positions3D.length && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
+        ? fogProbes(field)
+        : undefined,
+    tier,
+    fog: () => current?.()?.air.fog ?? settings.film?.fog,
+    film,
+    scattering,
+    lights: lighting.data,
+    shadowViews,
+    surfaces,
+    transparent,
+    late,
+    clear,
+    dynamic: true,
+    edges,
+    orthographic,
+    deband: !!settings.film?.grade?.deband,
+    casters(index, layer) {
+      const command = opaque[index]
+      if (!command) return true
+      if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
+      const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
+      return !light || intersects3D(command, light)
     },
-    library,
-  )
+  }
+  const nodes = modernNodes(owner, passes, view, library)
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
@@ -194,7 +200,7 @@ export function physicalNodes(
       film[filmOffset.hasPreviousFrame] = 0
       previousSurfaces.clear()
     }
-    Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, hdr))
+    Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, linearSky))
     const cascades = lighting.update(eye, refreshSky, orthographic ? frame.camera : undefined, width / height)
     shadowViews.forEach((matrix, index) => {
       const slot = index - shadowCascades
@@ -223,7 +229,7 @@ export function physicalNodes(
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
       data.set([eye.x, eye.y, eye.z], drawView.x)
       data.set(previous ?? draws.projection, figureOffset.previousClip)
-      if (!after && command.rows && hdr) command.prior = remember(data, command.rows, command.batch?.geometry)
+      if (!after && command.rows && extra) command.prior = remember(data, command.rows, command.batch?.geometry)
       const surface = prepared ?? bind(command)
       const { inputs, geometry, source } = surface
       const visible = viewGeometry(command.batch, geometry)
@@ -238,13 +244,14 @@ export function physicalNodes(
         return
       }
       if (!visible) return
+      const linear = after ? hdr : extra
       for (const cull of paneSides(!after && source === modernScene)) {
         const program = owner.programs.program(
-          source,
+          view.fogShader?.(source) ?? source,
           {
             features: [
               ...(orthographic ? ['ORTHOGRAPHIC'] : []),
-              ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
+              ...(linear ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
               ...(surface.features ?? []),
               ...(clouds && !surface.features?.includes('UNLIT') && source.features.includes('CLOUD_SHADOW')
                 ? ['CLOUD_SHADOW']

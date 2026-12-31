@@ -11,6 +11,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "sunmist",
+      "uid": "uid://6nc8a1fopav3e",
+      "kind": "atmosphere3D",
+      "path": "content/sunmist.json"
+    },
+    {
       "id": "stage",
       "uid": "uid://9n3j57scc0ed1",
       "kind": "scene3D",

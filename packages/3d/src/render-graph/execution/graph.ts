@@ -5,7 +5,7 @@ import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner, ShaderNode } from '@automataframework/core/render'
-import { building } from '../building.ts'
+import { building, computeEnabled, skyRebuilt } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
 import { hasLate, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
@@ -113,8 +113,9 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
         return scene.pictures
       },
       compute(step) {
+        const enabled = computeEnabled.get(step)
         if (owner.gpu.api !== 'webgpu') throw Error(`"${node.name}" needs compute on WebGPU.`)
-        steps.push(() => void owner.renderer.compute(step as ComputeNode))
+        steps.push(() => (enabled && !enabled() ? false : void owner.renderer.compute(step as ComputeNode)))
       },
     }),
   )
@@ -173,6 +174,7 @@ function measured(
     timer?.begin()
     try {
       node.update?.(frame)
+      if (node.name === 'atmosphere' && skyRebuilt.get(node)) trace.skyRebuilds = Number(skyRebuilt.get(node)!())
       for (const run of steps) {
         const count = run(frame)
         if (count !== false) trace.passes += count ?? 1

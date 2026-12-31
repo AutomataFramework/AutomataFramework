@@ -1,3 +1,4 @@
+export { fogReader } from '../fog/sample.ts'
 export { filmInput, imageAt, sizeOf } from '../../shared/screen.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { filmSlots, previousClipTransform, type Film } from './slots.ts'

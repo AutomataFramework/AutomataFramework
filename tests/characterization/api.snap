@@ -1884,11 +1884,20 @@
     "statsSchema"
   ],
   "@automataframework/extensions/maps": [
+    "MapArea",
+    "MapBounds",
+    "MapDoor",
     "MapFile",
+    "MapFloor",
+    "MapGeometry",
     "MapPin",
     "MapReferences",
+    "MapSegment",
     "canTravel",
     "findPlace",
+    "geometryOfPaths",
+    "geometryOfScene",
+    "geometryOfTilemap",
     "mapKind",
     "mapPins",
     "mapSchema",
@@ -1897,6 +1906,7 @@
     "pinMap",
     "placeFound",
     "registerMapActions",
+    "simplifyMapGeometry",
     "unpinMap",
     "updateMap"
   ],

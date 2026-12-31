@@ -1,4 +1,4 @@
-import { quads, type RenderTexture, type ShaderSource } from '@automataframework/core/render'
+import { quads, type GpuTexture, type RenderTexture, type ShaderSource } from '@automataframework/core/render'
 import { Color, OrthographicCamera, Scene } from 'three/webgpu'
 import type { PictureView } from '../../camera/projection.ts'
 import { orderCards, type Card } from '../../composition/order.ts'
@@ -25,7 +25,11 @@ export function receiver(stage: Stage) {
   const camera = new OrthographicCamera()
   const batch = quads(owner, scene)
   const pictures = composition(owner, batch, () => renderer.render(scene, camera))
-  let target: RenderTexture | undefined
+  let targets: { mask: RenderTexture; unlit: GpuTexture } | undefined
+  function release() {
+    targets?.mask.destroy()
+    targets?.unlit.destroy()
+  }
   const colour = new Color()
   const masks = new WeakMap<ShaderSource, ShaderSource>()
   function shader(source?: ShaderSource) {
@@ -39,10 +43,14 @@ export function receiver(stage: Stage) {
   }
   return {
     draw(view: PictureView, planes: number[], { width, height }: Stage['grid']) {
-      if (target?.width !== width || target.height !== height) {
-        target?.destroy()
-        target = owner.renderTexture('receivers', { width, height, colour: 'rgba8unorm' })
+      if (targets?.mask.width !== width || targets.mask.height !== height) {
+        release()
+        const unlit = owner.texture('unlit', { width, height, format: 'rgba8unorm', use: ['read', 'target'] })
+        const mask = owner.renderTexture('receivers', { width, height, colour: 'rgba8unorm' })
+        mask.target.textures.push(unlit.texture)
+        targets = { mask, unlit }
       }
+      const { mask, unlit } = targets
       const cards = stage.pool.slice(0, stage.used)
       cards.sort(orderCards)
       for (const [index, card] of cards.entries()) {
@@ -53,15 +61,19 @@ export function receiver(stage: Stage) {
         cards[index] = { ...card, shader: { source: shader(card.shader?.source), inputs } }
       }
       const previous = renderer.getRenderTarget()
+      const attachments = renderer.getMRT()
       const alpha = renderer.getClearAlpha()
       renderer.getClearColor(colour)
       try {
-        renderer.setRenderTarget(target.target)
+        // Both attachments use the card's premultiplied blending, unlike the picking buffer.
+        renderer.setMRT(null)
+        renderer.setRenderTarget(mask.target)
         renderer.setClearColor(0, 1)
         renderer.clear()
-        pictures.run(target.texture, cards, view)
-        return target.texture
+        pictures.run(mask, cards, view)
+        return { receivers: mask.texture, unlit }
       } finally {
+        renderer.setMRT(attachments)
         renderer.setRenderTarget(previous)
         renderer.setClearColor(colour, alpha)
       }
@@ -69,7 +81,7 @@ export function receiver(stage: Stage) {
     destroy() {
       pictures.trim()
       batch.destroy()
-      target?.destroy()
+      release()
     },
   }
 }

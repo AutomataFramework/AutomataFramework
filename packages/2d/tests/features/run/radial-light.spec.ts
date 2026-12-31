@@ -33,16 +33,41 @@ for (const api of ['webgpu', 'webgl2'] as const) {
   })
 
   test('RL-2b assigns blended cards, groups and water to receivers on ' + api, async ({ page }) => {
+    const warnings: string[] = []
+    page.on('console', (message) => {
+      if (/unreachable/i.test(message.text())) warnings.push(message.text())
+    })
     const errors = await openRenderPage(page, new URL('../../lib/radial-receivers.ts', import.meta.url))
     const { full, dim, bright, water } = await run<typeof Receivers, 'cards'>(page, 'cards', api)
     expect(errors).toEqual([])
+    expect(warnings).toEqual([])
     expect(full[0]).toEqual([160, 192, 224, 255])
     expect(full[4]).toEqual(full[0])
-    for (const index of [0, 2, 3, 4, 6, 8, 10]) {
+    for (const index of [0, 4, 6, 8, 10]) {
       expect(dim[index]).toEqual(full[index])
       expect(bright[index]).toEqual(full[index])
     }
-    for (const index of [1, 5, 7, 9]) {
+    // Only the floor takes the light. The glass texture contributes another factor of 0.6.
+    for (const [index, alpha] of [
+      [1, 0.3],
+      [2, 0.5],
+      [3, 0.6],
+      [5, 0.6 * 0.6],
+      [11, 1 - 0.5 * 0.5],
+    ] as const) {
+      for (const [pixels, intensity] of [
+        [full, 1],
+        [dim, 0.25],
+        [bright, 2],
+      ] as const) {
+        for (const [channel, floor] of [128, 96, 64].entries()) {
+          const expected = floor * intensity * (1 - alpha) + full[0]![channel]! * alpha
+          expect(Math.abs(pixels[index]![channel]! - expected)).toBeLessThanOrEqual(1.5)
+        }
+        expect(pixels[index]![3]).toBe(255)
+      }
+    }
+    for (const index of [7, 9]) {
       for (const [channel, value] of full[index]!.entries()) {
         expect(dim[index]![channel]).toBeLessThanOrEqual(value)
         expect(Math.abs(dim[index]![channel]! - (channel === 3 ? 255 : value / 4))).toBeLessThanOrEqual(1)

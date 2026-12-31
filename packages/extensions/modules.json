@@ -2,6 +2,7 @@
   "lib",
   "levels",
   "paths",
+  "map-geometry",
   "brains",
   "talk",
   "journal",

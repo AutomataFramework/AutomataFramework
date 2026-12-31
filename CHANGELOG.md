@@ -9,7 +9,13 @@
 - Pass `{ reportGrounded: true }` as the fourth argument to `moveCharacter2D` to get `{ status, grounded }`. Three arguments still return `'free'` or `'crushed'`.
 - Use `applyBodyImpulse2D` for an impulse in newton seconds at the centre of mass. Use `setBodyAngularVelocity` to set a 3D body's spin in radians per second.
 
-<!-- Public API: 9cb37a8b2bef9e5379c77d2d0d1da3d2aa70b3768c424e9105748a38acce8b57 -->
+<!-- Public API: ada153e72cfd928bd56a0ca88c2b8dbfd3d07ee49bb7639bb85766b45cf03659 -->
+
+### Map geometry
+
+- Use `geometryOfTilemap`, `geometryOfPaths` and `geometryOfScene` from `@automataframework/extensions/maps` to read map polygons and routes without a renderer. `simplifyMapGeometry` removes redundant vertices and zero-length segments.
+
+<!-- Public API: 6ab566f73766577394a85c51a470a8c95430a852f45406cc3f3768eb83a3ed1c -->
 
 ### Time of day
 

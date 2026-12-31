@@ -14,8 +14,10 @@ export function hashText(text: string): bigint {
   return hash
 }
 
+export function sortedJson(value: unknown): string {
+  return JSON.stringify(value, sorted) ?? 'undefined'
+}
+
 export function hashJson(value: unknown): string {
-  return hashText(JSON.stringify(value, sorted) ?? 'undefined')
-    .toString(16)
-    .padStart(16, '0')
+  return hashText(sortedJson(value)).toString(16).padStart(16, '0')
 }

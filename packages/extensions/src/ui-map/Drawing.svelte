@@ -19,15 +19,12 @@
   let { file, player, zoom = 1, center, hidden = [], choose, selected, revision = 0 }: Props = $props()
   const { game, assetUrl, parts, drawnTick, t } = getHost()
   const { markers } = parts
-  const paths = $derived(file.paths ? (game.file('paths', file.paths) as PathsFile) : undefined)
+  const routes = $derived(file.source?.type === 'paths' ? file.source.paths : file.routes)
+  const paths = $derived(routes ? (game.file('paths', routes) as PathsFile) : undefined)
   const grid = $derived(paths?.grid)
   const nodes = $derived(new Map(paths?.graph?.places.map((one) => [one.id, one.position2D])))
-  let naturalWidth = $state(0),
-    naturalHeight = $state(0)
   const picture = $derived(file.picture ? assetUrl(file.picture) : undefined)
-  const size = $derived(
-    file.size ?? (naturalWidth ? { width: naturalWidth, height: naturalHeight } : undefined) ?? pathSize(grid, nodes),
-  )
+  const size = $derived(file.bounds2D ?? file.size ?? pathSize(grid, nodes))
   const contents = $derived.by(() => {
     void $drawnTick
     void revision
@@ -40,16 +37,15 @@
   let width = $state(0),
     height = $state(0)
   const map = $derived(projection(width, height, size, choose ? 24 : 6, zoom, center))
-  export function world(x: number, y: number) {
+  export function world(x?: number, y?: number) {
     return map.world(x, y)
   }
 </script>
 
 <div class="drawing" bind:clientWidth={width} bind:clientHeight={height} class:mini={!choose}>
-  <img hidden alt="" src={picture} bind:naturalWidth bind:naturalHeight />
   <svg aria-hidden="true" width="100%" height="100%">
     <g transform={map.transform}>
-      {#if file.picture}<image href={picture} width={size.width} height={size.height} />
+      {#if file.picture}<image href={picture} {...size} />
       {:else if grid}
         {#each grid.rows as row, y}{#each [...row] as cell, x}{#if cell === '.'}<rect
                 x={x * grid.cellSize}
@@ -73,7 +69,7 @@
         aria-pressed={selected === place.id}
         aria-label={$t(place.name)}
         onclick={() => choose?.(place.position2D, place)}
-        ><img width="24" height="24" alt="" src={assetUrl(icon)} /></button
+        >{#if icon}<img width="24" height="24" alt="" src={assetUrl(icon)} />{:else}●{/if}</button
       >
     {:else}<i style={map.at(place.position2D)}></i>{/if}
   {/each}

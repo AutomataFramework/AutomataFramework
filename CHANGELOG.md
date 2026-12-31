@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Map format 3 and automatic drawing sources
+
+- Use `resolveMap(content, item, level)` to select a picture or geometry for a level. A `mapGeometry` file can store a baked plan. Legend entries can name a built-in glyph instead of an image.
+- Read older maps with `contentValue(mapKind, file)`. The upgrade moves `paths` to both `source` and `routes` and converts `size` to `bounds2D` at the origin. For a picture without a source or size, supply the world bounds.
+
+<!-- Public API: 0d44668e793a7e708d4664eb58c3ed97c2e5e3dea8d677dffa77b6a9fa9446c7 -->
+
 ### Multi-storey map geometry
 
 - Use `geometryOfSectors` to map rooms and openings or `geometryOfNavigation` to map the perimeter of a baked navigation mesh. `sliceFloors` groups overlapping height spans and `floorAt` selects the floor at the player’s height.

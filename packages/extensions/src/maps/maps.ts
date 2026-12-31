@@ -155,7 +155,7 @@ export function canTravel<Subject>(
  * @param manager - Rule manager receiving the actions.
  * @param files - Map resources.
  * @param read - Reads level and life state.
- * @param references - Related paths and places.
+ * @param references - Related level, drawing and route files.
  */
 export function registerMapActions<Subject>(
   manager: RuleManager<Subject>,

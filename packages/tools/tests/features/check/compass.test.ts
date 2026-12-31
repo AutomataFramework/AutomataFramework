@@ -15,10 +15,11 @@ function check(extensions: string[], map?: string) {
     writeFileSync(
       join(root, 'content/town.json'),
       JSON.stringify({
-        format: 2,
+        format: 3,
         kind: 'map',
         id: 'town',
         picture: 'plan',
+        bounds2D: { x: 0, y: 0, width: 640, height: 360 },
         places: [],
         legend: [],
       }),

@@ -1,19 +1,27 @@
+import { glyphName } from './glyphs.ts'
 import { z } from 'zod'
 import type { PlacesFile } from '../levels/schema.ts'
 import type { PathsFile } from '../paths/schema.ts'
-import { changeEach, changeFields, conditionList, envelope, field, kind, nameConditions } from '@automataframework/core'
+import {
+  changeEach,
+  changeFields,
+  conditionList,
+  envelope,
+  field,
+  kind,
+  nameConditions,
+  uniqueIds,
+  upgrade,
+} from '@automataframework/core'
 
 const id = z.string().min(1)
 const ownId = field(id, { label: 'Id' })
 const length = z.number().positive()
+const point = z.strictObject({ x: z.number(), y: z.number() })
 const place = z.strictObject({
   id: ownId,
   name: field(id, { label: 'Name', control: 'words' }),
-  position2D: field(z.strictObject({ x: z.number(), y: z.number() }), {
-    label: 'Position',
-    unit: 'pixel',
-    control: 'vector2D',
-  }),
+  position2D: field(point, { label: 'Position', unit: 'pixel', control: 'vector2D' }),
   legend: field(id, { label: 'Legend entry' }),
   reach: field(z.number().optional(), { label: 'Reach', unit: 'pixel' }),
   found: field(z.boolean().optional(), { label: 'Found from the start' }),
@@ -25,42 +33,152 @@ const place = z.strictObject({
     })
     .optional(),
 })
+const units = { unitless: 'In the map’s world units' }
+const bounds2D = z.strictObject({
+  x: field(z.number(), { label: 'Left', ...units }),
+  y: field(z.number(), { label: 'Top', ...units }),
+  width: field(length, { label: 'Width', ...units }),
+  height: field(length, { label: 'Height', ...units }),
+})
+const band = {
+  id: ownId,
+  from: field(z.number(), { label: 'Lower height', ...units }),
+  to: field(z.number(), { label: 'Upper height', ...units }),
+}
+const segment = z.strictObject({
+  a2D: field(point, { label: 'Start', control: 'vector2D', ...units }),
+  b2D: field(point, { label: 'End', control: 'vector2D', ...units }),
+})
+const door = segment.extend({
+  kind: field(z.enum(['open', 'step', 'door', 'window', 'partition']), { label: 'Opening' }),
+})
+const area = z.strictObject({
+  id: ownId,
+  kind: field(z.enum(['floor', 'solid']), { label: 'Surface' }),
+  room: field(id.optional(), { label: 'Room' }),
+  loops2D: field(z.array(z.array(point).min(3)).min(1), { label: 'Outline and holes', control: 'polygon2D', ...units }),
+})
+const floor = z.strictObject({
+  ...band,
+  areas: z.array(area).superRefine(uniqueIds),
+  walls2D: field(z.array(segment), { label: 'Walls', control: 'path2D' }),
+  doors2D: field(z.array(door), { label: 'Doors', control: 'path2D' }),
+  lines2D: field(z.array(segment), { label: 'Lines', control: 'path2D' }),
+})
+
+/** Validates a baked map in world coordinates. */
+export const mapGeometrySchema = z
+  .strictObject({
+    ...envelope('mapGeometry', 1, id),
+    unit: field(z.enum(['pixel', 'metre']), { label: 'World unit' }),
+    bounds2D,
+    floors: z.array(floor).min(1).superRefine(uniqueIds),
+  })
+  .superRefine(({ floors }, check) => {
+    for (const problem of bandProblems(floors)) check.addIssue({ code: 'custom', ...problem })
+  })
+/** Registers baked map geometry as content. */
+export const mapGeometryKind = kind({
+  name: 'mapGeometry',
+  format: 1,
+  path: 'content/{id}.json',
+  schema: mapGeometrySchema,
+})
+/** Geometry stored in a mapGeometry content file. */
+export type MapGeometryFile = z.infer<typeof mapGeometrySchema>
+
+const type = <Name extends string>(name: Name) => field(z.literal(name), { label: 'Source' })
+const mapSource = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: type('tilemap2D'),
+    tilemap2D: field(id, { label: 'Tilemap', reference: 'tilemap2D' }),
+    layers: field(z.array(id).optional(), { label: 'Layers' }),
+  }),
+  z.strictObject({ type: type('scene2D'), scene2D: field(id, { label: 'Scene', reference: 'scene2D' }) }),
+  z.strictObject({ type: type('paths'), paths: field(id, { label: 'Paths', reference: 'paths' }) }),
+  z.strictObject({ type: type('sectors3D'), sectors3D: field(id, { label: 'Sectors', reference: 'sectors3D' }) }),
+  z.strictObject({ type: type('geometry'), geometry: field(id, { label: 'Geometry', reference: 'mapGeometry' }) }),
+])
+const picture = field(id.optional(), { label: 'Picture', reference: 'image' })
+const label = field(id.optional(), { label: 'Name', control: 'words' })
+const fogSettings = z.strictObject({
+  mode: field(z.enum(['off', 'radius', 'room']), { label: 'Reveal' }),
+  radius: field(length.optional(), { label: 'Radius', ...units }),
+})
+const markers = z.strictObject({
+  places: field(z.boolean().optional(), { label: 'Show places' }),
+  rooms: field(z.boolean().optional(), { label: 'Show rooms' }),
+})
 const map = z.strictObject({
-  ...envelope('map', 2, id),
-  picture: field(id.optional(), { label: 'Picture', reference: 'image' }),
-  paths: field(id.optional(), { label: 'Paths file', reference: 'paths' }),
-  size: z
-    .strictObject({
-      width: field(length, { label: 'Width', unit: 'pixel' }),
-      height: field(length, { label: 'Height', unit: 'pixel' }),
-    })
+  ...envelope('map', 3, id),
+  level: field(id.optional(), { label: 'Level', reference: 'places' }),
+  source: mapSource.optional(),
+  routes: field(id.optional(), { label: 'Routes', reference: 'paths' }),
+  picture,
+  bounds2D: bounds2D.optional(),
+  floors: z
+    .array(z.strictObject({ ...band, label, picture }))
+    .superRefine(uniqueIds)
     .optional(),
+  fog: fogSettings.optional(),
+  markers: markers.optional(),
   legend: z.array(
     z.strictObject({
       id: ownId,
       label: field(id, { label: 'Name', control: 'words' }),
-      icon: field(id, { label: 'Picture', reference: 'image' }),
+      icon: picture,
+      glyph: field(glyphName.optional(), { label: 'Symbol' }),
     }),
   ),
   places: z.array(place),
 })
-/** A map as code may write it, with or without the ids of its conditions. */
-export type MapFile = z.input<typeof map>
-/** Collects path and place resources referenced by maps. */
-export type MapReferences = { paths: readonly PathsFile[]; places: readonly PlacesFile[] }
+/** A map written in code. Legacy in-memory callers may still set a size at the origin. */
+export type MapFile = z.input<typeof map> & { size?: { width: number; height: number } }
+/** Resources available when checking map links. */
+export type MapReferences = {
+  paths: readonly PathsFile[]
+  places: readonly PlacesFile[]
+} & Partial<Record<'mapGeometry' | 'sectors3D' | 'scene2D' | 'tilemap2D', readonly { id: string }[]>>
+
+function bandProblems(floors: { from: number; to: number }[]) {
+  return floors.flatMap(({ from, to }, index) => {
+    const path = ['floors', index, 'from']
+    const fix = 'Use non-overlapping bands with the lower height first.'
+    if (from >= to) return [{ path, message: 'must be below the upper height', fix }]
+    if (floors.some((other, at) => at < index && from < other.to && to > other.from))
+      return [{ path, message: 'overlaps another floor', fix }]
+    return []
+  })
+}
 
 /**
  * Reports invalid map content and references.
  * @param file - Map definition.
- * @param references - Related paths and places.
+ * @param references - Related level, drawing and route files.
  */
 export function mapsProblems(file: MapFile, references?: MapReferences) {
   const problems: { path: (string | number)[]; message: string; fix: string }[] = []
   const issue = (path: (string | number)[], message: string, fix: string) => problems.push({ path, message, fix })
-  if (!file.picture && !file.paths) issue([], 'has no map', 'Name a "picture" or a "paths" file.')
-  const paths = references?.paths.find((one) => one.id === file.paths)
-  if (references && file.paths && !paths)
-    issue(['paths'], `names an unknown paths file "${file.paths}"`, 'Use the id of a listed paths file.')
+  const { source, routes, fog } = file
+  if (file.picture && !file.bounds2D && !source)
+    issue(['bounds2D'], 'is missing for the picture', 'Set bounds2D or supply a source.')
+  if (fog?.mode === 'radius' && !fog.radius) issue(['fog', 'radius'], 'is missing', 'Set a positive radius.')
+  if (fog?.mode === 'room' && (!source || source.type === 'paths' || source.type === 'tilemap2D'))
+    issue(['fog', 'mode'], 'needs rooms', 'Use a scene, sectors or geometry with rooms.')
+  problems.push(...bandProblems(file.floors ?? []))
+  for (const [index, row] of file.legend.entries())
+    if (row.icon && row.glyph) issue(['legend', index, 'glyph'], 'duplicates the icon', 'Choose an icon or a glyph.')
+  if (references && source) {
+    const sourceKind = source.type === 'geometry' ? 'mapGeometry' : source.type
+    const target = Reflect.get(source, source.type)
+    if (!references[sourceKind]?.some((one) => one.id === target))
+      issue(['source', source.type], `names an unknown ${sourceKind} file "${target}"`, 'Choose a listed file.')
+  }
+  const paths = references?.paths.find((one) => one.id === routes)
+  if (references && routes && !paths)
+    issue(['routes'], `names an unknown paths file "${routes}"`, 'Use the id of a listed paths file.')
+  if (references && file.level && !references.places.some((one) => one.id === file.level))
+    issue(['level'], 'names an unknown level', 'Use the id of a listed places file.')
   const seen = new Set<string>()
   for (const list of ['legend', 'places'] as const) {
     for (const [index, entry] of file[list].entries()) {
@@ -93,19 +211,36 @@ export function mapsProblems(file: MapFile, references?: MapReferences) {
   return problems
 }
 
-/** Validates map resources. */
-export const mapSchema = map
+const currentMap = map
   .superRefine((file, check) => {
     for (const { path, message, fix } of mapsProblems(file))
       check.addIssue({ code: 'custom', path, message, params: { fix } })
   })
-  .meta({ examples: [{ kind: 'map', format: 2, id: 'region', picture: 'land', legend: [], places: [] }] })
+  .meta({ examples: [{ kind: 'map', format: 3, id: 'region', legend: [], places: [] }] })
+function upgradeMap(old: unknown) {
+  if (!old || typeof old !== 'object' || Array.isArray(old)) return old
+  const { paths, size, ...rest } = old as Record<string, unknown>
+  return {
+    ...rest,
+    ...(paths !== undefined && { source: { type: 'paths', paths }, routes: paths }),
+    ...(size !== undefined && { bounds2D: { x: 0, y: 0, ...(typeof size === 'object' ? size : {}) } }),
+  }
+}
 const nameTravel = changeFields({ travel: changeFields({ when: nameConditions }) })
 /** Registers maps as content. */
 export const mapKind = kind({
   name: 'map',
-  format: 2,
+  format: 3,
   path: 'content/{id}.json',
-  schema: mapSchema,
-  upgrades: { 1: changeFields({ places: changeEach(nameTravel) }) },
+  schema: currentMap,
+  upgrades: { 1: changeFields({ places: changeEach(nameTravel) }), 2: upgradeMap },
 })
+
+/** Reads maps written in code, including older formats, and exposes the current fields to other schemas. */
+export const mapSchema = Object.assign(
+  z.preprocess((value) => {
+    const result = upgrade('map', value, mapKind.upgrades)
+    return result.ok ? result.value : value
+  }, currentMap),
+  { shape: currentMap.shape },
+)

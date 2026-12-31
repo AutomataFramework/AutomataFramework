@@ -20,7 +20,7 @@
       "type": "skill-md",
       "description": "Use when starting a game or choosing the commands and skill for the next change.",
       "url": "/skills/automata-core/SKILL.md",
-      "digest": "sha256:cd086446658ed2c402631d2f5f97c5de68064ec3657156de91a07e53755ba6c1"
+      "digest": "sha256:5ca2ff5eb102a95cc5f0a9674eddead5c281b504fe9f20b3402cb8495b2dff93"
     },
     {
       "name": "brief-an-asset",
@@ -119,6 +119,13 @@
       "description": "Use when an exported map, sign or decal needs to go into a game.",
       "url": "/skills/prepare-a-texture/SKILL.md",
       "digest": "sha256:fe404bd3a7a121cc0ef1660e5848117fa136352f5cca442f6adf4fc5749939a5"
+    },
+    {
+      "name": "run-the-gauntlet",
+      "type": "skill-md",
+      "description": "Use when the game first plays or an important piece is built, to compare it with a bar and improve it.",
+      "url": "/skills/run-the-gauntlet/SKILL.md",
+      "digest": "sha256:d1698c853a71aa87aa98d4a247b33fc48355fe006bed7b547331dfa5ffe3268c"
     },
     {
       "name": "use-the-tools",

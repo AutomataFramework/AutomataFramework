@@ -69,6 +69,7 @@ test("it makes the agent guide, the skills in both places agents look, and the t
     'use-the-tools',
     'find-an-example',
     'inspect-before-showing',
+    'run-the-gauntlet',
   ]) {
     for (const folderName of ['.agents', '.claude'])
       expect(read(`${folderName}/skills/${skill}/SKILL.md`)).toContain(`name: ${skill}\n`)

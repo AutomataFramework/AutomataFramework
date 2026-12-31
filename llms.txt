@@ -52,5 +52,6 @@
 - [prepare-a-prop](skills/prepare-a-prop/SKILL.md): Use when bringing a .glb model from any outside source into a 3D scene.
 - [prepare-a-sound](skills/prepare-a-sound/SKILL.md): Use when a recording or exported sound needs to go into a game.
 - [prepare-a-texture](skills/prepare-a-texture/SKILL.md): Use when an exported map, sign or decal needs to go into a game.
+- [run-the-gauntlet](skills/run-the-gauntlet/SKILL.md): Use when the game first plays or an important piece is built, to compare it with a bar and improve it.
 - [use-the-tools](skills/use-the-tools/SKILL.md): Use when checking a change, trying inputs, saving a play, taking a picture or sharing the game.
 - [where-things-go](skills/where-things-go/SKILL.md): Use when adding, moving or looking for a file in the game, from a menu button to a new level.

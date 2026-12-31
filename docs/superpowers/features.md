@@ -804,6 +804,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Report ambiguous minimap sources | `packages/extensions/tests/features/maps/resolve.test.ts` | "an exact level id breaks ties and ambiguity stops the search" |
 | Bake level drawings without changing SVG paths | `packages/tools/tests/features/commands/map-bake.test.ts` | "map bake: command line preserves the SVG paths of all four vector sources" |
 | Bake navigation floors for one map | `packages/tools/tests/features/commands/map-bake.test.ts` | "map bake: MCP bakes one navigation mesh and skips identical files" |
+| Detect missing maps extension exports | `packages/tools/tests/features/commands/map-bake.test.ts` | "map bake: reports an incomplete maps extension before reading the project" |
 | Check a baked map before loading | `packages/extensions/tests/features/maps/format.test.ts` | "baked geometry checks world units, loops, doors and floor bands" |
 | Upgrade old maps without changing travel | `packages/extensions/tests/features/maps/format.test.ts` | "the two older map formats separate drawing from routes and keep the original data" |
 | Select a floor by player height | `packages/extensions/tests/map-geometry/floors.test.ts` | "floorAt includes the lower boundary and falls back to the end floors" |

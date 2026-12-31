@@ -1,3 +1,6 @@
+@import './menu.css';
+@import './menu-content.css';
+
 .automata-shell [data-part='hud'] {
   --pad: 8px;
   --pt: var(--pad);

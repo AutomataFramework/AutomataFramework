@@ -20,13 +20,13 @@ test('the fixture boots with a sign, pickup, objective and five playable tabs', 
     await expect(page.locator('[data-notice="starCaught"]')).toBeVisible()
     await expect(page.getByText('Find the east gate').first()).toBeVisible()
     await page.keyboard.press('i')
-    const tabs = page.locator('[data-tab-bar] > .tabs')
-    await expect(tabs.getByRole('button')).toHaveCount(5)
+    const tabs = page.getByRole('tablist')
+    await expect(tabs.getByRole('tab')).toHaveCount(5)
     // oxlint-disable no-await-in-loop -- one tab can be active at a time
     for (const name of ['Inventory', 'Map', 'Journal', 'Skills', 'Shop']) {
-      const tab = tabs.getByRole('button', { name, exact: true })
+      const tab = tabs.getByRole('tab', { name, exact: true })
       await tab.click()
-      await expect(tab).toHaveAttribute('aria-pressed', 'true')
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
       await expect(page.locator('.game-screen .items > *').first()).toBeVisible()
     }
     // oxlint-enable no-await-in-loop

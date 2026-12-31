@@ -2,7 +2,8 @@
   import { getContext, tick } from 'svelte'
   import type { Host, GameScreen } from '../../host/host.ts'
   import type { SelectFile } from '../../formats/game-formats.ts'
-  import TabStrip from '../TabStrip.svelte'
+  import TabStrip from '../../selection/TabStrip.svelte'
+  import MenuShell from '../../menu-shell/MenuShell.svelte'
   import PositionDots from '../../dialogs/position-dots/PositionDots.svelte'
   import PlayerChip from '../../local-input/PlayerChip.svelte'
   import { scrollBar } from '../../dialogs/scroll-bar.ts'
@@ -14,6 +15,7 @@
   const file = $derived(screen.type === 'select' ? (game.file('select', screen.id) as SelectFile) : undefined)
   const tab = $derived(file?.tabs[$selected])
   const labels = $derived(file?.tabs.map((item) => $t(item.label ?? item.type)) ?? [])
+  const icons = $derived(file?.tabs.map((item) => item.type) ?? [])
   let width = $state(0),
     height = $state(0),
     space = $state(0),
@@ -21,12 +23,14 @@
     at = $state(0)
   let bar = $state<HTMLElement>()
   const trade = $derived(screen.type === 'shop' || screen.type === 'crafting')
-  const custom = $derived(trade || (tab && ['inventory', 'equipment', 'skills', 'stats', 'map'].includes(tab.type)))
-  const short = $derived(height <= 260)
+  const kind = $derived(tab?.type ?? screen.type)
+  const menu = $derived(['inventory', 'map', 'journal', 'skills', 'shop'].includes(kind))
+  const custom = $derived(trade || menu || (tab && ['equipment', 'stats'].includes(tab.type)))
+  const short = $derived(height <= (menu ? 420 : 260))
   let list = $state<HTMLElement>()
-  const phone = $derived(width < 600 && height > 260)
-  const journal = $derived(String(tab?.type) === 'journal')
-  const wholeRows = $derived(tab && !custom && !journal)
+  const phone = $derived(menu ? width <= 520 || short : width < 600 && !short)
+  const journal = $derived(kind === 'journal')
+  const wholeRows = $derived(tab && !custom)
   const title = $derived(
     file
       ? phone
@@ -74,7 +78,10 @@
 </script>
 
 <div
-  class="view game-screen absolute z-2 bg-(--scrim) pointer-events-auto grid grid-rows-[minmax(0,1fr)] place-items-center"
+  class={[
+    'view game-screen absolute z-2 pointer-events-auto grid grid-rows-[minmax(0,1fr)] place-items-center',
+    !menu && 'bg-(--scrim)',
+  ]}
   bind:clientWidth={width}
   bind:clientHeight={height}
   role="dialog"
@@ -85,41 +92,8 @@
   }}
   tabindex="-1"
 >
-  <section
-    class:book={journal}
-    class={['min-h-0 w-full max-w-[960px] h-full flex flex-col bg-page', !phone && 'max-h-[640px] rounded-2xl']}
-  >
-    {#if !custom || (tab && !short)}<header
-        class:short={short && journal}
-        class="flex items-center gap-1 px-[10px] min-h-[44px]"
-      >
-        {#if $depth > 1}<button class={insetFocus} onclick={game.back} aria-label={$t('back')}>‹</button>{/if}
-        {#if host.local}<PlayerChip
-            player={screen.player}
-            shape={host.look.playerMarks[screen.player] ?? 'circle'}
-            label={$t('player', { number: screen.player + 1 })}
-          />{/if}
-        <h1 class="font-bold m-0">{title}</h1>
-      </header>{/if}
-    <div
-      data-tab-bar
-      bind:this={bar}
-      class:outer={journal || labels.length >= 6}
-      class={[
-        'flex items-center gap-1 shrink-0',
-        phone && file ? 'order-1 p-1 justify-evenly' : 'px-[10px] justify-between',
-      ]}
-    >
-      {#if file}<TabStrip
-          {labels}
-          icons={file.tabs.map((item) => item.type)}
-          selected={$selected}
-          pick={game.pickTab}
-          compact={phone}
-        />{/if}
-      <button class={[insetFocus, !phone && 'ml-auto']} aria-label={$t('close')} onclick={game.close}>×</button>
-    </div>
-    <div class="relative flex-1 min-h-0" class:card={$depth > 1} bind:clientHeight={space}>
+  {#snippet body()}
+    <div class="relative flex-1 min-w-0 min-h-0" class:card={$depth > 1} bind:clientHeight={space}>
       {#key tab ?? screen}
         <div
           class:journal-body={journal}
@@ -148,11 +122,44 @@
         {#if rows === 1}<PositionDots {count} selected={at} />{/if}
       {/if}
     </div>
-  </section>
+  {/snippet}
+  {#if menu}
+    <MenuShell {screen} {kind} title={title ?? ''} {labels} {icons} {short} bind:bar>
+      {@render body()}
+    </MenuShell>
+  {:else}
+    <section
+      class={['min-h-0 w-full max-w-[960px] h-full flex flex-col bg-page', !phone && 'max-h-[640px] rounded-2xl']}
+    >
+      {#if !custom || (tab && !short)}<header class="flex items-center gap-1 px-[10px] min-h-[44px]">
+          {#if $depth > 1}<button class={insetFocus} onclick={game.back} aria-label={$t('back')}>‹</button>{/if}
+          {#if host.local}<PlayerChip
+              player={screen.player}
+              shape={host.look.playerMarks[screen.player] ?? 'circle'}
+              label={$t('player', { number: screen.player + 1 })}
+            />{/if}
+          <h1 class="font-bold m-0">{title}</h1>
+        </header>{/if}
+      <div
+        data-tab-bar
+        bind:this={bar}
+        class:outer={labels.length >= 6}
+        class={[
+          'flex items-center gap-1 shrink-0',
+          phone && file ? 'order-1 p-1 justify-evenly' : 'px-[10px] justify-between',
+        ]}
+      >
+        {#if file}<TabStrip {labels} {icons} selected={$selected} pick={game.pickTab} compact={phone} />{/if}
+        <button class={[insetFocus, !phone && 'ml-auto']} aria-label={$t('close')} onclick={game.close}>×</button>
+      </div>
+      {@render body()}
+    </section>
+  {/if}
 </div>
 
 <style>
-  .items:has(> :global([data-pack])) {
+  .items:has(> :global([data-pack])),
+  .items:has(> :global([data-part='menu-body'])) {
     padding: 0;
     margin: 0;
     overflow: hidden;

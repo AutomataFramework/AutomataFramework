@@ -471,6 +471,21 @@ test('without a HUD or menu the keyboard and gamepad prompt clears the safe inse
     await expect(prompt.getByRole('img')).toBeVisible()
     await check()
     await expect(prompt).toHaveAttribute('data-film', 'out')
+    // With no wheel, the interaction is the last offer that could remount the held stick.
+    changeFile(game.built, 'pack.json', (file) => ({ ...file, wheel: undefined }))
+    await open(page, game.hudUrl + '&touch&action=talk')
+    const canvas = page.locator('canvas')
+    await expect(page.locator('[data-part=interact]')).toBeVisible()
+    const stick = page.locator('[data-part=stick]')
+    const touch = { pointerType: 'touch', pointerId: 7, clientX: 150, clientY: 250 }
+    await canvas.dispatchEvent('pointerdown', touch)
+    await expect(stick).toHaveAttribute('data-floating', '')
+    await page.evaluate(() => {
+      document.documentElement.dataset['action'] = ''
+    })
+    await expect(page.locator('[data-part=interact]')).toHaveCount(0)
+    await expect(stick).toHaveAttribute('data-floating', '')
+    await canvas.dispatchEvent('pointerup', touch)
   } finally {
     await game.close()
   }
@@ -717,11 +732,9 @@ test('themes leave every element and text run fixed across the forty scenes', as
           await expect(page.locator('[data-part=interact],[data-part=prompt]')).toBeVisible()
         } else {
           await page.keyboard.press('i')
-          const tab = page
-            .locator('[data-tab-bar] > .tabs > button')
-            .nth(['inventory', 'map', 'journal', 'skills', 'shop'].indexOf(scene.view))
+          const tab = page.getByRole('tab').nth(['inventory', 'map', 'journal', 'skills', 'shop'].indexOf(scene.view))
           await tab.click()
-          await expect(tab).toHaveAttribute('aria-pressed', 'true')
+          await expect(tab).toHaveAttribute('aria-selected', 'true')
           if (scene.slots) await expect(page.locator('[data-pack] section button')).toHaveCount(scene.slots)
           await expect(page.locator('[data-part=arc], [data-part=prompt], [data-part=quick]')).toHaveCount(0)
         }

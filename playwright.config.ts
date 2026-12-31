@@ -48,7 +48,7 @@ export default defineConfig({
         '**/worlds/tests/journeys/*.spec.ts',
         '**/sample-3d/tests/journeys/{walk,figure}.spec.ts',
         '**/physics/tests/journeys/physics.spec.ts',
-        '**/shell/tests/journeys/ui-v2-{audit,frame,hud,minimap}.spec.ts',
+        '**/shell/tests/journeys/ui-v2-{audit,frame,hud,menus,minimap}.spec.ts',
         '**/shell/tests/journeys/{previews,skins,host,turn,online,join,join-controls,shell,settings,access,inputs,presets,cues,page,full-gate,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,earlier-save,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,film-layer,game-speed,drop-downs,loading-tip,preload,episode-files,fill-the-screen,uncovered-view,action-hints,feel,extensions,items,market,wayfind,journal,difficulty,hud-count,hud-show,hud-words,game-pieces,credits,safe-start,notice-page,notice-page-sizes-1,notice-page-sizes-2}.spec.ts',
         // Core's sound runs on WebKit too: Safari wakes sound, ramps a gain and sets a speed in its own way (step 6).
         '**/core/tests/features/audio/{audio,effects,previews}.spec.ts',
@@ -80,7 +80,7 @@ export default defineConfig({
         '**/worlds/tests/journeys/*.spec.ts',
         '**/sample-3d/tests/journeys/{walk,figure}.spec.ts',
         '**/physics/tests/journeys/physics.spec.ts',
-        '**/shell/tests/journeys/ui-v2-{audit,frame,hud,minimap}.spec.ts',
+        '**/shell/tests/journeys/ui-v2-{audit,frame,hud,menus,minimap}.spec.ts',
         '**/shell/tests/journeys/{previews,skins,host,turn,online,join,join-controls,shell,settings,access,inputs,presets,cues,page,full-gate,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,earlier-save,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,film-layer,game-speed,drop-downs,debug-window,loading-tip,live-content,preload,episode-files,fill-the-screen,uncovered-view,action-hints,feel,extensions,items,market,wayfind,journal,difficulty,hud-count,hud-show,hud-words,game-pieces,credits,helpers-agree,safe-start,notice-page,notice-page-sizes-1,notice-page-sizes-2,notice-page-boards}.spec.ts',
         '**/3d/tests/features/blockout.spec.ts',
         '**/3d/tests/features/splat-surface/mixed.spec.ts',

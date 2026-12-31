@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { partNames } from '../../../src/ui-v2/parts.ts'
 
-test('shell and extension markup use registered parts and exercise the HUD zones', () => {
+test('shell and extension markup use registered parts and exercise the HUD and menu shell', () => {
   const known = new Set<string>(partNames)
   const used = new Set<string>()
   for (const name of ['shell', 'extensions']) {
@@ -36,6 +36,15 @@ test('shell and extension markup use registered parts and exercise the HUD zones
     'quick',
     'prompt',
     'keycap',
+    'scrim',
+    'menu',
+    'menu-head',
+    'menu-title',
+    'purse',
+    'menu-close',
+    'tabbar',
+    'tab',
+    'menu-foot',
   ])
     expect(used.has(part), part).toBe(true)
 })

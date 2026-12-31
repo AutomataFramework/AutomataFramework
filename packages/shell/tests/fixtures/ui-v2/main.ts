@@ -9,6 +9,7 @@ import { tradeUi } from '@automataframework/extensions/ui/trade'
 import { playerColours, startGame } from '@automataframework/shell'
 import { extensions } from './extensions.ts'
 import { testGame } from '../test-game/src/game.ts'
+import EmptyMenu from './EmptyMenu.svelte'
 import ShopTab from './ShopTab.svelte'
 
 const game = testGame(() => playerColours.get())
@@ -51,7 +52,14 @@ game.systems!.onTick = [
 
 startGame(game, {
   extensions,
-  ui: [itemsUi, mapsUi, goalsUi, journalUi, skillsUi, statsUi, { ...tradeUi, tabs: { shop: ShopTab } }],
+  ui: [itemsUi, mapsUi, goalsUi, journalUi, skillsUi, statsUi, { ...tradeUi, tabs: { shop: ShopTab } }].map(
+    (feature) =>
+      context.has('empty-menu') && feature.tabs
+        ? Object.assign({}, feature, {
+            tabs: Object.fromEntries(Object.keys(feature.tabs).map((name) => [name, EmptyMenu])),
+          })
+        : feature,
+  ),
 })
 
 if (context.has('measure-map'))

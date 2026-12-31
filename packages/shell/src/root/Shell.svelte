@@ -102,7 +102,9 @@
     (playing && Boolean($hud || $held || $talk || host.game.select())) || ($view.kind === 'replay' && Boolean($hud)),
   )
   const hasToast = $derived(gameKeys && !modal && $popups.some((item) => item.count !== undefined))
-  const hudVisible = $derived(showHud && Boolean(hasHud || hasToast || sign || (playing && !$held && (offer || quick))))
+  const hudVisible = $derived(
+    showHud && Boolean(hasHud || hasToast || sign || (playing && !$held && !$touchShown && (offer || quick))),
+  )
   const returning = $derived(modal?.title === 'fullscreenLeft' && !modal.body)
   const answerModal = (id: string): void => ($dialog ? host.parts.answer(id) : host.sideways.playUpright())
   const levels = $derived(levelStyle({ ...$settings, readableFont: $settings.readableFont && host.readableFont }))
@@ -170,7 +172,13 @@
         </Arc>
       {/if}
     {/snippet}
-    <div data-part="hud" inert={paused} hidden={!hudVisible} aria-hidden={$filming ? true : undefined}>
+    <div
+      data-part="hud"
+      inert={paused || !!$open}
+      style:visibility={$open ? 'hidden' : undefined}
+      hidden={!hudVisible}
+      aria-hidden={$filming ? true : undefined}
+    >
       {#if playing}
         {#key $hud}
           {#if hasHud}<Hud hud={$hud} values={hudValues} players={$players} />{/if}

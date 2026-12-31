@@ -39,6 +39,11 @@ for (const language of ['en', 'es']) {
                 .map((button) => button.outerHTML),
             ),
           ).toEqual([])
+          if (name === 'shop') {
+            await expect(screen.locator('[data-part=menu-close]')).toBeInViewport({ ratio: 1 })
+            const actions = await screen.locator('[data-part=purse] nav button').all()
+            await Promise.all(actions.map((button) => expect(button).toBeInViewport({ ratio: 1 })))
+          }
           if (name.startsWith('skills')) {
             const tracks = await rows.first().evaluate((button) => {
               const canvas = button.closest('section')!

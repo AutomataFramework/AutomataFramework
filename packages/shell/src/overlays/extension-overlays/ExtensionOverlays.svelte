@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import type { Host } from '../../host/host.ts'
-  import GameScreens from '../../selection/select-menu/GameScreens.svelte'
+  import GameScreens from './GameScreens.svelte'
   let { playing, replay }: { playing: boolean; replay: boolean } = $props()
   const { ui, game } = getContext<Host>('host')
   const { open } = game

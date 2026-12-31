@@ -43,12 +43,15 @@ function solarDay() {
     const share = (hour - (morning ? 6 : 12)) / 6
     const air = morning ? studio.blendAtmosphere(dawn, noon, share) : studio.blendAtmosphere(noon, sunset, share)
     Object.assign(sun, air.sun, { direction: studio.sunDirection(hour, clock) })
+    stage.setLook({ atmosphere: 'day', filters: [{ id: 'grade', name: 'grade', on: true, settings: air.grade }] })
     stage.setWeather(morning ? 'night' : 'dusk', morning ? (1 - share) * 0.42 : share)
-    stage.setLook({ filters: [{ id: 'grade', name: 'grade', on: true, settings: air.grade }] })
     // Weather blends stock presets. Apply the custom bounce and meter from the solar keyframes.
     film.lighting = { ...air.gains, lux: air.meter }
   }
-  return { sun, update }
+  function reset() {
+    previousHour = -1
+  }
+  return { sun, update, reset }
 }
 
 async function start() {
@@ -122,6 +125,7 @@ async function start() {
             else if (player.station === 'Monitor') player.station = 'Bay'
           }
           if (switched || mood !== previous || (mood === 'night' && outside !== player.sun)) {
+            if (controls.active() === 'modern') solar?.reset()
             const night = player.sun ? { exposure: -4.8, lift: 0.013 } : { exposure: -1, lift: 0.02 }
             const grade =
               controls.active() === 'vintage' || mood === 'day' ? { sharpness: 0 } : mood === 'night' ? night : {}
@@ -227,7 +231,7 @@ async function start() {
         stage = surface
         controls.connect(stage)
         sizeLook()
-        solar?.update(stage, film)
+        if (controls.active() === 'modern') solar?.update(stage, film)
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
         stage.quality = (level) => quality(path.quality ?? level)
         const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })

@@ -1,9 +1,110 @@
+import type { Page } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { changeFile, expect, open, ownCopy, screenIs, test } from '../lib/fixture.ts'
 import { setRoundSeconds } from '../lib/test-game.ts'
 import { compare } from '../lib/film-pixels.ts'
 const png = (bytes: Buffer) => 'data:image/png;base64,' + bytes.toString('base64')
 test.use({ deviceScaleFactor: 1, hasTouch: false, isMobile: false })
+
+async function pauseOnFlash(page: Page) {
+  await page.evaluate(() => {
+    const game = window as unknown as {
+      ownEvents: { on(name: string, fn: (items: { type: string }[]) => void): void }
+    }
+    game.ownEvents.on('feedback', (items) => {
+      if (!items.some((item) => item.type === 'flash')) return
+      const instant = performance.now()
+      performance.now = () => instant
+      queueMicrotask(() => document.querySelector<HTMLButtonElement>('.replay-bar .play')?.click())
+    })
+    window['__automata'].send('watch-replay')
+  })
+}
+
+test('a saved sign keeps its fades, dismiss icon and countdown above both hit effects', async ({ page, shortGame }) => {
+  await page.setViewportSize({ width: 640, height: 480 })
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'automata:test-game:settings',
+      JSON.stringify({
+        language: 'en',
+        languagePicked: true,
+        flashSeen: true,
+        gpuNoted: true,
+        hitFlash: true,
+        contrast: 0,
+      }),
+    ),
+  )
+  await page.clock.install()
+  await open(page, shortGame, '?repeat&feedback')
+  await page.evaluate(() => {
+    window['__automata'].send('skip')
+    window['__automata'].send('new-game')
+  })
+  await screenIs(page, 'lose')
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
+  await pauseOnFlash(page)
+  await page.clock.runFor(700)
+  await expect(page.locator('.hit-flash')).toBeVisible()
+  await expect(page.locator('.hit-dark')).toBeVisible()
+  const caption = page.locator('[data-part=caption]')
+  await expect(caption).toBeVisible()
+  // White behind the translucent strip makes both the fade and any overpaint by hit effects measurable.
+  await page.locator('[data-part=hud]').evaluate((node) => (node.style.backgroundColor = 'white'))
+  async function sample() {
+    const download = page.waitForEvent('download')
+    await page.locator('.film-buttons button').last().dispatchEvent('click')
+    const source = png(readFileSync(await (await download).path()))
+    return caption.evaluate(async (node, url) => {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const pen = canvas.getContext('2d', { willReadFrequently: true })!
+      pen.drawImage(image, 0, 0)
+      const frame = node.closest('.layer')!.getBoundingClientRect()
+      const red = (x: number, y: number) =>
+        pen.getImageData(
+          ((x - frame.x) * image.width) / frame.width,
+          ((y - frame.y) * image.height) / frame.height,
+          1,
+          1,
+        ).data[0]!
+      function centre(selector: string) {
+        const box = node.querySelector(selector)!.getBoundingClientRect()
+        return red(box.x + box.width / 2, box.y + box.height / 2)
+      }
+      const { left, right, top, height } = node.getBoundingClientRect()
+      const middle = top + height / 2
+      return {
+        hud: [red(2, 150), red(320, 150)],
+        fades: [red(left + 8, middle), red(right - 8, middle)],
+        backing: red(left + 19, top + height - 10),
+        dismiss: centre('svg:last-of-type'),
+        countdown: centre('i > b'),
+        frame: [left + 1, left + 3, right - 3, right + 1].map((x) => red(Math.round(x), middle)),
+        vertical: [red(left + 10, top + 6), red(left + 10, top + height - 6)],
+      }
+    }, source)
+  }
+  const base = await sample()
+  expect(base.hud).toEqual([255, 255])
+  expect(base.backing).toBeCloseTo(97, -1)
+  for (const fade of base.fades) {
+    expect(fade).toBeGreaterThan(145)
+    expect(fade).toBeLessThan(205)
+  }
+  expect(base.dismiss).toBeGreaterThan(150)
+  expect(base.countdown).toBeGreaterThan(165)
+  await page.locator('.automata-shell').evaluate((node) => (node.dataset.theme = 'retro'))
+  const retro = await sample()
+  expect(retro.frame).toEqual([244, 75, 5, 0])
+  expect(retro.vertical[0]!).toBeGreaterThan(retro.vertical[1]!)
+})
+
 test('G31, G38, G45: the saved Spanish frame matches the replay above the bar', async ({
   page,
   served,
@@ -51,18 +152,7 @@ test('G31, G38, G45: the saved Spanish frame matches the replay above the bar', 
     })
     await screenIs(page, 'lose')
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
-    await page.evaluate(() => {
-      const game = window as unknown as {
-        ownEvents: { on(name: string, fn: (items: { type: string }[]) => void): void }
-      }
-      game.ownEvents.on('feedback', (items) => {
-        if (!items.some((item) => item.type === 'flash')) return
-        const instant = performance.now()
-        performance.now = () => instant
-        queueMicrotask(() => document.querySelector<HTMLButtonElement>('.replay-bar .play')?.click())
-      })
-      window['__automata'].send('watch-replay')
-    })
+    await pauseOnFlash(page)
     await page.clock.runFor(1650)
     await expect(page.locator('.hit-edge')).toBeVisible()
     await expect(page.locator('.temporary.warn')).toHaveCSS('opacity', '1')

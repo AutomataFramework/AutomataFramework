@@ -13,6 +13,7 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
 | `npm run bake` | `bake_figures` | Make 3D splats. Use `npm run bake -- hero` for one figure. |
+| `npm run map bake` | `map_bake` | Bake level geometry or navmeshes into static map files. |
 | `npm run check` | `check_game` | Find mistakes or use `--graph` to see references. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
 | `npm run playtest risk` | `playtest_risk` | Compare cautious, greedy and novice play across seeds. |
@@ -36,7 +37,6 @@ For 2D, `npm run shot -- --pipelines` also records which shaders to prepare duri
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.
 
 ## Optional 3D command packs
-
 List @automataframework/world-builder in `automata.config.ts`. See `npx automata --help`. MCP announces changes.
 
 | Command | MCP tool | When to use it |

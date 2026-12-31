@@ -34,5 +34,6 @@
   "dev",
   "targets",
   "team",
+  "map-bake",
   "commands"
 ]

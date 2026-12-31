@@ -19,6 +19,7 @@ import * as core from '@automataframework/core'
 import { install3D } from '../../lib/install-3d.ts'
 import { create } from '../../../../create-automata/src/index.ts'
 import { places, skillProblems } from '../../../src/check-words/packages/skills.ts'
+import { reportName } from '../../../src/playtest/coldplay/report.ts'
 import { loadCommands } from '../../../src/commands/registry.ts'
 import { cli, mcp } from '../../lib/tools.ts'
 
@@ -325,6 +326,8 @@ test('everything a skill or the guide names is really there', () => {
         expect(Object.hasOwn(scripts, name), span).toBe(true)
         const command = commands.find((entry) => entry.name === name)
         for (const [, flag] of span.matchAll(/--([\w-]+)/g)) expect(command?.input.shape, span).toHaveProperty(flag!)
+      } else if (file === skillPath('run-the-gauntlet') && span === reportName) {
+        expect(commands.some(({ tool }) => tool === 'playtest_coldplay')).toBe(true)
       } else if (/\/|\.(json|ts|md|html|png)$/.test(span)) {
         if (file === skillPath('find-an-example') && span.startsWith('packages/examples-3d/'))
           expect(existsSync(join(tools, '../..', span)), span).toBe(true)

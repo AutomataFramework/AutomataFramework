@@ -7,6 +7,7 @@ import { commandRuns, through } from '../../game-browser/open.ts'
 import { startInput } from '../../game-runner/runs.ts'
 import type { Command, Io } from '../../lib/command-types.ts'
 import { fail, ok } from '../../lib/result.ts'
+import { coldplay } from './coldplay.ts'
 import { actionsOf } from '../personas/actions.ts'
 import { writePlaytestReport } from '../report.ts'
 import { secondsPerMinute, type RiskResult } from '../risk/frontier.ts'
@@ -125,4 +126,10 @@ export const playtestCommands = [
     input,
     run: riskCommand,
   },
-] satisfies Command[]
+  {
+    name: 'playtest coldplay',
+    tool: 'playtest_coldplay',
+    summary: 'Step through a built game blind as a player would.',
+    ...coldplay,
+  },
+] as const satisfies readonly Command[]

@@ -60,3 +60,19 @@ Pass only if the critic cannot reliably pick out the reference and the game hold
 - Finish with one full playthrough by a critic who has never seen the game.
 
 Passing `npm run check` alone does not mean the game is done. Pass the Gauntlet or write down the remaining gaps.
+
+Use fairness and all below only if automata playtest --help lists them.
+
+## Play it cold
+
+Before you show a person, have a critic who has not seen the code play for 90 seconds.
+
+1. Run `npm run build`. Start the critic in an empty folder. Give it the bar and these two commands only:
+   `automata playtest coldplay` and its `--session` form. Do not give it the code, the JSON or your reasons.
+2. The critic looks at each picture and the words on the HUD, then presses a key or taps.
+3. Every 20 seconds, and after every failure, it must answer four questions: what is the goal, whose fault was
+   that, how does it feel, what next.
+4. Read `coldplay.md`. A goal the critic got wrong is the biggest gap. A failure blamed on the game goes to
+   `automata playtest fairness`, which names the tick.
+
+Then run `automata playtest all`. Fix each line marked fail, or say why it is meant.

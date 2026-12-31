@@ -149,9 +149,10 @@ export async function openGame(
   env: Record<string, string | undefined>,
   say: (line: string) => void,
   options: OpenOptions,
+  connect = launch,
 ): Promise<Opened> {
   const server = await serve(join(cwd, 'dist'))
-  const browser = await launch(env, say).catch((error) => {
+  const browser = await connect(env, say).catch((error) => {
     server.close()
     throw error
   })

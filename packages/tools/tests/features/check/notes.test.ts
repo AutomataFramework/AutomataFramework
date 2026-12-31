@@ -215,3 +215,39 @@ test('check accepts French many and reports a missing or unknown plural category
   write(dir, 'messages/shop/fr.json', { coins: '{count} pièces' })
   expect((await cli(dir, ['check'])).said).toContain('"coins" in "fr" needs the plural category "one"')
 })
+
+test('check names the word when a plural is an object instead of a list of variants', async () => {
+  const dir = coinShop()
+  write(dir, 'messages/shop/en.json', { coins: { one: 'One coin', other: '{count} coins' } })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(1)
+  expect(said).toMatch(/messages\/shop\/en.json, line 2: .*"coins".*match/)
+})
+
+test('check catches misspelt plural keys and undeclared inputs even without notes', async () => {
+  const broken = { ...coins, match: { 'plural=one': 'One coin', 'plural=others': '{missing} other' } }
+  const dir = shop({ coins: [broken] }, { coins: [coins] })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(1)
+  expect(said).toMatch(/messages\/shop\/en.json.*"coins".*"plural=others".*other/)
+  expect(said).toMatch(/messages\/shop\/en.json.*"coins".*\{missing\}.*input/)
+})
+
+test('check catches missing plural forms without a translator note', async () => {
+  const dir = templateGame()
+  write(dir, 'messages/en.json', { howToPlay: 'Play', coins: [{ match: { 'count=one': 'One coin' } }] })
+  expect((await cli(dir, ['check'])).said).toContain('"coins" in "en" needs the plural category "other"')
+})
+
+test('a plural without notes must say what selects the forms', async () => {
+  const dir = templateGame()
+  write(dir, 'messages/en.json', {
+    howToPlay: 'Play',
+    coins: [{ match: { one: 'One', other: '{count} other' } }],
+    colour: [{ match: { 'colour=red': 'Red', 'colour=other': 'Other' } }],
+  })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(1)
+  expect(said).toMatch(/messages\/en.json.*"coins".*selector.*count=other/)
+  expect(said).not.toContain('"colour"')
+})

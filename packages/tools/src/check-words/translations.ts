@@ -1,7 +1,8 @@
-import { coreKinds, pluralCategories, pluralCategoryNames, type Problem } from '@automataframework/core'
+import { coreKinds, pluralCategories, pluralCategoryNames, type Path, type Problem } from '@automataframework/core'
 import { fileOf } from './message-files.ts'
 
-export type Messages = ReturnType<typeof coreKinds.messages.schema.parse>
+type Messages = ReturnType<typeof coreKinds.messages.schema.parse>
+export type LanguageFile = { texts: Messages; lineOf(path: Path): number }
 type Text = Messages[string]
 const categories: readonly string[] = pluralCategoryNames
 
@@ -13,10 +14,27 @@ function placeholders(lines: string[]) {
   return names
 }
 
+const pluralDeclaration = /^local\s+(\w+)\s*=\s*(\w+)\s*:\s*plural\b/
+
+function inferredCount(text: Text) {
+  if (typeof text === 'string') return
+  for (const { declarations, match } of text) {
+    for (const declaration of declarations ?? []) {
+      const local = pluralDeclaration.exec(declaration.trim())
+      if (local) return local[2]
+    }
+    for (const key of Object.keys(match)) {
+      const [selector, category] = key.split('=')
+      if (selector === 'count' || selector === 'plural' || (key !== 'other' && categories.includes(key))) return 'count'
+      if (category && category !== 'other' && categories.includes(category)) return selector
+    }
+  }
+}
+
 function pluralSelectors(count: string, declarations: string[] = []) {
   const selectors = new Set([count])
   for (const declaration of declarations) {
-    const local = /^local\s+(\w+)\s*=\s*(\w+)\s*:\s*plural\b/.exec(declaration.trim())
+    const local = pluralDeclaration.exec(declaration.trim())
     if (local && local[2] === count) selectors.add(local[1]!)
   }
   return selectors
@@ -26,23 +44,52 @@ function pluralProblems(
   file: string,
   language: string,
   key: string,
-  count: string,
+  noted: string | undefined,
   text: Text,
   required: readonly string[],
+  lineOf: (path: Path) => number,
 ) {
+  const count = noted ?? inferredCount(text)
+  if (!count) return []
   const problems: Problem[] = []
   const forms = new Set<string>()
-  for (const { declarations, match } of typeof text === 'string' ? [] : text) {
+  const variants = typeof text === 'string' ? [] : text
+  const example = variants[0]?.selectors?.[0] ?? count
+  for (const [index, { declarations, match, selectors: chosen }] of variants.entries()) {
     const selectors = pluralSelectors(count, declarations)
+    if (!noted && Object.keys(match).some((name) => categories.includes(name))) {
+      problems.push({
+        file,
+        line: lineOf([key, index, 'match']),
+        message: `The plural "${key}" in "${language}" has a case without a selector.`,
+        fix: `Name the selector in each case, for example "${chosen?.[0] ?? count}=other".`,
+      })
+    }
+    if (declarations?.length) {
+      const declared = new Set(declarations.map((line) => /^(?:input|local)\s+(\w+)/.exec(line.trim())?.[1]))
+      for (const name of placeholders(Object.values(match)))
+        if (!declared.has(name))
+          problems.push({
+            file,
+            line: lineOf([key, index, 'match']),
+            message: `The text "${key}" in "${language}" uses undeclared {${name}}.`,
+            fix: `Declare "input ${name}" or use the declared count {${count}}.`,
+          })
+    }
     for (const [name, words] of Object.entries(match)) {
       const equals = name.indexOf('=')
-      const category = equals >= 0 && selectors.has(name.slice(0, equals)) ? name.slice(equals + 1) : name
-      if (!categories.includes(category))
+      const selector = equals < 0 ? undefined : name.slice(0, equals)
+      const category = name.slice(equals + 1)
+      const valid =
+        selector === undefined
+          ? !chosen?.length
+          : selectors.has(selector) && (!chosen?.length || chosen.includes(selector))
+      if (!valid || !categories.includes(category))
         problems.push({
           file,
-          line: 1,
+          line: lineOf([key, index, 'match', name]),
           message: 'The text "' + key + '" in "' + language + '" has an invalid plural category "' + name + '".',
-          fix: 'Choose one of ' + categories.join(', ') + '.',
+          fix: `Use "${chosen?.[0] ?? count}=other" with a category from ${categories.join(', ')}.`,
         })
       else if (words) forms.add(category)
     }
@@ -51,9 +98,9 @@ function pluralProblems(
     if (!forms.has(category))
       problems.push({
         file,
-        line: 1,
+        line: lineOf([key]),
         message: 'The text "' + key + '" in "' + language + '" needs the plural category "' + category + '".',
-        fix: 'Add words for "' + count + '=' + category + '".',
+        fix: 'Add words for "' + example + '=' + category + '".',
       })
   return problems
 }
@@ -61,13 +108,13 @@ function pluralProblems(
 export function translationProblems(
   area: string,
   languages: readonly string[],
-  words: ReadonlyMap<string, Messages>,
+  words: ReadonlyMap<string, LanguageFile>,
   plurals: ReadonlyMap<string, string>,
 ) {
   const problems: Problem[] = []
   const files = languages.map((language) => {
     const file = fileOf(area, language)
-    return { file, language, texts: words.get(file), required: pluralCategories(language) }
+    return { file, language, ...words.get(file), required: pluralCategories(language) }
   })
   const keys = new Set(files.flatMap(({ texts }) => Object.keys(texts ?? {})).filter((key) => !key.startsWith('$')))
   for (const key of keys) {
@@ -80,11 +127,11 @@ export function translationProblems(
     const names = new Set(translations.flatMap(({ used }) => [...used]))
     const count = plurals.get(key)
     for (const {
-      entry: { file, language, texts, required },
+      entry: { file, language, texts, required, lineOf },
       text,
       used,
     } of translations) {
-      if (!texts) continue
+      if (!texts || !lineOf) continue
       if (!text) {
         problems.push({
           file,
@@ -94,7 +141,7 @@ export function translationProblems(
         })
         continue
       }
-      if (count) problems.push(...pluralProblems(file, language, key, count, text, required))
+      problems.push(...pluralProblems(file, language, key, count, text, required, lineOf))
       for (const name of names)
         if (!used.has(name))
           problems.push({

@@ -6,7 +6,16 @@
 
 - Format 1 theme files accept `style` and `tokens`. Choose `base`, `modern` or `retro` and override individual paint values such as `--map-floor`. The shell defaults to `base`, including for pixel art. Existing screens keep their current layout and colours.
 
-<!-- Public API: 695a7f8505f1c547076ea67f528f5867f0f0a88d9d0a3275cf49581f604ec11d -->
+<!-- Public API: 049f319cfe469aaa6c7b9871942c7723fb7d902194166aa731af9a86480e4172 -->
+
+### Hearing, route closures and body movement
+
+- Pass `{ skip: [listener, source] }` as the fifth argument to `hears` to ignore those body ids while checking for obstacles.
+- Pass `closedLinks` to `findPath` or a mesh walker's `moveTo` to block individual crossings. Use zero-based indices into the original `readNavigation` links. Request a new route when a door opens or closes.
+- Pass `{ reportGrounded: true }` as the fourth argument to `moveCharacter2D` to get `{ status, grounded }`. Three arguments still return `'free'` or `'crushed'`.
+- Use `applyBodyImpulse2D` for an impulse in newton seconds at the centre of mass. Use `setBodyAngularVelocity` to set a 3D body's spin in radians per second.
+
+<!-- Public API: ada153e72cfd928bd56a0ca88c2b8dbfd3d07ee49bb7639bb85766b45cf03659 -->
 
 ### Map geometry
 

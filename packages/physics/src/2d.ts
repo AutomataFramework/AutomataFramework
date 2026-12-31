@@ -40,6 +40,7 @@ export {
   bodyPosition2D,
   bodyVelocity2D,
   setBodyVelocity2D,
+  applyBodyImpulse2D,
   bodyRotation2D,
 } from './bodies-2d/bodies.ts'
 export { addSceneBodies2D } from './movement-2d/scene.ts'

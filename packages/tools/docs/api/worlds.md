@@ -55,7 +55,7 @@ export type NextPlace = { status: 'idle' | 'blocked' | 'arrived'; } | { status: 
 ### `PathFlags`
 
 ```typescript
-export type PathFlags = { readonly allow?: readonly LinkType[]; readonly refuse?: readonly LinkType[]; };
+export type PathFlags = { readonly allow?: readonly LinkType[]; readonly refuse?: readonly LinkType[]; readonly closedLinks?: readonly number[]; };
 ```
 
 ### `PathMap3D`
@@ -157,7 +157,7 @@ export declare function fromMap2D({ origin3D, scale }: MapPlane, position2D: Vec
 ### `hears`
 
 ```typescript
-export declare function hears(query: Sight, ear3D: Vector3D, sound3D: Vector3D, loudness: number): boolean;
+export declare function hears(query: Sight, ear3D: Vector3D, sound3D: Vector3D, loudness: number, ask?: WorldAsk3D): boolean;
 ```
 
 ### `landingFeelEntries`

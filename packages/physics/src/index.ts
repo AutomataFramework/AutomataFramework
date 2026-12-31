@@ -19,6 +19,7 @@ export {
   bodyRotation3D,
   bodyVelocity3D,
   setBodyVelocity3D,
+  setBodyAngularVelocity,
   placeBody3D,
   moveBodyTo3D,
   setBodyGravityScale3D,

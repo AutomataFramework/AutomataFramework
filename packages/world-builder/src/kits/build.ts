@@ -1,5 +1,6 @@
 import { cross, dot, normalize3D, subtract3D, length3D } from '@automataframework/core'
-import { primitive as scenePrimitive, type Primitive, type Point3D } from './geometry.ts'
+import type { Mitres } from './trim.ts'
+import { cutPrimitive, type Primitive, type Point3D } from './geometry.ts'
 
 type PartTag = 'structural' | 'detail'
 type Group = {
@@ -11,13 +12,17 @@ type Group = {
 }
 /** Creates a builder that groups kit primitives. */
 export function kitBuilder() {
+  return createKitBuilder()
+}
+
+export function createKitBuilder(cuts?: Mitres) {
   const groups = new Map<string, Group>()
   let total = 0
   function add(primitive: Primitive, position3D: Point3D, material: string, tag: PartTag, axis: 'x' | 'y' | 'z' = 'z') {
     const group: Group = groups.get(material) ?? { material, positions: [], normals: [], uv: [], parts: [] }
     groups.set(material, group)
     const first = group.positions.length / 3
-    const faces = scenePrimitive(primitive)
+    const faces = cutPrimitive(primitive, cuts)
     total += faces.length
     if (total > 100000) throw Error('Too many kit triangles.')
     const [dx, dy, dz] = position3D

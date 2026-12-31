@@ -13,7 +13,7 @@ import {
 import { findShell } from '../check-models/packages/shell.ts'
 import { fileOf, messageFiles } from './message-files.ts'
 import { readNotes } from './notes.ts'
-import { type Messages, translationProblems } from './translations.ts'
+import { type LanguageFile, translationProblems } from './translations.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
 export type Loaded = { path: string; kind: string; text: string; value: unknown }
@@ -85,7 +85,7 @@ export function wordProblems(
   const areas = existsSync(folder) && !onlyNotes ? (held.length > 0 ? held : ['']) : []
   const [first] = manifest.languages
   // Each area's words, by language; then every area's words in the first language, by word, for a name in two areas.
-  const words = new Map<string, Messages>()
+  const words = new Map<string, LanguageFile>()
   for (const area of areas)
     for (const language of manifest.languages) {
       const file = fileOf(area, language)
@@ -93,14 +93,19 @@ export function wordProblems(
         const parsed = parseJson(readFileSync(join(cwd, file), 'utf8'))
         if (!parsed.ok) throw Error()
         const result = coreKinds.messages.schema.safeParse(parsed.value)
-        if (result.success) words.set(file, result.data)
+        if (result.success) words.set(file, { texts: result.data, lineOf: parsed.lineOf })
         else {
-          const { line } = issuesToProblems(file, result.error.issues.slice(0, 1), parsed.lineOf)[0]!
+          const { line, path } = issuesToProblems(file, result.error.issues.slice(0, 1), parsed.lineOf)[0]!
+          const key = path[0]
+          const invalid = typeof key === 'string' && (parsed.value as Record<string, unknown>)[key]
           problems.push({
             file,
             line,
             message: 'The words for "' + language + '" need a text or a list of variants.',
-            fix: 'Give each variant a match with words for each case.',
+            fix:
+              invalid !== null && typeof invalid === 'object'
+                ? `Write "${key}" as a list of variants. Give each variant a "match" object with a selector and a category, such as "count=other".`
+                : 'Give each variant a match with words for each case.',
           })
         }
       } catch {
@@ -115,7 +120,7 @@ export function wordProblems(
   const base = new Map<string, string>()
   for (const area of areas) {
     const file = fileOf(area, first ?? '')
-    const own = words.get(file)
+    const own = words.get(file)?.texts
     if (!own) continue
     for (const key of Object.keys(own).filter((name) => !name.startsWith('$'))) {
       const other = base.get(key)
@@ -131,7 +136,7 @@ export function wordProblems(
   }
   const translations = new Map<string, string>()
   for (const [key, path] of base) {
-    const text = words.get(path)?.[key]
+    const text = words.get(path)?.texts[key]
     if (typeof text === 'string') translations.set(key, text)
   }
   const written = new Set(base.keys())
@@ -165,7 +170,7 @@ export function wordProblems(
       for (const [choice, name] of (item.choices ?? []).entries())
         for (const language of listed) {
           const translated = areas.some((area) => {
-            const text = words.get(fileOf(area, language))?.[name]
+            const text = words.get(fileOf(area, language))?.texts[name]
             return typeof text === 'string' && text.length > 0
           })
           if (!translated && !brought.has(name))
@@ -178,7 +183,7 @@ export function wordProblems(
         }
   }
   const read = [...words.values()]
-  const texts = new Set(read.flatMap((own) => Object.keys(own)).filter((name) => !name.startsWith('$')))
+  const texts = new Set(read.flatMap((language) => Object.keys(language.texts)).filter((name) => !name.startsWith('$')))
   const everyRead = read.length === areas.length * listed.size
   const checked = readNotes(cwd, notes, everyRead ? texts : undefined)
   problems.push(...checked.problems)

@@ -11,6 +11,12 @@
     "size": "computer",
     "source": "packages/create-automata/template-3d/src/main.ts"
   },
+  "3d-rules": {
+    "game": "sectors",
+    "tick": 31,
+    "size": "computer",
+    "source": "packages/examples-3d/sectors/src/main.ts"
+  },
   "hit-feel": {
     "game": "physics",
     "tick": 0,
@@ -65,11 +71,23 @@
     "size": "computer",
     "source": "packages/sample-3d/src/main.ts"
   },
+  "testing-with-automata": {
+    "game": "starter",
+    "tick": 31,
+    "size": "computer",
+    "source": "packages/create-automata/template/src/game.ts"
+  },
   "editing-content": {
     "game": "props",
     "tick": 0,
     "size": "computer",
     "source": "packages/examples-3d/props/src/main.ts"
+  },
+  "content-and-2d-essentials": {
+    "game": "lit2d",
+    "tick": 0,
+    "size": "computer",
+    "source": "examples/lit2d/src/main.ts"
   },
   "writing-an-extension": {
     "game": "troupe",

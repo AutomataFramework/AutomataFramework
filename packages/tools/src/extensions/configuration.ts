@@ -5,7 +5,7 @@ import { checkPath, memoryFolder } from '@automataframework/core'
 import { existsSync, realpathSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { importFresh } from '../lib/fresh-import.ts'
-import { defineTools, type Config, type ToolModule } from '../lib/tool-module.ts'
+import type { Config, ToolModule } from '../lib/tool-module.ts'
 import { validateBuilds } from '../lib/builds.ts'
 
 export function figureFiles(cwd: string, folder = 'public') {
@@ -63,10 +63,11 @@ export async function configuration(cwd: string, installed: readonly ToolModule[
       }),
     ),
   )
-  const config = existsSync(file)
-    ? (await importFresh<{ default: Config }>(file, cwd)).default
-    : defineTools({ modules: packs })
-  const modules = [...[...tools.values()].filter((module) => module !== undefined), ...config.modules]
+  const config = existsSync(file) ? (await importFresh<{ default: Partial<Config> }>(file, cwd)).default : undefined
+  const modules: ToolModule[] = [
+    ...[...tools.values()].filter((module) => module !== undefined),
+    ...(config?.modules ?? packs),
+  ]
   const builds = modules.flatMap((module) => module.builds ?? [])
   const owners = new Map<string, string>()
   function claim(type: string, name: string, owner: string) {

@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "kind": "playtestPack",
+  "game": "test-game",
+  "build": "f92f53cc54bbe248",
+  "size": { "width": 1280, "height": 720, "touch": false },
+  "actions": ["pointer"],
+  "attempts": [
+    {
+      "seed": 1283190581,
+      "players": 1,
+      "from": "start",
+      "runs": [
+        [1, 0],
+        [95, 1, [0, 300, 160]],
+        [264, 0]
+      ],
+      "end": { "tick": 360, "hash": "2f5d31368d53c050", "outcome": "lose" },
+      "signals": { "restartMilliseconds": 409, "quit": false, "confusionPauses": [] }
+    },
+    {
+      "seed": 1283190581,
+      "players": 1,
+      "from": "state",
+      "runs": [
+        [3, 0],
+        [60, 1, [0, 420, 250]],
+        [59, 1, [0, 520, 90]]
+      ],
+      "end": { "tick": 203, "hash": "ab99c1abb4da0f36", "outcome": "win" },
+      "signals": { "restartMilliseconds": null, "quit": false, "confusionPauses": [] },
+      "state": "H4sIAAAAAAAAE7WRwU7DMBBE/2W4WtXGISTeM0f+APVgbKcxTe3IdgRVlX9HTuEEV26jXWnek+aG4s0ZPDQC2TkLbuTQNoq6ellmfXUpg19v8BZM21EgrsXEiwOHdZ4FTrrmG9zic7QOjBgcBIxOyddCEsgmJgduxE7LL24sYNmryjQx2AzuBKzTZcrgZhNYpmv2Jv9AXCi+eHc3WWL2xccgnyv3E/woSeAKlh1tAnnSi7v/zj5YMIxPZq5OH96WaTeanD9NZY9JW79msBIwcY4JjIdxtLIdUduKTuCSVreJP9DdN1r9O3mfolaH9fJWEwm8r5fFh1MdRvx2k706tIpo6FWn2r6nfldtOnlQRD0NRFJR87Rtx+0L3beXjAgCAAA="
+    }
+  ]
+}

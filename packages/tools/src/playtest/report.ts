@@ -1,6 +1,8 @@
 import { lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type { Play } from '@automataframework/core'
+import type { Io } from '../lib/command-types.ts'
+import { fail, ok } from '../lib/result.ts'
+import type { Play, Problem } from '@automataframework/core'
 import type { ReadingStatus } from './probe.ts'
 import type { PersonaName } from './timeline.ts'
 
@@ -25,7 +27,7 @@ export type PlaytestReport = {
     'progress' | 'vitality' | 'reward' | 'place' | 'hazards' | 'risks' | 'view2D' | 'evasive',
     ReadingStatus
   >
-  results: { risk?: unknown; fairness?: unknown; entropy?: unknown; pacing?: unknown }
+  results: { risk?: unknown; fairness?: unknown; entropy?: unknown; pacing?: unknown; humans?: unknown }
   findings: Finding[]
   coverage: { ticksPlayed: number; seedsFinished: number; stoppedEarly: boolean }
 }
@@ -89,4 +91,22 @@ export function writePlaytestReport(
     writeFileSync(path, text)
   }
   return result
+}
+
+export function finishReport(
+  io: Io,
+  output: string,
+  report: PlaytestReport,
+  evidence: Map<Finding, Play>,
+  section: string,
+) {
+  const written = writePlaytestReport(io.cwd, output, report, evidence, section)
+  const problems: Problem[] = []
+  for (const finding of written.findings) {
+    const message = `${finding.level} ${finding.id} ${JSON.stringify(finding.evidence)}`
+    if (finding.level === 'fail')
+      problems.push({ file: join(output, 'report.json'), line: 1, message, fix: finding.fix })
+    else io.say(message + ' ' + finding.fix)
+  }
+  return problems.length ? fail(problems) : ok(written)
 }

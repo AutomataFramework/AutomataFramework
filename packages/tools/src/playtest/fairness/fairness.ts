@@ -8,7 +8,7 @@ import type { Finding, PlaytestReport } from '../report.ts'
 import { type Lab, type Timeline, playOf, runTimeline } from '../timeline.ts'
 import { escape, type Escape } from './escape.ts'
 import { inputEaten, type InputProof } from './input-eaten.ts'
-import { telegraph, windowTicks, type Explain, type Telegraph } from './telegraph.ts'
+import { telegraph, windowTicks, type Explain, type Proof, type Telegraph } from './telegraph.ts'
 
 export type { Proof } from './telegraph.ts'
 export type IncidentReport = Incident & { telegraph: Telegraph; escape: Escape; input: InputProof }
@@ -22,7 +22,7 @@ type Options = PlaytestReport['run'] & {
   tick?: number
 }
 
-function recorded<GameState>(lab: Lab<GameState>, play: core.Play) {
+function recorded<GameState>(lab: Lab<GameState>, play: core.Play, initial?: core.Round) {
   const { runs, end, seed, players, owned, here, episode, plus, carried } = play
   if (play.game && play.game !== lab.about.game) throw Error('This play belongs to another game.')
   if (play.edits?.length) throw Error('Record a play without live content edits.')
@@ -37,7 +37,8 @@ function recorded<GameState>(lab: Lab<GameState>, play: core.Play) {
   }
   let index = 0
   let remaining = 0
-  const timeline = runTimeline(lab, { ...start, ticks: end.tick }, () => {
+  const ticks = end.tick - (initial?.first ?? 0)
+  const timeline = runTimeline(lab, { ...start, ticks, ...(initial && { initial }) }, () => {
     if (!remaining) remaining = runs[index++]![0]
     remaining--
     return runs[index - 1]![1]
@@ -74,7 +75,7 @@ export function runFairness<GameState>(lab: Lab<GameState>, options: Options) {
             level,
             fix,
             seed: timeline.start.seed,
-            tick: Math.max(0, tick - windowTicks),
+            tick: Math.max(timeline.round.first, tick - windowTicks),
             ...(name && { persona: name }),
             evidence: { incidentTick: tick, ...facts },
           }
@@ -93,7 +94,7 @@ export function runFairness<GameState>(lab: Lab<GameState>, options: Options) {
   }
 
   for (const seed of seeds) {
-    if (play) inspect(recorded(lab, play))
+    if (play) inspect(recorded(lab, play, initial))
     else {
       for (const name of ['greedy', 'novice'] as const) {
         const next = persona(name, seed, actions)
@@ -133,7 +134,7 @@ export function runFairness<GameState>(lab: Lab<GameState>, options: Options) {
     ...lab.about,
     run: {
       seeds,
-      seconds: play ? core.secondsFromTicks(play.end.tick) : seconds,
+      seconds: play ? core.secondsFromTicks(coverage.ticksPlayed) : seconds,
       players: play?.players ?? players,
       ...(state && { state }),
     },
@@ -143,4 +144,23 @@ export function runFairness<GameState>(lab: Lab<GameState>, options: Options) {
     coverage,
   }
   return { report, fairness, evidence }
+}
+
+export function fairnessTable({ incidents, cheapRate }: FairnessResult) {
+  const checks = ['telegraph', 'escape', 'input'] as const
+  return [
+    '',
+    '## Fairness',
+    '',
+    `${incidents.length} incidents, ${(100 * cheapRate).toFixed(1)}% with a violation.`,
+    '',
+    '| Check | Proven | Violated | Unproven |',
+    '| --- | --- | --- | --- |',
+    ...checks.map((check) => {
+      const total = (proof: Proof) =>
+        incidents.filter((incident: IncidentReport) => incident[check].proof === proof).length
+      return `| ${check} | ${total('proven')} | ${total('violated')} | ${total('unproven')} |`
+    }),
+    '',
+  ].join('\n')
 }

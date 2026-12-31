@@ -1,11 +1,15 @@
 import type { routes } from '../../../../lib/adapters.ts'
 import { brief, options, glb } from './model.ts'
 
-const base = 'api.tripo3d.ai/v2/openapi/'
-const submit = base + 'task'
-const read = base + 'task/mesh'
-const done = (file: string, type: string) => () =>
-  Response.json({ data: { type, status: 'success', output: { model: 'https://api.tripo3d.ai/' + file } } })
+const base = 'openapi.tripo3d.ai/v3/'
+const submit = base + 'generation/text-to-model'
+const read = base + 'tasks/mesh'
+const accepted = (task_id: string) => () => Response.json({ code: 0, data: { task_id } })
+const done = (task_id: string, type: string) => () =>
+  Response.json({
+    code: 0,
+    data: { task_id, type, status: 'success', output: { model_url: 'https://openapi.tripo3d.ai/' + task_id + '.glb' } },
+  })
 export const tripoFixture = {
   brief,
   options,
@@ -14,15 +18,19 @@ export const tripoFixture = {
   charges: [0.4],
   waits: [5_000],
   routes(): ReturnType<typeof routes> {
-    const tasks = ['mesh', 'low', 'rig']
     return {
-      [submit]: () => Response.json({ data: { task_id: tasks.shift() } }),
-      [read]: done('mesh.glb', 'text_to_model'),
-      [base + 'upload']: () => Response.json({ data: { image_token: 'file_1' } }),
-      [base + 'task/low']: done('mesh.glb', 'highpoly_to_lowpoly'),
-      [base + 'task/rig']: done('rig.glb', 'animate_rig'),
-      'api.tripo3d.ai/mesh.glb': glb,
-      'api.tripo3d.ai/rig.glb': glb,
+      [submit]: accepted('mesh'),
+      [read]: done('mesh', 'text_to_model'),
+      [base + 'files']: () => Response.json({ code: 0, data: { file_token: 'file_1' } }),
+      [base + 'generation/image-to-model']: accepted('image'),
+      [base + 'tasks/image']: done('image', 'image_to_model'),
+      [base + 'mesh/decimate']: accepted('low'),
+      [base + 'tasks/low']: done('low', 'highpoly_to_lowpoly'),
+      [base + 'animations/rig']: accepted('rig'),
+      [base + 'tasks/rig']: done('rig', 'animate_rig'),
+      'openapi.tripo3d.ai/mesh.glb': glb,
+      'openapi.tripo3d.ai/low.glb': glb,
+      'openapi.tripo3d.ai/rig.glb': glb,
     }
   },
 }

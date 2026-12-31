@@ -9,25 +9,17 @@ const prices = {
   rigCents: 25,
 }
 
-async function submit(request: RequestJson, type: string, body: object) {
-  const result = await request<{ data?: { task_id: string } }>('task', { type, ...body })
+async function submit(request: RequestJson, path: string, body: object) {
+  const result = await request<{ data?: { task_id: string } }>(path, body)
   if (!result.data?.task_id) throw Error('Tripo rejected the task.')
   return result.data.task_id
-}
-
-function processModel(type: string, cents: number, fields: object): Step {
-  return {
-    type,
-    cents,
-    submit: (request, original_model_task_id) => submit(request, type, { original_model_task_id, ...fields }),
-  }
 }
 
 export const tripo = modelAdapter({
   name: 'tripo',
   label: 'Tripo',
-  host: 'api.tripo3d.ai',
-  path: '/v2/openapi/',
+  host: 'openapi.tripo3d.ai',
+  path: '/v3/',
   key: 'TRIPO_API_KEY',
   plan(brief, options) {
     const model = options.model ?? 'v3.5-20261108'
@@ -37,39 +29,42 @@ export const tripo = modelAdapter({
       {
         cents: prices.texturedCents,
         async submit(request) {
-          const settings = { model_version: model, model_seed: seed, texture_seed: seed, texture: true }
+          const settings = { model, model_seed: seed, texture_seed: seed, texture: true }
           if (!inputs.length)
-            return submit(request, 'text_to_model', { ...settings, prompt: brief.prompt, image_seed: seed })
-          const upload = await request<{ data?: { image_token: string } }>(
-            'upload',
+            return submit(request, 'generation/text-to-model', { ...settings, prompt: brief.prompt, image_seed: seed })
+          const upload = await request<{ data?: { file_token: string } }>(
+            'files',
             multipart({}, 'file', inputs.slice(0, 1)),
           )
-          if (!upload.data?.image_token) throw Error('Tripo rejected the image.')
-          const file = { type: 'image', file_token: upload.data.image_token }
-          return submit(request, 'image_to_model', { ...settings, file })
+          if (!upload.data?.file_token) throw Error('Tripo rejected the image.')
+          return submit(request, 'generation/image-to-model', { ...settings, input: upload.data.file_token })
         },
       },
     ]
     if (triangles)
-      steps.push(
-        processModel('highpoly_to_lowpoly', prices.smartRemeshCents, {
-          model_version: 'P-v2.0-20251225',
-          face_limit: triangles,
-          quad: false,
-        }),
-      )
-    if (options.rig) steps.push(processModel('animate_rig', prices.rigCents, { out_format: 'glb' }))
+      steps.push({
+        type: 'highpoly_to_lowpoly',
+        cents: prices.smartRemeshCents,
+        submit: (request, input) =>
+          submit(request, 'mesh/decimate', { input, model: 'v2.0', face_limit: triangles, quad: false }),
+      })
+    if (options.rig)
+      steps.push({
+        type: 'animate_rig',
+        cents: prices.rigCents,
+        submit: (request, input) => submit(request, 'animations/rig', { input, out_format: 'glb' }),
+      })
     return { model, steps }
   },
   async poll(request, task, expected) {
     const { data } = await request<{
-      data?: { type?: string; status: string; output?: { model?: string; pbr_model?: string; base_model?: string } }
-    }>('task/' + encodeURIComponent(task))
+      data?: { type?: string; status: string; output?: { model_url?: string } }
+    }>('tasks/' + encodeURIComponent(task))
     if (data?.status === 'queued' || data?.status === 'running') return
     if (data?.status !== 'success') throw Error('Tripo task failed or was canceled.')
     if (expected && data.type !== expected)
       throw Error('Tripo has not completed the requested steps. Use --again to restart.')
-    const url = data.output?.pbr_model ?? data.output?.model ?? data.output?.base_model
+    const url = data.output?.model_url
     if (!url) throw Error('Tripo returned no GLB.')
     return url
   },

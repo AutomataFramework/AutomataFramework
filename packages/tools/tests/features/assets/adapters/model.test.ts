@@ -59,11 +59,15 @@ async function imageBodies(adapter: AssetAdapter, fixture: (typeof providers)[nu
       expect(await second!.clone().json()).toEqual({ subscription_key: 'job' })
       expect(await run.requests[2]!.clone().json()).toEqual({ task_uuid: 'model' })
     } else {
-      expect(second!.url).toEndWith('/v2/openapi/task')
-      expect(await second!.clone().json()).toMatchObject({
-        type: 'image_to_model',
-        file: { type: 'image', file_token: 'file_1' },
+      expect(file.type).toBe('image/png')
+      expect(first!.url).toBe('https://openapi.tripo3d.ai/v3/files')
+      expect(second!.url).toEndWith('/v3/generation/image-to-model')
+      expect(await second!.clone().json()).toEqual({
+        input: 'file_1',
+        model: 'v3.5-20261108',
         model_seed: 15,
+        texture_seed: 15,
+        texture: true,
       })
     }
   }
@@ -99,15 +103,34 @@ for (const { adapter, fixture, charges, total, target } of [
     expect(run.spending.spent()).toBe(total)
     expect(run.charges).toEqual(charges)
     expect(run.tasks).toEqual(['mesh', 'low', 'rig'])
-    const previous = adapter === meshy ? 'input_task_id' : 'original_model_task_id'
+    if (adapter === tripo) {
+      expect(run.requests.map((request) => request.method + ' ' + new URL(request.url).pathname)).toEqual([
+        'POST /v3/generation/text-to-model',
+        'GET /v3/tasks/mesh',
+        'POST /v3/mesh/decimate',
+        'GET /v3/tasks/low',
+        'POST /v3/animations/rig',
+        'GET /v3/tasks/rig',
+        'GET /rig.glb',
+      ])
+      expect(await run.requests[0]!.json()).toEqual({
+        prompt: brief.prompt,
+        model: 'v3.5-20261108',
+        model_seed: 15,
+        image_seed: 15,
+        texture_seed: 15,
+        texture: true,
+      })
+    }
+    const previous = adapter === meshy ? 'input_task_id' : 'input'
     expect(await run.requests[2]!.json()).toMatchObject({
       [target]: 3500,
       [previous]: 'mesh',
-      ...(adapter === tripo && { type: 'highpoly_to_lowpoly' }),
+      ...(adapter === tripo && { model: 'v2.0', quad: false }),
     })
     expect(await run.requests[4]!.json()).toMatchObject({
       [previous]: 'low',
-      ...(adapter === tripo && { type: 'animate_rig' }),
+      ...(adapter === tripo && { out_format: 'glb' }),
     })
     expect(run.requests.at(-1)!.url).toEndWith('/rig.glb')
   })
@@ -172,4 +195,78 @@ test('a transient 503 resumes polling without resubmitting', async () => {
   await run.adapter.generate(brief, options, run.host)
   expect(run.waits).toEqual([5_000, 5_000])
   expect(run.charges).toEqual([0.4])
+})
+
+test.each(['Canceled', 'NeedSelection', 'Unknown'])(
+  'Rodin stops immediately on %s even with an active job',
+  async (status) => {
+    const network = rodinFixture.routes()
+    network[rodinFixture.read] = () => Response.json({ jobs: [{ status: 'Generating' }, { status }] })
+    using run = setup(rodin, network)
+    await expect(run.adapter.generate(brief, options, run.host)).rejects.toThrow('Rodin task failed')
+    expect(run.waits).toEqual([5_000])
+    expect(run.requests).toHaveLength(2)
+  },
+)
+
+test('Rodin waits for all active jobs to finish', async () => {
+  const network = rodinFixture.routes()
+  const done = network[rodinFixture.read]!
+  network[rodinFixture.read] = () => {
+    network[rodinFixture.read] = done
+    return Response.json({ jobs: ['Created', 'Waiting', 'Generating', 'Done'].map((status) => ({ status })) })
+  }
+  using run = setup(rodin, network)
+  await run.adapter.generate(brief, options, run.host)
+  expect(run.waits).toEqual([5_000, 5_000])
+})
+
+test.each(['RIFF1234WAVE', '\x89PNG'])('invalid image header %# never reaches the provider', async (header) => {
+  using run = setup(tripo, tripoFixture.routes())
+  const inputs = [{ path: 'pilot.png', bytes: Buffer.from(header, 'latin1') }]
+  await expect(run.adapter.generate(brief, { ...options, inputs }, run.host)).rejects.toThrow('PNG, JPEG or WebP')
+  expect(run.requests).toEqual([])
+})
+
+test('Tripo uploads the detected JPEG type even with a PNG filename', async () => {
+  using run = setup(tripo, tripoFixture.routes())
+  const inputs = [{ path: 'pilot.png', bytes: Uint8Array.of(0xff, 0xd8, 0xff) }]
+  await run.adapter.generate(brief, { ...options, inputs, remesh: 4000 }, run.host)
+  const file = (await run.requests[0]!.formData()).get('file') as File
+  expect(file.type).toBe('image/jpeg')
+  expect(file.name).toBe('input.jpeg')
+})
+
+test.each([0, 0.125, 1.25])('perCallUsd of %f covers the full generation, remesh and rig', async (amount) => {
+  using run = setup(tripo, tripoFixture.routes(), amount)
+  run.host.setting = (key) => (key === 'perCallUsd' ? amount : undefined)
+  const values = { ...options, remesh: 3500, rig: true }
+  expect(run.adapter.estimateCost!(brief, values, run.host)).toBe(amount)
+  const result = await run.adapter.generate(brief, values, run.host)
+  expect(run.charges).toEqual([amount, 0, 0])
+  expect(run.spending.spent()).toBe(amount)
+  expect(result.provenance.costUsd).toBe(amount)
+  expect(run.tasks).toEqual(['mesh', 'low', 'rig'])
+})
+
+test('polling and transient retries share the same 20 minutes with a fixed clock', async () => {
+  const network = tripoFixture.routes()
+  let calls = 0
+  network[tripoFixture.read] = () =>
+    ++calls % 2 ? new Response(null, { status: 503 }) : Response.json({ data: { status: 'running' } })
+  using run = setup(tripo, network)
+  await expect(run.adapter.generate(brief, options, run.host)).rejects.toThrow('20 minutes')
+  expect(run.waits).toEqual(Array(240).fill(5_000))
+  expect(calls).toBe(240)
+})
+
+test('a 503 attributed to a different provider does not trigger a retry', async () => {
+  const network = tripoFixture.routes()
+  network[tripoFixture.read] = () => {
+    throw Error('Other answered 503.')
+  }
+  using run = setup(tripo, network)
+  await expect(run.adapter.generate(brief, options, run.host)).rejects.toThrow('Other answered 503.')
+  expect(run.waits).toEqual([5_000])
+  expect(run.requests).toHaveLength(2)
 })

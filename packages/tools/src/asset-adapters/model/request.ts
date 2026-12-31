@@ -1,10 +1,10 @@
 import type { AdapterContext, AssetInput } from '../contract/contract.ts'
 
 export function imageType(image: AssetInput) {
-  const head = Buffer.from(image.bytes.subarray(0, 4)).toString('latin1')
-  if (head === '\x89PNG') return 'png'
+  const head = Buffer.from(image.bytes.subarray(0, 12)).toString('latin1')
+  if (head.startsWith('\x89PNG\r\n\x1a\n')) return 'png'
   if (head.startsWith('\xff\xd8\xff')) return 'jpeg'
-  if (head === 'RIFF') return 'webp'
+  if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') return 'webp'
   throw Error('Use a PNG, JPEG or WebP image for --input.')
 }
 
@@ -29,9 +29,16 @@ export type RequestJson = <Result>(path: string, data?: object) => Promise<Resul
 export function transport(context: AdapterContext, base: string, key: string, label: string) {
   const authorization = 'Bearer ' + context.secret(key)
   const deadline = context.now().getTime() + 1_200_000
+  let remaining = 240
   function check() {
     context.signal.throwIfAborted()
-    if (context.now().getTime() >= deadline) throw Error(label + ' timed out after 20 minutes.')
+    if (context.now().getTime() >= deadline || remaining < 0) throw Error(label + ' timed out after 20 minutes.')
+  }
+  async function sleep() {
+    remaining--
+    check()
+    await context.wait(5_000)
+    check()
   }
   async function retry<Result>(read: () => Promise<Result>, attempt = 1): Promise<Result> {
     check()
@@ -39,8 +46,10 @@ export function transport(context: AdapterContext, base: string, key: string, la
       return await read()
     } catch (error) {
       check()
-      if (attempt >= 3 || !(error instanceof Error) || !/^\w+ answered (429|5\d\d)\./.test(error.message)) throw error
-      await context.wait(5_000)
+      const prefix = label + ' answered '
+      if (attempt >= 3 || !(error instanceof Error) || !error.message.startsWith(prefix)) throw error
+      if (!/^(429|5\d\d)\./.test(error.message.slice(prefix.length))) throw error
+      await sleep()
       return retry(read, attempt + 1)
     }
   }
@@ -53,5 +62,5 @@ export function transport(context: AdapterContext, base: string, key: string, la
     )
     return response.json()
   }
-  return { check, request, download: (url: string) => retry(() => context.download(url)) }
+  return { check, sleep, request, download: (url: string) => retry(() => context.download(url)) }
 }

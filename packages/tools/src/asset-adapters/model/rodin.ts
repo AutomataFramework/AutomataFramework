@@ -11,6 +11,8 @@ const prices = {
   extremeHigh: 0.5,
 }
 
+const activeOrDone = new Set(['Created', 'Waiting', 'Generating', 'Done'])
+
 export const rodin = modelAdapter({
   name: 'rodin',
   label: 'Rodin',
@@ -54,7 +56,7 @@ export const rodin = modelAdapter({
   async poll(request, task) {
     const [task_uuid, subscription_key] = JSON.parse(task) as [string, string]
     const { jobs } = await request<{ jobs?: { status: string }[] }>('status', { subscription_key })
-    if (!jobs?.length || jobs.some((job) => job.status === 'Failed')) throw Error('Rodin task failed.')
+    if (!jobs?.length || jobs.some((job) => !activeOrDone.has(job.status))) throw Error('Rodin task failed.')
     if (jobs.some((job) => job.status !== 'Done')) return
     const { list } = await request<{ list?: { name: string; url: string }[] }>('download', { task_uuid })
     const file = list?.find((item) => item.name.toLowerCase().endsWith('.glb'))

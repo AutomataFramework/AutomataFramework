@@ -133,14 +133,21 @@ Keys and gamepads keep their own row with **Next**.
 
 ## Goals and the minimap
 
-With the goals and maps extensions and their UI entries enabled, add these items beside ordinary HUD chips.
+Top-left text, counts and bars share one row in file order. The goal sits below it, or beside it in a game box
+up to 240 pixels tall. Top-right chips sit below the system buttons. Other slots keep their positions.
+
+With the goals and maps extensions and their UI entries enabled, try this HUD in a game with a score.
 
 ```json
 [
+  { "type": "text", "where": "top-left", "label": "score", "shows": "game.score", "icon": "star" },
   { "type": "goal", "where": "top", "goals": "quest" },
   { "type": "minimap", "where": "top-left", "map": "town" }
 ]
 ```
+
+The goal and minimap have fixed places regardless of `where`. A game box at least 700 pixels wide and 421 pixels
+tall shows a 168 by 108 minimap beside the system buttons. Smaller boxes put **Map** inside the button group.
 
 The first open required goal appears for four seconds after a goal change, resume or peek.
 The minimap appears during movement and for three seconds after movement, discovery, a goal change or a peek.

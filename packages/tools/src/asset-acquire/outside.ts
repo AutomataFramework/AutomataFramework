@@ -2,9 +2,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { spawn } from 'node:child_process'
-import { lstatSync, mkdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
+import { acquireFolder, cliAdapter } from '../asset-adapters/bridges/cli.ts'
+import { mcpAdapter } from '../asset-adapters/bridges/mcp.ts'
 import type { AdapterContext, AssetAdapter, AssetCapability } from '../asset-adapters/contract/contract.ts'
 import type { Outside } from '../asset-adapters/contract/outside.ts'
 import type { loadAdapterSettings } from '../asset-adapters/settings.ts'
@@ -51,6 +51,22 @@ export function extension(capability: AssetCapability, bytes: Uint8Array) {
 }
 
 export type Settings = ReturnType<typeof loadAdapterSettings>
+export function withBridges(io: Io, settings: Settings, registered: readonly AssetAdapter[]) {
+  const { PATH, HOME } = io.env
+  const env = { ...(PATH && { PATH }), ...(HOME && { HOME }) }
+  const outside = io.outside ?? real
+  const adapters = [...registered]
+  for (const { name, config } of settings.bridges) {
+    if (adapters.some((adapter) => adapter.name === name))
+      throw Error('Asset adapter ' + name + ' is already registered. Rename the bridge in adapters.json.')
+    adapters.push(
+      config.kind === 'cli'
+        ? cliAdapter(name, config, io.cwd)
+        : mcpAdapter(name, config, (server) => outside.connect(server), io.cwd, env),
+    )
+  }
+  return adapters
+}
 export function context(
   io: Io,
   settings: Settings,
@@ -111,10 +127,7 @@ export function context(
       return bytes
     },
     run(command, input) {
-      const cwd = join(io.cwd, 'intake/.acquire')
-      for (const dir of [join(io.cwd, 'intake'), cwd])
-        if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) throw Error('Remove the intake link.')
-      mkdirSync(cwd, { recursive: true })
+      const cwd = acquireFolder(io.cwd)
       const env = Object.fromEntries((adapter.secrets ?? []).map((key) => [key, secret(key)]))
       return outside.start(command, input, { cwd, env: { PATH: io.env.PATH, HOME: io.env.HOME, ...env } })
     },

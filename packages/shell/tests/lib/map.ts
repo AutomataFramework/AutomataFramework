@@ -17,6 +17,8 @@ export function addMap(dir: string, always = false) {
   write('config/controls', controls)
   const hud = read('screens/hud')
   hud.items = [
+    { type: 'text', where: 'top-left', label: 'stars', shows: 'game.score', icon: 'star' },
+    { type: 'text', where: 'top-left', label: 'time', shows: 'game.seconds', icon: 'circle' },
     { type: 'minimap', where: 'top-left', map: 'town', show: always ? { when: ['always'] } : undefined },
     { type: 'goal', goals: 'quest', where: 'top' },
   ]

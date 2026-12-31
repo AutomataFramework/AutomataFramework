@@ -157,13 +157,24 @@ export async function audit(page: Page, viewportName: Frame, zeroInsets = false)
               ellipsis.push(element.textContent?.trim() ?? '')
             else fail('overflow', name(element))
           }
-          if (!scrolls(style.overflowY) && element.scrollHeight > element.clientHeight) fail('clipped', name(element))
+          // A glyph can paint beyond a line box with visible overflow. Check its clipping ancestors below.
+          const clips = style.overflowY === 'hidden' || style.overflowY === 'clip'
+          if (
+            (clips || boxes.includes(element) || controls.includes(element)) &&
+            !scrolls(style.overflowY) &&
+            element.scrollHeight > element.clientHeight
+          )
+            fail('clipped', name(element))
         }
         const area = visibleBox(element)
         if (!area.width || !area.height) continue
         for (let parent = element.parentElement; parent; parent = parent.parentElement) {
           const boundary = getComputedStyle(parent)
-          const limit = rect(parent)
+          // The game and host bars are positioned against the viewport. Their static body has no flow height.
+          const limit =
+            (parent === document.body && !parent.clientHeight) || parent === document.documentElement
+              ? viewport
+              : rect(parent)
           if (
             (['hidden', 'clip'].includes(boundary.overflowX) && (area.left < limit.left || area.right > limit.right)) ||
             (['hidden', 'clip'].includes(boundary.overflowY) && (area.top < limit.top || area.bottom > limit.bottom))

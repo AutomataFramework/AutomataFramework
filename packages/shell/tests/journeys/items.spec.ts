@@ -194,7 +194,7 @@ test('B40 · Spanish large type keeps the grid, card and gear controls apart', a
       return file
     })
     await open(page, copy.url, '?pack&touch')
-    await page.locator('.select-pair button').first().click()
+    await page.locator('[data-action=menu]').click()
     const grid = page.locator('[data-pack]')
     const filters = await grid.locator('nav').boundingBox()
     const bread = grid.getByRole('button', { name: /Pan ×5/ })

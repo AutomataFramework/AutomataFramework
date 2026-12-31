@@ -54,7 +54,9 @@ function writeContent(directory: string, bars: boolean, geometry?: MapGeometryFi
   changeFile(directory, 'screens/hud.json', (file) => ({
     ...file,
     items: [
-      ...(file['items'] as unknown[]),
+      { type: 'text', shows: 'game.score', label: 'stars', icon: 'star', where: 'top-left' },
+      { type: 'count', shows: 'game.score', label: 'stars', icon: 'heart', of: 3, where: 'top-left' },
+      { type: 'text', shows: 'game.seconds', label: 'time', icon: 'circle', where: 'top-left' },
       { type: 'goal', goals: 'quest', where: 'top-left', show: { when: ['always'] } },
       {
         type: 'minimap',
@@ -91,6 +93,7 @@ export async function uiGame(bars = false, geometry?: MapGeometryFile) {
     return {
       built,
       url: server.url + '?market&wayfind',
+      hudUrl: server.url + '?pack',
       async close() {
         await server.close()
         remove()

@@ -90,6 +90,11 @@ test('the minimap tracks the player while the Map screen fits the same five path
         await page.setViewportSize(viewports[size])
         await setInsets(page, size, frame === 'zero')
         await frames(page, 4)
+        if (view === '.hud' && size !== 'desk') {
+          await expect(drawing).toBeHidden()
+          await expect(page.locator('[data-action=map]')).toBeVisible()
+          continue
+        }
         errors.push(await checkFloor(drawing, view === '.hud' ? 6 : 24))
       }
       if (view === '.hud') await page.locator('.hud button:has(.drawing)').click()

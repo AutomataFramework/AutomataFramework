@@ -58,6 +58,17 @@ const adapterSchema = z.union([
     arguments: z.record(text, z.json()),
   }),
 ])
+export type BridgeConfig = Extract<z.output<typeof adapterSchema>, { kind: string }>
+const keys = ['prompt', 'subject', 'seed', 'longest', 'language', 'manner', 'seconds', 'triangles'] as const
+export type TemplateKey = (typeof keys)[number]
+export const placeholder = /\{([^{}]*)\}/g
+export function validateTemplate(value: Json): void {
+  if (typeof value === 'string') {
+    for (const [token, key] of value.matchAll(placeholder))
+      if (!keys.some((name) => name === key)) throw Error('Unknown template placeholder ' + token + '.')
+  } else if (value && typeof value === 'object') Object.values(value).forEach(validateTemplate)
+}
+
 const globalSchema = z.strictObject({
   ...shared,
   adapters: z.record(text, adapterSchema).optional(),
@@ -139,9 +150,15 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
   const project = projectSettings(root)
   const local = localSecrets(root)
   const loaded = new Set<string>()
+  const bridges: { name: string; config: BridgeConfig }[] = []
   const options = Object.fromEntries(
     Object.entries(user.adapters ?? {}).map(([name, { apiKey, ...entry }]) => {
       if (apiKey) loaded.add(apiKey)
+      if ('kind' in entry) {
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) throw Error('Use a kebab-case bridge name.')
+        if (entry.kind === 'mcp') validateTemplate(entry.arguments)
+        bridges.push({ name, config: entry })
+      }
       if ('baseUrl' in entry && entry.baseUrl)
         validateServer(
           adapters.find((adapter) => adapter.name === name),
@@ -167,9 +184,13 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
   const masks = [...loaded].filter((value) => value.length >= 8).toSorted((left, right) => right.length - left.length)
   const budgets = [user.budgetUsd, project.budgetUsd].filter((value) => value !== undefined)
   return {
+    bridges,
     orderFor(capability: AssetCapability, selected?: string) {
       if (selected) return [selected]
-      const defaults = adapters
+      const defaults = [
+        ...adapters,
+        ...bridges.map(({ name, config }) => ({ name, capabilities: config.capabilities })),
+      ]
         .filter((adapter) => adapter.capabilities.includes(capability))
         .map((adapter) => adapter.name)
       return [...new Set([...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? []), ...defaults])]

@@ -130,7 +130,8 @@
     const controls = buttons.map((button) => $touchDrawn[Number(button.dataset['index'])]!)
     const at = controls.findIndex((control) => control.kind === 'stick')
     const stick = controls[at]
-    if (stick && host.touchStick === 'floating' && $settings.touch.length) all[at] = stickHome(stick, r)
+    if (stick && host.touchStick === 'floating')
+      all[at] = stickHome(stick, r, $settings.touch.length ? undefined : buttons[at])
     const home = host.touchStick === 'floating' ? all[at] : undefined
     const floats = home && stickTakes(point, r, home, all)
     if (floatAt && pressed === buttons[at]) return event.stopPropagation()

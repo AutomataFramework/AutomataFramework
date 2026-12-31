@@ -174,5 +174,6 @@ export function padStyle(control: Placed, standard: boolean, floating: [number, 
   const top = floating ? floating[1] + 'px' : middle(`100% - ${place.up}px`)
   const position = `left:${left};top:${top}`
   if (standard && kind === 'stick') return floating ? position : ''
-  return `width:${px}px;height:${px}px;${position}`
+  const size = standard ? `var(--button-size, ${px}px)` : px + 'px'
+  return `width:${size};height:${size};${position}`
 }

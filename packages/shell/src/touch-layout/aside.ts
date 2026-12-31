@@ -12,7 +12,7 @@ export function rise(group: Bounds[], card: Pick<DOMRect, 'left' | 'right' | 'to
   return Math.ceil(Math.max(0, ...hits.map((pad) => pad.bottom - card.top + 8)))
 }
 
-export type ClearPlace = (home: Rect, bounds: Rect, obstacles: Rect[]) => Rect
+export type ClearPlace = (home: Rect, bounds: Rect, obstacles: Rect[], shrink?: boolean) => Rect
 type Placement = {
   clearPlace: ClearPlace
   store: ReadableAtom<HTMLElement | null>
@@ -48,6 +48,12 @@ export function aside(box: HTMLElement, placement: Placement | null) {
       slides.set(pad, slide)
     }
   }
+  function resetButtons() {
+    for (const pad of pads(':scope[data-standard] > .pad.button')) {
+      pad.style.marginLeft = pad.style.marginTop = ''
+      pad.style.removeProperty('--button-size')
+    }
+  }
   function place() {
     const area = box.getBoundingClientRect()
     // A resize can catch the stick halfway home. Only its resting place determines the lift.
@@ -60,11 +66,11 @@ export function aside(box: HTMLElement, placement: Placement | null) {
       const side = disc.offsetWidth
       stick[0] = { left: edge, right: edge + side, top: area.height - edge - side, bottom: area.height - edge }
     }
-    const cluster = box.querySelector<HTMLElement>('[data-part=arc]')
     const lane = card?.parentElement
     const narrow = shell.clientWidth <= 520
     const adaptive = cluster?.querySelector('[data-part=interact], [data-part=quick]')
     const lift = card && narrow && !adaptive ? Math.max(0, card.offsetHeight - 44) : 0
+    if (!cluster) resetButtons()
     const arc = cluster ? arrange(cluster, area, stick) : homes('button')
     if (lane) {
       lastLane = lane
@@ -78,36 +84,39 @@ export function aside(box: HTMLElement, placement: Placement | null) {
     move(pads('.pad.stick'), lift)
     const rect = card?.getBoundingClientRect()
     const sign = rect && { left: rect.left - area.left, right: rect.right - area.left, top: rect.top - area.top }
-    move(pads(':scope > .pad.button'), !narrow && sign && !adaptive ? rise(arc, sign) : lift)
+    if (box.hasAttribute('data-standard'))
+      move(pads(':scope > .pad.button'), !narrow && sign && !adaptive ? rise(arc, sign) : lift)
   }
-  function arrange(cluster: HTMLElement, area: DOMRect, stick: ReturnType<typeof drawnBox>[]) {
+  function arrange(cluster: HTMLElement, area: DOMRect, stick: Rect[]) {
     const bounds = { left: 8, top: 8, right: area.width - 8, bottom: area.height - 8 }
-    const rtl = box.hasAttribute('data-standard') && getComputedStyle(box).direction === 'rtl'
-    const relative = (node: Element) => {
-      const rect = node.getBoundingClientRect()
-      return {
-        left: rect.left - area.left,
-        top: rect.top - area.top,
-        right: rect.right - area.left,
-        bottom: rect.bottom - area.top,
-      }
-    }
-    const mirror = (item: ReturnType<typeof drawnBox>) => ({
-      ...item,
-      left: area.width - item.right,
-      right: area.width - item.left,
+    const standard = box.hasAttribute('data-standard')
+    const rtl = standard && getComputedStyle(box).direction === 'rtl'
+    const relative = (rect: DOMRect) => ({
+      left: rect.left - area.left,
+      top: rect.top - area.top,
+      right: rect.right - area.left,
+      bottom: rect.bottom - area.top,
     })
-    const rect = relative(cluster)
+    const mirror = ({ left, right, ...rest }: Rect) => ({ ...rest, left: area.width - right, right: area.width - left })
+    const fixed = shell.querySelectorAll(
+      '[data-part=system-bar], [data-part=stats], [data-part=objective], [data-part=minimap]',
+    )
+    const obstacles = Array.from(fixed, (node) => node.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 && rect.height > 0)
+      .map(relative)
+    obstacles.push(...(rtl ? stick.map(mirror) : stick))
+    cluster.style.translate = ''
+    const rect = relative(cluster.getBoundingClientRect())
+    const buttons = pads(':scope > .pad.button')
+    if (!standard) {
+      const saved = buttons.map((pad) => relative(pad.getBoundingClientRect()))
+      const placed = current.clearPlace(rect, bounds, [...obstacles, ...saved], false)
+      cluster.style.translate = `${placed.left - rect.left}px ${placed.top - rect.top}px`
+      return [placed, ...saved]
+    }
+    obstacles.push(rect)
     const arc = [rect]
-    const obstacles = [
-      rect,
-      ...(rtl ? stick.map(mirror) : stick),
-      ...Array.from(
-        shell.querySelectorAll('[data-part=system-bar], [data-part=stats], [data-part=objective]'),
-        relative,
-      ),
-    ]
-    for (const pad of pads(':scope > .pad.button')) {
+    for (const pad of buttons) {
       const control = current.controls[Number(pad.dataset['index'])]!
       const home = drawnBox(control, area)
       const placed = current.clearPlace(rtl ? mirror(home) : home, bounds, obstacles)
@@ -115,10 +124,9 @@ export function aside(box: HTMLElement, placement: Placement | null) {
       arc.push(placed)
       pad.style.marginLeft = (placed.left + placed.right - home.left - home.right) / 2 + 'px'
       pad.style.marginTop = (placed.top + placed.bottom - home.top - home.bottom) / 2 + 'px'
-      pad.style.width = pad.style.height = placed.right - placed.left + 'px'
+      pad.style.setProperty('--button-size', placed.right - placed.left + 'px')
     }
-    if (rtl) return arc.map(mirror)
-    return arc
+    return rtl ? arc.map(mirror) : arc
   }
   // Moving the caption can resize its lane. Apply a resize outside the observer delivery loop.
   let frame = 0
@@ -150,6 +158,7 @@ export function aside(box: HTMLElement, placement: Placement | null) {
       place()
     },
     destroy() {
+      resetButtons()
       stop()
       moved.disconnect()
       resize.disconnect()

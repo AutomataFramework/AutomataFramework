@@ -31,5 +31,5 @@
     <span>{@render words()}</span>
   </button>
 {:else}
-  <div data-part="prompt"><span data-part="keycap">{@render keycap?.()}</span>{@render words()}</div>
+  <div data-part="prompt" data-film="out"><span data-part="keycap">{@render keycap?.()}</span>{@render words()}</div>
 {/if}

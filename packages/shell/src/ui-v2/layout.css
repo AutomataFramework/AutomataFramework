@@ -511,11 +511,12 @@
 }
 
 .automata-shell [data-standard] [data-part='stick']:not([data-floating]) {
-  inset-inline-start: calc(var(--pad) + 2px + var(--stick) / 2);
-  inset-block-start: calc(100% - var(--pad) - 2px - var(--stick) / 2);
+  --home: calc(var(--pad) + 2px + var(--stick) / 2);
+  left: var(--home);
+  top: calc(100% - var(--home));
 }
-.automata-shell [data-standard] [data-part='stick']:dir(rtl):not([data-floating]) {
-  transform: translate(50%, -50%);
+[dir='rtl'] .automata-shell [data-standard] [data-part='stick']:not([data-floating]) {
+  left: calc(100% - var(--home));
 }
 .automata-shell [data-part='arc']:not(:has([data-part='quick'])) {
   grid-template-rows: 0 minmax(56px, auto);
@@ -523,4 +524,9 @@
 }
 .automata-shell [data-part='arc']:not(:has([data-part='interact'])) {
   column-gap: 0;
+}
+.automata-shell [data-part='arc']:not(:has([data-part='jump'])) {
+  display: flex;
+  flex-direction: row-reverse;
+  --raise: 0px;
 }

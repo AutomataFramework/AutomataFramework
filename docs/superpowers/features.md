@@ -247,6 +247,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Jump, use the current action and open Quick items by touch | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "the touch arc follows the available action and never draws a placeholder" |
 | Show the current Use binding on keys and pad | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "keyboard and gamepad show the bound prompt beside a 48px quick slot" |
 | Keep extra touch buttons clear in both reading directions | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "extra buttons clear the touch arc in both directions and at every box size" |
+| Keep the keyboard and gamepad prompt inside the safe area without a HUD | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "without a HUD or menu the keyboard and gamepad prompt clears the safe insets" |
+| Use Quick items or interact without Jump | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "without Jump the quick slot and interaction use only their own space" |
+| Restore extra buttons when an interaction ends | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "extra buttons return to their exact homes after an interaction disappears" |
+| Keep a saved Jump clear of the touch arc | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "a saved Jump keeps its position and size while the arc clears it" |
+| Catch a returning stick in right-to-left play | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "a returning RTL stick stays under the thumb on release and a second touch" |
 | Change HUD and menu paint without moving controls or text | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "themes leave every element and text run fixed across the forty scenes" |
 | Group stats and open the map from the HUD | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "only a roomy game box shows the full map" |
 | Read a pickup and dismiss a sign by its countdown strip | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "the pickup and sign mirror in RTL and the entire countdown strip dismisses" |

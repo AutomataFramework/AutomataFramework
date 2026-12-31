@@ -102,7 +102,7 @@
     (playing && Boolean($hud || $held || $talk || host.game.select())) || ($view.kind === 'replay' && Boolean($hud)),
   )
   const hasToast = $derived(gameKeys && !modal && $popups.some((item) => item.count !== undefined))
-  const hudVisible = $derived(showHud && Boolean(hasHud || hasToast || sign))
+  const hudVisible = $derived(showHud && Boolean(hasHud || hasToast || sign || (playing && !$held && (offer || quick))))
   const returning = $derived(modal?.title === 'fullscreenLeft' && !modal.body)
   const answerModal = (id: string): void => ($dialog ? host.parts.answer(id) : host.sideways.playUpright())
   const levels = $derived(levelStyle({ ...$settings, readableFont: $settings.readableFont && host.readableFont }))

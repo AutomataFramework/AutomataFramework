@@ -1,3 +1,4 @@
+import { loadShards } from './frame/shards.ts'
 import { surfaceWeather } from '../look/weather/uniforms.ts'
 import { pickViews } from '@automataframework/core'
 import { drawnShotFor } from '../cameras/shake.ts'
@@ -129,9 +130,11 @@ export async function openSurface3D(
     hooks?: Partial<FrameHooks>
     now?: () => number
   } = {},
-  stage = {} as Surface,
+  stage = {} as Surface & { scene?: import('../scene/resolve.ts').ResolvedScene; sceneId?: string },
 ): Promise<Surface> {
   const own = renderer.shared(commands3D).own
+  const shardKey = Symbol.for('@automataframework/3d/shards')
+  const shards = await loadShards(renderer, scene, stage)
   const { parent, manifest } = options
   const { look3D: initialLook, ...assets } = manifest
   const { size, grows = 'both' } = assets
@@ -198,6 +201,7 @@ export async function openSurface3D(
   }
   sync()
   const passes = frameHooks3D(hooks)
+  own.parts.set(shardKey, shards)
   const live = liveFigures3D(own, backend, draws(own))
   const counter = createStats(now)
   if (!options.canvas) {
@@ -351,6 +355,7 @@ export async function openSurface3D(
     release() {
       if (released) return
       released = true
+      own.parts.delete(shardKey)
       live.close()
       graph.controls.close()
       for (const node of [...graph.head, ...nodes]) node.destroy?.()

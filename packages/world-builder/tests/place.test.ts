@@ -3,6 +3,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { decodeShards } from '@automataframework/3d/scene'
 import * as core from '@automataframework/core'
 import * as physics from '../../physics/src/index.ts'
 import { physicsGame } from '../../examples-3d/physics/src/game.ts'
@@ -132,4 +133,17 @@ test('reject a crate whose footprint surrounds the entire sector', async () => {
   const result = await run('place', { id: 'crate', plan: 'room', sector: 'bay', turn: 30 })
   expect(result.ok).toBe(false)
   expect(room().assets).toEqual([])
+})
+
+test('the plan cuts a placed asset in world coordinates even without a scene file', () => {
+  const { cwd, room, file } = setup()
+  const plan = room()
+  plan.assets[0].components = { fracture3D: { cells: 8, seed: 42, inside: 'wood' } }
+  writeFileSync(file, JSON.stringify(plan))
+  expect(buildEnvironment(cwd, 'room', coarseBakeProfile)).toEqual({ ok: true, value: ['room'] })
+  const shards = decodeShards(readFileSync(join(cwd, 'public/built/room/shards.crate-1.bin')))
+  expect(shards).toHaveLength(8)
+  const volume = shards.reduce((sum, cell) => sum + cell.volume, 0)
+  expect(shards.reduce((sum, cell) => sum + cell.centre.x * cell.volume, 0) / volume).toBeCloseTo(5, 4)
+  expect(shards.reduce((sum, cell) => sum + cell.centre.z * cell.volume, 0) / volume).toBeCloseTo(4.1, 4)
 })

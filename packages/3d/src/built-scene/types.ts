@@ -17,6 +17,7 @@ export type BuiltMesh = {
 /** Groups built meshes with optional opacity by owner. */
 export type BuiltScene = {
   meshes: readonly BuiltMesh[]
+  shards?: ReadonlyMap<string, import('./shards.ts').Shard[]>
   opacity?: (owner: number) => number
   surfaces?: {
     materials: Readonly<Record<string, import('../materials/material.ts').Material>>

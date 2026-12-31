@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Breakable scene pieces
+
+- Add `fracture3D` to a convex scene object or a sector asset and rebuild the environment to bake its shards. Existing environments without the component keep their original files.
+- Call `breakPiece3D` to remove the body and open its partition. The renderer draws loose shards and turns the overflow into debris. Saves retain the opening and omit the flying pieces.
+
+<!-- Public API: fc95e07bf04c7d5be257e9ff43bd1d8888160c345adae3315be050e968303c5b -->
+
 ### Sector sound occlusion
 
 - Pass the engine as the third argument to `BuiltWorld.prepareOcclusion` to muffle positioned sounds through walls. Active loops follow doors and partitions on the next frame, including after a restore.

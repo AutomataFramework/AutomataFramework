@@ -1,10 +1,11 @@
 import {
   effect,
+  gameStore,
   group,
+  rendererHost,
   hostOf,
   rendererShared,
   takeEffects,
-  type AtomStore,
   type Emitter,
   type Engine,
   type QualityLevel,
@@ -13,8 +14,9 @@ import {
   type SimulationView,
 } from '@automataframework/core'
 import { updateFigure } from '@automataframework/3d/scene'
-import { looseBody, type Chunk, type Pose } from './bodies.ts'
+import { debris, type Fragment, looseBody, type Chunk, type Pose } from './bodies.ts'
 
+export const breaks = effect<string>('worlds:breaks')
 export const chunks = effect<Chunk>('worlds:chunks')
 const limits = { low: 8, medium: 16, high: 32, ultra: 64 }
 type Physics = {
@@ -32,6 +34,7 @@ const presentation = Symbol.for('@automataframework/physics/presentation')
 export function looseWorld(create: Factory) {
   const physics = create()
   const bodies = new Map<string, ReturnType<typeof looseBody>>()
+  const bursts = new Set<ReturnType<typeof debris>>()
   let serial = 0
   let previous: number | undefined
   let remainder = 0
@@ -45,9 +48,11 @@ export function looseWorld(create: Factory) {
   return {
     create,
     bodies,
+    bursts,
     pose: physics.pose,
     stop: physics.stop,
     frame(time: number, quality: QualityLevel) {
+      for (const burst of bursts) if (time >= burst.until) bursts.delete(burst)
       physics.sync()
       trim(limits[quality])
       const elapsed = Math.max(0, time - (previous ?? time))
@@ -64,7 +69,18 @@ export function looseWorld(create: Factory) {
       bodies.set(id, looseBody(chunk, time, file))
       return id
     },
+    scatter(shards: Fragment[], time: number, quality: QualityLevel) {
+      for (const { centre, radius, draw } of shards) {
+        if (bodies.size >= limits[quality]) bursts.add(debris(time, centre))
+        else {
+          const id = String(++serial)
+          physics.spawn(id, centre, { x: 0, y: 0, z: 0, w: 1 }, radius)
+          bodies.set(id, { draw, particles: () => [] })
+        }
+      }
+    },
     draw(renderer: Renderer) {
+      for (const burst of bursts) burst.draw(renderer)
       for (const [id, body] of bodies) body.draw(renderer, physics.pose(id), 65535 - ((Number(id) - 1) % limits.ultra))
     },
   }
@@ -109,6 +125,9 @@ function frameState(renderer: Renderer) {
           quality,
           chunk.emitter ? view.content<Emitter>('emitter', chunk.emitter) : undefined,
         )
+      const pieces = rendererHost(renderer).parts.get(Symbol.for('@automataframework/3d/shards')) as
+        Map<string, Fragment[]> | undefined
+      for (const piece of takeEffects(view, breaks)) world?.scatter(pieces?.get(piece) ?? [], milliseconds, quality)
       if (view.plan.moduleNames.includes('3d')) world?.draw(renderer)
     },
     stop() {
@@ -124,15 +143,24 @@ export const loose = rendererShared('worlds:loose', {
   shutdown: (state) => state.stop(),
   stop: (state) => state.stop(),
 })
-export function installPresentation(engine: Engine, gone: SharedKey<AtomStore<Fact[]>>) {
-  engine.shared(chunks, loose).systems({
+function hideMissing(view: SimulationView, renderer: Renderer) {
+  const detached = gameStore(view, 'worlds:detached')
+  if (detached) renderer.shared(loose).masks(detached.get() as readonly Fact[])
+  const hidden = Symbol.for('@automataframework/3d/hidden')
+  rendererHost(renderer).parts.set(hidden, gameStore(view, 'worlds:broken')?.get() ?? [])
+}
+const installed = Symbol('loose bodies')
+export function installPresentation(engine: Engine, fact: SharedKey<unknown>) {
+  const key = Symbol.for('@automataframework/' + fact.name)
+  if (key in engine) return
+  engine.shared(fact)
+  Object.defineProperty(engine, key, { value: true })
+  if (installed in engine) return
+  Object.defineProperty(engine, installed, { value: true })
+  engine.shared(chunks, breaks, loose).systems({
     onPrepare: [
-      group('detached regions', [(view, renderer) => renderer.shared(loose).masks(view.shared(gone).get())], {
-        before: ['*'],
-      }),
-      (view, renderer) => {
-        renderer.shared(loose).prepare(view)
-      },
+      group('missing pieces', [hideMissing], { before: ['*'] }),
+      (view, renderer) => renderer.shared(loose).prepare(view),
     ],
   })
 }

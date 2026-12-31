@@ -58,6 +58,8 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     minify: false,
+    // Minify inline CSS before it becomes a string in the JavaScript bundle.
+    cssMinify: true,
     rollupOptions: { external, output: { banner: debugBanner } },
   },
 })

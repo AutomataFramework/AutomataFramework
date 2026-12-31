@@ -19,6 +19,7 @@ export function aside(box: HTMLElement, placement: Placement | null) {
   let current = placement
   const slides = new WeakMap<HTMLElement, ReturnType<typeof waapi.animate>>()
   let card: HTMLElement | null = null
+  let lastLane: HTMLElement | null = null
   const pads = (kind: string) => [...box.querySelectorAll<HTMLElement>(kind)]
   function move(group: HTMLElement[], up: number) {
     for (const pad of group) {
@@ -52,6 +53,7 @@ export function aside(box: HTMLElement, placement: Placement | null) {
     const narrow = shell.clientWidth <= 520
     const lift = card && narrow ? Math.max(0, card.offsetHeight - 44) : 0
     if (lane) {
+      lastLane = lane
       const top = Math.min(area.height, ...[...stick, ...arc].map((pad) => pad.top))
       lane.style.setProperty('--controls', area.height - top + lift + 'px')
       lane.style.setProperty('--stick-edge', Math.max(0, ...stick.map((pad) => pad.right)) + 'px')
@@ -80,7 +82,7 @@ export function aside(box: HTMLElement, placement: Placement | null) {
     destroy() {
       stop()
       resize.disconnect()
-      const lane = card?.parentElement
+      const lane = card?.parentElement ?? lastLane ?? shell.querySelector<HTMLElement>('.caption-lane')
       for (const name of ['--controls', '--stick-edge', '--arc-edge']) lane?.style.removeProperty(name)
     },
   }

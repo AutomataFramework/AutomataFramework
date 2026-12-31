@@ -19,7 +19,7 @@
       const controls = Array.from(
         layer.querySelectorAll('.pad,.hud .chip,.hud button,[data-part=stats],[data-part=objective],[data-part=toast]'),
         (control) => control.getBoundingClientRect(),
-      )
+      ).filter((box) => box.width && box.height)
       button.style.translate = ''
       const rect = button.getBoundingClientRect()
       const spot = captionPosition(
@@ -50,14 +50,28 @@
     resize.observe(lane)
     const moved = new MutationObserver(position)
     moved.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] })
-    const stick = layer.querySelector('.touch .stick')
-    if (stick && host.touchStick === 'floating') moved.observe(stick, { attributes: true, attributeFilter: ['style'] })
+    const style = { attributes: true, attributeFilter: ['style'] }
+    moved.observe(lane, style)
+    let mounted: MutationObserver | undefined
+    if (host.touchStick === 'floating') {
+      const watchStick = () => {
+        const stick = layer.querySelector('.touch .stick')
+        if (stick) moved.observe(stick, style)
+      }
+      watchStick()
+      mounted = new MutationObserver((changes) => {
+        if (changes.some(({ target }) => target === layer || (target instanceof Element && target.matches('.touch'))))
+          watchStick()
+      })
+      mounted.observe(layer, { childList: true, subtree: true })
+    }
     const stop = parts.playerPosition.listen(position)
     document.fonts.addEventListener('loadingdone', fit)
     return () => {
       stop()
       resize.disconnect()
       moved.disconnect()
+      mounted?.disconnect()
       document.fonts.removeEventListener('loadingdone', fit)
       signBox.set(null)
     }

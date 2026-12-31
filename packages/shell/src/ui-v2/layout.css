@@ -104,7 +104,7 @@
 .automata-shell [data-part='objective'] svg {
   width: 14px;
   height: 14px;
-  margin-top: calc(2px * var(--ts));
+  margin-block-start: calc(2px * var(--ts));
 }
 .automata-shell [data-part='system-bar'] {
   display: flex;
@@ -248,6 +248,7 @@
   color: var(--ink);
   border-radius: var(--r-ctl);
   background: var(--caption-bg);
+  box-shadow: var(--caption-frame);
   font: 500 calc(13px * var(--ts))/calc(18px * var(--ts)) var(--f-main);
   text-shadow: var(--hud-text-shadow);
 }

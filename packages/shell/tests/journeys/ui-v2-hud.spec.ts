@@ -185,6 +185,19 @@ for (const frame of ['se-p', 'se-l', 'box', 'desk'] as const)
           await screenIs(page, 'play')
           await expect(page.locator('.automata-shell')).toHaveAttribute('data-theme', style)
           const boxes = await measure(page, frame, stress)
+          const shadow = await page.locator('[data-part=caption]').evaluate((caption) => {
+            const probe = document.createElement('span')
+            caption.append(probe)
+            probe.style.boxShadow = 'var(--caption-frame)'
+            const expected = getComputedStyle(probe).boxShadow
+            probe.style.boxShadow = '0 0 #0000'
+            const clear = getComputedStyle(probe).boxShadow
+            probe.remove()
+            return { actual: getComputedStyle(caption).boxShadow, expected, clear }
+          })
+          expect(shadow.actual).toBe(shadow.expected)
+          expect(shadow.actual).not.toBe('none')
+          expect(shadow.actual === shadow.clear).toBe(style === 'base' && !stress)
           await page.screenshot({ path: info.outputPath(frame + '-' + style + '.png'), scale: 'css' })
           return boxes
         }
@@ -279,6 +292,33 @@ test('the pickup and sign mirror in RTL and the entire countdown strip dismisses
     await page.keyboard.press('Enter')
     await expect(caption).toHaveCount(0)
     await screenIs(page, 'play')
+  } finally {
+    await game.close()
+  }
+})
+
+test('switching to keys after dismissing a sign clears the touch offsets', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    await prepareScene(page, { frame: 'se-p', view: 'hud', context: 'sign' })
+    await open(page, game.hudUrl + '&sign')
+    const caption = page.locator('[data-part=caption]')
+    const offsets = () =>
+      page
+        .locator('.caption-lane')
+        .evaluate((lane) =>
+          ['--controls', '--stick-edge', '--arc-edge'].map((name) => lane.style.getPropertyValue(name)),
+        )
+    await expect(caption).toBeVisible()
+    await page.locator('canvas').dispatchEvent('pointerdown', { pointerType: 'touch' })
+    await page.locator('canvas').dispatchEvent('pointerup', { pointerType: 'touch' })
+    await expect(page.locator('.touch')).toBeVisible()
+    expect((await offsets()).every((value) => value.endsWith('px'))).toBe(true)
+    await caption.click()
+    await expect(caption).toHaveCount(0)
+    await page.keyboard.press('Shift')
+    await expect(page.locator('.touch')).toHaveCount(0)
+    expect(await offsets()).toEqual(['', '', ''])
   } finally {
     await game.close()
   }

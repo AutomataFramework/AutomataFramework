@@ -74,7 +74,7 @@
   $effect(() => showPlayers(look))
   const signals = $derived(signalVars(look, $settings.palette, $settings.contrast))
   // svelte-ignore state_referenced_locally
-  const { dialog } = host.parts
+  const { dialog, popups } = host.parts
   // svelte-ignore state_referenced_locally
   const { asking: sideways } = host.sideways
   // svelte-ignore state_referenced_locally
@@ -87,6 +87,11 @@
   }
   /** What waits for an answer over everything: a dialog, else the turn-sideways prompt. */
   const modal = $derived($dialog ?? ($sideways ? turnIt : null))
+  const hasHud = $derived(
+    (playing && Boolean($hud || $held || $talk || host.game.select())) || ($view.kind === 'replay' && Boolean($hud)),
+  )
+  const hasToast = $derived(gameKeys && !modal && $popups.some((item) => item.count !== undefined))
+  const hudVisible = $derived(showHud && Boolean(hasHud || hasToast || sign))
   const returning = $derived(modal?.title === 'fullscreenLeft' && !modal.body)
   const answerModal = (id: string): void => ($dialog ? host.parts.answer(id) : host.sideways.playUpright())
   const levels = $derived(levelStyle({ ...$settings, readableFont: $settings.readableFont && host.readableFont }))
@@ -140,14 +145,10 @@
     style:--warn={signals['--warn']}
     class="layer isolate absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
   >
-    <div data-part="hud" inert={paused} hidden={!showHud} aria-hidden={$filming ? true : undefined}>
+    <div data-part="hud" inert={paused} hidden={!hudVisible} aria-hidden={$filming ? true : undefined}>
       {#if playing}
         {#key $hud}
-          {#if $hud || $held || $talk || host.game.select()}<Hud
-              hud={$hud}
-              values={hudValues}
-              players={$players}
-            />{/if}
+          {#if hasHud}<Hud hud={$hud} values={hudValues} players={$players} />{/if}
         {/key}
       {:else if $view.kind === 'replay' && $hud}
         <Hud hud={$hud} values={hudValues} players={$players} replaying />

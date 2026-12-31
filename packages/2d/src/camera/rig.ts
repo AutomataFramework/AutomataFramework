@@ -22,9 +22,8 @@ const missingTarget = -1 as core.Entity
 export const cameraState2D = core.createCameraRigState<CameraRequest2D, Camera2D, Rig, Blend, [string]>('cameraRig2D', {
   open: (saved) => saved ?? { next: 0, shots: [] },
   remap(request, entityOf) {
-    return typeof request.target === 'number'
-      ? { ...request, target: entityOf(request.target) ?? missingTarget }
-      : request
+    if (typeof request.target !== 'number') return request
+    return { ...request, target: entityOf(request.target) ?? missingTarget }
   },
   frame(simulation, rig, active, settings) {
     if (rig.current && rig.tick === core.gameTick(simulation)) return

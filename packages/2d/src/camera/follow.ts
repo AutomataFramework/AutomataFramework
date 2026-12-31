@@ -2,15 +2,17 @@ import type { DeepReadonly, FoundSubject, SecondOrderState2D, Vector2D } from '@
 import * as core from '@automataframework/core'
 import type { Camera2D, Cameras2D } from '../scene/cameras.ts'
 
+type Follow = Omit<SecondOrderState2D, 'value2D'> & { target: string; horizontal: boolean; vertical: boolean }
+export type Viewport = { width: number; height: number }
+export type Frame = Camera2D & { viewport?: Viewport }
+export type Tracking = { follow?: Follow; viewport?: Viewport }
+
 const seconds = core.secondsFromTicks(1)
 const ceiling = core.secondOrderCeiling(1, seconds)
-
 export function followSettings(smoothTicks: number) {
   const frequency = Math.min(ceiling, core.ticksPerSecond / (Math.PI * smoothTicks))
   return { frequency, dampingRatio: 1, initialResponse: 0.5 }
 }
-
-type Follow = Omit<SecondOrderState2D, 'value2D'> & { target: string; horizontal: boolean; vertical: boolean }
 
 function aim(from: number, target: number, moving = false, size = 0) {
   if (!size) return target
@@ -19,13 +21,7 @@ function aim(from: number, target: number, moving = false, size = 0) {
   if (Math.abs(target - from) > (moving ? inner : half)) return core.clamp(from, target - inner, target + inner)
 }
 
-export type Viewport = { width: number; height: number }
-export type Frame = Camera2D & { viewport?: Viewport }
-
-export function viewportSize(size = 0) {
-  return Number.isFinite(size) && size > 0 ? size : 0
-}
-
+export const viewportSize = (size = 0) => (Number.isFinite(size) && size > 0 ? size : 0)
 export function withinLimits({ x, y }: Vector2D, limits: Cameras2D['limits'], viewport?: Viewport, zoom = 1) {
   if (!limits) return { x, y }
   const { left, top, width, height } = limits
@@ -34,7 +30,6 @@ export function withinLimits({ x, y }: Vector2D, limits: Cameras2D['limits'], vi
   return { x: core.clamp(x, left + padX, left + width - padX), y: core.clamp(y, top + padY, top + height - padY) }
 }
 
-export type Tracking = { follow?: Follow; viewport?: Viewport }
 export function follow(settings: DeepReadonly<Cameras2D>, target: FoundSubject, rig?: Tracking, previous?: Camera2D) {
   const { zoom, limits } = settings
   const { stillArea, smoothTicks } = settings.follow

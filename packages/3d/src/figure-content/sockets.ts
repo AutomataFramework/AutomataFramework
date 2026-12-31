@@ -1,6 +1,6 @@
-import { closestNames, relation, trait, type Entity, type Simulation } from '@automataframework/core'
+import { closestNames, relation, trait, type Entity, type Simulation, type Vector3D } from '@automataframework/core'
 import { loaded } from './play.ts'
-import { compose, multiply, type Matrix4 } from '../geometry/matrix.ts'
+import { compose, multiply, type Matrix4, type Quaternion } from '../geometry/matrix.ts'
 import { jointWorld, pose as poseComponent, poseFigure } from '../rig/pose.ts'
 import { decompose3D, rig as rigComponent } from '../rig/rig.ts'
 import { sprite3D } from '../scene/sprite-entity.ts'
@@ -71,13 +71,32 @@ export function attachTo(simulation: Simulation, item: Entity, figure: Entity, s
 }
 
 /**
- * Removes an item's attachment to a figure.
+ * Detaches one item or releases all items held in a figure region.
  * @param simulation - Simulation that owns the state.
- * @param item - Entity to detach.
+ * @param item - Item to detach, or the figure when a region is given.
+ * @param region - Name of the region to release when detaching a group.
  */
 export function detach(simulation: Simulation, item: Entity): void
-/** Releases everything held in a region and captures its pose before observers can move it. */
-export function detach(simulation: Simulation, item: Entity, region: string): ReturnType<typeof releaseRegion>
+/** Releases held items and captures the region's pose before observers can move the figure.
+ * @param simulation - Simulation that owns the figure.
+ * @param item - Figure carrying the region.
+ * @param region - Name of the region to release.
+ */
+export function detach(
+  simulation: Simulation,
+  item: Entity,
+  region: string,
+): {
+  id: string
+  index: number
+  radius?: number | undefined
+  emitter?: string | undefined
+  position3D: Vector3D
+  rotation3D: Quaternion
+  scale3D: Vector3D
+  matrices: number[]
+  sockets: { socket: string; items: Entity[] }[]
+}
 export function detach(simulation: Simulation, item: Entity, region?: string) {
   if (!simulation.entities.has(item)) throw Error('Choose an item in this simulation.')
   if (region !== undefined) return releaseRegion(simulation, item, region)

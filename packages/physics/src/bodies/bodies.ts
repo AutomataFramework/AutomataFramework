@@ -1,6 +1,6 @@
 import { forget } from '../shared/characters.ts'
 import { rigidDescription, requirePosition } from '../shared/body.ts'
-import type { PhysicsSource } from '../world/world.ts'
+import type { LiveWorld, PhysicsSource } from '../world/world.ts'
 import type { Model } from '@automataframework/3d/scene'
 import { type Quaternion, type Vector3D } from '@automataframework/core'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
@@ -9,6 +9,33 @@ import { readBody3D, type BodyDescription3D, type ShapeDescription3D } from '../
 import { liveWorld } from '../world/world.ts'
 
 const defaultBodyDensity = 1000
+
+export function copyFixed(source: LiveWorld, target: LiveWorld) {
+  const fixed: Rapier.RigidBody[] = []
+  target.world.forEachRigidBody((body) => {
+    if (body.isFixed()) fixed.push(body)
+  })
+  for (const body of fixed) target.world.removeRigidBody(body)
+  source.world.forEachRigidBody((body) => {
+    if (!body.isFixed()) return
+    const { x, y, z } = body.translation()
+    const copy = target.world.createRigidBody(
+      Rapier.RigidBodyDesc.fixed().setTranslation(x, y, z).setRotation(body.rotation()),
+    )
+    for (let index = 0; index < body.numColliders(); index++) {
+      const collider = body.collider(index)
+      if (!collider.isEnabled() || collider.isSensor()) continue
+      const offset = collider.translationWrtParent()!
+      const shape = new Rapier.ColliderDesc(collider.shape)
+        .setTranslation(offset.x, offset.y, offset.z)
+        .setRotation(collider.rotationWrtParent()!)
+        .setCollisionGroups(collider.collisionGroups())
+        .setFriction(collider.friction())
+        .setRestitution(collider.restitution())
+      target.world.createCollider(shape, copy)
+    }
+  })
+}
 
 type Models = Record<string, Model>
 export function colliderModel(models: Models | undefined, name: string) {

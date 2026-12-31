@@ -63,9 +63,10 @@ the glove falls against fixed scenery. Set `emitter` on the region to choose a b
 For a cap, set `capFor: 37` on a separate mesh part or `automataCapFor` in its primitive extras.
 
 ```ts
-import { Events, observe } from '@automataframework/core'
+import { createEngine, Events, observe } from '@automataframework/core'
 import { detachPart3D } from '@automataframework/worlds'
 
+const engine = createEngine()
 detachPart3D(engine)
 engine.observers(observe(Events.hit, (simulation, hit) => {
   if (hit.target === 'pilot') detachPart3D(simulation, 'pilot', 'glove')

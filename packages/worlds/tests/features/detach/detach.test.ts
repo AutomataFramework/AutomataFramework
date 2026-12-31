@@ -13,8 +13,18 @@ import {
   takeEffects,
   type Entity,
 } from '@automataframework/core'
-import { module3D, plainLook } from '@automataframework/3d'
-import { attachTo, giveFigures, placeFigure, pose, spawnFigure } from '@automataframework/3d/scene'
+import {
+  attachTo,
+  clips,
+  giveFigures,
+  placeFigure,
+  pose,
+  rig,
+  spawnFigure,
+  stepFigures,
+} from '@automataframework/3d/scene'
+import { attachedTo3D, followSockets3D, heldSocket3D } from '../../../../3d/src/figure-content/sockets.ts'
+import { sprite3D } from '../../../../3d/src/scene/sprite-entity.ts'
 import { detachPart3D } from '../../../src/index.ts'
 import { chunks } from '../../../src/loose/world.ts'
 import { actor, proof } from '../../lib/detachment.ts'
@@ -38,7 +48,8 @@ test('each socket and each held item gets one event, including through reentry a
   const unavailable: string[] = []
   const lost: Entity[] = []
   const builder = createEngine()
-    .add(module3D({ looks: [plainLook()] }))
+    .traits(sprite3D, rig, pose, clips, attachedTo3D, heldSocket3D)
+    .systems({ onTick: [(simulation) => stepFigures(simulation.entities), followSockets3D] })
     .observers(
       observe(Events.unavailable, (simulation, event, target) => {
         expect(target).toBe(pilot)

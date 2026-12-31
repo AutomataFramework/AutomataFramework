@@ -9,11 +9,10 @@ import {
   restoreState,
   serialize,
 } from '@automataframework/core'
-import { drawFigure, registerFigure } from '@automataframework/3d'
-import { clips, giveFigures, pose, rig, spawnFigure } from '@automataframework/3d/scene'
+import { clips, giveFigures, pose, registerFigure, rig, spawnFigure } from '@automataframework/3d/scene'
 import { loadPhysics3D, physicsModule3D } from '@automataframework/physics'
 import { commands3D } from '../../../../3d/src/draw/commands.ts'
-import { draws } from '../../../../3d/src/figure-draw/submit.ts'
+import { drawFigure, draws } from '../../../../3d/src/figure-draw/submit.ts'
 import { liveFigures3D } from '../../../../3d/src/figure-draw/prepare.ts'
 import { visibility } from '../../../../3d/src/figure-draw/parts/mask.ts'
 import { batchStore3D } from '../../../../3d/src/geometry/batches.ts'

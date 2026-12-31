@@ -12,7 +12,7 @@ import {
   type SharedKey,
   type SimulationView,
 } from '@automataframework/core'
-import { updateFigure } from '@automataframework/3d'
+import { updateFigure } from '@automataframework/3d/scene'
 import { looseBody, type Chunk, type Pose } from './bodies.ts'
 
 export const chunks = effect<Chunk>('worlds:chunks')

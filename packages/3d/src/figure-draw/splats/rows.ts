@@ -1,7 +1,19 @@
+import type { Vector3 } from 'three/webgpu'
 import { attachment } from '../../geometry/attachment.ts'
 import type { Geometry } from '../../geometry/batches.ts'
 import { derived } from '../../geometry/lifetime.ts'
 
+type PreparedRegion = {
+  region: number
+  covered: number
+  minimum: Vector3
+  maximum: Vector3
+  centre: Vector3
+  full: Geometry | undefined
+  clear: Geometry
+  levels: { solid: Geometry | undefined; start: number; count: number }[]
+}
+export const preparedLevels = attachment<Geometry, PreparedRegion[]>()
 export const splatRoot = attachment<Float32Array, readonly number[]>()
 export const splatIndices = attachment<Geometry, number[]>()
 

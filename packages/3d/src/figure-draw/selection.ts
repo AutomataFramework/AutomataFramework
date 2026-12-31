@@ -2,7 +2,7 @@ import type { Geometry } from '../geometry/batches.ts'
 import { derived } from '../geometry/lifetime.ts'
 import type { PreparedFigure } from './overlays/overlays.ts'
 import { capRegion, visibility } from './parts/mask.ts'
-import { preparedLevels } from './splats/levels.ts'
+import { preparedLevels } from './splats/rows.ts'
 
 export function selectedParts(figure: PreparedFigure, regions?: Uint32Array, loose = false) {
   const { parts } = figure

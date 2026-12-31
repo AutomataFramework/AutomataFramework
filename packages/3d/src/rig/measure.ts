@@ -26,17 +26,17 @@ export function measureView({ source, accessor }: SkinModel, names: BoneNames, m
       for (let index = 0; index < positions.length / 3; index++) {
         const y = positions[index * 3 + 1]!
         if (regions?.[index] === 8) {
-          low = Math.min(low, y)
-          high = Math.max(high, y)
+          if (y < low) low = y
+          if (y > high) high = y
         }
         const x = positions[index * 3]!
         const region = regions?.[index] ?? 0
         const onHead = joints?.[index * 4] === head
         if (onHead || region === 5) headPoints.push(x, y, positions[index * 3 + 2]!)
-        else if (region >= 17 && Math.abs(x) <= 0.08) collarHeight = Math.max(collarHeight, y)
+        else if (region >= 17 && (x < 0 ? -x : x) <= 0.08 && y > collarHeight) collarHeight = y
         if (!onHead) continue
-        bottom = Math.min(bottom, y)
-        top = Math.max(top, y)
+        if (y < bottom) bottom = y
+        if (y > top) top = y
         const z = positions[index * 3 + 2]!
         if (z > front) {
           front = z
@@ -54,7 +54,8 @@ export function measureView({ source, accessor }: SkinModel, names: BoneNames, m
       const x = headPoints[index]!
       const y = headPoints[index + 1]! - eyeHeight
       const z = headPoints[index + 2]!
-      radiusSquared = Math.max(radiusSquared, x * x + y * y + z * z)
+      const squared = x * x + y * y + z * z
+      if (squared > radiusSquared) radiusSquared = squared
     }
   }
   return {

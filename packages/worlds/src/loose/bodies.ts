@@ -1,22 +1,29 @@
 import {
   add3D,
   particlesAt3D,
+  rendererHost,
   ticksPerSecond,
   type Emitter,
   type Quaternion,
   type Renderer,
   type Vector3D,
 } from '@automataframework/core'
-import { drawBox, drawFigure } from '@automataframework/3d'
-import { compose, multiply, type Matrix4 } from '@automataframework/3d/scene'
+import { compose, multiply, type detach, type Matrix4 } from '@automataframework/3d/scene'
 
 export type Pose = { position3D: Vector3D; rotation3D: Quaternion }
-export type Chunk = Pose & {
-  figure: string
-  index: number
-  matrices: number[]
-  radius?: number | undefined
-  emitter?: string | undefined
+export type Chunk = Omit<ReturnType<typeof detach>, 'sockets' | 'id' | 'scale3D'> & { figure: string }
+const looseDrawing = Symbol.for('@automataframework/3d/loose')
+type Drawing = {
+  drawFigure(
+    renderer: Renderer,
+    figure: string,
+    pose: { root: number[]; matrices: number[] },
+    options: { looseRegions: Uint32Array; owner: number },
+  ): void
+  drawBox(
+    renderer: Renderer,
+    placement: { position3D: Vector3D; scale3D: Vector3D; color: string; material?: string },
+  ): void
 }
 const dust: Emitter = {
   kind: 'emitter',
@@ -55,6 +62,7 @@ export function looseBody(chunk: Chunk, start: number, file: Emitter = dust) {
   return {
     particles,
     draw(renderer: Renderer, pose: Pose, owner: number) {
+      const { drawFigure, drawBox } = rendererHost(renderer).parts.get(looseDrawing) as Drawing
       const root = compose(pose.position3D, pose.rotation3D)
       const moved = local.flatMap((matrix) => Array.from(multiply(root, matrix)))
       drawFigure(renderer, figure, { root: Array.from(root), matrices: moved }, { looseRegions: regions, owner })

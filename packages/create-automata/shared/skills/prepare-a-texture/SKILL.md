@@ -14,6 +14,7 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 Follow `.agents/skills/make-pixel-art/SKILL.md` first for generated pixel art.
 Put one power-of-two PNG per map in intake/textures. Use sRGB for colour and linear data for
 normal, orm and height. Leave a clear four percent margin around signs and decals.
+Brief albedo, normal, orm and height under one id to fetch them together with `automata asset fetch <id>`.
 
 Run `automata asset prepare <file> <id> --class <map> --origin <origin> --clearance "<dated permission>"`.
 Add `--tiling` to check both seams. Use `--fit` only if shrinking is acceptable.

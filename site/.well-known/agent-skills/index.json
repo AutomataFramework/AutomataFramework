@@ -27,7 +27,7 @@
       "type": "skill-md",
       "description": "Use when asking someone to make a model, reference picture, texture or sound.",
       "url": "/skills/brief-an-asset/SKILL.md",
-      "digest": "sha256:d0d974842e5b12a29887e2539f4ab1ecdc9cec1c7d54f5a922af3a500ece31d3"
+      "digest": "sha256:3790edf29e4c4d98836903b30f74d46a36529277c84b1fe6454a29f77d4365c5"
     },
     {
       "name": "build-a-game",
@@ -111,21 +111,21 @@
       "type": "skill-md",
       "description": "Use when bringing a .glb model from any outside source into a 3D scene.",
       "url": "/skills/prepare-a-prop/SKILL.md",
-      "digest": "sha256:1f78ec802da46720a3e8ee2e0185577cf1153afd617823a5aa2d44775253703c"
+      "digest": "sha256:917f0906855cb89af54fc2a10e998266389d0986253535c0e0504ea800be7e28"
     },
     {
       "name": "prepare-a-sound",
       "type": "skill-md",
       "description": "Use when a recording or exported sound needs to go into a game.",
       "url": "/skills/prepare-a-sound/SKILL.md",
-      "digest": "sha256:a9cb30035250186eced81811bcf98aadb7f6f8e3b4df6978bf13d107342cf3ee"
+      "digest": "sha256:fc05d1e7939d832346f02ae69f61ec14e8f0a393a96a266882c12fea4af55c22"
     },
     {
       "name": "prepare-a-texture",
       "type": "skill-md",
       "description": "Use when an exported map, sign or decal needs to go into a game.",
       "url": "/skills/prepare-a-texture/SKILL.md",
-      "digest": "sha256:fe404bd3a7a121cc0ef1660e5848117fa136352f5cca442f6adf4fc5749939a5"
+      "digest": "sha256:fee1ea56970eb862e027f039e5cec32d5907ca0582e3bf65614b17d27d08de4e"
     },
     {
       "name": "reimagine-this",
@@ -146,7 +146,7 @@
       "type": "skill-md",
       "description": "Use when checking a change, trying inputs, saving a play, taking a picture or sharing the game.",
       "url": "/skills/use-the-tools/SKILL.md",
-      "digest": "sha256:d7844d5f40d456cefb166270ffef3d1ef0be3cacc79d5aed33b97623238a4efb"
+      "digest": "sha256:a035d63db3e01aa6d2d16d96caf49fcd081614b079f03f3ba5a8dcbe5cdc6277"
     },
     {
       "name": "where-things-go",

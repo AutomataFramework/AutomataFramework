@@ -12,6 +12,7 @@
 - [Rooms and portals](guides/rooms-and-portals.md)
 - [Cutscenes and missions](guides/cutscenes-and-missions.md)
 - [Saves and replays](guides/saves-and-replays.md)
+- [Play a game without a screen](guides/automated-play.md)
 - [Test a game with window.__automata](guides/testing-with-automata.md)
 - [Editing content](guides/editing-content.md)
 - [Content files, 2D lighting, sound and physics](guides/content-and-2d-essentials.md)

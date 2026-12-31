@@ -5,6 +5,8 @@ import type { AddressInfo } from 'node:net'
 import { createRequire } from 'node:module'
 import { dirname, extname, join, sep } from 'node:path'
 import { type Browser, type Page, chromium } from 'playwright-core'
+import type { Command, Play, TestStateFile } from '@automataframework/core'
+import { collectProblems } from './problems.ts'
 
 const types: Record<string, string> = {
   '.html': 'text/html',
@@ -33,7 +35,9 @@ export function serve(dir: string): Promise<Server> {
       const bytes = readFileSync(file)
       response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(bytes)
     } catch {
-      response.writeHead(404).end()
+      // Chromium requests a tab icon even when the page never mentions one.
+      const icon = request.url === '/favicon.ico' && request.headers['sec-fetch-dest'] === 'image'
+      response.writeHead(icon ? 204 : 404).end()
     }
   })
   return new Promise((done) => server.listen(0, host, () => done(server)))
@@ -84,7 +88,51 @@ export async function openPage(env: Record<string, string | undefined>): Promise
   }
 }
 
-export type Opened = { page: Page; renderer: string; close(): Promise<void> }
+export type FlowFile = { screens: Record<string, { play?: boolean; on?: Record<string, string | { yes: string }> }> }
+
+export function firstEvent(flow: FlowFile, screen: string) {
+  const queue = [{ name: screen, first: '' }]
+  const seen = new Set([screen])
+  for (const { name, first } of queue) {
+    const place = flow.screens[name]
+    if (place?.play) return first
+    for (const [event, target] of Object.entries(place?.on ?? {})) {
+      const next = typeof target === 'string' ? target : target.yes
+      if (seen.has(next)) continue
+      seen.add(next)
+      queue.push({ name: next, first: first || event })
+    }
+  }
+}
+
+export type GameWindow = {
+  __automata: {
+    ready: boolean
+    started?: boolean
+    screen?(): string
+    send?(event: string): void
+    feedRuns(runs: Play['runs']): void
+    state(): { tick: number; seed: number }
+    hash(): string
+    pipelines?(): unknown
+  }
+}
+
+export type SizeName = keyof typeof sizes
+export type OpenOptions = {
+  size: SizeName
+  slowCpu?: number
+  route?: string | undefined
+  seed?: number | undefined
+  search?: string
+}
+export type Opened = ReturnType<typeof collectProblems> & {
+  page: Page
+  renderer: string
+  flow: FlowFile | undefined
+  advance(milliseconds: number): Promise<void>
+  close(): Promise<void>
+}
 
 /** Profiles a game is looked at in. The phone is the smallest one a game must play well on. */
 export const sizes = {
@@ -100,10 +148,13 @@ export async function openGame(
   cwd: string,
   env: Record<string, string | undefined>,
   say: (line: string) => void,
-  options: { size: keyof typeof sizes; slowCpu?: number },
+  options: OpenOptions,
 ): Promise<Opened> {
   const server = await serve(join(cwd, 'dist'))
-  const browser = await launch(env, say)
+  const browser = await launch(env, say).catch((error) => {
+    server.close()
+    throw error
+  })
   const close = async (): Promise<void> => {
     await browser.close()
     server.close()
@@ -114,12 +165,33 @@ export async function openGame(
       const cdp = await page.context().newCDPSession(page)
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: options.slowCpu })
     }
-    await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`)
-    await page.waitForFunction(
-      () => (window as unknown as Record<string, { ready?: boolean } | undefined>)['__automata']?.ready === true,
-      null,
-      { timeout: 30_000 },
-    )
+    const found = collectProblems(page)
+    const url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`)
+    url.pathname = options.route ?? '/'
+    url.search = options.search ?? ''
+    let flow: Promise<FlowFile | undefined> | undefined
+    page.on('response', (response) => {
+      if (new URL(response.url()).pathname.endsWith('/flow.json') && response.ok())
+        flow = response.json().catch(() => undefined)
+    })
+    // Freeze before navigation so a game starting directly in play cannot consume an idle tick.
+    if (options.seed !== undefined) {
+      await page.clock.install({ time: 0 })
+      await page.clock.pauseAt(1000)
+      await page.clock.setFixedTime(options.seed)
+    }
+    const advance = (milliseconds: number) =>
+      options.seed !== undefined ? page.clock.runFor(milliseconds) : page.waitForTimeout(Math.min(milliseconds, 50))
+    await page.goto(url.href)
+    const until = Date.now() + 30_000
+    // oxlint-disable no-await-in-loop -- advance only until the first frame or the shell's error card
+    while (!(await page.evaluate(() => (window as unknown as GameWindow)['__automata']?.ready))) {
+      await found.readCard()
+      if (found.errors().length) break
+      if (Date.now() >= until) throw Error('The game did not draw its first frame in 30 seconds.')
+      await advance(16)
+    }
+    // oxlint-enable no-await-in-loop
     const renderer = await page.evaluate(() => {
       const gl =
         document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl')
@@ -127,7 +199,7 @@ export async function openGame(
       const info = gl.getExtension('WEBGL_debug_renderer_info')
       return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
     })
-    return { page, renderer, close }
+    return { page, renderer, close, flow: await flow, advance, ...found }
   } catch (error) {
     await close()
     throw error
@@ -136,3 +208,31 @@ export async function openGame(
 
 /** A renderer that draws on the main chip, not a graphics chip, so its frame rate says nothing about a phone. */
 export const isSoftware = (renderer: string): boolean => /swiftshader|llvmpipe|software|^none$/i.test(renderer)
+
+export type Replay = { seed: number; tick: number; runs: Play['runs']; hash: string }
+
+/** The shell consumes one input per tick. Preserve idle gaps and the order of commands sharing a tick. */
+export function commandRuns(from: Extract<TestStateFile['from'], { start: unknown }>, ticks: number): Play['runs'] {
+  const grouped = new Map<number, Command[]>()
+  for (const { tick, command } of from.commands ?? []) {
+    const list = grouped.get(tick) ?? []
+    list.push(command)
+    grouped.set(tick, list)
+  }
+  return Array.from({ length: ticks }, (_, tick) => {
+    const commands = grouped.get(tick)
+    return [1, commands ? [{ down: [], sticks: {}, commands }] : []]
+  })
+}
+
+export function through(runs: Play['runs'], ticks: number): Play['runs'] {
+  const result: Play['runs'] = []
+  for (const [count, inputs] of runs) {
+    if (!ticks) break
+    const take = Math.min(ticks, count)
+    result.push([take, inputs])
+    ticks -= take
+  }
+  if (Number.isFinite(ticks) && ticks > 0) result.push([ticks, []])
+  return result
+}

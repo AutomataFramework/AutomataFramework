@@ -12,6 +12,7 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 
 With the build pack installed, run `automata asset brief prop crate --subject "wooden crate" --longest 0.8`.
 Use your own class, id, subject and longest side in metres. Give the maker the brief in intake/briefs/.
+Try `automata asset fetch crate` or `automata asset generate crate` with `--rig` or `--remesh <triangles>`.
 Keep the export local in intake/models/ as one .glb with its textures inside.
 
 Check the rights first. Set ORIGIN to how the model was made and CLEARANCE to the owner's own sentence

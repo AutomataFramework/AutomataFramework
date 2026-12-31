@@ -151,7 +151,7 @@ export type InspectorAction = FieldAction & { on: string; };
 ### `Io`
 
 ```typescript
-export type Io = { cwd: string; env: Record<string, string | undefined>; say(line: string): void; colour?: boolean; command?(name: string): ((input: unknown) => Promise<Result<unknown>>) | undefined; browser?(): Promise<Page>; };
+export type Io = { cwd: string; env: Record<string, string | undefined>; say(line: string): void; colour?: boolean; command?(name: string): ((input: unknown) => Promise<Result<unknown>>) | undefined; outside?: Outside; browser?(): Promise<Page>; };
 ```
 
 ### `PixelArtSettings`

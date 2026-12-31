@@ -1,0 +1,11 @@
+{
+  "format": 2,
+  "id": "physics-3d",
+  "name": "Falling ball",
+  "size": [640, 360],
+  "look3D": { "preset": "vintage", "edges": false },
+  "languages": ["en"],
+  "start": "play",
+  "content": [],
+  "assets": []
+}

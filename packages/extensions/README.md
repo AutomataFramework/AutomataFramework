@@ -326,9 +326,21 @@ A picture takes precedence over a named source. Without either, the resolver loo
 the level id or the only file. If several files remain, read `diagnostic` and set an explicit source.
 
 The [lobby plan](../../docs/examples/mapGeometry.json) stores a room in metres. Each floor has
-a lower height `from` and an exclusive upper height `to`. Bands may touch. Use `fog.mode` of
-`room` for areas with room ids, or `radius` with a positive distance. The headless resolver returns
-geometry for custom renderers. The built-in drawing still displays pictures and paths.
+a lower height `from` and an exclusive upper height `to`. Bands may touch.
+
+Set `fog` to `{ "mode": "radius", "radius": 100 }` to reveal nearby ground in map units, or
+`{ "mode": "room" }` to reveal each room when the player enters a floor area with that room id.
+Pass the geometry to `updateMap(simulation, file, memory, position2D, geometry)` each tick.
+For several floors, pass `{ ...position2D, height: position3D.y }` as the fourth argument.
+Omitting height selects the lowest floor. Omitting geometry leaves fog unchanged.
+
+Exploration lives in rule memory and survives saves and replays. Both map views mask terrain,
+pictures, room labels and places. Navigation stays visible. The [map example](../../packages/shell/tests/lib/map.ts)
+uses radius fog. Walk right to reveal the street.
+
+For a custom renderer, call `revealFog(file, memory, geometry, position2D)` to update exploration alone.
+Use `fogGrid(file.bounds2D ?? geometry.bounds2D, radius)` and `revealedRows(file.id, memory, floor.id, grid)`
+for merged rectangles, or `revealedRooms(file.id, memory, floor)` for outlines and holes grouped by area.
 
 Call `updateMap(simulation, file, memory, position2D)` each tick to discover places within reach. Use `findPlace`
 to reveal one explicitly. Read discoveries with `placeFound` and pins with `mapPins`. A map holds

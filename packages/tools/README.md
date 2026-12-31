@@ -15,6 +15,18 @@ and the game's own, written as JSON Schema files in `public/content/kinds/` and 
 `public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with
 its shape, read from those files, without running the game's code.
 
+To make a menu click offline, run these commands in a game that loads the world builder.
+The first preset word in the subject selects impact, step, whoosh, click or hum. The default is click.
+Reuse the same seed and brief to reproduce the WAV.
+By default, the local adapters record `proprietary` in the asset provenance. To record another license,
+set `adapters.synth.license` or `adapters.soundfont.license` in your user `adapters.json`.
+Relative `adapters.soundfont.soundFont` paths start at the game folder.
+
+```sh
+npx automata asset brief interface menu --subject "soft click" --seconds 0.25
+npx automata asset generate menu --adapter synth --seed 123 --skip-stock
+```
+
 After building a 2D game, run `npx automata shot --pipelines` to save a screenshot and record the pipelines the
 stage built. The command writes `public/config/pipelines.json` and lists it in `public/automata.json`. Rebuild to
 include it in exports. The loading bar advances as the stage prepares each pipeline. Old shader names are skipped,

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { findPath, readNavigation } from '@automataframework/worlds'
+import { findPath, readNavigation, walkerFor } from '@automataframework/worlds'
 import { goal, mesh, routes, travel } from './route.ts'
 
 const origin = { x: 0, y: 0, z: 0 }
@@ -53,6 +53,26 @@ test('links are directed, filtered before search and snapped within half a metre
     to3D: { x: 4, y: 0, z: 0 },
     cost: 1,
   })
+})
+
+test('a walker can close and reopen one of two doors on the same mesh', () => {
+  const doors = readNavigation(mesh, [
+    { from3D: [0, 0, 0], to3D: [40, 0, 0], type: 'portal', cost: 1 },
+    { from3D: [0, 0, 0], to3D: [4, 0, 0], type: 'portal', cost: 1 },
+    { from3D: [4, 0, 0], to3D: [8, 2, 0], type: 'portal', cost: 1 },
+  ])
+  const destination = { x: 8, y: 2, z: 0 }
+  const actor = { position3D: origin, facing3D: { x: 1, y: 0, z: 0 } }
+  const walker = walkerFor(actor, doors, { version: 0, closed: {} }, 30)
+  const shut = { closedLinks: [2] }
+  assert.equal(walker.moveTo(destination), 'complete')
+  assert.equal(walker.moveTo(destination, shut), 'partial')
+  const route = findPath(doors, origin, destination, shut)
+  assert.deepEqual(
+    route.steps.filter((step) => step.kind === 'portal').map((step) => step.to3D),
+    [{ x: 4, y: 0, z: 0 }],
+  )
+  assert.equal(walker.moveTo(destination, { closedLinks: [] }), 'complete')
 })
 
 test('starting on the shared vertex of two portals walks two metres directly to the destination', () => {

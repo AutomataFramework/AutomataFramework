@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Hearing, route closures and body movement
+
+- Pass `{ skip: [listener, source] }` as the fifth argument to `hears` to ignore those body ids while checking for obstacles.
+- Pass `closedLinks` to `findPath` or a mesh walker's `moveTo` to block individual crossings. Use zero-based indices into the original `readNavigation` links. Request a new route when a door opens or closes.
+- Pass `{ reportGrounded: true }` as the fourth argument to `moveCharacter2D` to get `{ status, grounded }`. Three arguments still return `'free'` or `'crushed'`.
+- Use `applyBodyImpulse2D` for an impulse in newton seconds at the centre of mass. Use `setBodyAngularVelocity` to set a 3D body's spin in radians per second.
+
+<!-- Public API: ada153e72cfd928bd56a0ca88c2b8dbfd3d07ee49bb7639bb85766b45cf03659 -->
+
 ### Map geometry
 
 - Use `geometryOfTilemap`, `geometryOfPaths` and `geometryOfScene` from `@automataframework/extensions/maps` to read map polygons and routes without a renderer. `simplifyMapGeometry` removes redundant vertices and zero-length segments.

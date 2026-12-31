@@ -143,6 +143,16 @@ export function setBodyVelocity2D(source: PhysicsSource, id: string, velocity2D:
   delete live.saved
 }
 /**
+ * Applies an impulse at a planar body's centre of mass.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param impulse2D - Change in momentum in newton seconds.
+ */
+export function applyBodyImpulse2D(source: PhysicsSource, id: string, impulse2D: Vector2D) {
+  bodyOf(source, id).applyImpulse(impulse2D, true)
+  delete liveWorld2D(source).saved
+}
+/**
  * Immediately places a planar body at a position and optional angle.
  * @param source - Physics world owner.
  * @param id - Body identifier.

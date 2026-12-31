@@ -244,6 +244,12 @@ export declare function removeBody3D(source: PhysicsSource, id: string): void;
 export declare function resetFloatingCapsule3D(simulation: Simulation, capsule: FloatingCapsule3D, position3D?: Vector3D): void;
 ```
 
+### `setBodyAngularVelocity`
+
+```typescript
+export declare function setBodyAngularVelocity(source: PhysicsSource, id: string, angularVelocity3D: Vector3D): void;
+```
+
 ### `setBodyGravityScale3D`
 
 ```typescript
@@ -396,6 +402,12 @@ export declare function addSceneBodies2D(source: PhysicsSource, scene: Readonly<
 export declare function addTilemapColliders2D(source: PhysicsSource, tilemap: string | DeepReadonly<Tilemap2D>, options?: Options): void;
 ```
 
+### `applyBodyImpulse2D`
+
+```typescript
+export declare function applyBodyImpulse2D(source: PhysicsSource, id: string, impulse2D: Vector2D): void;
+```
+
 ### `bodyPosition2D`
 
 ```typescript
@@ -435,7 +447,7 @@ export declare function moveBodyTo2D(source: PhysicsSource, id: string, position
 ### `moveCharacter2D`
 
 ```typescript
-export declare function moveCharacter2D(simulation: Simulation, name: string, input: CharacterInput2D): 'free' | 'crushed';
+export declare function moveCharacter2D(simulation: Simulation, name: string, input: CharacterInput2D, options: { reportGrounded: true; }): { status: 'free' | 'crushed'; grounded: boolean; }; export declare function moveCharacter2D(simulation: Simulation, name: string, input: CharacterInput2D): 'free' | 'crushed';
 ```
 
 ### `moveFloatingCapsule2D`

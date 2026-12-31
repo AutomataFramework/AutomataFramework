@@ -11,7 +11,7 @@ import {
   isDown,
 } from '@automataframework/core'
 import { brainKind, createBrainRunner, type BrainState } from '@automataframework/extensions/brains'
-import { worldQuery3D } from '@automataframework/physics'
+import { addBody3D, worldQuery3D, type BodyDescription3D } from '@automataframework/physics'
 import { sees, hears, senseFacts } from '../../../src/index.ts'
 import { setPortal } from '../../../src/play.ts'
 import { inHarbour, start } from '../../fixtures/harbour/game.ts'
@@ -41,6 +41,21 @@ test('PHY-54 the gate blocks sight and halves hearing range', () =>
     expect(sees(query, eye3D, facing3D, target3D, { ...cone, range: 1 })).toBe(false)
     expect(hears(query, eye3D, target3D, 2)).toBe(true)
     expect(hears(query, eye3D, target3D, 1)).toBe(false)
+  }))
+
+test('hearing skips both endpoint bodies but still detects the closed gate', () =>
+  inHarbour((game, own) => {
+    const { blockers } = newState(game, start, own).game
+    const body: BodyDescription3D = { type: 'static', shapes: [{ shape: 'sphere', radius: 0.1 }] }
+    addBody3D(own, 'listener', body, eye3D)
+    addBody3D(own, 'source', body, target3D)
+    const query = worldQuery3D(own)
+    const ask = { skip: ['listener', 'source'] }
+    expect(hears(query, eye3D, target3D, 2, ask)).toBe(false)
+    setPortal(own, blockers, 'gate', false)
+    expect(hears(query, eye3D, target3D, 2, { skip: ['listener'] })).toBe(false)
+    expect(hears(query, eye3D, target3D, 2, { skip: ['source'] })).toBe(false)
+    expect(hears(query, eye3D, target3D, 2, ask)).toBe(true)
   }))
 
 test('PHY-55 sensed facts change a want and replay to the same hash', () =>

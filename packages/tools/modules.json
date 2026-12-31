@@ -8,6 +8,7 @@
   "asset-adapters/model",
   "asset-adapters/router",
   "asset-adapters/bridges",
+  "asset-adapters/local",
   "asset-acquire",
   "extensions",
   "extension-checks",

@@ -21,6 +21,7 @@ const directWithAudio = direct.extend({
   license: provenanceSchema.shape.license.optional(),
   voices: z.record(text, text).optional(),
   program: text.optional(),
+  script: text.optional(),
   soundFont: text.optional(),
 })
 const userSchema = globalSchema.extend({
@@ -139,6 +140,10 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
       return [name, entry] as const
     }),
   )
+  function rank(name: string) {
+    if (['comfyui', 'blender', 'local-speech'].includes(name) && !options[name]) return 2
+    return Number(isRouter(name))
+  }
   const secrets = new Map<string, Map<string, string>>()
   for (const adapter of adapters) {
     const values = new Map<string, string>()
@@ -164,7 +169,14 @@ export function loadAdapterSettings(root: string, env: Environment, adapters: re
       ]
         .filter((adapter) => adapter.capabilities.includes(capability))
         .map((adapter) => adapter.name)
-        .toSorted((left, right) => Number(isRouter(left)) - Number(isRouter(right)))
+        .filter((name) => {
+          if (capability !== 'pbr' || name !== 'replicate') return true
+          const entry = options.replicate
+          return (
+            entry && 'models' in entry && Object.values(entry.models ?? {}).some((model) => model.capability === 'pbr')
+          )
+        })
+        .toSorted((left, right) => rank(left) - rank(right))
       const preferred = [...(project.prefer?.[capability] ?? []), ...(user.prefer?.[capability] ?? [])]
       if (capability === 'music' && defaults.includes('stable-audio')) preferred.push('stable-audio')
       return [...new Set([...preferred, ...defaults])]

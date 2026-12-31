@@ -39,6 +39,12 @@ import { tripo } from '../../../../src/asset-adapters/model/tripo.ts'
 import { tripoFixture } from './fixtures/tripo.ts'
 import { rodin } from '../../../../src/asset-adapters/model/rodin.ts'
 import { rodinFixture } from './fixtures/rodin.ts'
+import { comfyui } from '../../../../src/asset-adapters/local/comfyui.ts'
+import { blender } from '../../../../src/asset-adapters/local/blender.ts'
+import { localSpeech } from '../../../../src/asset-adapters/local/local-speech.ts'
+import { comfyuiFixture } from './fixtures/comfyui.ts'
+import { blenderFixture } from './fixtures/blender.ts'
+import { speechFixture } from './fixtures/local-speech.ts'
 
 const brief: AssetBrief = {
   id: 'oak',
@@ -62,7 +68,7 @@ type Fixture = {
   options: GenerateOptions
   routes: typeof routes
   read?: string
-  settings?: object
+  settings?: Record<string, unknown> | ((cwd: string) => Record<string, unknown>)
   start?: Outside['start']
   task?: { id: string; submit: string }
   charges: number[]
@@ -73,6 +79,9 @@ const fixtures = new Map<AssetAdapter, Fixture>([
   [stableAudio, stableAudioFixture],
   [synth, synthFixture],
   [soundfont, soundfontFixture],
+  [comfyui, comfyuiFixture],
+  [blender, blenderFixture],
+  [localSpeech, speechFixture],
   [openaiImage, openaiFixture],
   [geminiImagen, imagenFixture],
   [fal, falFixture],
@@ -134,15 +143,6 @@ function setup(
 ) {
   const fixture = fixtureFor(adapter)
   const fake = fakeOutside(network)
-  if (fixture.settings) {
-    const folder = join(cwd, '.config/automata')
-    mkdirSync(folder, { recursive: true })
-    writeFileSync(
-      join(folder, 'adapters.json'),
-      JSON.stringify({ format: 1, adapters: { [adapter.name]: fixture.settings } }),
-      { mode: 0o600 },
-    )
-  }
   if (adapter === soundfont) writeFileSync(join(cwd, soundfontFixture.settings.soundFont), 'bank')
   if (fixture.start) {
     const record = fake.outside.start
@@ -157,7 +157,15 @@ function setup(
   const keys = adapters.flatMap((item) => item.secrets ?? [])
   const secrets = Object.fromEntries(keys.map((key) => [key, key === 'STUDIO_KEY' ? token : token + '-' + key]))
   if (missing) delete secrets[missing]
-  const env = { PATH: 'programs', HOME: cwd, PRIVATE: 'never pass', ...secrets }
+  const entry = typeof fixture.settings === 'function' ? fixture.settings(cwd) : fixture.settings
+  if (entry) {
+    mkdirSync(join(cwd, 'automata'), { recursive: true })
+    const config = { format: 1, adapters: { [adapter.name]: entry } }
+    writeFileSync(join(cwd, 'automata/adapters.json'), JSON.stringify(config), { mode: 0o600 })
+  }
+  const hosts = [...adapter.hosts]
+  if (adapter.authMode === 'local' && typeof entry?.baseUrl === 'string') hosts.push(new URL(entry.baseUrl).host)
+  const env = { PATH: 'programs', HOME: cwd, XDG_CONFIG_HOME: cwd, PRIVATE: 'never pass', ...secrets }
   const settings = loadAdapterSettings(cwd, env, adapters)
   const io = { cwd, env, outside: fake.outside, say: (line: string) => lines.push(line) }
   const cost = settings.estimateFor(adapter, fixture.brief, fixture.options)
@@ -183,10 +191,10 @@ function setup(
       throw error
     } finally {
       expect(lines.join('\n')).not.toContain(token)
-      if (!adapter.hosts.length) expect(fake.requests).toHaveLength(0)
+      if (!hosts.length) expect(fake.requests).toHaveLength(0)
       for (const request of fake.requests) {
         expect(request.url).not.toContain(token)
-        expect(adapter.hosts).toContain(new URL(request.url).host)
+        expect(hosts).toContain(new URL(request.url).host)
       }
     }
   }
@@ -206,12 +214,15 @@ test('C1 adapter names are unique and every adapter has a fixture', () => {
 for (const adapter of adapters) {
   const fixture = fixtureFor(adapter)
   const { name, label } = adapter
+  const { read } = fixture
+  if (adapter.hosts.length > 0 && !read) throw Error('Add a read route for ' + name)
   test('C2-C5 and C8 ' + name + ' delivers valid files and provenance within declared access and cost', async () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
     const run = setup(root.path, adapter)
     await expect(run.host.http(new Request('https://undeclared.invalid'))).rejects.toThrow('undeclared host')
     expect(run.requests).toHaveLength(0)
     const { files, provenance } = await run.generate()
+    if (run.requests.length > 0) expect(read).toBeTruthy()
     expect(files.map((file) => file.class).toSorted()).toEqual(
       fixture.brief.outputs.map((output) => output.class).toSorted(),
     )
@@ -257,8 +268,6 @@ for (const adapter of adapters) {
       expect(run.requests).toHaveLength(0)
     })
 
-  const read = fixture.read
-  if (adapter.hosts.length > 0 && !read) throw Error('Add a read endpoint for ' + name)
   if (read) {
     test('C8-C9 ' + name + ' reports a redacted 401 without retrying', async () => {
       using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
@@ -300,7 +309,10 @@ for (const adapter of adapters) {
       )
       return {
         requests,
-        commands: run.commands.map(([command, input]) => [command, input]),
+        commands: run.commands.map(([command, input, { cwd }]) => [
+          command.map((arg) => arg.replaceAll(cwd, '{cwd}')),
+          input,
+        ]),
         local: adapter.hosts.length ? [] : files,
       }
     }
@@ -309,7 +321,7 @@ for (const adapter of adapters) {
 
   const task = fixture.task
   if (task) {
-    if (!read) throw Error('Add a polling endpoint for ' + name)
+    if (!read) throw Error('Add a polling route for ' + name)
     test('C11 ' + name + ' resumes without submitting or charging again', async () => {
       using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
       const run = setup(root.path, adapter)

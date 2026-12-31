@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { build, type Alias, type Plugin } from 'vite'
+import { unifyBuild } from '../../../../scripts/characterization/unify-build.ts'
 import { debugAliases } from '../../vite.config.ts'
 import { automata } from '../../src/vite.ts'
 
@@ -117,6 +118,7 @@ export async function buildGame(
       },
       ...(configFile ? [] : [svelte(), automata()]),
       process.env.AUTOMATA_CHARACTERIZE === '1' && characterization,
+      process.env.AUTOMATA_UNIFY === '1' && { name: 'unify', enforce: 'pre', transform: unifyBuild },
     ],
     resolve: {
       alias: [...debugAliases, ...aliases, ...buildGameAliases],

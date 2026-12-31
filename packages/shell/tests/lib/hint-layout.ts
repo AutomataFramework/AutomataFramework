@@ -57,8 +57,8 @@ export async function checkBoard(
     for (const chip of [stats, ...left, time])
       for (const pad of pads) expect(gapBetween(chip, pad)).toBeGreaterThanOrEqual(8)
     if (height <= 260) {
-      expect(stick!.top - stage.top).toBe(height - 103)
-      expect(stick!.top - stats.bottom).toBeCloseTo(height - 103 - 6 - rowHeight, 1)
+      expect(stick!.top - stage.top).toBe(height - 86)
+      expect(stick!.top - stats.bottom).toBeCloseTo(height - 86 - 6 - rowHeight, 1)
     }
     if (height === 183 && language === 'en' && textSize === 0) {
       await expect(page.locator('.touch .pad.main')).toBeVisible()

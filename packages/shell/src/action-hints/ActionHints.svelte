@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { offerFor, type Offer } from '../touch-arc/roles.ts'
   import HintButton from './hint-button/HintButton.svelte'
   import { getContext } from 'svelte'
   import { type Hint, nextHoldTicks } from '@automataframework/core'
@@ -20,7 +21,7 @@
    * buttons are for, and its actions as buttons by the right thumb. A tap is `next` presses then `use` (`tap.ts`); keys
    * and pads press `use` and `next` themselves. The game never learns where the bar was, so a play replays anywhere.
    */
-  let { touch }: { touch: boolean } = $props()
+  let { touch, offer = $bindable() }: { touch: boolean; offer: Offer | undefined } = $props()
   const host = getContext<Host>('host')
   const { t, controls, usingPad } = host
   const read = hintsReader(host.hints)
@@ -47,7 +48,10 @@
   /** The newest list, the tap carried on, and every box measured where it is drawn now. */
   function frame(): void {
     const now = read()
-    if (now.list !== list) list = now.list
+    if (now.list !== list) {
+      list = now.list
+      offer = offerFor(list, $controls)
+    }
     heard = named(reach, heard)
     held = now.nextHeld
     if (tap) {
@@ -80,16 +84,8 @@
     })
     const blocked = [...chips, ...place.buttons]
     if (place.extra) blocked.push(place.extra)
-    const holds = touch
-      ? []
-      : holdsPlace(
-          spots,
-          spots.findIndex((spot) => spot.index === reach.litThing),
-          ringSize,
-          hold,
-          picture,
-          blocked,
-        )
+    const lit = spots.findIndex((spot) => spot.index === reach.litThing)
+    const holds = touch ? [] : holdsPlace(spots, lit, ringSize, hold, picture, blocked)
     const nextMarkers: MarkerPlace[] = []
     spots.forEach(({ x, y, index }, order) => {
       nextMarkers[index] = { x, y, hit: hits[order]!, hold: holds[order] }
@@ -104,6 +100,7 @@
       id = requestAnimationFrame(each)
     })
     return () => {
+      offer = undefined
       cancelAnimationFrame(id)
       for (const pad of document.querySelectorAll<HTMLElement>('.touch .pad')) pad.style.visibility = ''
     }
@@ -121,11 +118,7 @@
   function observe(node: HTMLElement) {
     const observer = new ResizeObserver(host.actionRow.update)
     observer.observe(node.closest('.act-measure')!)
-    return {
-      destroy() {
-        observer.disconnect()
-      },
-    }
+    return { destroy: () => observer.disconnect() }
   }
   const hand =
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v4.5A5.5 5.5 0 0 1 12.5 21h-1a5.5 5.5 0 0 1-4.6-2.5L4.5 14.8a1.5 1.5 0 0 1 2.5-1.6L9 15"/></svg>'
@@ -150,7 +143,7 @@
         />
       {/if}
     {/each}
-    {#if thing}
+    {#if thing && !offer}
       <div class="bar" role="group" aria-label={thing.name ? $t(thing.name) : undefined}>
         {#each thing.hints as one, index (index)}
           {@const shown = place && index >= place.from && index < place.from + place.count}
@@ -235,9 +228,13 @@
   }
   .sr-only {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
+    inset: 0;
+    margin: 0;
+    width: auto;
+    height: auto;
+    white-space: normal;
+    overflow: visible;
+    pointer-events: none;
     clip-path: inset(50%);
   }
 </style>

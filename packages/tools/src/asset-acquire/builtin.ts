@@ -8,6 +8,9 @@ import { ambientcg } from '../asset-adapters/stock/ambientcg.ts'
 import { polyhaven } from '../asset-adapters/stock/polyhaven.ts'
 import { openaiImage } from '../asset-adapters/image/openai-image.ts'
 import { geminiImagen } from '../asset-adapters/image/gemini-imagen.ts'
+import { comfyui } from '../asset-adapters/local/comfyui.ts'
+import { blender } from '../asset-adapters/local/blender.ts'
+import { localSpeech } from '../asset-adapters/local/local-speech.ts'
 import { meshy } from '../asset-adapters/model/meshy.ts'
 import { tripo } from '../asset-adapters/model/tripo.ts'
 import { rodin } from '../asset-adapters/model/rodin.ts'
@@ -28,6 +31,9 @@ export const builtinAdapters: readonly AssetAdapter[] = [
   soundfont,
   fal,
   replicate,
+  comfyui,
+  blender,
+  localSpeech,
 ]
 
 const text = z.string().trim().min(1)

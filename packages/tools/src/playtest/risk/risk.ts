@@ -8,17 +8,22 @@ import type { PlaytestReport } from '../report.ts'
 import { drainBeats, forkAt, type Lab } from '../timeline.ts'
 import { frontier, players, type Sample } from './frontier.ts'
 
-type Options = PlaytestReport['run'] & {
+export type PlayOptions = PlaytestReport['run'] & {
   actions: ActionSet
-  forkEvery: number
-  branchSeconds: number
   budget: number
   now: () => number
   initial?: core.Round
 }
-type Branch = { trunk: History; tick: number }
+type Options = PlayOptions & { forkEvery: number; branchSeconds: number }
+type Branch = { trunk: History; tick: number; ticks: number }
 
-function play<GameState>(lab: Lab<GameState>, options: Options, seed: number, name: Player, branch?: Branch) {
+export function play<GameState>(
+  lab: Lab<GameState>,
+  options: PlayOptions | Options,
+  seed: number,
+  name: Player,
+  branch?: Branch,
+) {
   const { initial, actions } = options
   const start = { seed, players: options.players }
   const host = branch ? lab.scout : lab.main
@@ -31,12 +36,13 @@ function play<GameState>(lab: Lab<GameState>, options: Options, seed: number, na
   if (!branch) core.newState(lab.scoutGame, start, lab.scout)
   drainBeats(host)
   const first = current.tick
-  const ticks = core.ticksFromSeconds(branch ? options.branchSeconds : options.seconds)
-  const branchTicks = core.ticksFromSeconds(options.branchSeconds)
+  const ticks = branch?.ticks ?? core.ticksFromSeconds(options.seconds)
+  const branchTicks = 'branchSeconds' in options ? core.ticksFromSeconds(options.branchSeconds) : 0
   const recording = core.recordRound(current, { every: core.ticksPerSecond, most: ticks + branchTicks })
   let length = ticks
   let whole: core.Play | undefined
   const frames: Frame[] = []
+  let incidentCount = 0
   const hits = new Set<number>()
   const risks = new Set<number>()
   const approached = new Set<number>()
@@ -61,10 +67,11 @@ function play<GameState>(lab: Lab<GameState>, options: Options, seed: number, na
     const after = core.serialize(current)
     const { frame, incidents } = observe(host, lab.probe, before, after, inputs, frames.at(-1) ?? prior)
     frames.push(frame)
+    incidentCount += incidents.length
     if (incidents.length) hits.add(frame.tick)
-    const places = riskPlaces(lab.probe, after, frame)
+    const places = 'forkEvery' in options ? riskPlaces(lab.probe, after, frame) : []
     if (places.length || (!lab.probe.risks && incidents.length)) risks.add(frame.tick)
-    if (name === 'greedy' && frames.length < ticks && !frame.outcome) {
+    if ('forkEvery' in options && name === 'greedy' && frames.length < ticks && !frame.outcome) {
       if (frames.length % options.forkEvery === 0 || places.some((index) => !approached.has(index))) {
         forks.add(frame.tick)
         length = Math.max(length, frames.length + branchTicks)
@@ -100,7 +107,7 @@ function play<GameState>(lab: Lab<GameState>, options: Options, seed: number, na
   }
   const result = sample(first, whole?.end.tick ?? round.last)
   if (whole) result.play = whole
-  return { round, frames, result, sample, forks }
+  return { round, frames, result, sample, forks, incidentCount }
 }
 
 export function runRisk<GameState>(lab: Lab<GameState>, options: Options) {
@@ -119,7 +126,11 @@ export function runRisk<GameState>(lab: Lab<GameState>, options: Options) {
         const until = Math.min(tick + core.ticksFromSeconds(options.branchSeconds), trunk.round.last)
         branches.push(trunk.sample(tick, until))
         for (const other of ['timid', 'novice'] as const) {
-          const { result } = play(lab, options, seed, other, { trunk, tick })
+          const { result } = play(lab, options, seed, other, {
+            trunk,
+            tick,
+            ticks: core.ticksFromSeconds(options.branchSeconds),
+          })
           branches.push(result)
           coverage.ticksPlayed += result.ticks
         }

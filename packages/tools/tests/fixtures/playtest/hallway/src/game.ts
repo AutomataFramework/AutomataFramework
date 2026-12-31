@@ -1,4 +1,15 @@
-import { type Game, death, gameTick, hitMark, isDown, lose, popup, stick, win } from '@automataframework/core'
+import {
+  type Game,
+  death,
+  gameTick,
+  hitMark,
+  isDown,
+  lose,
+  popup,
+  stick,
+  wasPressed,
+  win,
+} from '@automataframework/core'
 
 type Mode = 'empty' | 'relentless' | 'snowball' | 'heartbeat'
 export type Hallway = { mode: Mode; distance: number; speed: number; health: number; chaser: number }
@@ -11,6 +22,8 @@ export function createGame(mode: Mode): Game<Hallway> {
       const player = state.game
       const phase = ((tick - 1) % 720) + 1
       const hit = () => hitMark(simulation, { x: player.distance, y: 0 }, { defeat: true })
+      if (mode === 'heartbeat' && (wasPressed(simulation, 'jump') || wasPressed(simulation, 'fire')))
+        popup(simulation, 'action')
       if (mode === 'empty') {
         if (tick === 1200) win(simulation)
       } else if (mode === 'relentless') {

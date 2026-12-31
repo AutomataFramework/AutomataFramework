@@ -7,6 +7,7 @@ import { commandRuns, through } from '../../game-browser/open.ts'
 import { startInput } from '../../game-runner/runs.ts'
 import type { Command, Io } from '../../lib/command-types.ts'
 import { fail, ok } from '../../lib/result.ts'
+import { runPacing, type PacingResult } from '../pacing/pacing.ts'
 import { actionsOf } from '../personas/actions.ts'
 import { writePlaytestReport } from '../report.ts'
 import { secondsPerMinute, type RiskResult } from '../risk/frontier.ts'
@@ -21,7 +22,7 @@ const seedList = z
     const values = list.split(',').map(Number)
     return values.every(Number.isSafeInteger) && new Set(values).size === values.length
   })
-const input = z.object({
+const common = z.object({
   seeds: z
     .union([count.max(100_000), seedList])
     .default(12)
@@ -35,6 +36,8 @@ const input = z.object({
     .describe('Start from tests/states/<id>.json.'),
   budget: z.coerce.number().positive().default(120).describe('Seconds before stopping after the current seed.'),
   output: z.string().min(1).default('playtests').describe('Report folder inside the game.'),
+})
+const input = common.extend({
   forkEvery: count.default(600).describe('Ticks between branches.'),
   branchSeconds: count.default(10).describe('Seconds per branch.'),
 })
@@ -68,7 +71,11 @@ function prefix(cwd: string, id: string, tick: number) {
   }
 }
 
-async function riskCommand(options: z.output<typeof input>, io: Io, now = () => performance.now()) {
+async function playtest(
+  options: z.output<typeof input> | z.output<typeof common>,
+  io: Io,
+  now = () => performance.now(),
+) {
   const { state, output, seeds, ...settings } = options
   try {
     const development = state && stateUsesDevelopment(io.cwd, state) ? io.say : undefined
@@ -79,7 +86,7 @@ async function riskCommand(options: z.output<typeof input>, io: Io, now = () => 
     if (opened?.value.outcome) throw Error('Choose a test state before the game ends.')
     const initial = opened && core.recordRound(opened.value).finish(opened.value)
     const start = state && initial ? prefix(io.cwd, state, initial.first) : undefined
-    const { report, risk, evidence } = runRisk(lab, {
+    const settingsForRun = {
       ...settings,
       ...(state && { state }),
       ...(initial && { initial }),
@@ -90,7 +97,9 @@ async function riskCommand(options: z.output<typeof input>, io: Io, now = () => 
           : seeds.split(',').map(Number),
       actions: actionsOf(core.contentSet(lab.main)),
       now,
-    })
+    }
+    const result = 'forkEvery' in settingsForRun ? runRisk(lab, settingsForRun) : runPacing(lab, settingsForRun)
+    const { report, evidence } = result
     if (state && !start) {
       for (const finding of report.findings) finding.evidence.resumeFromSave = state
     }
@@ -103,7 +112,13 @@ async function riskCommand(options: z.output<typeof input>, io: Io, now = () => 
           players: start.players,
           runs: [...start.runs, ...play.runs],
         })
-    const written = writePlaytestReport(io.cwd, output, report, evidence, table(risk))
+    const written = writePlaytestReport(
+      io.cwd,
+      output,
+      report,
+      evidence,
+      'risk' in result ? table(result.risk) : pacingSummary(result.pacing),
+    )
     const problems: core.Problem[] = []
     for (const finding of written.findings) {
       const message = `${finding.level} ${finding.id} ${JSON.stringify(finding.evidence)}`
@@ -117,12 +132,33 @@ async function riskCommand(options: z.output<typeof input>, io: Io, now = () => 
   }
 }
 
+function pacingSummary(pacing: PacingResult) {
+  return [
+    '',
+    '## Pacing',
+    '',
+    'Longest stretch without a breather in seconds: ' + pacing.longestWithoutBreatherSeconds,
+    'Median feedback delay in ticks: ' + (pacing.medianResponseTicks ?? 'none'),
+    'Unanswered inputs: ' + pacing.unansweredInputShare,
+    'Near misses: ' + pacing.nearMissRate,
+    'Losses tested for recovery: ' + pacing.snowball.length,
+    '',
+  ].join('\n')
+}
+
 export const playtestCommands = [
   {
     name: 'playtest risk',
     tool: 'playtest_risk',
     summary: 'Compare rewards and incidents across cautious, greedy and novice play.',
     input,
-    run: riskCommand,
+    run: playtest,
   },
-] satisfies Command[]
+  {
+    name: 'playtest pacing',
+    tool: 'playtest_pacing',
+    summary: 'Check dead air, breathers, feedback and snowballing.',
+    input: common,
+    run: playtest,
+  },
+] as const satisfies readonly Command[]

@@ -1,6 +1,6 @@
 import { atmosphere, prepareFog, type FogView } from '../../fog/node.ts'
 import { skyNodes, type SkyView } from '../../sky/sky-node.ts'
-import { filmCards, bloomChain } from '../cards/modern.ts'
+import { filmCards, bloomChain } from '../cards/film.ts'
 import { lightRows } from '../../shaders/physical/frame/layout.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'

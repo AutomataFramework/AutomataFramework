@@ -63,13 +63,14 @@ export function resolveSurface(file: FileMaterial, mesh: BuiltMesh, settings: Ph
   }
 }
 
+type ModernSettings = PhysicalSettings
 const energy = Symbol('surface energy')
 /**
  * Packs a mesh's physical properties for the shader.
  * @param mesh - Mesh to shade.
  * @param settings - Material settings and energy cache.
  */
-export function surfaceData(mesh: BuiltMesh, settings: PhysicalSettings & { [energy]?: Map<number, Float32Array> }) {
+export function surfaceData(mesh: BuiltMesh, settings: ModernSettings & { [energy]?: Map<number, Float32Array> }) {
   return packSurface(physicalMaterial(mesh, settings), mesh, settings)
 }
 export function packSurface(

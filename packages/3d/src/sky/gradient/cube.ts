@@ -7,8 +7,11 @@ type Cube = ReturnType<typeof generate>
 const cubes = attachment<object, Map<string, Cube>>()
 /** Keeps CPU pixels with a look's settings across look switches. Only the active cube owns a GPU texture. */
 export function skyCubes3D(owner: object) {
-  const skies = cubes.get(owner) ?? new Map<string, Cube>()
-  cubes.set(owner, skies)
+  let skies = cubes.get(owner)
+  if (!skies) {
+    skies = new Map()
+    cubes.set(owner, skies)
+  }
   return function environment(size: number, sun: Sun, sample?: Sample) {
     if (sample) return generate(size, sun, sample)
     const key = [size, sun.x, sun.y, sun.z, sun.ambient, sun.power, ...sun.colour].join(',')

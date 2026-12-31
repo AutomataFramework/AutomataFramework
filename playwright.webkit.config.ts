@@ -35,12 +35,16 @@ export default defineConfig({
       name,
       testMatch: [
         '**/3d/tests/vintage/pixel-grid.spec.ts',
+        '**/3d/tests/features/render-graph/painted-light.spec.ts',
+        '**/3d/tests/modern/sky.spec.ts',
         '**/3d/tests/modern/clock.spec.ts',
         '**/examples-3d/world/tests/sustained.spec.ts',
         '**/examples-3d/figure/tests/faces.spec.ts',
       ],
       grep: new RegExp(
-        'sustained play|M4A\\.1o|' + (name === 'webkit-3d' ? 'webgpu' : 'webgl2') + ' (?:Vintage fills|time of day)',
+        'sustained play|M4A\\.1o|' +
+          (name === 'webkit-3d' ? 'webgpu' : 'WebGL2 without float targets|webgl2') +
+          ' (?:Vintage fills|Vintage paints|time of day|keeps all eleven|renders a non-HDR|rebuilds the scattering sky)',
       ),
       use: { browserName: 'webkit' as const },
     })),

@@ -15,7 +15,8 @@ import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
-import { illuminate, unitDirection, vintageGrade } from '../light/light.ts'
+import { paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../painted/light.ts'
+import { unitDirection, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, type Lighting, type Rows, type Scalar, type Triple } from '../light/inputs.ts'
 
 export const figureInputs: readonly ShaderInput[] = [
@@ -105,7 +106,7 @@ export function figureColour(
   Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)))
   if (unlit) return vec4(vintageGrade(pigment, world, eye, air.fog, air.lowSun), figureOpacity(draw))
   const normal = unitDirection(axis).toVar()
-  const light = illuminate(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
+  const light = surfaceLight(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
   const reflected = rough
     ? light
         .mul(normal.dot(eye.sub(world).normalize()).abs().oneMinus().pow(3))
@@ -119,9 +120,9 @@ export function figureColour(
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
-  features: ['PIXEL_GRID', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
+  features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
   parameters: [],
-  inputs: [...figureInputs, pixelInput, { name: 'picture', type: 'texture' }],
+  inputs: [...figureInputs, pixelInput, paintedInput, { name: 'picture', type: 'texture' }],
   build(context) {
     const { position, data, world, vertexPoint, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
@@ -146,7 +147,7 @@ export const vintageMesh: ShaderSource = {
         if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
         const surface = layerOverlays(context, pigment.mul(texel.rgb))
         const colour = figureColour(
-          data,
+          vertexLighting(data, context.choice.features, vertexPoint, normal),
           world,
           axis,
           surface.base,

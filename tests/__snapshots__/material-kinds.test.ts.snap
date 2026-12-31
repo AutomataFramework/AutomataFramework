@@ -379,6 +379,17 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "label": "Lasting name",
       },
     },
+    "vertexColour": {
+      "enum": [
+        "off",
+        "tint",
+        "light",
+      ],
+      "type": "string",
+      "x-automata": {
+        "label": "Vertex colour",
+      },
+    },
   },
   "required": [
     "format",

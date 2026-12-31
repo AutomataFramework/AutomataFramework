@@ -2,6 +2,7 @@ import { coarseBakeProfile } from '../../packages/world-builder/src/environment/
 import { afterEach, expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -15,7 +16,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildEnvironment, isBuiltFresh } from '../../packages/world-builder/src/index.ts'
 import { needsPair, selectedFiles } from '../../scripts/playwright-setup-3d.ts'
-import { buildExamples } from '../../scripts/environment-examples.ts'
+import { bake } from '../../scripts/characterization/bakes.ts'
+import { buildExamples, prepareCrate } from '../../scripts/environment-examples.ts'
 
 test('plain Node loads environment and crate sources before core is built', () => {
   const run = `
@@ -189,3 +191,46 @@ test('the harbour setup follows the example and ignores unrelated world specs', 
   expect(buildExamples({ packages, tests: () => [join(world, 'tests/world.spec.ts')] }).built).toBe(1)
   expect(isBuiltFresh(world, content, coarseBakeProfile)).toBe(true)
 })
+
+const baseline = (name: string) => JSON.parse(readFileSync('tests/characterization/' + name + '.snap', 'utf8'))
+
+test('absent means equal bytes for every baked example, including props and the starter', () => {
+  const root = temporary()
+  const digests = baseline('digests'),
+    stamps = baseline('stamps')
+  const lights = Object.keys(digests).filter((path) => path.endsWith('/light.bin'))
+  expect(lights.length).toBeGreaterThan(0)
+  for (const path of lights) {
+    const [name, ...parts] = path.split('/')
+    const cwd = join(root, name!)
+    if (name === 'props') prepareCrate(cwd)
+    else {
+      const project = name === 'starter-3d' ? 'create-automata/template-3d' : 'examples-3d/' + name
+      cpSync(join('packages', project, 'public'), join(cwd, 'public'), {
+        recursive: true,
+        filter: (file) => !file.endsWith('built'),
+      })
+      expect(buildEnvironment(cwd, undefined, coarseBakeProfile).ok, path).toBe(true)
+    }
+    const bytes = readFileSync(join(cwd, 'public', ...parts))
+    expect(bake(path, bytes), path).toEqual({ digest: digests[path], stamps: stamps[path] })
+  }
+}, 120000)
+
+test('a scene edit invalidates the light cache and undo restores the original environment bytes', () => {
+  const cwd = game(temporary(), 'game')
+  const stage = { kind: 'scene3D', id: 'stage', path: 'content/stage.json' }
+  writeFileSync(join(cwd, 'public/automata.json'), JSON.stringify({ content: [...content, stage] }))
+  const paint = (paintedLight?: unknown[]) => {
+    writeFileSync(
+      join(cwd, 'public', stage.path),
+      JSON.stringify({ format: 2, id: stage.id, kind: stage.kind, objects: [], paintedLight }),
+    )
+    expect(buildEnvironment(cwd, undefined, coarseBakeProfile)).toEqual({ ok: true, value: ['yard'] })
+    return snapshot(cwd)
+  }
+  const original = paint()
+  const changed = paint([{ id: 'lamp', position3D: [0, 0, 0], radius: 5, strength: 1, colour: [2, 0, 0], mode: 'add' }])
+  expect(changed['light.bin']).not.toEqual(original['light.bin'])
+  expect(paint()).toEqual(original)
+}, 30000)

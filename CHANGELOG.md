@@ -7,7 +7,15 @@
 - Use `sunDirection(time, clock)` for the direction toward the sun at a local solar hour. A clock on an atmosphere steers its live sun while the baked light keys stay in place. Try `/modern/?time=day` to watch sunrise through sunset in one minute.
 - `blendAtmosphere` now blends scattering, fog, clouds, snow, wetness and clock settings. North follows the shorter arc. Wetness follows rain when omitted.
 
-<!-- Public API: 1c5f8f26041c3a4a938e68f9f5467fad82510e1e580c36d98041907339b29665 -->
+<!-- Public API: a17be5208bb4a1a0da814d5e6ff02ed4dd9846c837100062054196bba7bae09f -->
+
+### Painted light in Vintage
+
+- Set `vertexLight` to `painted` to replace daylight with vertex RGB and add local lights per pixel. Use `both` to add those lights at vertices or `lamps` to keep daylight with vertex lamps. Existing looks start with this setting off.
+- Add scene strokes through `sceneKind3D().ops` and pass the scene's `paintedLight` to `bakeLight`. The [courtyard](packages/3d/vintage.md#painted-light) shows the same stream format.
+- Choose `vertexColour: "tint"` for imported colour or `"light"` for Vintage illumination. Modern and Plain report omitted light in the frame trace.
+
+<!-- Public API: 422b91cd8965fd1372f7a338d29cb0a078c50f8c20d1e20ee584e01444b9f282 -->
 
 ### Scattering skies in Modern
 

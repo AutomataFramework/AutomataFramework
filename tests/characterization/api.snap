@@ -548,6 +548,7 @@
     "orbitCamera",
     "orbitShot",
     "orthoLens",
+    "paintedLightStroke",
     "path3D",
     "pathLength3D",
     "pathPoint3D",

@@ -139,7 +139,7 @@ export type CompiledSectors = Omit<ReturnType<typeof buildShell>, 'failures'> & 
 ### `LightInput`
 
 ```typescript
-export type LightInput = { world: World; shell: Uint8Array; anatomy?: Uint8Array; assets?: readonly Float32Array[]; };
+export type LightInput = Geometry & Pick<Scene3D, 'paintedLight'>;
 ```
 
 ### `LightOptions`
@@ -397,7 +397,7 @@ export declare function kitLibrary(cwd?: string): { format: 1; id: string; uid?:
 ### `lightHash`
 
 ```typescript
-export declare function lightHash({ world, shell, anatomy, assets }: LightInput, options?: LightOptions): Uint8Array<ArrayBuffer>;
+export declare function lightHash(input: LightInput, options?: LightOptions): Uint8Array<ArrayBuffer>;
 ```
 
 ### `lightOcclusion`

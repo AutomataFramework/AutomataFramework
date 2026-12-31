@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { sectorsSchema, type Sector, type SectorsPlan } from '../../../src/scene/sectors.ts'
+import { sectorsSchema, type Sector, type SectorsPlan } from '../../../src/scene/sectors/sectors.ts'
 
 test('a sector can name a reverb impulse without changing existing plans', () => {
   const sector: Sector = {

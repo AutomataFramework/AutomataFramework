@@ -1,3 +1,4 @@
+import { vertexLight } from './later/vertex.ts'
 import { envelope, field, kind, recordId, uniqueIds, gradeSchema } from '@automataframework/core'
 import { z } from 'zod'
 import { id, linear } from '../materials/colour.ts'
@@ -94,6 +95,7 @@ const lookSchema = z.strictObject({
   toneMap: field(z.enum(['none', 'ACES', 'AgX']), { label: 'Tone map' }),
   filters: z.array(filterSchema).superRefine(uniqueIds),
   passes,
+  vertexLight,
   gridLines: field(z.int().nonnegative().optional(), { label: 'Grid lines', unit: 'pixel' }),
   jitter: field(z.boolean().optional(), { label: 'Camera jitter' }),
   ditherFades: field(z.boolean().optional(), { label: 'Dither fades' }),

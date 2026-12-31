@@ -64,6 +64,45 @@ async function showMenu(page: Page, url: string, phone: boolean) {
 
 for (const size of ['desk', 'se-p', 'se-l', 'zero'] as const) {
   for (const stress of [false, true]) {
+    test(`Inventory inspection and HUD isolation on ${size} at ${stress ? 'Spanish text size 2' : 'default size'}`, async ({
+      page,
+    }, info) => {
+      const frame = size === 'zero' ? 'se-l' : size
+      const game = await uiGame(frame !== 'desk')
+      try {
+        await prepareScene(page, { frame, view: 'inventory', stress, zeroInsets: size === 'zero' })
+        async function snapshot(style: string) {
+          changeFile(game.built, 'theme.json', (file) => ({ ...file, style }))
+          await showMenu(page, game.url, frame !== 'desk')
+          await expect(page.locator('.automata-shell')).toHaveAttribute('data-theme', style)
+          const master = page.locator('[data-part=master]')
+          const detail = page.locator('[data-part=detail]')
+          await expect(master.getByRole('option')).toHaveCount(4)
+          await expect(master.locator('[data-empty]')).toHaveCount(8)
+          await expect(master.locator('output')).toHaveText('4/12')
+          await expect(master.getByRole('option', { selected: true })).toHaveAccessibleName(
+            stress ? 'Pan ×5' : 'Bread ×5',
+          )
+          await expect(detail).toContainText(stress ? 'Come una rebanada.' : 'A fresh loaf. Use it to eat one slice.')
+          const primary = detail.locator('[data-part=actions] [data-tone=primary]')
+          await expect(primary).toHaveText(stress ? 'Usar' : 'Use')
+          await expect(primary).toBeInViewport({ ratio: 1 })
+          await frames(page, 3)
+          const { hudHits, findings } = await audit(page, frame, size === 'zero')
+          expect(hudHits).toBe(0)
+          expect(findings).toEqual([])
+          await page.screenshot({ path: info.outputPath(size + '-' + style + '.png'), scale: 'css' })
+          return layoutBoxes(page)
+        }
+        const base = await snapshot('base')
+        const modern = await snapshot('modern')
+        const retro = await snapshot('retro')
+        expect(compareThemes({ base, modern, retro })).toEqual({ baseModern: 0, baseRetro: 0, modernRetro: 0 })
+      } finally {
+        await game.close()
+      }
+    })
+
     test(`empty menu geometry and HUD isolation on ${size} at ${stress ? 'Spanish text size 2' : 'default size'}`, async ({
       page,
     }, info) => {
@@ -105,6 +144,61 @@ for (const size of ['desk', 'se-p', 'se-l', 'zero'] as const) {
     })
   }
 }
+
+test('Inventory fades follow 24 slots in landscape', async ({ page }) => {
+  const game = await uiGame(true)
+  try {
+    changeFile(game.built, 'items.json', (file) => {
+      const items = file.items as Record<string, unknown>[]
+      for (let index = items.length; index < 24; index++) items.push({ ...items[1], id: 'gear' + index })
+      return file
+    })
+    await prepareScene(page, { frame: 'se-l', view: 'inventory', slots: 24 })
+    await showMenu(page, game.url, true)
+    const tiles = page.getByRole('listbox')
+    await expect(tiles.locator('[data-part=tile]')).toHaveCount(24)
+    await expect(tiles).toHaveClass(/fade-b/)
+    expect((await audit(page, 'se-l')).findings).toEqual([])
+    await tiles.evaluate((node) => (node.scrollTop = node.scrollHeight))
+    await expect(tiles).toHaveClass(/fade-t/)
+    await expect(tiles).not.toHaveClass(/fade-b/)
+    expect((await audit(page, 'se-l')).findings).toEqual([])
+    await tiles.getByRole('option').last().click()
+    await expect(page.locator('[data-part=detail]')).toContainText('Star ×1')
+  } finally {
+    await game.close()
+  }
+})
+
+test('Inventory selects the next stack and clears actions on an empty filter', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    await prepareScene(page, { frame: 'desk', view: 'inventory' })
+    await showMenu(page, game.url, false)
+    const detail = page.locator('[data-part=detail]')
+    const primary = detail.locator('[data-tone=primary]')
+    await page.getByRole('option', { name: 'Coins ×14' }).click()
+    await expect(primary).toHaveText('Drop')
+    await expect(detail.getByRole('button')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Equipment', exact: true }).click()
+    await expect(detail).toContainText('Star ×1')
+    await expect(primary).toHaveText('Use')
+    await detail.getByRole('button', { name: 'Drop' }).click()
+    await expect(detail).toContainText('Boot ×1')
+    await page.getByRole('button', { name: 'Food', exact: true }).click()
+    for (let count = 5; count > 0; count--) {
+      // oxlint-disable-next-line no-await-in-loop -- spend one slice at a time
+      await primary.click()
+    }
+    await expect(detail).toHaveText('Empty')
+    await expect(detail.locator('[data-part=actions]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'All', exact: true }).click()
+    await expect(detail).toContainText('Boot ×1')
+    await expect(page.locator('output')).toHaveText('2/12')
+  } finally {
+    await game.close()
+  }
+})
 
 test('menu fades follow hidden edges through scrolling and content resizing', async ({ page }) => {
   const game = await uiGame()

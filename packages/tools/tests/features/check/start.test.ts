@@ -301,13 +301,13 @@ for (const look of [true, false])
   test('check explains ignored light fields only with a look mounted (' + look + ')', async () => {
     const dir = templateGame()
     const game = readFileSync(join(dir, 'src/game.ts'), 'utf8')
-    const mount = look ? ', module3D({looks:[vintageLook()]})' : ''
+    const mount = look ? ', module3D({looks:[createLook(vintage)]})' : ''
     write(
       dir,
       'src/game.ts',
       "import {lightModule2D} from '@automataframework/2d/light'\n" +
         (look
-          ? "import {module3D} from '@automataframework/3d'\nimport {vintageLook} from '@automataframework/3d/vintage'\n"
+          ? "import {module3D} from '@automataframework/3d'\nimport { createLook, vintage } from '@automataframework/3d/look'\n"
           : '') +
         game.replace('[module2D()]', '[module2D(),lightModule2D()' + mount + ']'),
     )

@@ -23,8 +23,8 @@ import {
   type Scene2D,
 } from '@automataframework/2d'
 import { module3D, render as sceneRender } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, vintage, modern } from '@automataframework/3d/look'
+
 import { atmospherePresets } from '@automataframework/3d/scene'
 
 const colours = ['#190b34', '#3490ab', '#eb9945', '#af385d', '#f8edc1'] as const
@@ -145,7 +145,7 @@ export async function stage(api: Api) {
   }
   const { plan, content } = await createEngine()
     .add(
-      module3D({ looks: [vintageLook(), modernLook()] }),
+      module3D({ looks: [createLook(vintage), createLook(modern)] }),
       module2D({ pixelsPerUnit: 16, scene: 'yard', filters: [paletteSnapFilter] }),
     )
     .systems({ onDraw: [draw] })
@@ -317,7 +317,7 @@ export async function moveLamp(api: Api) {
   const { plan, content } = await createEngine()
     .add(
       module2D({ scene: 'yard', pixelsPerUnit: 16, filters: [paletteSnapFilter] }),
-      module3D({ looks: [vintageLook()] }),
+      module3D({ looks: [createLook(vintage)] }),
       editorModule2D({
         move(name, position2D) {
           placeSubject(simulation, name, position2D)

@@ -3,13 +3,14 @@ import { filterSteps, gradeFilter, paletteSnapFilter, type RenderOwner } from '@
 import { definitionOf, type ViewControls } from '../../src/look-definition/definition.ts'
 import { manifest } from '../lib/blockout/game.ts'
 import {
-  vintageLook,
+  createLook,
+  vintage,
   nativeGrid,
   pixelFilter,
   pixelSettings,
   vintageHighPixel,
   vintageLowPixel,
-} from '../../src/vintage.ts'
+} from '../../src/look.ts'
 import { lookSettings } from '../../src/look/appearance-settings.ts'
 import { frame } from '../features/render-graph/frame.ts'
 
@@ -62,7 +63,7 @@ test('whole pixels keep the largest integer scale that fits both axes', () => {
 const read = async () => new Blob()
 
 test('preparing Vintage twice keeps one stock palette and one pixel filter', async () => {
-  const state = await definitionOf(vintageLook())!.load({} as RenderOwner, {} as ViewControls, null)
+  const state = await definitionOf(createLook(vintage))!.load({} as RenderOwner, {} as ViewControls, null)
   await state.prepare!(null, read, manifest)
   const palette = state.filters![1]
   await state.prepare!(null, read, manifest)

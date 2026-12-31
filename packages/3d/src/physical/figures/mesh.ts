@@ -3,7 +3,7 @@ import { type Batch } from '../../index.ts'
 import { modelColumn } from '../../figure-draw/render/shared.ts'
 import { srgbToLinear, type Vector3D } from '@automataframework/core'
 import { uniforms3D } from '../vertices/vertices.ts'
-import { type PhysicalSettings } from '../materials/settings.ts'
+import { type PhysicalSettings } from '../../look-engine/surface/settings.ts'
 
 export function figureData3D(
   batch: Batch,

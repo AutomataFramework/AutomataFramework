@@ -3,8 +3,8 @@ import { createSimulation, defineGame, drawFrame, engineFor, openRenderer } from
 import { openRenderOwner } from '@automataframework/core/render'
 import { camera, clear3D, drawModel, module3D, plainLook, render } from '../../../src/index.ts'
 import { lantern } from '../../../src/light/lamps.ts'
-import { vintageLook } from '../../../src/vintage.ts'
-import { modernLook } from '../../../src/modern.ts'
+import { createLook, vintage, modern } from '../../../src/look.ts'
+
 import { stockMaterial } from '../../../src/look/stock.ts'
 import { shop3D } from '../../vintage/hall.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -36,12 +36,12 @@ export async function painted(api: 'webgpu' | 'webgl2', model: number[]) {
     modules: [
       module3D({
         looks: [
-          vintageLook({
+          createLook(vintage, {
             scene,
             textures: { plaster: { width: 1, height: 1, bytes: new Uint8Array([128, 128, 128, 255]) } },
-            pointLights: [lantern({ x: 4, y: 2.15, z: 0.7 }, 'none', 800, 1.25)],
+            lamps: [lantern({ x: 4, y: 2.15, z: 0.7 }, 'none', 800, 1.25)],
           }),
-          modernLook(),
+          createLook(modern),
           plainLook(),
         ],
       }),

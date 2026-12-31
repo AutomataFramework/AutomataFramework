@@ -24,10 +24,10 @@ test('shot: command line: a picture of the built game on a phone, once it reache
       'src/main.ts': `import { startGame } from '@automataframework/shell'
 import { module2D } from '@automataframework/2d'
 import { module3D } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
+import { createLook, vintage } from '@automataframework/3d/look'
 import { game } from './game.ts'
 
-startGame({ ...game, modules: [module2D({ scene: 'yard', shading: 'lit' }), module3D({ looks: [vintageLook()] })] })
+startGame({ ...game, modules: [module2D({ scene: 'yard', shading: 'lit' }), module3D({ looks: [createLook(vintage)] })] })
 `,
     })
     const shot = await cli(starter, ['shot', '--tick', '30', '--size', 'computer', '--file', 'round1.png'], env)

@@ -1,7 +1,7 @@
 import { pointLight } from '../../shared/src/room.ts'
 import { paperSurface } from './surface.ts'
-import { modernLook } from '@automataframework/3d/modern'
-import { vintageLook } from '@automataframework/3d/vintage'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
+
 import { readAsset, startGame } from '@automataframework/shell'
 import { gameTick, motionLevel, wasPressed, defineGame } from '@automataframework/core'
 import { compose, readSkinnedCloud } from '@automataframework/3d/scene'
@@ -108,7 +108,7 @@ async function start() {
     modules: [
       studio.module3D({
         scene: 'stage',
-        looks: [vintageLook({ pointLights: lights }), modernLook({ points: lights }), studio.plainLook()],
+        looks: [createLook(vintage, { lamps: lights }), createLook(modern, { lamps: lights }), studio.plainLook()],
         beforeDraw3D,
       }),
       galleryTools({ tag }),

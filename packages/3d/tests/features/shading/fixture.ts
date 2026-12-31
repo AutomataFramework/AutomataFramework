@@ -7,9 +7,9 @@ import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
 import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
-import { modernLook } from '../../../src/modern.ts'
+import { createLook, modern } from '../../../src/look.ts'
 import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
-import { referenceEV } from '../../../src/film/post/meter.ts'
+import { referenceEV } from '../../../src/look-engine/quality/meter.ts'
 import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
 import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { plainNodes } from '../../../src/render-graph/passes/plain.ts'
@@ -44,7 +44,7 @@ export function scene(owner: RenderOwner, look: Look, orthographic = false) {
         ? retroStages(owner, settings, null)
         : physicalStages(
             owner,
-            modernLook().fit(owner.gpu, qualityPresets[look]).passes,
+            createLook(modern).fit(owner.gpu, qualityPresets[look]).passes,
             {
               splatLod,
               sun: { direction, lux: 100000 },

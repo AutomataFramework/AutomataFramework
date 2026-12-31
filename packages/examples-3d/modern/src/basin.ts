@@ -1,5 +1,5 @@
 import { cross, normalize3D, subtract3D } from '@automataframework/core'
-import type { Water } from '@automataframework/3d/modern'
+import type { Water } from '@automataframework/3d/look'
 import { roomMesh } from '../../shared/src/room.ts'
 
 // The sloping lip meets the water at its bounds. The scene floor closes the bottom.

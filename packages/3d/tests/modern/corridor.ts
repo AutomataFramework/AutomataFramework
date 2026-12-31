@@ -1,6 +1,6 @@
 import { clamp } from '@automataframework/core'
 import { irradianceAt, type LightField, type BuiltMesh } from '../../src/index.ts'
-import { lightmap } from '../../src/modern.ts'
+import { lightmap } from '../../src/look.ts'
 
 // For a straight room, sample a strip of the probe field along its centre.
 // Reserve half a texel at either end so repeat sampling never joins the ends.

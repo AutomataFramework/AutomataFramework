@@ -1,7 +1,9 @@
+import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
 import { splatScales3D } from '../../../../tests/lib/splat-regions.ts'
 import { expect, test } from 'bun:test'
 import type { LightField } from '@automataframework/3d'
-import { nativeGrid, vintageDefaults, vintageMaterial, vintageMaterials } from '../../src/vintage.ts'
+import { nativeGrid } from '../../src/look.ts'
+import { surfaceMaterial, surfaceMaterials } from '@automataframework/3d'
 import { mip3D } from '../../src/draw/load/mips.ts'
 import { splatLod3D } from '../../src/figure-draw/render/shared.ts'
 import { figures3D } from '../../src/retro/figures/splats.ts'
@@ -13,7 +15,7 @@ test('Vintage preserves aspect on a 360 short side with natural colour and bloom
   expect(nativeGrid(1024, 768)).toEqual({ width: 480, height: 360 })
   expect(nativeGrid(393, 852)).toEqual({ width: 360, height: 780 })
   expect(() => nativeGrid(0, 1)).toThrow()
-  expect(vintageDefaults).toMatchObject({
+  expect(retroDefaults).toMatchObject({
     edges: false,
     bloom: true,
     atmosphere: { id: 'vintage-day' },
@@ -45,14 +47,14 @@ test('All finishes and three wear levels share stable material indices', () => {
     'rubber',
     'enamel',
   ]
-  expect(Object.keys(vintageMaterials)).toEqual(names)
+  expect(Object.keys(surfaceMaterials)).toEqual(names)
   for (const [id, name] of names.entries()) {
-    expect(vintageMaterial(name, 'pristine')).toMatchObject({ wear: 0, id })
-    expect(vintageMaterial(name)).toMatchObject({ wear: 1, id })
-    expect(vintageMaterial(name, 'worn').wear).toBe(2)
+    expect(surfaceMaterial(name, 'pristine')).toMatchObject({ wear: 0, id })
+    expect(surfaceMaterial(name)).toMatchObject({ wear: 1, id })
+    expect(surfaceMaterial(name, 'worn').wear).toBe(2)
   }
-  expect(vintageMaterial('glow').id).toBe(vintageMaterials.glow)
-  expect(vintageMaterial()).toEqual(vintageMaterial('stone'))
+  expect(surfaceMaterial('glow').id).toBe(surfaceMaterials.glow)
+  expect(surfaceMaterial()).toEqual(surfaceMaterial('stone'))
 })
 const origin = { x: 0, y: 0, z: 0 },
   up = { x: 0, y: 1, z: 0 }
@@ -78,7 +80,7 @@ test('transparent batches sort by camera depth even when the nearest is off axis
   expect(farToNear3D([near, far], { position3D: origin, target3D: up })).toEqual([far, near])
 })
 test('Vintage picks three levels by projected region size', () => {
-  const lod = vintageDefaults.splatLod
+  const lod = retroDefaults.splatLod
   expect([180, 120, 80, 28, 20].map((pixels) => splatLod3D(pixels, lod))).toEqual([0, 1, 1, 1, 2])
 })
 test('odd mip levels include the last texel', () => {
@@ -88,7 +90,7 @@ test('odd mip levels include the last texel', () => {
 })
 
 test('RST-105 only baked splats use the regional footprint in Vintage', () => {
-  const scales = splatScales3D(figures3D(vintageDefaults))
+  const scales = splatScales3D(figures3D(retroDefaults))
   expect(scales.ordered).toBe(1)
   expect(scales.live).toBe(Math.fround(1 / Math.sqrt(0.75)))
   expect(scales.liveTagged).toBe(scales.live)

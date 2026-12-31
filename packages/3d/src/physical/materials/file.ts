@@ -2,7 +2,7 @@ import { srgbToLinear } from '@automataframework/core'
 import { surfaceMaps } from '../../render-graph/geometry/maps.ts'
 import type { Material } from '../../materials/material.ts'
 import type { BuiltMesh, TextureSource } from '../../index.ts'
-import { packSurface, resolveSurface, type PhysicalSettings } from './settings.ts'
+import { packSurface, resolveSurface, type PhysicalSettings } from '../../look-engine/surface/settings.ts'
 
 export function physicalSurface(
   file: Material,

@@ -18,8 +18,8 @@ import {
   setSecondaryMotion,
   type SecondaryMotion,
 } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, vintage, modern } from '@automataframework/3d/look'
+
 import { clips, placeFigure, playClip3D, pose, rig, spawnFigure, stepFigures } from '@automataframework/3d/scene'
 import { EventDispatcher } from 'three/webgpu'
 import { fixtureRenderer } from '../../3d/tests/lib/renderer.ts'
@@ -59,7 +59,7 @@ async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') 
   const engine = createEngine()
   const cast: Pick<Manifest, 'content' | 'assets'> = await (await fetch('cast.json')).json()
   const stage = await fixtureStage(
-    { looks: [look === 'modern' ? modernLook() : look === 'vintage' ? vintageLook() : plainLook()] },
+    { looks: [look === 'modern' ? createLook(modern) : look === 'vintage' ? createLook(vintage) : plainLook()] },
     own,
   )({
     parent: document.body,

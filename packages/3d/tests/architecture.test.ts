@@ -112,6 +112,11 @@ const drawingParts = new Set([
   'cameras/drawing',
   'material-draw',
   'look-definition',
+  'uniform-layout',
+  'look-engine/presets',
+  'look-engine/quality',
+  'look-engine/baked-light',
+  'look-engine/surface',
   'look-engine/features',
   'look-engine/fit',
   'look-engine/state',
@@ -169,7 +174,7 @@ test('each look loads only its own shader family, including lazy renderer import
     ['vintage', 'retro', 'physical'],
     ['modern', 'physical', 'retro'],
   ] as const) {
-    const reachable = new Set([join(source, entry + '.ts')])
+    const reachable = new Set([join(source, 'look-engine', mode, 'nodes.ts')])
     for (const file of reachable) {
       if (!file.endsWith('.ts')) continue
       for (const { path } of scanner.scanImports(read(file)))
@@ -197,7 +202,8 @@ test('retro and physical shaders depend only on their own layers and shared help
       for (const name of imports(file)) {
         if (!name.startsWith('.')) continue
         const target = relative(shaders, resolve(dirname(file), name)).split(sep)[0]!
-        expect(allowed, file + ' imports ' + name).toContain(target)
+        if (target === '..') expect(resolve(dirname(file), name)).toStartWith(join(source, 'uniform-layout') + sep)
+        else expect(allowed, file + ' imports ' + name).toContain(target)
       }
   }
 })
@@ -236,11 +242,20 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   for (const file of files(source)) {
     const part = domain(file)
     const look =
-      part === 'vintage.ts' || retro.includes(part)
-        ? retro
-        : part === 'modern.ts' || physical.includes(part)
-          ? physical
-          : undefined
+      part === 'look.ts'
+        ? [
+            ...retro,
+            ...physical,
+            'look-engine/state',
+            'look-engine/graph',
+            'look-engine/presets',
+            'look-engine/features',
+          ]
+        : retro.includes(part)
+          ? retro
+          : physical.includes(part)
+            ? physical
+            : undefined
     const scene =
       portable.has(file) || file === join(source, 'scene.ts') || (sceneParts.has(part) && file !== lampAdapter)
     const bake = file === join(source, 'bake.ts') || bakeParts.has(part)
@@ -259,7 +274,10 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           expect(
             [
               ...look,
-              ...(['vintage.ts', 'modern.ts'].includes(part) ? ['look-engine/state', 'look-engine/graph'] : []),
+              'uniform-layout',
+              'look-engine/quality',
+              'look-engine/baked-light',
+              'look-engine/surface',
               'index.ts',
               'scene.ts',
               'materials',
@@ -288,7 +306,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           (file === join(source, 'look/stock.ts') && filesOfStock.has(path)) ||
             (file === join(source, 'filters/photo.ts') && photoPresets.has(path)) ||
             portable.has(path) ||
-            (part === 'look-engine/state' &&
+            (['look-engine/state', 'look-engine/surface'].includes(part) &&
               [...retro, ...physical].includes(target) &&
               read(file)
                 .split('\n')
@@ -297,6 +315,10 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
                     (line.startsWith('import type ') || line.includes('typeof import(')) &&
                     line.includes("'" + name + "'"),
                 )) ||
+            (['look-engine/quality', 'look-engine/baked-light', 'look-engine/surface', 'look-engine/presets'].includes(
+              part,
+            ) &&
+              ['index.ts', 'scene.ts'].includes(target)) ||
             (sceneParts.has(target) && (path !== lampAdapter || (!scene && !bake))) ||
             (bake && bakeParts.has(target)) ||
             (!scene && !bake && (target === 'shaders' || drawingParts.has(target))),

@@ -13,7 +13,7 @@ import {
   render,
   renderView,
 } from '../../../src/index.ts'
-import { modernLook } from '../../../src/modern.ts'
+import { createLook, modern } from '../../../src/look.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 
 const shot = (x: number) => ({
@@ -42,7 +42,7 @@ export async function cameras(api: 'webgpu' | 'webgl2') {
   const game = defineGame({
     modules: [
       module3D({
-        looks: [plainLook(), modernLook()],
+        looks: [plainLook(), createLook(modern)],
         beforeDraw3D: () => before(),
         nodes: [{ name: 'security', reads: [], writes: [], build: () => ({}), update: () => update() }],
       }),

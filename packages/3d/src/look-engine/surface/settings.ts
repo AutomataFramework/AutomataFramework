@@ -1,15 +1,15 @@
-import { materialOffset, lightingMode } from '../../shaders/physical/lighting/layout.ts'
+import { materialOffset, lightingMode } from '../../uniform-layout/lighting.ts'
 import type { SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
-import type { Material } from './names.ts'
+import type { PhysicalMaterial } from './names.ts'
 import { stockMaterial } from '../../look/stock.ts'
 import { baseColour, glow, type Material as FileMaterial } from '../../materials/material.ts'
 import { wearLevels } from '../../materials/stock.ts'
-import { mapRows } from '../../shaders/shared/layout.ts'
+import { mapRows } from '../../uniform-layout/shared.ts'
 import type { FrameEffects3D } from '../../film/post/frame.ts'
 import type { BuiltMesh, ContactPool, LightField, TextureSource, LookSettings } from '../../index.ts'
 import { directionalEnergy3D } from '../../materials/energy.ts'
-import { uniforms3D } from '../vertices/vertices.ts'
+import { uniforms3D } from '../../uniform-layout/draw.ts'
 /** One local light shared by both looks. */
 export type PointLight = import('../../light/lamps.ts').LookLamp
 /** Combines materials and lighting options for modern rendering. */
@@ -20,7 +20,7 @@ export type PhysicalSettings = FrameEffects3D &
     contactPools?: readonly ContactPool[]
     splatSky?: number
     modelTextures?: Readonly<Record<number, TextureSource>>
-    points?: PointLight[]
+    points?: readonly PointLight[]
     bindProbes?: (root: Vector3D, data: Float32Array) => void
     /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
     adaptive?: boolean
@@ -33,10 +33,10 @@ export type PhysicalSettings = FrameEffects3D &
     lightField?: LightField
     lightmap?: TextureSource
     bakedMeshes?: ReadonlyMap<BuiltMesh, TextureSource> | undefined
-    materials?: Record<string, Partial<Material>>
+    materials?: Record<string, Partial<PhysicalMaterial>>
     splatLod: SplatLod3D
   }
-export type { Material } from './names.ts'
+export type { PhysicalMaterial as Material } from './names.ts'
 /**
  * Resolves a mesh's physical material from scene settings.
  * @param mesh - Mesh to shade.
@@ -47,7 +47,7 @@ export function physicalMaterial(mesh: BuiltMesh, settings: PhysicalSettings) {
   return resolveSurface(stockMaterial(name), mesh, settings)
 }
 
-export function resolveSurface(file: FileMaterial, mesh: BuiltMesh, settings: PhysicalSettings): Material {
+export function resolveSurface(file: FileMaterial, mesh: BuiltMesh, settings: PhysicalSettings): PhysicalMaterial {
   const wear = wearLevels[mesh.condition ?? 'weathered']
   const step = [0, 0.09, 0.2][wear]!
   const baked = settings.bakedMeshes?.get(mesh)
@@ -63,18 +63,17 @@ export function resolveSurface(file: FileMaterial, mesh: BuiltMesh, settings: Ph
   }
 }
 
-type ModernSettings = PhysicalSettings
 const energy = Symbol('surface energy')
 /**
  * Packs a mesh's physical properties for the shader.
  * @param mesh - Mesh to shade.
  * @param settings - Material settings and energy cache.
  */
-export function surfaceData(mesh: BuiltMesh, settings: ModernSettings & { [energy]?: Map<number, Float32Array> }) {
+export function surfaceData(mesh: BuiltMesh, settings: PhysicalSettings & { [energy]?: Map<number, Float32Array> }) {
   return packSurface(physicalMaterial(mesh, settings), mesh, settings)
 }
 export function packSurface(
-  material: Material,
+  material: PhysicalMaterial,
   mesh: BuiltMesh,
   settings: PhysicalSettings & { [energy]?: Map<number, Float32Array> },
 ) {
@@ -83,7 +82,7 @@ export function packSurface(
     packed.data[mapRows.surface.w] = wearLevels[mesh.condition ?? 'weathered']
   return packed
 }
-export function packPhysical(material: Material, tables = new Map<number, Float32Array>()) {
+export function packPhysical(material: PhysicalMaterial, tables = new Map<number, Float32Array>()) {
   const data = uniforms3D()
   const table = tables.get(material.roughness) ?? directionalEnergy3D(material.roughness)
   tables.set(material.roughness, table)

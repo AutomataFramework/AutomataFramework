@@ -1,5 +1,5 @@
 import { cross, dot, normalize3D, type Vector3D } from '@automataframework/core'
-import type { PointLight } from '../materials/settings.ts'
+import type { PointLight } from '../../look-engine/surface/settings.ts'
 export function cascade3D(eye: Vector3D, sun: Vector3D, radius: number, size: number) {
   const right = normalize3D(cross(Math.abs(sun.y) > 0.99 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 }, sun))
   const up = cross(sun, right)

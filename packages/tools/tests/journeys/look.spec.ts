@@ -72,7 +72,7 @@ for (const backend of ['webgl2', 'webgpu'])
         pass: 'lighting',
         from: 'physical',
         to: 'retro',
-        reason: 'No look of this game draws the physical light. Add modernLook() to looks.',
+        reason: 'No look of this game draws the physical light. Add createLook(modern) to looks.',
       },
     ])
     expect(result.native).toEqual({ kind: backend, counts: [0, 512, 0] })

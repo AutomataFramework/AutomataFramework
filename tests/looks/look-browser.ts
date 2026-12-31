@@ -13,8 +13,8 @@ import {
   openRenderer,
   drawFrame,
 } from '../../packages/core/src/index.ts'
-import { modernLook as modernDefinition } from '../../packages/3d/src/modern.ts'
-import { vintageLook as vintageDefinition } from '../../packages/3d/src/vintage.ts'
+import { createLook, modern as modernPreset, vintage as vintagePreset } from '../../packages/3d/src/look.ts'
+
 import { module3D, render, type FrameTargets } from '../../packages/3d/src/index.ts'
 import { pose } from '../../packages/3d/src/scene.ts'
 import { loadPhysics3D } from '../../packages/physics/src/index.ts'
@@ -34,7 +34,9 @@ export async function walk() {
   const own = createSimulationHost()
   const source = lanternYard(await loadPhysics3D())
   const modules = source.modules!.map((entry) =>
-    entry.name === '3d' ? module3D({ looks: [modernDefinition(), vintageDefinition()], look: 'vintage' }) : entry,
+    entry.name === '3d'
+      ? module3D({ looks: [createLook(modernPreset), createLook(vintagePreset)], look: 'vintage' })
+      : entry,
   )
   const definition = { ...source, modules }
   const { plan } = await engineFor(definition).build({ content: null })
@@ -67,9 +69,9 @@ export async function switchFrames() {
   const native = await allocation()
   const own = createSimulationHost()
   let time = 0
-  let modern!: import('../../packages/3d/src/modern.ts').ModernControls
-  const vintage = vintageDefinition({ time: () => time })
-  const physical = modernDefinition({
+  let modern!: import('../../packages/3d/src/look.ts').LookControls
+  const vintage = createLook(vintagePreset, { time: () => time })
+  const physical = createLook(modernPreset, {
     film: { manualEV100: 14 },
     ready(value) {
       modern = value
@@ -151,11 +153,11 @@ export async function switchFrames() {
   const raised = pixels()
   stage.setLook3D({ atmosphere: 'night' })
   const night = pixels()
-  await modern.update({ points: [lantern({ x: 1, y: 1, z: 1 }, 'none', 1200, 5, [1, 0.5, 0.2])] })
+  await modern.update({ lamps: [lantern({ x: 1, y: 1, z: 1 }, 'none', 1200, 5, [1, 0.5, 0.2])] })
   const lit = pixels()
   if (original !== modern.targets()) throw Error('Live edits replaced the render targets')
   stage.setLook3D({ atmosphere: 'day' })
-  await modern.update({ points: [], water: undefined })
+  await modern.update({ lamps: [], water: undefined })
   stage.quality(2)
   function motion(less: boolean) {
     setMotion(less ? 1 : 0, own)

@@ -55,7 +55,7 @@
       "type": "skill-md",
       "description": "Use when choosing Plain, Vintage or Modern for a 3D game, setting the light or changing picture quality.",
       "url": "/skills/choose-a-look/SKILL.md",
-      "digest": "sha256:41d8e1cdbfe85986e62b8f1d43722ebfccc0dbad2baa36516ecc71355d11cae2"
+      "digest": "sha256:ced067de1760cfaf2136bf0b0dc42479293c1e38abb8388d19f111623b181626"
     },
     {
       "name": "code-or-json",

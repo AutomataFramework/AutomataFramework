@@ -3,7 +3,7 @@ import { pixelSchema } from '../appearance/pixel.ts'
 import type { FrameView3D } from '../render-graph/types.ts'
 
 /** Choose fullscreen nearest, centred whole pixels or sharp bilinear scaling, vertex snap and texture warp. */
-export const pixelSettings = kind({
+export const pixelSettings = /* @__PURE__ */ kind({
   name: 'pixelFilter3D',
   format: 1,
   path: 'filters/pixel',
@@ -46,4 +46,16 @@ function createPixelFilter(shader?: ScreenFilter['shader']): ScreenFilter {
       return new Float32Array([columns, rows, width, height, factor])
     },
   }
+}
+
+/**
+ * Fits a native pixel grid to a target resolution.
+ * @param width - Target width.
+ * @param height - Target height.
+ * @param lines - Desired scanline count.
+ */
+export function nativeGrid(width: number, height: number, lines = 360) {
+  if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw RangeError('Invalid display size.')
+  const scale = lines ? lines / Math.min(width, height) : 1
+  return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }

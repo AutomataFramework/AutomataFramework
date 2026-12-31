@@ -1,12 +1,12 @@
 import { degreesPerRadian, shotAtHeight } from '../../shared/src/turntable.ts'
 import { pointLight } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as studio from '@automataframework/3d'
 import * as physics from '@automataframework/physics'
-import { vintageLook } from '@automataframework/3d/vintage'
+
 import { startGame } from '@automataframework/shell'
 import { at, framing, physicsGame } from './game.ts'
 
@@ -19,7 +19,7 @@ async function start() {
   const lamp = { ...pointLight(at(4, 4.6, 6), 'none', 2400, 8, [1, 0.84, 0.65]) }
   const assets: Parameters<typeof physicsGame>[2] = await (await file('assets.json')).json()
   const bench = [4, 5, 6, 7, 8].map((x) => ({ position3D: at(x, 0, 3), radius: 1.1, strength: 0.64 }))
-  const look = vintageLook({ lightField, pointLights: [lamp], contactPools: bench })
+  const look = createLook(vintage, { lightField, lamps: [lamp], contactPools: bench })
   const controls = lookControls()
   let stage: studio.Stage3D
   const game = physicsGame(await physics.loadPhysics3D(), (await (await file('colliders.json')).json()).bodies, assets)
@@ -59,7 +59,7 @@ async function start() {
       ...(game.modules ?? []),
       studio.module3D({
         scene: 'stage',
-        looks: [look, modernLook({ scene: scene, lightField }), studio.plainLook()],
+        looks: [look, createLook(modern, { scene: scene, lightField }), studio.plainLook()],
         look: 'vintage',
       }),
       galleryTools(tools, (view) => {

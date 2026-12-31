@@ -42,10 +42,10 @@ the lamp. Press B to switch the example's [light-bounce filter](../3d/examples/b
 import { module2D } from '@automataframework/2d'
 import { paletteSnapFilter } from '@automataframework/core/render'
 import { module3D } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
+import { createLook, vintage } from '@automataframework/3d/look'
 engine.add(
   module2D({ scene: 'harbour', pixelsPerUnit: 16, shading: 'lit', filters: [paletteSnapFilter] }),
-  module3D({ looks: [vintageLook()] }),
+  module3D({ looks: [createLook(vintage)] }),
 )
 ```
 

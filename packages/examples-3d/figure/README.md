@@ -36,7 +36,7 @@ Try [sideways gaze](/figure/?expression=joy&gaze=-0.4), [a head turn](/figure/?e
 
 Open [the four-second pullback](/figure/?surface=splat&pullback) and watch the face and clothes as the camera moves away. Reduced motion keeps the camera still. Each region switches detail independently as it shrinks. The default borders are 120 and 28 pixels, with a 10% margin to avoid repeated switches. Each change takes eight frames, or one with reduced motion.
 
-To move the borders, pass `splatLod: { nearPixels: 140, farPixels: 32 }` to `vintageLook` or `modernLook`. The renderer builds the levels when it opens the figure. The same baked file works at all three distances.
+To move the borders, pass `splatLod: { nearPixels: 140, farPixels: 32 }` to `createLook` with either preset. The renderer builds the levels when it opens the figure. The same baked file works at all three distances.
 
 ## Walk the route
 

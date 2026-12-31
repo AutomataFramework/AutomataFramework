@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { drawFrame, gameFromPlan, openRenderer, engineFor } from '../../packages/core/src/index.ts'
-import { modernLook, modernTier } from '../../packages/3d/src/modern.ts'
-import { vintageLook } from '../../packages/3d/src/vintage.ts'
+import { createLook, modern, tierFor, vintage } from '../../packages/3d/src/look.ts'
+
 import { loadYard } from '../../packages/sample-3d/tests/fixtures/figure.ts'
 import { prepareYard } from './yard.ts'
 import { referenceBackend3D } from '../../packages/3d/tests/lib/reference-backend.ts'
@@ -38,11 +38,11 @@ test('RST-46 Lantern Yard hashes every tick independently of the selected look',
       )
       const game = gameFromPlan(definition, plan, renderer)
       const { play, hashes } = record(game, own)
-      const looks = [modernLook(), vintageLook()]
+      const looks = [createLook(modern), createLook(vintage)]
       const frames = new Set<string>()
       const runs = replay(game, own, play, (state, name, tier) => {
         const look = looks.find((candidate) => candidate.name === name)!
-        frames.add(look.name + '-' + modernTier(tier, true))
+        frames.add(look.name + '-' + tierFor(tier, true))
         drawing.drawing.quality = tier
         drawing.begin()
         drawFrame(game, state)

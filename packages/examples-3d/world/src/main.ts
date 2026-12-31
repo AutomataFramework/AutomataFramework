@@ -1,13 +1,13 @@
 import { degreesPerRadian } from '../../shared/src/turntable.ts'
 import { vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
 import { lookControls } from '../../pose/src/looks.ts'
 import { waymark } from '../../orbit/src/room.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
+
 import { startGame } from '@automataframework/shell'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { loadEnvironment, createWalker, walkerFor, settleWalker } from '@automataframework/worlds'
@@ -81,7 +81,7 @@ async function bootWorld() {
   // Modern draws both sides of unbaked fixtures, so hide the panels in its colour and owner passes.
   const opacity = (owner: number) => (fixtures[owner - firstFixture]?.[0] === 'backing' ? 0 : 1)
   const { textures, materials } = await waymark(readAsset)
-  const look = vintageLook({
+  const look = createLook(vintage, {
     lightField,
     textures,
     time: () => core.secondsFromTicks(tick),
@@ -193,7 +193,7 @@ async function bootWorld() {
         scene: 'stage',
         looks: [
           look,
-          modernLook({ scene: { meshes: [...shell.meshes, ...meshes], opacity }, lightField, materials }),
+          createLook(modern, { scene: { meshes: [...shell.meshes, ...meshes], opacity }, lightField, materials }),
           studio.plainLook(),
         ],
       }),

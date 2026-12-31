@@ -375,11 +375,11 @@ test('nothing private, unfinished or local is in what a game is made with', () =
 test('RST-69 and RST-82 both starters teach the public look adapters', () => {
   const guide = read(skillPath('choose-a-look'))
   for (const term of [
-    'vintageLook',
-    'modernLook',
+    'createLook(vintage',
+    'createLook(modern',
     'module3D',
     'stage.look',
-    'modernTiers',
+    'tierBudgets',
     'LookSettings',
     'lookPresets',
     'setLook',

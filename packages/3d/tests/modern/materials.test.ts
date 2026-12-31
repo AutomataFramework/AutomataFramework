@@ -7,7 +7,7 @@ import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { loadStockTextures } from '../../src/look/textures.ts'
-import { contactPool, type Material } from '../../src/modern.ts'
+import { contactPool, type PhysicalMaterial } from '../../src/look.ts'
 import { lights3D } from '../../src/physical/lights/lights.ts'
 import { stockMaterial } from '../../src/look/stock.ts'
 import { mapRows } from '../../src/shaders/shared/layout.ts'
@@ -15,7 +15,7 @@ import { surfaceMaps } from '../../src/render-graph/geometry/maps.ts'
 import { mip3D } from '../../src/draw/load/mips.ts'
 import { tintedPicture } from '../../src/physical/materials/file.ts'
 import { sceneCommands3D } from '../../src/physical/surface/scene.ts'
-import { neutral3D as white3D } from '../../src/physical/baked-light/atlas.ts'
+import { neutral3D as white3D } from '../../src/look-engine/baked-light/atlas.ts'
 import { sky3D, sunlight3D } from '../../src/sky/gradient/sky.ts'
 import { bloomLimit3D } from '../../src/film/post/chain.ts'
 import { cameraFrame3D } from '../../src/film/post/frame.ts'
@@ -96,7 +96,7 @@ for (const tier of ['low', 'medium', 'high'] as const)
   })
 
 test('dielectric and metallic calibration rows cover the squared roughness ramp with sky reflections', () => {
-  const materials: Record<string, Partial<Material>> = {}
+  const materials: Record<string, Partial<PhysicalMaterial>> = {}
   const spheres = calibrationRows(origin, 1000, materials)
   expect(spheres).toHaveLength(20)
   for (const [index, sphere] of spheres.entries()) {

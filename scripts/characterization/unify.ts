@@ -66,7 +66,7 @@ export async function capture(page: Page, url: string, backend: string, view: Vi
   if (query === 'sky=scattering') {
     await page.evaluate(async (sky) => {
       const direction = { x: sky === '1a/day' ? 0 : 0.5, y: 0.25, z: -1 }
-      await window.unifyModern!.update({ sun: { direction, lux: 100000 } })
+      await window.unifyModern!.update({ sun: { direction3D: direction, colour: [1, 1, 1], strength: 1, lux: 100000 } })
       if (sky === '1a/air')
         Reflect.set(window, 'unifyScattering', {
           rayleigh: [0.02, 0.01, 0.005],

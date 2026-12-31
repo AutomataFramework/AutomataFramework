@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { RenderOwner } from '@automataframework/core/render'
-import { modernLook } from '../../../src/modern.ts'
+import { createLook, modern } from '../../../src/look.ts'
 import { qualityPresets } from '../../../src/scene.ts'
 import { definitionOf, type ViewControls } from '../../../src/look-definition/definition.ts'
 import { lightOffset, lightRows } from '../../../src/shaders/physical/frame/layout.ts'
@@ -24,7 +24,7 @@ test('high quality orthographic nodes pack the light grid beside a single shadow
     }),
     targets: { width, height, add() {}, get: () => ({ description: { width, height } }), previous: () => undefined },
   } as unknown as RenderOwner
-  const look = modernLook()
+  const look = createLook(modern)
   const state = await definitionOf(look)!.load(owner, {} as ViewControls, null)
   const nodes = look.nodes(owner, look.start, qualityPresets.high, true)
   expect(nodes.filter((node) => node.name.startsWith('shadow-cascade'))).toHaveLength(1)

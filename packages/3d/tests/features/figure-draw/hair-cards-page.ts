@@ -3,7 +3,7 @@ import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.t
 import { drawBox, drawFigure, registerFigure, type FigureMesh } from '../../../src/index.ts'
 import { compose, qualityPresets } from '../../../src/scene.ts'
 import { matricesForShot } from '../../../src/cameras/camera.ts'
-import { referenceEV } from '../../../src/modern.ts'
+import { referenceEV } from '../../../src/look.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { figureList } from '../../../src/figure-draw/frame.ts'

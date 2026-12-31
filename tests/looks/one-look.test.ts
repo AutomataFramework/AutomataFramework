@@ -1,54 +1,72 @@
 import { expect, test } from 'bun:test'
 import { resolve } from 'node:path'
-import { rolldown } from 'rolldown'
+import { build } from '../../packages/shell/tests/lib/starter-server.ts'
+import { singleLook } from '../../packages/shell/src/files/look.ts'
 import { rendererFolders } from '../lib/renderer-folders.ts'
 
 const shaders = { vintage: 'function sceneProgram(', modern: 'function studioLobe(' }
 
-async function gameBundle(look: string) {
+async function gameBundle(look: string, definition: string) {
   // Resolve through the example game's installed package exports, including the built shaders.
-  const input = resolve('packages/examples-3d/game.ts')
-  const entry = '@automataframework/3d' + (look === 'plain' ? '' : '/' + look)
-  const game = await rolldown({
-    input,
-    platform: 'browser',
-    tsconfig: false,
+  const input = resolve('packages/examples-3d/game.ts').replaceAll('\\', '/')
+  const path = look === 'vintageLowPixel as low' ? '@game/look' : '@automataframework/3d/look'
+  const entry =
+    look === 'plain'
+      ? "import { plainLook } from '@automataframework/3d'"
+      : 'import { createLook as make, ' + look + " } from '" + path + "'"
+  const game = await build({
+    configFile: false,
+    resolve: { alias: { '@game/look': '@automataframework/3d/look' } },
+    logLevel: 'error',
+    build: {
+      write: false,
+      minify: false,
+      rolldownOptions: { input, tsconfig: false, preserveEntrySignatures: 'strict' },
+    },
     plugins: [
+      singleLook(),
       {
         name: 'single-look',
         resolveId: (id) => (id === input ? input : null),
         load: (id) =>
           id === input
-            ? `import {module3D} from '@automataframework/3d'\nimport { ${look}Look } from '${entry}'\nexport const renderer = module3D({ looks: [${look}Look()] })`
+            ? `import {module3D} from '@automataframework/3d'\n${entry}\nexport const renderer = module3D({ looks: [${definition}] })`
             : null,
       },
     ],
   })
-  try {
-    const { output } = await game.generate({ format: 'esm' })
-    return output.filter((item) => item.type === 'chunk')
-  } finally {
-    await game.close()
-  }
+  if (!('output' in game)) throw Error('Expected a single game build')
+  return game.output.filter((item) => item.type === 'chunk')
 }
 
 test('RST-45 single-look games never bundle the other renderer', async () => {
   await Promise.all(
-    ['plain', 'modern', 'vintage'].map(async (look) => {
-      const chunks = await gameBundle(look)
-      const files = chunks.flatMap((chunk) => chunk.moduleIds.map((path) => path.replaceAll('\\', '/')))
+    (
+      [
+        ['plain', 'plainLook()', 'plain'],
+        ['modern', 'make(modern)', 'modern'],
+        ['', 'make()', 'modern'],
+        ['vintage', 'make(vintage)', 'vintage'],
+        ['vintageLowPixel as low', 'make(low)', 'vintage'],
+        ['vintageHighPixel', 'make(vintageHighPixel)', 'vintage'],
+        ['vintage, modern', 'make(vintage), make(modern)', 'both'],
+        ['vintage', 'make({ ...vintage, lighting: window.lighting })', 'both'],
+      ] as const
+    ).map(async ([imports, definition, look]) => {
+      const chunks = await gameBundle(imports, definition)
+      const files = chunks.flatMap((chunk) =>
+        Object.entries(chunk.modules)
+          .filter(([, module]) => module.renderedLength > 0)
+          .map(([path]) => path.replaceAll('\\', '/')),
+      )
       const code = chunks.map((chunk) => chunk.code).join('\n')
       expect(files.some((file) => file.includes('/3d/dist/'))).toBe(true)
       for (const name of ['modern', 'vintage'] as const) {
-        const folders = rendererFolders[name]
+        const folders = [...rendererFolders[name], name === 'vintage' ? 'shaders/retro' : 'shaders/physical']
         const shader = shaders[name]
-        const modules = files.filter(
-          (file) =>
-            folders.some((folder) => file.includes('/3d/dist/' + folder + '/')) ||
-            file.endsWith('/3d/dist/' + name + '.js'),
-        )
-        expect(modules.length > 0, look + ' includes ' + name).toBe(look === name)
-        expect(code.includes(shader), look + ' includes ' + shader).toBe(look === name)
+        const modules = files.filter((file) => folders.some((folder) => file.includes('/3d/dist/' + folder + '/')))
+        expect(modules.length > 0, look + ' includes ' + name).toBe(look === name || look === 'both')
+        expect(code.includes(shader), look + ' includes ' + shader).toBe(look === name || look === 'both')
       }
       for (const chunk of chunks)
         for (const [path, module] of Object.entries(chunk.modules)) {
@@ -59,4 +77,4 @@ test('RST-45 single-look games never bundle the other renderer', async () => {
       if (look === 'plain') expect(files.filter((file) => file.includes('grade-shaders'))).toEqual([])
     }),
   )
-})
+}, 60000)

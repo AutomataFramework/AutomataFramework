@@ -1,12 +1,12 @@
-import { vintageInspection } from '../../shared/src/inspection.ts'
+import { vintageInspection, type Station as InspectionStation } from '../../shared/src/inspection.ts'
 import { pointLight, vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
-import { contactPool, modernLook } from '@automataframework/3d/modern'
+import { contactPool, createLook, modern, vintage as vintagePreset, type LookOptions } from '@automataframework/3d/look'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageLook, type VintageSettings } from '@automataframework/3d/vintage'
+
 import { startGame } from '@automataframework/shell'
 import { shortLandscape, stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 
@@ -20,7 +20,7 @@ async function start() {
   let sky = Math.max(0, skies.indexOf(query.get('atmosphere') as (typeof skies)[number]))
   type Point = [number, number, number]
   type Station = { id: string; position3D: Point; lookAt3D: Point }
-  type Plan = Pick<VintageSettings, 'sectors'> & { stations: Station[]; owners: Record<string, number> }
+  type Plan = Pick<LookOptions, 'sectors'> & { stations: Station[]; owners: Record<string, number> }
   const { stations, owners, sectors = [] }: Plan = await (await readAsset('built/hall/world.json')).json()
   let stage: studio.Stage3D
   let across = 0,
@@ -39,7 +39,7 @@ async function start() {
   for (const piece of fixtures.slice(0, 5)) piece.sky.fill(68)
   const lamps = boxes.filter(([m]) => m === 'glow').map(([, x, y, z]) => at(x, y, z))
   let tick = 0
-  const look = vintageLook({
+  const look = createLook(vintagePreset, {
     ready: (value) => (controls.vintage = value),
     sectors,
     time: () => core.secondsFromTicks(tick),
@@ -56,7 +56,7 @@ async function start() {
       stage.setLook3D({ atmosphere: controls.active() === 'vintage' ? 'vintage-' + skies[sky] : skies[sky]! })
     controls.vintage!.update(lighting(sky))
   }
-  function lighting(index: number): Partial<VintageSettings> {
+  function lighting(index: number): Partial<LookOptions> {
     const atmosphere = skies[index]!
     const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
     const lamp = studio.atmospherePresets[atmosphere]!.gains.interior
@@ -65,7 +65,7 @@ async function start() {
       sectors,
       contactPools,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
-      pointLights: lamps.map((position3D) => pointLight(position3D, 'none', lamp * 1000, 5, [1, 0.61, 0.24])),
+      lamps: lamps.map((position3D) => pointLight(position3D, 'none', lamp * 1000, 5, [1, 0.61, 0.24])),
     }
   }
   function status() {
@@ -135,7 +135,7 @@ async function start() {
   const points = lamps.map((point) => pointLight(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
   const controls = lookControls()
   const night = core.contentValue(studio.atmosphere, await (await readAsset('content/vintage-night.json')).json())
-  const views: { station: string; settings: Partial<VintageSettings> }[] = skies.map((station, i) => ({
+  const views: InspectionStation[] = skies.map((station, i) => ({
     station,
     settings: {
       ...lighting(i),
@@ -151,7 +151,11 @@ async function start() {
       ...(source.modules ?? []),
       studio.module3D({
         scene: 'stage',
-        looks: [look, modernLook({ scene: builtScene, lightField, points, contactPools }), studio.plainLook()],
+        looks: [
+          look,
+          createLook(modern, { scene: builtScene, lightField, lamps: points, contactPools }),
+          studio.plainLook(),
+        ],
       }),
       galleryTools(tools, (surface, options) => {
         const canvas = document.createElement('canvas')

@@ -2,6 +2,7 @@ import type { RenderType } from '@automataframework/core'
 import { pixelSchema } from '../../appearance/pixel.ts'
 import type { LookSettings, PassSettings } from '../../appearance/types.ts'
 
+/** Rendering features selected for a look and quality level. */
 export type LookFeatures = {
   shading: 'retro' | 'physical' | 'painted'
   encode: 'display' | 'linear'
@@ -24,6 +25,12 @@ export type LookFeatures = {
   edges: boolean
 }
 
+/**
+ * Resolves rendering features for the current frame.
+ * @param look - Appearance settings.
+ * @param passes - Active quality settings.
+ * @param gpu - Optional device capabilities.
+ */
 export function lookFeatures(look: LookSettings, passes: PassSettings, gpu?: RenderType<'gpu'>): LookFeatures {
   const physical = look.lighting === 'physical'
   const entry = look.filters.find(({ name, on }) => on && name === 'pixel')

@@ -54,6 +54,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
     'create-automata/src/lib/shared.ts',
   ],
   'tests/lib/chromium-3d.test.ts': '*',
+  'tests/looks/entry.test.ts': ['3d'],
   'tests/looks/look.test.ts': ['sample-3d'],
   'tests/looks/modules.test.ts': ['2d', '3d'],
   'tests/looks/node-import.test.ts': ['create-automata', 'examples-3d', 'sample-3d'],
@@ -71,6 +72,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/scripts/lint-full-words.test.ts': [],
   'tests/scripts/lint-shaders.test.ts': [],
   'tests/scripts/lint-stores.test.ts': ['core'],
+  'tests/scripts/migrate-look-entry.test.ts': ['3d'],
   'tests/scripts/no-growth.test.ts': ['core', '3d', 'world-builder'],
   'tests/scripts/package-graph.test.ts': '*',
   'tests/scripts/prepare-base-figure-3d.test.ts': ['world-builder'],
@@ -96,8 +98,9 @@ export const noteReaders: Record<string, string> = {
     'packages/characters/tests/appearance.test.ts',
 }
 
-/** A root guard: a test straight under `tests/`, which holds for the whole repository and runs every time. */
-export const isGuard = (file: string): boolean => /^tests\/[^/]+\.test\.ts$/.test(file)
+/** Repository-wide guards run even for a documentation-only change. */
+export const isGuard = (file: string): boolean =>
+  /^tests\/[^/]+\.test\.ts$/.test(file) || file === 'tests/architecture/removed-entries.test.ts'
 
 /** The unit tests a run needs. */
 export function select(input: Input): Selection {

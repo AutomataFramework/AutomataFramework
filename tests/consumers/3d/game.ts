@@ -1,14 +1,13 @@
 import { defineGame } from '@automataframework/core'
 import { module3D, plainLook, drawBox, render } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, vintage, modern } from '@automataframework/3d/look'
 
 export { automataBase } from '@automataframework/base-figures'
 export { motion } from '@automataframework/characters'
 export { sectors } from '@automataframework/world-builder/plan'
 
 export const game = defineGame({
-  modules: [module3D({ looks: [plainLook(), vintageLook(), modernLook()] })],
+  modules: [module3D({ looks: [plainLook(), createLook(vintage), createLook(modern)] })],
   start: () => ({ score: 0 }),
   systems: {
     onPrepare: [

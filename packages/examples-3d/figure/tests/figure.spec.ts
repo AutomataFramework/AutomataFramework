@@ -3,7 +3,7 @@ import { rearPoses, markLayers } from './rear.ts'
 import { automataBase } from '@automataframework/base-figures'
 import { test, expect, type Page } from '@playwright/test'
 import { bakeModel, packGlb } from '@automataframework/3d/bake'
-import type { VintageControls } from '@automataframework/3d/vintage'
+import type { LookControls } from '@automataframework/3d/look'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,13 +13,13 @@ import type { inspection, Stage3D } from '@automataframework/3d'
 type Studio = {
   redraw(): void
   select(surface: 0 | 1): void
-  vintage: VintageControls
+  vintage: LookControls
   springOffset(shift?: number): void
   pose3D: typeof import('@automataframework/3d/scene').pose
   stage: Stage3D & Pick<Awaited<ReturnType<import('@automataframework/core').OpenStage>>, 'draw'>
   yaw(): number
   inspect: ReturnType<ReturnType<typeof inspection>['connect']>
-  modern: import('@automataframework/3d/modern').ModernControls
+  modern: LookControls
 }
 type Browser = typeof globalThis & {
   __automata: {

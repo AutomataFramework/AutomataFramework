@@ -3,7 +3,7 @@ import { depthPicture, picture } from '../features/shaders/modern-fixture.ts'
 import { fogComposite } from '../../src/shaders/film/meter/bloom.ts'
 import { rays } from './fog-reference.ts'
 import { memory } from '../lib/render-memory.ts'
-import { modernLook } from '../../src/modern.ts'
+import { createLook, modern as modernPreset } from '../../src/look.ts'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { frame } from '../features/render-graph/frame.ts'
 import { roomBox } from '../fixtures/room.ts'
@@ -24,8 +24,8 @@ import { bindings, geometryFor, drawData } from '../features/shaders/modern-draw
 import { filmStages } from '../../src/render-graph/stages/nodes.ts'
 import { lights3D } from '../../src/physical/lights/lights.ts'
 import { cameraFrame3D } from '../../src/film/post/frame.ts'
-import { referenceEV } from '../../src/film/post/meter.ts'
-import { probeBinding3D } from '../../src/physical/baked-light/field.ts'
+import { referenceEV } from '../../src/look-engine/quality/meter.ts'
+import { probeBinding3D } from '../../src/look-engine/baked-light/field.ts'
 import { filmOffset, lightOffset } from '../../src/shaders/physical/frame/layout.ts'
 
 export const staticFog = (api: Api) =>
@@ -295,7 +295,7 @@ const render = (api: Api, roof?: boolean) =>
       meshes.length = 0
       if (roof) meshes.push(roomBox('plaster', { x: 0, y: 4, z: -1 }, { x: 6, y: 0.2, z: 8 }, 3))
     }
-    const passes = modernLook().fit(owner.gpu, {
+    const passes = createLook(modernPreset).fit(owner.gpu, {
       ...qualityPresets.medium,
       volumetricFog: 'froxel',
       antiAliasing: 'off',

@@ -1,13 +1,21 @@
-# @automataframework/3d/vintage
+# @automataframework/3d/look
+
+Use `createLook()` for Modern, or pass a frozen preset and optional scene resources. `createLook(vintageLowPixel)` uses 240 lines and snaps vertices. `createLook(vintageHighPixel)` uses 480 lines without snapping. Both use the automata56 palette.
+
+For a custom look, pass a complete `LookSettings` value. Its `id` names the look and its `lighting` selects the renderer. Await `controls.update(changes)` before the next draw. `controls.frameTime(milliseconds)` feeds physical resolution scaling and has no effect on retro looks.
+
+For a single-renderer build, use the starter's `automata()` Vite plugins and pass a named preset directly to `createLook`. The build can then omit the unused shaders. A game that chooses lighting at runtime keeps both stage chunks and loads the selected one when the look opens.
+
+## Vintage
 
 Render a built scene and the stage’s mesh or splat draws. True colour uses a native grid with 360 pixels on the short side. The display uses bilinear reconstruction and a soft bloom.
 
 ```ts
 import { module3D } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
+import { createLook, vintage } from '@automataframework/3d/look'
 
 const feet = { x: 3.4, y: 0, z: 1.32 }
-const vintage = vintageLook({
+const hall = createLook(vintage, {
   sun: {
     sunKey: 'dusk',
     direction3D: { x: -1, y: 0.74, z: 0.49 },
@@ -15,7 +23,7 @@ const vintage = vintageLook({
     strength: 0.14,
     shadowRadius: 5,
   },
-  pointLights: [
+  lamps: [
     {
       id: 'door',
       position3D: { x: 4, y: 1.76, z: 0.73 },
@@ -31,12 +39,12 @@ const vintage = vintageLook({
   ],
   contactPools: [{ position3D: feet, radius: 0.55, strength: 0.56 }],
 })
-const modules = [module3D({ scene: 'hall', looks: [vintage] })]
+const modules = [module3D({ scene: 'hall', looks: [hall] })]
 ```
 
 To start at dusk from the manifest, set `"look3D": { "preset": "vintage", "atmosphere": "vintage-dusk" }`.
 The stage passes retro `LookSettings` to the adapter's `configure` method.
-Use [both adapters](README.md#switch-presets) to switch lighting during play.
+Use [both presets](README.md#switch-presets) to switch lighting during play.
 
 Select `surface: "splat"` in a figure recipe to use the splat bake. Supply RGBA8 images keyed by material in `textures` to replace procedural colour. Keep images and cloth bindings stable while a pipeline is open. Update cloth offsets in place.
 
@@ -57,7 +65,7 @@ The [room helper](../examples-3d/shared/src/room.ts) builds box meshes for the e
 Vintage draws in true colour and scales the native grid with bilinear filtering. The shorter side stays at 360 pixels. Call `stage.setLook3D({ edges: true })` to darken the foreground pixel at a depth step or a figure’s silhouette to 65% of its colour. Edges default to off. Native readback includes weather and edges. Bloom affects only the display.
 
 [Prepare palette textures](../world-builder/README.md#prepare-a-picture) before opening either look.
-Pass the copies as `palette` alongside the original `textures` in `vintageLook`.
+Pass the copies as `palette` alongside the original `textures` in `createLook(vintage, options)`.
 Call `stage.setLook3D({ textures: 'palette' })` to use the copies or choose `'source'` to return to the originals.
 Vintage lights the selected art in true colour. Lighting and weather can change its colours on screen.
 
@@ -108,3 +116,44 @@ Each stroke has a stable id. Append it with `sceneKind3D().ops.addPaintedLight(f
 The first stroke starts every vertex at dark grey (0.25 per channel, byte 32). Strokes run in file order with linear falloff over the radius in metres. Use `add` for pools of light, `multiply` to darken creases and `replace` to set a colour at full strength. Omit `sector` to paint across boundaries. Byte 128 preserves the texture at full brightness and 255 gives almost twice that light. Scenes without strokes have no stream.
 
 A single scene and plan pair automatically. For multiple files the build looks for the scene matching the plan id. You can also pass `paintedLight: scene.paintedLight` directly to `bakeLight`. For an imported mesh, set the material's `vertexColour` to `tint` to multiply its base colour by `COLOR_0`, or to `light` to use it as the Vintage stream. Plain and Modern omit that light and record the omission in the trace.
+
+## Modern
+
+Use `createLook(modern)` for physically based lighting on a [3D stage](README.md).
+Open `/modern/` on the preview to compare the same gallery under five moods.
+Press M for Mood, T for Tier, V for Splat and L for Style.
+
+## Light a built scene
+
+Read the shell and light field from the same [environment build](../world-builder/README.md#baked-light).
+Add the module to your game definition.
+
+```ts
+import { module3D, readBuiltScene, readLightField } from '@automataframework/3d'
+import { createLook, modern } from '@automataframework/3d/look'
+
+const lightField = readLightField(lightBytes)
+const scene = readBuiltScene(shellBytes, { light: lightField })
+const gallery = createLook(modern, { scene, lightField })
+const modules = [module3D({ looks: [gallery] })]
+```
+
+The adapter matches baked lightmaps to scene meshes by region. Supply `bakedMeshes` to override that
+mapping. To replace the light field, use the `ready(controls)` callback and await
+`controls.update({ lightField: nextField })` before drawing.
+
+Pass source materials as `materials` and decoded [palette copies](../world-builder/README.md#prepare-a-picture)
+as `palette`, both keyed by material name. Call `stage.setLook3D({ textures: 'palette' })` to replace
+only the colour textures with available copies. Normal maps and other material settings stay in place.
+
+## Adjust quality
+
+On WebGPU, `stage.quality(1)`, `stage.quality(2)` and `stage.quality(3)` select Low, Medium and High.
+WebGL2 uses Low. Low uses FXAA. Medium and High add temporal anti-aliasing and bloom.
+High also uses ground-truth ambient occlusion to attenuate specular reflections in crevices.
+
+The Modern preset uses dynamic resolution, the tier's shadow cascade count and ACES tone mapping.
+For a fixed scale and a different tone curve, call
+`stage.setLook3D({ resolutionScale: 0.8, toneMap: 'AgX' })`. The scale accepts 0.5 through 1.
+Use `shadowCascades` to lower the tier's count or `'tier'` to restore it.
+See [switching presets](README.md#switch-presets) to keep the same camera and actors in Vintage.

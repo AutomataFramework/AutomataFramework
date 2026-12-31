@@ -10,8 +10,7 @@ const packages = join(import.meta.dirname, '../packages')
 function lookOf(file: string) {
   const path = relative(packages, file).replaceAll('\\', '/')
   for (const [look, folders] of Object.entries(rendererFolders))
-    if (path === '3d/src/' + look + '.ts' || folders.some((folder) => path.startsWith('3d/src/' + folder + '/')))
-      return look
+    if (folders.some((folder) => path.startsWith('3d/src/' + folder + '/'))) return look
 }
 
 function violations(file: string, text: string) {
@@ -31,6 +30,7 @@ function violations(file: string, text: string) {
       if (specifier.startsWith('.')) {
         const target = resolve(dirname(file), specifier.split('?')[0]!)
         if (relative(root, target).split(sep)[0] === '..') return true
+        if (look && target === join(root, 'src/look.ts')) return true
         const imported = lookOf(target)
         return look && imported && look !== imported
       }
@@ -72,14 +72,14 @@ test('2d and 3d cannot import one another through any public entry', () => {
 })
 
 test('neither 3D look can import the other, even for types', () => {
-  for (const [engine, other, entry] of [
-    ['physical', 'retro', 'vintage'],
-    ['retro', 'physical', 'modern'],
+  for (const [engine, other] of [
+    ['physical', 'retro'],
+    ['retro', 'physical'],
   ]) {
     const file = join(packages, `3d/src/look-engine/${engine}/nodes.ts`)
     const target = `../${other}/nodes.ts`
     expect(violations(file, `import type { Options } from '${target}'`)).toEqual([target])
-    expect(violations(file, `export * from '../../${entry}.ts'`)).toEqual([`../../${entry}.ts`])
+    expect(violations(file, `export * from '../../look.ts'`)).toEqual([`../../look.ts`])
     expect(violations(file, "import type { Light } from '../../scene.ts'")).toEqual([])
   }
 })
@@ -180,7 +180,7 @@ for (const [look, folders] of Object.entries(rendererFolders)) {
   test('RST-85 ' + look + ' uses only core outside 3D and avoids browser globals', () => {
     const source = join(packages, '3d/src')
     const files = folders.flatMap((folder) => [...new Bun.Glob(folder + '/**/*.ts').scanSync(source)])
-    files.push(look + '.ts')
+    files.push('look.ts')
     expect(files.length).toBeGreaterThan(1)
     for (const folder of folders) expect(readdirSync(join(source, folder))).not.toContain('colour-tables')
     for (const file of files) {

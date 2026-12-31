@@ -11,15 +11,11 @@ export function unifyBuild(source: string, id: string) {
       'currentFrame = frame',
       'currentFrame = window.unifyScattering ? { ...frame, air: { ...frame.air, scattering: window.unifyScattering } } : frame',
     )
-  if (id.endsWith('/3d/src/modern.ts'))
-    return replace(
-      'ready?.({ ...view, update',
-      '((controls) => { window.unifyModern = controls; ready?.(controls) })({ ...view, update',
-    )
+  if (id.endsWith('/3d/src/look.ts'))
+    return replace('ready?.({', '((controls) => { if (physical) window.unifyModern = controls; ready?.(controls) })({')
   if (id.endsWith('/sample-3d/src/game.ts'))
     return (
-      "import { vintageLook } from '@automataframework/3d/vintage'\n" +
-      "import { modernLook } from '@automataframework/3d/modern'\n" +
-      replace('looks: [plainLook()]', 'looks: [plainLook(), vintageLook(), modernLook()]')
+      "import { createLook, vintage, modern } from '@automataframework/3d/look'\n" +
+      replace('looks: [plainLook()]', 'looks: [plainLook(), createLook(vintage), createLook(modern)]')
     )
 }

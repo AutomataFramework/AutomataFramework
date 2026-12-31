@@ -17,7 +17,7 @@ import {
   loadGame,
 } from '@automataframework/core'
 import { giveFigures, loadFigures } from '@automataframework/3d/scene'
-import * as vintage from '@automataframework/3d/vintage'
+import * as looks from '@automataframework/3d/look'
 import { bakeModel } from '../../packages/3d/src/bake.ts'
 import { buildEnvironment, coarseBakeProfile } from '../../packages/world-builder/src/environment/build.ts'
 import { authorGame3D } from '../../packages/characters/src/authoring/commands.ts'
@@ -59,13 +59,13 @@ mock.module('@automataframework/shell', () => ({
 }))
 
 // Two examples open a second renderer for their pictures, and steer a look that only a renderer makes ready.
-const { vintageLook } = vintage
-const steered: Pick<NonNullable<Parameters<typeof vintageLook>[0]>, 'ready'> = {}
-mock.module('@automataframework/3d/vintage', () => ({
-  ...vintage,
-  vintageLook(settings: Parameters<typeof vintageLook>[0]) {
-    steered.ready = settings?.ready ?? (() => {})
-    return vintageLook(settings)
+const { createLook } = looks
+const steered: Pick<looks.LookOptions, 'ready'> = {}
+mock.module('@automataframework/3d/look', () => ({
+  ...looks,
+  createLook(preset: Parameters<typeof createLook>[0], settings?: looks.LookOptions) {
+    if (preset === looks.vintage) steered.ready = settings?.ready ?? (() => {})
+    return createLook(preset, settings)
   },
 }))
 
@@ -208,7 +208,7 @@ export async function openGame(
   const figures = await loadFigures(manifest, read)
   if (!figures.ok) throw Error(JSON.stringify(figures.problems))
   giveFigures(figures.value, host)
-  steered.ready?.({ update() {} } as unknown as vintage.VintageControls)
+  steered.ready?.({ update() {} } as unknown as looks.LookControls)
   const tools = (definition.modules as readonly Tools[] | undefined)?.find((module) => module.name === 'gallery tools')
   await tools?.openRenderer?.({ shared: () => stage, manifest, read: readAsset } satisfies Partial<
     Record<keyof Renderer, unknown>

@@ -1,4 +1,4 @@
-import type { FilmTier } from '../outline/graph.ts'
+import type { FilmTier } from './graph.ts'
 function capabilities(index: number) {
   const pick = <Value>(...values: [Value, Value, Value, Value]) => values[index]!
   return {
@@ -15,7 +15,7 @@ function capabilities(index: number) {
   }
 }
 /** Lists the quality settings for modern rendering tiers. */
-export const filmTiers = {
+export const tierBudgets = {
   low: capabilities(0),
   medium: capabilities(1),
   high: capabilities(2),
@@ -26,6 +26,6 @@ export const filmTiers = {
  * @param quality - Requested quality.
  * @param webgpu - Whether WebGPU is available.
  */
-export function filmTier(quality: 1 | 2 | 3, webgpu: boolean) {
+export function tierFor(quality: 1 | 2 | 3, webgpu: boolean) {
   return webgpu ? (['low', 'medium', 'high'] as const)[quality - 1]! : 'low'
 }

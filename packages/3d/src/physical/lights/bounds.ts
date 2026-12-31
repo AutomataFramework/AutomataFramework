@@ -1,4 +1,4 @@
-import type { PointLight } from '../materials/settings.ts'
+import type { PointLight } from '../../look-engine/surface/settings.ts'
 import { sceneVertex, type Command3D } from '../vertices/vertices.ts'
 // Cull static geometry outside a local shadow volume. Skinned bounds move each frame.
 const bounds = Symbol('bounds')

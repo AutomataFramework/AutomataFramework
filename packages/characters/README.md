@@ -267,11 +267,10 @@ crosswind of 6 metres per second for the first 120 ticks.
 ```ts
 import { cloth } from '@automataframework/cloth'
 import { module3D } from '@automataframework/3d'
-import { modernLook } from '@automataframework/3d/modern'
-import { vintageLook } from '@automataframework/3d/vintage'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
 
 const motion = cloth({ wind: (tick) => (tick < 120 ? 6 : 0) })
-const modules = [module3D({ looks: [vintageLook(), modernLook()] }), motion]
+const modules = [module3D({ looks: [createLook(vintage), createLook(modern)] }), motion]
 ```
 
 Call `motion.reset()` after a cut. Springs catch up after gaps of up to eight ticks and restart after a longer gap or a backward seek.

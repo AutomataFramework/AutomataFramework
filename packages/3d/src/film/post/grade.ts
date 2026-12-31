@@ -3,7 +3,7 @@ import { floatsPerRow } from '../../shaders/shared/layout.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import type { GradeSettings } from '@automataframework/core'
 import { atmospherePresets, gradeData3D, type Atmosphere } from '../../scene.ts'
-import { referenceEV } from './meter.ts'
+import { referenceEV } from '../../look-engine/quality/meter.ts'
 import type { HeightFog } from '../../physical/vertices/fog.ts'
 /** Configures the film response for display. */
 export type Film = {

@@ -8,7 +8,7 @@ import { pondRows } from '../../shaders/water/layout.ts'
 import { shellCorners } from '../occlusion/corners.ts'
 import { irradianceAt, type BuiltMesh, type BuiltScene, type TextureSource } from '../../index.ts'
 import { physicalSurface, tintedPicture } from '../materials/file.ts'
-import { surfaceData, type PhysicalSettings } from '../materials/settings.ts'
+import { surfaceData, type PhysicalSettings } from '../../look-engine/surface/settings.ts'
 import { packScene3D, sceneVertex, uniforms3D, type Command3D } from '../vertices/vertices.ts'
 import { pond3D } from '../../water/pond.ts'
 function spansTwoMetres(positions: Float32Array) {

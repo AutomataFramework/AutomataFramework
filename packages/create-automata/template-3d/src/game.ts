@@ -1,8 +1,8 @@
 import type { Renderer, Simulation, SimulationView } from '@automataframework/core'
 import { camera as drawCamera, drawBox, drawContactPool, drawFigure, module3D } from '@automataframework/3d'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
 import { pose, shoulderShot, spawnFigure } from '@automataframework/3d/scene'
-import { vintageLook } from '@automataframework/3d/vintage'
+
 import { automataBase } from '@automataframework/base-figures'
 import { Events, cosine, defineGame, motionLevel, observe, sine } from '@automataframework/core'
 import { camera, cameraSettings, followPlayer, moveFigure } from './camera.ts'
@@ -38,7 +38,7 @@ function drawCoin(simulation: SimulationView, renderer: Renderer) {
 }
 
 export const game = defineGame({
-  modules: [module3D({ scene: 'room', looks: [vintageLook(), modernLook()] }), styleButton],
+  modules: [module3D({ scene: 'room', looks: [createLook(vintage), createLook(modern)] }), styleButton],
   shared: [yard, previous, camera],
   systems: {
     onStart: [placeThings, addFigure, moveFigure, followPlayer],

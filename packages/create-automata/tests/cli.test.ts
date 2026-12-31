@@ -130,9 +130,8 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
     expect(run.lines[0]).toContain('Made my-game, a 3D game.')
     const folder = join(cwd, 'my-game')
     const entry = readFileSync(join(folder, 'src/game.ts'), 'utf8')
-    expect(entry).toContain("module3D({ scene: 'room', looks: [vintageLook(), modernLook()] })")
-    expect(entry).toContain('@automataframework/3d/vintage')
-    expect(entry).toContain('@automataframework/3d/modern')
+    expect(entry).toContain("module3D({ scene: 'room', looks: [createLook(vintage), createLook(modern)] })")
+    expect(entry).toContain('@automataframework/3d/look')
     const { dependencies } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
     const controls = JSON.parse(readFileSync(join(folder, 'public/config/controls.json'), 'utf8'))
     expect(controls.actions.map(({ id }: { id: string }) => id)).toEqual([

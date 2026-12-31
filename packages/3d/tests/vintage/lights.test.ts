@@ -1,3 +1,4 @@
+import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
 import { modeInputs } from '../lib/offline-shader.ts'
 import {
   decal as decal3D,
@@ -7,7 +8,7 @@ import {
 } from '../../src/shaders/forward/programs.ts'
 import { atmospherePresets as air } from '../../src/scene.ts'
 import { expect, test } from 'bun:test'
-import { vintageDefaults, type PointLight } from '../../src/vintage.ts'
+import { type PointLight } from '../../src/look.ts'
 import { lantern, lampPower } from '../../src/light/lamps.ts'
 import { retroLightRows } from '../../src/shaders/retro/light/layout.ts'
 import { lighting3D, sunMatrix3D } from '../../src/retro/light/sun.ts'
@@ -15,10 +16,7 @@ import { defaultRetroScreen } from '../../src/shaders/retro/screen/screen.ts'
 const origin = { x: 0, y: 0, z: 0 }
 const lamp: PointLight = lantern(origin, 'none', 1000, 2, [1, 0.5, 0])
 function packLights3D(pointLights: PointLight[], focus: typeof origin, time: number, lessMotion = false) {
-  return lighting3D({ ...vintageDefaults, pointLights, lessMotion }, focus, time).slice(
-    0,
-    retroLightRows.sunProjection.x,
-  )
+  return lighting3D({ ...retroDefaults, pointLights, lessMotion }, focus, time).slice(0, retroLightRows.sunProjection.x)
 }
 test('RST-23 nearest 32 active lights use 128 vectors and break ties by id then input order', () => {
   const lights = Array.from({ length: 33 }, (_, index) => ({ ...lamp, position3D: { ...origin, x: 33 - index } }))
@@ -58,16 +56,16 @@ test('RST-24 sun projection keeps a ray on one texel and snaps sub-texel focus d
   const at = (x: number) => sunMatrix3D(vertical, { ...origin, x }, 8)
   expect(at(0.004)).toEqual(at(0))
   expect(Math.abs(at(0.016)[12]!)).toBe(2 / 1024)
-  expect(lighting3D(vintageDefaults, origin)[retroLightRows.sunTintAmbient.w]).toBe(1)
+  expect(lighting3D(retroDefaults, origin)[retroLightRows.sunTintAmbient.w]).toBe(1)
   expect(
-    lighting3D({ ...vintageDefaults, atmosphere: { ...vintageDefaults.atmosphere, ambientStrength: 0 } }, origin)[
+    lighting3D({ ...retroDefaults, atmosphere: { ...retroDefaults.atmosphere, ambientStrength: 0 } }, origin)[
       retroLightRows.sunTintAmbient.w
     ],
   ).toBe(0)
   const contactPools = [{ position3D: sun, radius: 2, strength: 0.5 }]
   expect(
     Array.from(
-      lighting3D({ ...vintageDefaults, contactPools }, origin).slice(
+      lighting3D({ ...retroDefaults, contactPools }, origin).slice(
         retroLightRows.contacts.x,
         retroLightRows.contacts.x + 9,
       ),
@@ -87,7 +85,7 @@ test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', (
 })
 
 test('night changes the sky and sun fill while retaining amber lamp colour', () => {
-  const settings = { ...vintageDefaults, pointLights: [lamp] }
+  const settings = { ...retroDefaults, pointLights: [lamp] }
   const day = lighting3D({ ...settings, atmosphere: air['vintage-day']! }, origin)
   const night = lighting3D({ ...settings, atmosphere: air['vintage-night']! }, origin)
   expect(night.subarray(4, 8)).toEqual(day.subarray(4, 8))

@@ -1,13 +1,13 @@
 import { degreesPerRadian, startTurntable, turnView } from '../../shared/src/turntable.ts'
 import { vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
-import { contactPool, modernLook } from '@automataframework/3d/modern'
+import { contactPool, createLook, modern, vintage } from '@automataframework/3d/look'
 import { lookControls } from '../../pose/src/looks.ts'
 import { crateShot, framing } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
+
 import { startGame } from '@automataframework/shell'
 import { extraAssets, stagePlace3D, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 
@@ -41,7 +41,7 @@ async function start() {
     ['wood-colour'],
   )
   const modelTextures = { 60002: pictures['wood-colour']! }
-  const look = vintageLook({
+  const look = createLook(vintage, {
     modelTextures,
     lightField,
     time: () => core.secondsFromTicks(tick),
@@ -114,7 +114,7 @@ async function start() {
         scene: 'stage',
         looks: [
           look,
-          modernLook({
+          createLook(modern, {
             scene: { meshes: [...shell.meshes, ...fixtures] },
             lightField,
             contactPools,

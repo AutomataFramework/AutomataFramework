@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import type { RenderOwner, RenderTexture } from '@automataframework/core/render'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { plainLook } from '../../../src/look-definition/definition.ts'
-import { modernLook } from '../../../src/modern.ts'
+import { createLook, modern as modernPreset } from '../../../src/look.ts'
 import * as stages from '../../../src/look-engine/physical/nodes.ts'
 import { lookState } from '../../../src/look-engine/state/state.ts'
 import { lookNodes } from '../../../src/look-engine/graph/graph.ts'
@@ -69,7 +69,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
       limits: { maxTextureSize: 4096, maxColourTargets: 4, storageBuffers: 0 },
     }
     const plain = plainLook()
-    const modern = modernLook()
+    const modern = createLook(modernPreset)
     const state = lookState({ stages, physical: {}, build: lookNodes })
     const revision = state.revision!()
     const builds: boolean[] = []

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### One 3D look entry
+
+- Import `createLook` and presets from `@automataframework/3d/look`. Use `createLook(vintage)` for retro lighting or `createLook()` for Modern. Both old entry points have been removed.
+- From the framework checkout, run `node scripts/migrate-look-entry.ts path/to/game/src`. Review custom settings and sun definitions. Use `lamps` for local lights, `time` for the clock and `sun.shadow` to disable retro sun shadows. Await `controls.update(changes)` before the next frame.
+- Use `PhysicalMaterial`, `physicalMaterial`, `tierFor`, `tierBudgets` and `graphOutline` for physical surfaces and quality settings.
+
+<!-- Public API: 7a9443ae363cde8e2bf2ad2cde645ea1e3dcb837904e8ca3d3a348b9177258df -->
+
 ### Sector sound occlusion
 
 - Pass the engine as the third argument to `BuiltWorld.prepareOcclusion` to muffle positioned sounds through walls. Active loops follow doors and partitions on the next frame, including after a restore.

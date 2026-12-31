@@ -468,7 +468,7 @@ git show ff7bad4b2b65553a6d623a7b7d4ac86f0aa9ec4c:tests/characterization/api.sna
 | `measureSpan3D` | `measureSpan` |  |
 | `missingControls3D` | `missingControls` |  |
 | `modeAt3D` | `modeAt` |  |
-| `modernLook3D` | `modernLook` |  |
+| modern look factory | `createLook(modern)` |  |
 | `modernMaterial3D` | `modernMaterial` |  |
 | `modernMaterials3D` | `modernMaterials` |  |
 | `modernTier3D` | `modernTier` |  |
@@ -646,7 +646,7 @@ git show ff7bad4b2b65553a6d623a7b7d4ac86f0aa9ec4c:tests/characterization/api.sna
 | `vintageBox3D` | `vintageBox` |  |
 | `vintageDefaults3D` | `vintageDefaults` |  |
 | `vintageInspection3D` | `vintageInspection` |  |
-| `vintageLook3D` | `vintageLook` |  |
+| vintage look factory | `createLook(vintage)` |  |
 | `vintageMaterial3D` | `vintageMaterial` |  |
 | `vintageMaterials3D` | `vintageMaterials` |  |
 | `viseme3D` | `viseme` |  |

@@ -6,11 +6,13 @@ The person making this game may be new to code. Explain what changed in plain wo
 Ask before deleting a file, adding a package or running `npm run link`, which makes the whole folder public.
 
 Run `npm install` once in this folder. Run `npm run check` after each change.
-A small change is finished when it says “All good. The game is ready to play.”
+Passing `npm run check` alone does not mean the game is done. Pass the Gauntlet or write down the remaining gaps.
 
-That message does not say whether the game is good. Once the game first plays from start to finish, follow
-`.agents/skills/run-the-gauntlet/SKILL.md` before building the rest. Follow it again for each important piece.
-Compare the game with a bar for three rounds at most, then have the person play it and tell them what is still weak.
+Follow `.agents/skills/run-the-gauntlet/SKILL.md` on one small area before building the rest, then on each
+important piece. First check that it plays well with plain shapes, then that it is fun, then that it looks good.
+Compare it blind with screenshots from a released game in the same style or an AI-generated "reimagine this"
+version of its own screenshot. Allow up to three rounds per part, each with a fresh critic. Always judge the last fix.
+Finish with one full playthrough by a critic who has never seen the game.
 
 ## Where to work
 
@@ -44,7 +46,7 @@ Start with `.agents/skills/automata-core/SKILL.md` for the command pairs, game s
 - `.agents/skills/code-or-json/SKILL.md` to decide where to keep game data.
 - `.agents/skills/use-the-tools/SKILL.md` to check a change, try a move or take a picture.
 - `.agents/skills/find-an-example/SKILL.md` to find a small game that shows one feature.
-- `.agents/skills/run-the-gauntlet/SKILL.md` to compare the game with a bar and improve it.
+- `.agents/skills/run-the-gauntlet/SKILL.md` to judge play, fun and looks.
 - `.agents/skills/inspect-before-showing/SKILL.md` before sharing a 3D picture or link.
 
 Both skills folders belong to the framework. Run `npm run check -- --fix` to put the skills back.

@@ -60,6 +60,7 @@ Use `search_docs` with `{"action":"search","query":"sharedDeepMap"}` and then
 | Fit BVH motion to a figure | `import-a-clip` |
 | Animate actors and speech | `direct-a-performance` |
 | Inspect pictures before sharing | `inspect-before-showing` |
+| Plan and build a whole game from one request | `build-a-game` |
 | Make a better-looking target from a real capture | `reimagine-this` |
 | Judge play, fun and looks against a bar | `run-the-gauntlet` |
 

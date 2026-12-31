@@ -99,6 +99,7 @@ export const alone: Record<string, string> = {
   '3d/tests/vintage/vintage-surfaces.spec.ts': swiftShaderRecord,
   'shell/tests/journeys/characterization.spec.ts': '2026-12-22-characterization-times.md',
   'shell/tests/journeys/menus.spec.ts': '2026-12-08-menus-stick-resume-two-workers.md',
+  'shell/tests/journeys/ui-v2-minimap.spec.ts': '2026-12-31-minimap-budget.md',
   'shell/tests/journeys/online.spec.ts': '2026-12-19-online-o7-two-workers.md',
   'tools/tests/features/commands/packs.spec.ts': swiftShaderRecord,
 }

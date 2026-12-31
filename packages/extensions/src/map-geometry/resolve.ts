@@ -5,7 +5,7 @@ import { geometryOfScene } from './scene.ts'
 import { geometryOfSectors } from './sectors.ts'
 import { geometryOfTilemap, type TilemapSource } from './tilemap.ts'
 
-const priority = ['mapGeometry', 'sectors3D', 'scene2D', 'tilemap2D', 'paths'] as const
+export const priority = ['mapGeometry', 'sectors3D', 'scene2D', 'tilemap2D', 'paths'] as const
 export const sourceKey = (type: string) => type.replace(/[23]D$/, '')
 type Drawing =
   | ({ kind: 'mapGeometry' } & MapGeometry)

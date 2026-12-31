@@ -691,6 +691,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Fit the same vector floor to the minimap and Map screen | `packages/shell/tests/journeys/ui-v2-minimap.spec.ts` | "the minimap and Map screen fit the same five paths" |
+| Draw holes and reuse paths between updates | `packages/extensions/tests/features/maps/drawing.test.ts` | "each floor caches at most five paths with closed subpaths for evenodd holes" |
 | Follow a goal, open the minimap, filter places, pin a spot and confirm travel | `packages/shell/tests/journeys/wayfind.spec.ts` | "B46–B50 and B71 · Wayfinding in ${language}" |
 | Unlock skills, reveal achievements, buy and craft while paused, then replay | `packages/shell/tests/journeys/market.spec.ts` | "B41–B45, B68, B77 and B80 · Skills, Stats and trading in ${language}" |
 | Filter and use items, swap equipment and pick from the wheel | `packages/shell/tests/journeys/items.spec.ts` | "B36–B40 and B78 · Inventory, Equipment and Quick items ${play}" |

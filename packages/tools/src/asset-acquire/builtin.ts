@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import { elevenlabs } from '../asset-adapters/audio/elevenlabs.ts'
+import { stableAudio } from '../asset-adapters/audio/stable-audio.ts'
+import { synth } from '../asset-adapters/audio/synth.ts'
+import { soundfont } from '../asset-adapters/audio/soundfont.ts'
 import type { AssetAdapter } from '../asset-adapters/contract/contract.ts'
 import { polyhaven } from '../asset-adapters/stock/polyhaven.ts'
 import { openaiImage } from '../asset-adapters/image/openai-image.ts'
@@ -7,7 +11,18 @@ import { meshy } from '../asset-adapters/model/meshy.ts'
 import { tripo } from '../asset-adapters/model/tripo.ts'
 import { rodin } from '../asset-adapters/model/rodin.ts'
 
-export const builtinAdapters: readonly AssetAdapter[] = [polyhaven, openaiImage, geminiImagen, meshy, tripo, rodin]
+export const builtinAdapters: readonly AssetAdapter[] = [
+  polyhaven,
+  openaiImage,
+  geminiImagen,
+  meshy,
+  tripo,
+  rodin,
+  elevenlabs,
+  stableAudio,
+  synth,
+  soundfont,
+]
 
 const text = z.string().trim().min(1)
 const references = z.union([text, z.array(text)]).optional()

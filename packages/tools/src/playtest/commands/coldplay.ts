@@ -1,6 +1,7 @@
 import { fork } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { extname } from 'node:path'
+import { checkPath } from '@automataframework/core'
 import { chromium } from 'playwright-core'
 import { z } from 'zod'
 import { problem } from '../../game-browser/problems.ts'
@@ -8,7 +9,7 @@ import type { Io } from '../../lib/command-types.ts'
 import { nodeFolder } from '../../lib/node-folder.ts'
 import { fail, ok } from '../../lib/result.ts'
 import type { Start } from '../coldplay/host.ts'
-import { answerRequired, coldStep, reflection, type ColdStep } from '../coldplay/report.ts'
+import { coldStep, reflection, type ColdStep } from '../coldplay/report.ts'
 import type { Action } from '../coldplay/session.ts'
 
 const input = z.object({
@@ -89,6 +90,11 @@ export const coldplay = {
     const { size, seed, output, key, milliseconds, tap, end, reflection: answer } = options
     const session = options.session ?? randomUUID()
     const folder = output + '/coldplay/' + session
+    try {
+      checkPath(folder)
+    } catch {
+      return refuse('Choose an --output folder inside the game.')
+    }
     const action: Action = {}
     if (answer !== undefined) {
       try {
@@ -107,7 +113,7 @@ export const coldplay = {
       const step = options.session
         ? await advance(io, folder, action)
         : await start(io, { session, folder, size, seed })
-      if (step === answerRequired) return refuse(answerRequired)
+      if (typeof step === 'string') return refuse(step)
       io.say(JSON.stringify(coldStep.parse(step)))
       return ok(undefined)
     } catch {

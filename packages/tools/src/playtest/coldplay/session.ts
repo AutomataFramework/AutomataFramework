@@ -24,7 +24,7 @@ async function picture(page: Page) {
       tick: state?.tick ?? 0,
       hash: game.hash?.() ?? '',
       hud: game.hud?.().values ?? [],
-      failed: state?.outcome === 'lose' || ['end', 'win', 'lose'].includes(screen ?? ''),
+      failed: state?.outcome === 'lose' || (state?.outcome !== 'win' && ['end', 'lose'].includes(screen ?? '')),
     }
   })
 }

@@ -160,3 +160,48 @@ test('an end screen at a checkpoint requires both answers and keeps the failed p
     await close()
   }
 })
+
+test('a win screen and a winning outcome on the end screen need no failure reflection', async () => {
+  const cwd = handBuiltGame()
+  writeFileSync(
+    join(cwd, 'dist/index.html'),
+    `<script>
+    let tick = 0
+    window.onkeydown = () => tick++
+    const screen = () => ['play','win','end'][tick]
+    window.__automata = {ready:true, state:()=>({tick,outcome:tick===2?'win':null}),
+      screen, hud:()=>({values:[screen()]})}
+  </script>`,
+  )
+  const first = blind((await cli(cwd, ['playtest', 'coldplay'], env)).said)
+  const { step, close } = critic(cwd, first)
+  try {
+    const enter = () => step('--key', 'Enter', '--milliseconds', '50')
+    expect(await enter()).toMatchObject({ ask: null, hud: ['win'] })
+    expect(await enter()).toMatchObject({ ask: null, hud: ['end'] })
+    expect((await step('--end')).ended).toBe(true)
+  } finally {
+    await close()
+  }
+})
+
+test('an unknown key leaves the session playable and preserves the report', async () => {
+  const cwd = handBuiltGame()
+  const first = blind((await cli(cwd, ['playtest', 'coldplay'], env)).said)
+  const { step, run, read, close } = critic(cwd, first)
+  try {
+    const before = await step('--key', 'ArrowLeft', '--milliseconds', '50')
+    await step('--reflection', JSON.stringify(answer))
+    const refused = await run('--key', 'Right', '--milliseconds', '50')
+    expect(refused).toMatchObject({ code: 1, said: expect.stringMatching(/Unknown key.*Right/) })
+    const after = await step('--key', 'ArrowRight', '--milliseconds', '50')
+    expect((await step('--end')).ended).toBe(true)
+    expect(JSON.parse(read('coldplay.json'))).toMatchObject({
+      frames: [first, before, after],
+      inputs: [{ key: 'ArrowLeft' }, { key: 'ArrowRight' }],
+      reflections: [{ ...answer, frame: before.frame }],
+    })
+  } finally {
+    await close()
+  }
+})

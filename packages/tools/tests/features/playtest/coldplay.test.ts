@@ -1,4 +1,5 @@
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
+import * as childProcess from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { findings, reflection, type Answer } from '../../../src/playtest/coldplay/report.ts'
 import { cli, mcp, templateGame, toolNames } from '../../lib/tools.ts'
@@ -62,4 +63,20 @@ test('playtest coldplay: MCP registers the blind command and validates a reflect
   expect(await toolNames(cwd)).toContain('playtest_coldplay')
   const result = await mcp(cwd, 'playtest_coldplay', { session: randomUUID(), reflection: '{}' })
   expect(result).toMatchObject({ error: true, said: expect.stringContaining('goal, fault, feeling and next') })
+})
+
+test('cold play refuses an escaping output folder before launching a browser or connecting', async () => {
+  const cwd = templateGame()
+  const fork = spyOn(childProcess, 'fork').mockImplementation(() => {
+    throw Error('Unexpected browser host')
+  })
+  try {
+    const args = ['playtest', 'coldplay', '--output', '../outside']
+    const refusal = { code: 1, said: expect.stringContaining('--output') }
+    expect(await cli(cwd, args)).toMatchObject(refusal)
+    expect(await cli(cwd, [...args, '--session', randomUUID(), '--end'])).toMatchObject(refusal)
+    expect(fork).not.toHaveBeenCalled()
+  } finally {
+    fork.mockRestore()
+  }
 })

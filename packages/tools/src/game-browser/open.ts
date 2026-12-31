@@ -4,7 +4,7 @@ import { type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { createRequire } from 'node:module'
 import { dirname, extname, join, sep } from 'node:path'
-import { type Browser, type Page, chromium } from 'playwright-core'
+import { type Browser, type LaunchOptions, type Page, chromium } from 'playwright-core'
 import type { Command, Play, TestStateFile } from '@automataframework/core'
 import { collectProblems } from './problems.ts'
 
@@ -49,14 +49,18 @@ const softwareArgs = ['--use-angle=swiftshader', '--use-gl=angle', '--disable-gp
 
 export class MissingBrowser extends Error {}
 
-async function launch(env: Record<string, string | undefined>, say?: (line: string) => void): Promise<Browser> {
+export async function launchBrowser<Result>(
+  env: Record<string, string | undefined>,
+  start: (options: Pick<LaunchOptions, 'args' | 'channel' | 'executablePath'>) => Promise<Result>,
+  say?: (line: string) => void,
+) {
   const args = env['AUTOMATA_SOFTWARE_GL'] === '1' ? softwareArgs : gpuArgs
   const named = env['AUTOMATA_CHROMIUM']
   const tries = [...(named ? [{ executablePath: named }] : []), { channel: 'chrome' }, {}]
   for (const options of tries) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- each browser is tried only when the one before is missing
-      return await chromium.launch({ ...options, args })
+      return await start({ ...options, args })
     } catch {
       // That browser is not on this computer; try the next.
     }
@@ -66,7 +70,11 @@ async function launch(env: Record<string, string | undefined>, say?: (line: stri
   say('Getting a browser to look at the game with. This happens once and takes a minute or two.')
   const cli = join(dirname(createRequire(import.meta.url).resolve('playwright-core/package.json')), 'cli.js')
   execFileSync(process.execPath, [cli, 'install', 'chromium'], { stdio: 'ignore' })
-  return chromium.launch({ args })
+  return start({ args })
+}
+
+function launch(env: Record<string, string | undefined>, say?: (line: string) => void): Promise<Browser> {
+  return launchBrowser(env, (options) => chromium.launch(options), say)
 }
 
 type PackPage = { version: string } & Pick<Page, 'goto' | 'evaluate' | 'screenshot' | 'close'>

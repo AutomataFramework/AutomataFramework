@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Shell theme tokens
+
+- Format 1 theme files accept `style` and `tokens`. Choose `base`, `modern` or `retro` and override individual paint values such as `--map-floor`. The shell defaults to `base`, including for pixel art. Existing screens keep their current layout and colours.
+
+<!-- Public API: 695a7f8505f1c547076ea67f528f5867f0f0a88d9d0a3275cf49581f604ec11d -->
+
 ### Map geometry
 
 - Use `geometryOfTilemap`, `geometryOfPaths` and `geometryOfScene` from `@automataframework/extensions/maps` to read map polygons and routes without a renderer. `simplifyMapGeometry` removes redundant vertices and zero-length segments.

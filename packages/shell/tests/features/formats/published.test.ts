@@ -15,7 +15,7 @@ test('published shell JSON schemas match the bytes before the screen split', () 
     hud: '731ece1a614f3999984b23d2566ad93678e04ed0697488619d2b07a515e3f597',
     flow: '019ded089fb99b3523896ae43fd1ef438a3b6e631d01ef705f2239a15bfaaa6d',
     online: '73ed192bb3f3f4d197f8ab9b727828adcba42ce17528be3b3b5b028342eb833d',
-    theme: 'ed4d8f8e83637304fb33d538bda12aab363324526f4915110ad309153ba742cd',
+    theme: 'ac6cef438bf4054e631d4164e1e2bf1394e146ded74bacab19d5f63264e8acd6',
     credits: 'fd55359be05fca1bda3d92d4742d98b7d6db2f5006c7b83d74ae4a66174a593c',
     page: 'f69387c3afc51820f596d8987b7a8f7fa9f30d1b4b98f54ce9b7781669f5bf06',
     select: '26fb8b943db4744b55a665138fd474c996bb3d661ba548b4765603adab1a15b7',

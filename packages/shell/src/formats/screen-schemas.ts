@@ -2,6 +2,7 @@ import { type ZodType, z } from 'zod'
 import {
   type ContentKind,
   changeFields,
+  closeName,
   envelope,
   field,
   kind,
@@ -10,6 +11,7 @@ import {
   uniqueIds,
   withIds,
 } from '@automataframework/core'
+import { tokenName, tokenNames } from '../ui-v2/tokens.ts'
 import { hudKind, hudSchema, onlineSchema, screenKind, showName, word } from '../screen-formats/schemas.ts'
 
 export {
@@ -146,6 +148,8 @@ export type NineSlice = z.infer<typeof nineSlice>
 /** The `theme` content kind. Every key is optional: a missing one takes the shell's own look. Formats may change. */
 export const themeSchema = z.looseObject({
   ...envelope('theme', 1, id),
+  style: field(z.enum(['base', 'modern', 'retro']).optional(), { label: 'Style' }),
+  tokens: z.partialRecord(tokenName, z.string().max(2000)).optional(),
   skins: z.record(id, nineSlice).optional(),
   colours: colours.optional(),
   /** The theme's own colours for each colour-blind palette, laid over the shell's: red, green or blue is hard to see. */
@@ -254,7 +258,23 @@ export const formatKinds: Record<string, ZodType | ContentKind> = {
   hud: hudKind(hudSchema),
   flow: flowSchema,
   online: onlineSchema,
-  theme: themeSchema,
+  theme: kind({
+    name: 'theme',
+    format: 1,
+    path: 'config/{id}.json',
+    schema: themeSchema,
+    explain(issue) {
+      if (issue.code !== 'unrecognized_keys' || issue.path[0] !== 'tokens') return
+      return issue.keys.map((key) => {
+        const near = closeName(key, tokenNames)
+        return {
+          path: ['tokens', key],
+          message: `"${key}" is not a theme token.`,
+          fix: near === undefined ? 'Take it out.' : `Did you mean "${near}"?`,
+        }
+      })
+    },
+  }),
   credits: creditsKind,
   page: pageSchema,
 }

@@ -220,7 +220,7 @@ export async function openHosts<GameState>(context: Context<GameState>) {
     })
   }
   const pageHost = { box, parts, display, activity, gate, waitingForPress, barHeight, browser, safeBox }
-  const resources = { game, controls, actions, languages, words, page, checked, readableFont, saves }
+  const resources = { game, controls, actions, languages, words, page, theme, checked, readableFont, saves }
   const services = { createEpisodeReader, runEnded, saveFiles, screenHost, stopLoading: () => stopLoading(context) }
   return Object.assign(context, layout, pageHost, { ...resources, ...services })
 }

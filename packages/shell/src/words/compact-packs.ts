@@ -5,12 +5,20 @@ import type { Plugin } from 'vite'
 const prefix = '\0automata-shell-pack:'
 const translated = /^@automataframework\/shell\/messages\/(es|pt|ja|zh|ko)\.json$/
 
-function readMessages(language: string): Record<string, string> {
+function readMessages(language: string): Record<string, unknown> {
   const path = createRequire(import.meta.url).resolve(`@automataframework/shell/messages/${language}.json`)
   return JSON.parse(readFileSync(path, 'utf8'))
 }
 
+function messageKeys(language: string, pack: Record<string, unknown>) {
+  const keys = Object.keys(pack).filter((key) => key !== '$schema')
+  for (const key of keys)
+    if (typeof pack[key] !== 'string') throw Error(`${language}.json message "${key}" must be a string`)
+  return keys
+}
+
 export function compactShellMessages(read = readMessages) {
+  let englishKeys: Set<string> | undefined
   return {
     name: 'automata-shell-packs',
     apply: 'build',
@@ -23,14 +31,13 @@ export function compactShellMessages(read = readMessages) {
     load(id: string) {
       if (!id.startsWith(prefix)) return
       const language = id.slice(prefix.length)
-      const english = read('en')
+      englishKeys ??= new Set(messageKeys('en', read('en')))
       const pack = read(language)
-      const keys = Object.keys(english).filter((key) => key !== '$schema')
-      const missing = keys.find((key) => !Object.hasOwn(pack, key))
-      const extra = Object.keys(pack).find((key) => key !== '$schema' && !Object.hasOwn(english, key))
-      if (missing !== undefined) throw Error(`${language}.json is missing the English message "${missing}"`)
-      if (extra !== undefined) throw Error(`${language}.json has an extra message "${extra}"`)
-      return `export default ${JSON.stringify(keys.map((key) => pack[key]))}`
+      const keys = messageKeys(language, pack)
+      for (const key of englishKeys)
+        if (!Object.hasOwn(pack, key)) throw Error(`${language}.json is missing the English message "${key}"`)
+      for (const key of keys) if (!englishKeys.has(key)) throw Error(`${language}.json has an extra message "${key}"`)
+      return `export default ${JSON.stringify(Array.from(englishKeys, (key) => pack[key]))}`
     },
   } satisfies Plugin
 }

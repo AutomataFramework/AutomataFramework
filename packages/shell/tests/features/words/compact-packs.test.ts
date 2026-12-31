@@ -32,6 +32,27 @@ test('the build follows English order even when the translation file is reordere
   expect(packs.load('\0automata-shell-pack:es')).toBe('export default ["uno","dos"]')
 })
 
+test('one build reads English once for all five translations', () => {
+  let englishReads = 0
+  const packs = compactShellMessages((language) => {
+    if (language === 'en') englishReads++
+    return { $schema: null, start: language }
+  })
+  for (const language of ['es', 'pt', 'ja', 'zh', 'ko'])
+    expect(packs.load('\0automata-shell-pack:' + language)).toBe('export default ["' + language + '"]')
+  expect(englishReads).toBe(1)
+})
+
+test('a non-string English message names the pack and key', () => {
+  const packs = compactShellMessages((language) => ({ start: language === 'en' ? null : 'Inicio' }))
+  expect(() => packs.load('\0automata-shell-pack:es')).toThrow(/en\.json.*start.*string/)
+})
+
+test('a non-string translation names the pack and key', () => {
+  const packs = compactShellMessages((language) => ({ start: language === 'en' ? 'Start' : 42 }))
+  expect(() => packs.load('\0automata-shell-pack:es')).toThrow(/es\.json.*start.*string/)
+})
+
 test('a missing or extra message names the pack and key', () => {
   const english = { start: 'Start' }
   const load = (pack: Record<string, string>) =>

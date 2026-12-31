@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "id": "kiln-morning",
+  "uid": "uid://97o2hvaa429m8",
+  "kind": "atmosphere3D",
+  "time": 0,
+  "sky": {
+    "top": [0.1, 0.32, 0.8],
+    "horizon": [0.55, 0.76, 0.96],
+    "ground": [0.24, 0.22, 0.16]
+  },
+  "fog": {
+    "colour": [0.58, 0.72, 0.9],
+    "density": 0.00016,
+    "height": 0,
+    "falloff": 0.004
+  },
+  "rain": 0,
+  "wind": {
+    "direction": 0,
+    "speed": 0
+  },
+  "sun": {
+    "type": "sun",
+    "id": "sun",
+    "colour": "#ffefe1",
+    "direction3D": {
+      "x": -0.46,
+      "y": 0.62,
+      "z": 0.64
+    },
+    "lux": 95000,
+    "kelvin": 5600,
+    "ambient": 0.72
+  },
+  "meter": 181000,
+  "gains": {
+    "exterior": 0.075,
+    "interior": 0.45,
+    "emission": 0.42,
+    "bounce": 0.23,
+    "bloom": 0.12
+  },
+  "figureRim": 0.1,
+  "grade": {
+    "contrast": 0.2,
+    "temperature": 0.03,
+    "saturation": 0.24
+  }
+}

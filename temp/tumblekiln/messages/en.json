@@ -1,0 +1,12 @@
+{
+  "howToPlay": "The great kiln is going cold. Run Saffi's ember along the ridge. Roll down hills for speed, jump, then jump again in the air to dart at a target.",
+  "beads": "Beads",
+  "time": "Time",
+  "embers": "Embers",
+  "winTitle": "The kiln is lit",
+  "loseTitle": "The ember went out",
+  "tryAgain": "Try again",
+  "startAgain": "Start again",
+  "homeResult": "Time: {seconds} s · Beads: {beads} · Crocks broken: {broken}",
+  "result": "Most beads: {beads} · Time: {seconds} s"
+}

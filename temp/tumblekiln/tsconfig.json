@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["src", "art", "tests", "make-assets.ts", "vite.config.ts", "../../packages/shell/src/**/*.d.ts"],
+  "exclude": []
+}

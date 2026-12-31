@@ -892,10 +892,40 @@ statsSchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInternals
 
 ## `@automataframework/extensions/maps`
 
+### `MapArea`
+
+```typescript
+export type MapArea = { id: string; room?: string; kind: 'floor' | 'solid'; loops2D: readonly (readonly Vector2D[])[]; };
+```
+
+### `MapBounds`
+
+```typescript
+export type MapBounds = { x: number; y: number; width: number; height: number; };
+```
+
+### `MapDoor`
+
+```typescript
+export type MapDoor = MapSegment & { kind: 'open' | 'step' | 'door' | 'window' | 'partition'; };
+```
+
 ### `MapFile`
 
 ```typescript
 export type MapFile = z.input<typeof map>;
+```
+
+### `MapFloor`
+
+```typescript
+export type MapFloor = { id: string; from: number; to: number; areas: readonly MapArea[]; walls2D: readonly MapSegment[]; doors2D: readonly MapDoor[]; lines2D: readonly MapSegment[]; };
+```
+
+### `MapGeometry`
+
+```typescript
+export type MapGeometry = { unit: 'pixel' | 'metre'; bounds2D: MapBounds; floors: readonly MapFloor[]; };
 ```
 
 ### `MapPin`
@@ -910,6 +940,12 @@ export type MapPin = { slot: number; position2D: Vector2D; };
 export type MapReferences = { paths: readonly PathsFile[]; places: readonly PlacesFile[]; };
 ```
 
+### `MapSegment`
+
+```typescript
+export type MapSegment = { a2D: Vector2D; b2D: Vector2D; };
+```
+
 ### `canTravel`
 
 ```typescript
@@ -920,6 +956,24 @@ export declare function canTravel<Subject>(file: MapFile, memory: RuleMemory, pl
 
 ```typescript
 export declare function findPlace(simulation: Simulation, file: MapFile, memory: RuleMemory, place: string): void;
+```
+
+### `geometryOfPaths`
+
+```typescript
+export declare function geometryOfPaths(paths: PathsSource): MapGeometry;
+```
+
+### `geometryOfScene`
+
+```typescript
+export declare function geometryOfScene(scene: SceneSource, tilemaps: Readonly<Record<string, TilemapSource>>): MapGeometry;
+```
+
+### `geometryOfTilemap`
+
+```typescript
+export declare function geometryOfTilemap(tilemap: TilemapSource, layers?: readonly string[]): MapGeometry;
 ```
 
 ### `mapKind`
@@ -968,6 +1022,12 @@ export declare function placeFound(file: MapFile, memory: RuleMemory, place: str
 
 ```typescript
 export declare function registerMapActions<Subject>(manager: RuleManager<Subject>, files: readonly MapFile[], read: (event: RuleEvent<Subject>) => { levels: Levels; life: Life; }, references?: MapReferences): void;
+```
+
+### `simplifyMapGeometry`
+
+```typescript
+export declare function simplify(geometry: MapGeometry): MapGeometry;
 ```
 
 ### `unpinMap`

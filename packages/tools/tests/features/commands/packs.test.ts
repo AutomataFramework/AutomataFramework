@@ -629,21 +629,30 @@ test('RST-82 run a brief through CLI and MCP and follow its commands', async () 
   mkdirSync(modules, { recursive: true })
   symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   const subject = 'a wooden crate'
-  const result = await cli(cwd, ['asset', 'brief', 'prop', 'box', '--subject', subject])
+  const result = await cli(cwd, ['asset', 'brief', 'prop', 'box', '--subject', subject, '--longest', '1.2'])
   expect(result.code, result.said).toBe(0)
-  const response = await mcp(cwd, 'asset_brief', { class: 'prop', id: 'box', subject })
+  const file = join(cwd, 'intake/briefs/box.prop.json')
+  const brief = JSON.parse(readFileSync(file, 'utf8'))
+  expect(brief.request).toEqual({ longest: 1.2 })
+  expect(brief.prepare).toEqual({ file: 'intake/models/box.glb', id: 'box', class: 'prop', longest: 1.2 })
+  const response = await mcp(cwd, 'asset_brief', { class: 'prop', id: 'box', subject, longest: 1.2 })
   expect(response.error, response.said).toBe(false)
-  const brief = JSON.parse(readFileSync(join(cwd, 'intake/briefs/box.prop.json'), 'utf8'))
+  expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(brief)
   for (const text of [result.said, response.said]) expect(text).toContain(brief.deliver.file)
   const { quayCrate } = await import('../../../../../scripts/quay-crate.ts')
   mkdirSync(join(cwd, 'intake/models'))
   writeFileSync(join(cwd, brief.deliver.file), quayCrate())
+  const origin = 'made by hand'
+  const clearance = '2026-12-20 I may ship this commercially.'
+  const prepared = await mcp(cwd, 'asset_prepare', { ...brief.prepare, origin, clearance })
+  expect(prepared.error, prepared.said).toBe(false)
+  rmSync(join(cwd, 'public/models'), { recursive: true })
   const { execFileSync } = await import('node:child_process')
   const bin = join(import.meta.dirname, '../../../src/bin.ts')
   for (const command of brief.then)
     execFileSync(testShell('sh'), ['-ec', 'automata() { bun "$BIN" "$@"; }\n' + command], {
       cwd,
-      env: { ...process.env, BIN: bin, ORIGIN: 'made by hand', CLEARANCE: '2026-12-20 I may ship this commercially.' },
+      env: { ...process.env, BIN: bin, ORIGIN: origin, CLEARANCE: clearance },
     })
   rmSync(join(cwd, 'public/models'), { recursive: true })
   for (const folder of ['sounds', 'textures', 'models']) {
@@ -655,6 +664,29 @@ test('RST-82 run a brief through CLI and MCP and follow its commands', async () 
     rmSync(path, { recursive: true })
   }
 }, 30000)
+
+test('AA-1 voice and texture briefs separate requests from preparation flags', async () => {
+  const cwd = game()
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules)
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
+  async function brief(kind: string, subject: string, ...flags: string[]) {
+    const result = await cli(cwd, ['asset', 'brief', kind, 'dock', '--subject', subject, ...flags])
+    expect(result.code, result.said).toBe(0)
+    return JSON.parse(readFileSync(join(cwd, 'intake/briefs/dock.' + kind + '.json'), 'utf8'))
+  }
+  const voice = await brief('voice', 'Salut', '--language', 'French', '--manner', 'softly', '--seconds', '2')
+  expect(voice.request).toEqual({ language: 'French', manner: 'softly', seconds: 2 })
+  expect(voice.prepare).toEqual({ file: 'intake/sounds/dock.wav', id: 'dock', class: 'voice' })
+  const texture = await brief('albedo', 'weathered planks', '--tiling')
+  expect(texture.request).toEqual({ tiling: true })
+  expect(texture.prepare).toEqual({
+    file: 'intake/textures/dock.albedo.png',
+    id: 'dock',
+    class: 'albedo',
+    tiling: true,
+  })
+})
 
 test('CLI and MCP place prepared cargo and report both sector uses', async () => {
   const cwd = game()

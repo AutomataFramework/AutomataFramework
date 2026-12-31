@@ -14,6 +14,8 @@ export { createWalker, walkerFor, settleWalker } from './agents/walker.ts'
 export type { Walker3D } from './agents/walker.ts'
 export { updateMap3D, pinMap3D, mapPlace } from './agents/maps.ts'
 
+export { createSectorOcclusionIndex, type SectorOcclusionIndex } from './occlusion/index.ts'
+
 import { environmentKind3D } from './environment/schema.ts'
 import { environmentCheck3D } from './environment/check.ts'
 export { craftPiece, type CraftedPiece } from './environment/craft.ts'

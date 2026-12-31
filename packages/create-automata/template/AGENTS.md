@@ -27,7 +27,7 @@ The same data can go in hand-written JSON files and the game will play the same 
 
 Start with `.agents/skills/automata-core/SKILL.md` for the command pairs, game state and task list.
 - `.agents/skills/author-2d-scene/SKILL.md` to light and polish a layered scene.
-- `.agents/skills/make-pixel-art/SKILL.md` before using generated pixel art.
+- `.agents/skills/make-pixel-art/SKILL.md` to draw pixel art or prepare generated sprites, tiles and textures.
 - `.agents/skills/build-a-piece/SKILL.md` for a solid 3D prop.
 
 - `.agents/skills/build-an-environment/SKILL.md` to lay out, light and inspect a 3D scene.

@@ -48,7 +48,7 @@
 - [find-an-example](skills/find-an-example/SKILL.md): Use when looking for a small working game that shows how to add one feature.
 - [import-a-clip](skills/import-a-clip/SKILL.md): Use when fitting a BVH motion capture to a 3D figure and saving its credit with the clip.
 - [inspect-before-showing](skills/inspect-before-showing/SKILL.md): Use when preparing to show someone a 3D picture or share a link to a 3D game.
-- [make-pixel-art](skills/make-pixel-art/SKILL.md): Use when bringing generated pixel art into a game, including textures embedded in a model.
+- [make-pixel-art](skills/make-pixel-art/SKILL.md): Use when drawing or preparing pixel art for sprites, tiles or textures embedded in a model.
 - [prepare-a-prop](skills/prepare-a-prop/SKILL.md): Use when bringing a .glb model from any outside source into a 3D scene.
 - [prepare-a-sound](skills/prepare-a-sound/SKILL.md): Use when a recording or exported sound needs to go into a game.
 - [prepare-a-texture](skills/prepare-a-texture/SKILL.md): Use when an exported map, sign or decal needs to go into a game.

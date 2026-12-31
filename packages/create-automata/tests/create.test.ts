@@ -68,6 +68,7 @@ test("it makes the agent guide, the skills in both places agents look, and the t
     'code-or-json',
     'use-the-tools',
     'find-an-example',
+    'make-pixel-art',
     'inspect-before-showing',
     'run-the-gauntlet',
   ]) {

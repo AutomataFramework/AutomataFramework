@@ -18,6 +18,9 @@ its shape, read from those files, without running the game's code.
 To make a menu click offline, run these commands in a game that loads the world builder.
 The first preset word in the subject selects impact, step, whoosh, click or hum. The default is click.
 Reuse the same seed and brief to reproduce the WAV.
+By default, the local adapters record `proprietary` in the asset provenance. To record another license,
+set `adapters.synth.license` or `adapters.soundfont.license` in your user `adapters.json`.
+Relative `adapters.soundfont.soundFont` paths start at the game folder.
 
 ```sh
 npx automata asset brief interface menu --subject "soft click" --seconds 0.25

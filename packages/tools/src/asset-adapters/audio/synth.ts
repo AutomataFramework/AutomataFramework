@@ -1,6 +1,6 @@
 import { seededRandom } from '@automataframework/core'
 import { defineAssetAdapter } from '../contract/contract.ts'
-import { audioResult } from './result.ts'
+import { audioResult, localLicense } from './result.ts'
 import { wav } from './wav.ts'
 
 const rate = 44100
@@ -51,6 +51,6 @@ export const synth = defineAssetAdapter({
     const preset = /\b(impact|step|whoosh|click|hum)\b/i.exec(brief.subject)?.[0].toLowerCase() ?? 'click'
     const seconds = brief.request.seconds ?? 0.5
     if (seconds < 0.001 || seconds > 30) throw Error('Choose a sound duration between 0.001 and 30 seconds.')
-    return audioResult(brief, seed, render(preset, seed, seconds), 'local', preset, 0)
+    return audioResult(brief, seed, render(preset, seed, seconds), 'local', preset, 0, localLicense(context))
   },
 })

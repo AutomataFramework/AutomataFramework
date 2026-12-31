@@ -1,5 +1,5 @@
 import { defineAssetAdapter } from '../contract/contract.ts'
-import { audioResult } from './result.ts'
+import { audioResult, localLicense } from './result.ts'
 
 export const soundfont = defineAssetAdapter({
   name: 'soundfont',
@@ -22,6 +22,6 @@ export const soundfont = defineAssetAdapter({
       Buffer.from(midi.bytes).toString('base64'),
     )
     if (code) throw Error('FluidSynth stopped with code ' + code + '.')
-    return audioResult(brief, seed, Buffer.from(output, 'base64'), 'local', null, 0)
+    return audioResult(brief, seed, Buffer.from(output, 'base64'), 'local', null, 0, localLicense(context))
   },
 })

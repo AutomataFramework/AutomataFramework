@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 import { defineAssetAdapter, type AdapterContext, type AssetBrief, type GenerateOptions } from '../contract/contract.ts'
 import { requestAudio, loopPrompt } from './request.ts'
 import { audioResult } from './result.ts'
@@ -12,7 +13,7 @@ function estimateCost(_: AssetBrief, __: GenerateOptions, context: Pick<AdapterC
 }
 
 // FormData picks a random boundary. Choose one absent from every field for reproducible submissions.
-function multipart(fields: Record<string, string | number | boolean>) {
+function multipart(fields: Record<string, string | number>) {
   let boundary = 'automata-audio'
   while (Object.values(fields).some((value) => String(value).includes(boundary))) boundary += '-'
   const parts = Object.entries(fields).map(
@@ -24,7 +25,7 @@ function multipart(fields: Record<string, string | number | boolean>) {
 
 async function result(context: AdapterContext, headers: HeadersInit, id: string, attempt = 1): Promise<Response> {
   context.signal.throwIfAborted()
-  if (attempt > 120) throw Error('Stable Audio is still processing. Run generate again to resume.')
+  if (attempt > 240) throw Error('Stable Audio is still processing. Run generate again to resume.')
   await context.wait(5000)
   const response = await requestAudio(context, base + 'results/' + encodeURIComponent(id), { headers })
   return response.status === 202 ? result(context, headers, id, attempt + 1) : response
@@ -47,12 +48,13 @@ export const stableAudio = defineAssetAdapter({
     const headers = { authorization: 'Bearer ' + context.secret(key), accept: 'audio/*' }
     const { seed, resume } = options
     if (resume) return deliver(await result(context, headers, resume))
+    const seconds = brief.request.seconds ?? Number(brief.size.seconds ?? 30)
+    if (!Number.isFinite(seconds)) throw Error('Choose a numeric duration for Stable Audio.')
     const { body, type } = multipart({
       model,
       prompt: loopPrompt(brief),
-      duration: brief.request.seconds ?? Number(brief.size.seconds ?? 30),
-      loop: brief.request.loop ?? false,
-      seed,
+      duration: clamp(Math.round(seconds), 1, 380),
+      seed: (seed % 4294967294) + 1,
       output_format: 'wav',
     })
     const response = await requestAudio(

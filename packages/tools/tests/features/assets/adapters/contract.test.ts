@@ -52,7 +52,6 @@ type Fixture = {
   settings?: object
   start?: Outside['start']
   task?: { id: string; submit: string }
-  retryLimit?: number
   charges: number[]
   waits: number[]
 }
@@ -115,6 +114,7 @@ function setup(
       { mode: 0o600 },
     )
   }
+  if (adapter === soundfont) writeFileSync(join(cwd, soundfontFixture.settings.soundFont), 'bank')
   if (fixture.start) {
     const record = fake.outside.start
     const start = fixture.start
@@ -154,6 +154,7 @@ function setup(
       throw error
     } finally {
       expect(lines.join('\n')).not.toContain(token)
+      if (!adapter.hosts.length) expect(fake.requests).toHaveLength(0)
       for (const request of fake.requests) {
         expect(request.url).not.toContain(token)
         expect(adapter.hosts).toContain(new URL(request.url).host)
@@ -228,6 +229,7 @@ for (const adapter of adapters) {
     })
 
   const read = fixture.read
+  if (adapter.hosts.length > 0 && !read) throw Error('Add a read endpoint for ' + name)
   if (read) {
     test('C8-C9 ' + name + ' reports a redacted 401 without retrying', async () => {
       using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
@@ -245,7 +247,7 @@ for (const adapter of adapters) {
     test.each([429, 500])('C9 ' + name + ' waits between at most three attempts on %i', async (status) => {
       using root = mkdtempDisposableSync(join(tmpdir(), 'contract-'))
       const network = fixture.routes()
-      const run = setup(root.path, adapter, network, fixture.retryLimit ? { limit: fixture.retryLimit } : {})
+      const run = setup(root.path, adapter, network)
       const waitsAtRequest: number[] = []
       network[read] = () => {
         waitsAtRequest.push(run.waits.length)

@@ -13,13 +13,13 @@ export async function requestAudio(
 ): Promise<Response> {
   context.signal.throwIfAborted()
   const request = new Request(url, { ...init, signal: context.signal })
-  if (costUsd !== undefined) context.charge(costUsd)
+  if (attempt === 1 && costUsd !== undefined) context.charge(costUsd)
   try {
     return await context.http(request)
   } catch (error) {
     if (attempt >= 3 || !(error instanceof Error) || !/^[^.]+ answered (429|5\d\d)\./.test(error.message)) throw error
     context.signal.throwIfAborted()
     await context.wait(500 * attempt)
-    return requestAudio(context, url, init, costUsd, attempt + 1)
+    return requestAudio(context, url, init, undefined, attempt + 1)
   }
 }

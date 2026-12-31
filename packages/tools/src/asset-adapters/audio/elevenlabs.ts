@@ -21,6 +21,8 @@ function estimateCost(brief: AssetBrief, _: GenerateOptions, context: Pick<Adapt
 function generation(brief: AssetBrief, options: GenerateOptions, context: AdapterContext) {
   const { language, manner = 'conversational', loop = false } = brief.request
   if (brief.capability === 'voice') {
+    const model = options.model ?? 'eleven_v3'
+    const supportsLanguage = model !== 'eleven_multilingual_v2' && model !== 'multilingual_v2'
     const voices = context.setting('voices')
     const voice =
       voices && typeof voices === 'object' && !Array.isArray(voices)
@@ -29,11 +31,12 @@ function generation(brief: AssetBrief, options: GenerateOptions, context: Adapte
     if (typeof voice !== 'string' || !voice.trim())
       throw Error('Set adapters.elevenlabs.voices.' + manner + ' to a voice ID.')
     return {
-      path: 'text-to-speech/' + encodeURIComponent(voice),
+      path: 'text-to-speech/' + encodeURIComponent(voice.trim()),
       body: {
         text: brief.subject,
-        language_code: language,
-        model_id: options.model ?? 'eleven_multilingual_v2',
+        language_code:
+          supportsLanguage && language && /^[a-z]{2}$/i.test(language) ? language.toLowerCase() : undefined,
+        model_id: model,
         seed: options.seed,
       },
     }
@@ -44,7 +47,7 @@ function generation(brief: AssetBrief, options: GenerateOptions, context: Adapte
       body: {
         prompt: loopPrompt(brief),
         music_length_ms: Math.round(seconds(brief) * 1000),
-        model_id: options.model ?? 'music_v1',
+        model_id: options.model ?? 'music_v2',
       },
     }
   return {
@@ -53,7 +56,7 @@ function generation(brief: AssetBrief, options: GenerateOptions, context: Adapte
       text: brief.prompt,
       duration_seconds: seconds(brief),
       loop,
-      model_id: options.model ?? 'eleven_text_to_sound_v2',
+      model_id: options.model ?? 'eleven_text_to_sound_v3',
     },
   }
 }

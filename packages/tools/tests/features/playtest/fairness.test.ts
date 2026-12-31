@@ -284,7 +284,7 @@ test('a named start preserves the replay prefix and the clock stops between comp
   writeFileSync(join(folder.path, 'walk.json'), JSON.stringify(play))
   const state = { format: 1, kind: 'testState', id: 'cut', label: 'Cut', from: { play: 'walk.json', tick: 23 } }
   writeFileSync(join(folder.path, 'tests/states/cut.json'), JSON.stringify(state))
-  const command = playtestCommands[1]
+  const command = playtestCommands.find((one) => one.name === 'playtest fairness')!
   async function run(output: string) {
     let time = 0
     const settings = command.input.parse({ state: 'cut', seeds: '4,7,9', seconds: 2, budget: 1, output })

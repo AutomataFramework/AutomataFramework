@@ -50,6 +50,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test | Title |
 | --- | --- | --- |
+| Save a local replay pack with `?playtest=1` | `packages/shell/tests/journeys/playtest-recorder.spec.ts` | "V-6 saves a loss and a checkpoint retry win locally with one Save button" |
+| Ship a game without the recorder | `packages/shell/tests/journeys/playtest-recorder.spec.ts` | "V-7 excludes the recorder from the built and exported 2D starter" |
 | Inspect a recorded death | `packages/tools/tests/features/playtest/fairness.test.ts` | "playtest fairness inspects a recorded incident and writes replay evidence" |
 | Export a game for the web or itch.io | `packages/tools/tests/features/commands/export.test.ts` | "export: command line applies target and game tags and keeps only playable files" |
 | Discover local and installed extensions | `packages/tools/tests/features/commands/extensions.test.ts` | "discovery reads a named package and local flags without executing them and refreshes the generated list" |

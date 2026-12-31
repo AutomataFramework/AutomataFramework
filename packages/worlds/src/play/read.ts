@@ -26,6 +26,7 @@ const worldFile = z.object({
     named.extend({
       walkable: z.boolean(),
       loop2D: z.array(point),
+      ceilingOwner: z.int().positive().optional(),
       holes2D: z.array(z.array(point)).optional(),
       triangles: z.array(z.array(z.object({ point2D: point, floor: z.number(), ceiling: z.number() })).length(3)),
       region: identifier,

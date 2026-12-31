@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Sector occlusion
+
+- Pass a built world's original `sceneFile` to `createSectorOcclusionIndex`. The returned `SectorOcclusionIndex` checks sight lines, counts walls and finds connected sectors. Open yards have no ceiling.
+- Use `BuiltWorld.prepareOcclusion` to apply door and partition changes before each frame, including the first frame after a restore. Get the world from `readBuiltWorld` or the `world` field of the result from `loadEnvironment`.
+
+<!-- Public API: a0e4fc8cddf8f4d77f71b046264ba5667ca429cd08bf167fafcff05da6192df4 -->
+
 ### Detachable figure regions
 
 - Mark a figure region as gone with `detachPart3D`. Affected sockets raise `unavailable` and held items raise `lostContact` once.

@@ -17,7 +17,7 @@ import { rooms } from './rooms.ts'
 
 const point = (z: number) => ({ x: 2, y: 1, z })
 
-test('the first frame restores both boxes and presentation never changes saved facts or hashes', async () => {
+test('presentation batches ticks and restores both boxes without changing saved facts or hashes', async () => {
   const world = decode(rooms())
   const doors = sharedMap('doors', world.blockers.closed)
   const pieces = sharedAtom('pieces', [] as string[])
@@ -53,9 +53,15 @@ test('the first frame restores both boxes and presentation never changes saved f
       }
       frame(false, false)
       const changes = enabled ? spyOn(frames[0]!, 'setBox') : undefined
+      simulation.shared(pieces).set(['panel'])
+      step(simulation, [])
       simulation.shared(doors).setKey('door', false)
       step(simulation, [])
+      simulation.shared(pieces).set([])
+      step(simulation, [])
+      if (enabled) expect(changes!.mock.calls).toEqual([])
       frame(true, false)
+      if (enabled) expect(changes!.mock.calls).toEqual([['door', true]])
       simulation.shared(pieces).set(['panel'])
       step(simulation, [])
       frame(true, true)

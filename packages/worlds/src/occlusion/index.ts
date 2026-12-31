@@ -12,13 +12,13 @@ export type SectorOcclusionIndex = {
 }
 
 type Geometry = { sectors: Sector[]; portals: Portal[] }
-const geometry = new WeakMap<Scene3D, Geometry>()
+const geometry = Symbol('geometry')
 
 /** Build an independent presentation index with the original door and partition states.
  * @param scene - The sceneFile returned by readBuiltWorld.
  */
 export function createSectorOcclusionIndex(scene: Scene3D): SectorOcclusionIndex {
-  const world = geometry.get(scene)
+  const world = (scene as Scene3D & { [geometry]?: Geometry })[geometry]
   if (!world) throw Error('Use the sceneFile returned by readBuiltWorld for sector occlusion.')
   const links = new Map(world.sectors.map(({ id }) => [id, [] as Portal[]]))
   const boxes = new Map<string, ReturnType<typeof box>>()
@@ -58,19 +58,19 @@ export function createSectorOcclusionIndex(scene: Scene3D): SectorOcclusionIndex
 type Facts = { closed: Readonly<Record<string, boolean>>; broken: readonly string[] }
 
 export function sectorPresentation(scene: Scene3D, { sectors, portals }: Geometry) {
-  // Scene3D contains only the scene objects. Keep the decoded loops beside it without changing the file.
-  geometry.set(scene, { sectors, portals })
+  Object.defineProperty(scene, geometry, { value: { sectors, portals } })
+  const switches = portals.filter(({ door, kind }) => door || kind === 'partition')
   return (read: (view: SimulationView) => Facts, show: (index: SectorOcclusionIndex) => void): PrepareSystem => {
     const runs = new WeakMap<object, { index: SectorOcclusionIndex; previous: Map<string, boolean> }>()
     return (view) => {
       let run = runs.get(view.state)
       if (!run) {
-        run = { index: createSectorOcclusionIndex(scene), previous: new Map() }
+        const previous = new Map(switches.map(({ id, door }) => [id, door ? !door.closed : false]))
+        run = { index: createSectorOcclusionIndex(scene), previous }
         runs.set(view.state, run)
       }
       const { closed, broken } = read(view)
-      for (const { id, door, kind } of portals) {
-        if (!door && kind !== 'partition') continue
+      for (const { id, door } of switches) {
         const open = door ? !(closed[id] ?? door.closed) : broken.includes(id)
         if (run.previous.get(id) === open) continue
         run.index.setBox(id, open)

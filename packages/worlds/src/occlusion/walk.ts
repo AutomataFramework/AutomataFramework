@@ -8,6 +8,7 @@ export type Sector = {
   loop2D: Point2D[]
   holes2D?: Point2D[][] | undefined
   triangles: Corner[][]
+  ceilingOwner?: number | undefined
 }
 type Hit = (distance: number, scale: number) => void
 type Crossing = (start: Vector3D, end: Vector3D, hit: Hit) => void
@@ -84,7 +85,8 @@ export function boundaries(sector: Sector, portals: Portal[]) {
   const faces: Crossing[] = []
   for (const triangle of sector.triangles) {
     for (const corner of triangle) corners.set(String(corner.point2D), corner)
-    faces.push(surface(triangle, 'floor'), surface(triangle, 'ceiling'))
+    faces.push(surface(triangle, 'floor'))
+    if (sector.ceilingOwner !== undefined) faces.push(surface(triangle, 'ceiling'))
   }
   for (const loop of [sector.loop2D, ...(sector.holes2D ?? [])]) {
     for (const [a, b] of loopEdges2D(loop)) {

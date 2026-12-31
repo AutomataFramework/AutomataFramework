@@ -53,14 +53,18 @@ Pass the original `world.sceneFile` from `readBuiltWorld` or `loadEnvironment` t
 A standalone scene or a copy of the file has no sector geometry.
 
 ```ts
-import { createSectorOcclusionIndex } from '@automataframework/worlds'
+import { createSectorOcclusionIndex, type BuiltWorld } from '@automataframework/worlds'
 
-const index = createSectorOcclusionIndex(world.sceneFile)
-index.setBox('gate', true)
+declare const built: BuiltWorld
+const ear3D = { x: 2, y: 1, z: 2 }
+const source3D = { x: 2, y: 1, z: 8 }
+const index = createSectorOcclusionIndex(built.sceneFile)
+index.setBox('door', true)
 const clear = index.visible(ear3D, source3D)
 const walls = index.wallsBetween(ear3D, source3D)
 ```
 
+A ray can pass above an open yard. A ceiling blocks it in a roofed sector.
 A shared wall counts once. A closed door or intact partition blocks the opening.
 `setBox(id, true)` opens a door or removes a partition. `sectorsSeenFrom(id)` returns the sector
 and all sectors connected through unblocked portals. Use `visible` for an exact line of sight.
@@ -69,13 +73,19 @@ For live play, register one presentation system. This example reads a saved door
 IDs of broken partitions. Let gameplay update those stores. Keep the index out of game state.
 
 ```ts
-import { sharedAtom, sharedMap } from '@automataframework/core'
+import { createEngine, sharedAtom, sharedMap, type Vector3D } from '@automataframework/core'
+import type { BuiltWorld } from '@automataframework/worlds'
 
-const doors = sharedMap('doors', world.blockers.closed)
+declare const built: BuiltWorld
+declare const lamp3D: Vector3D, target3D: Vector3D
+declare function showLight(visible: boolean): void
+
+const engine = createEngine()
+const doors = sharedMap('doors', built.blockers.closed)
 const pieces = sharedAtom('pieces', [] as string[])
 engine.shared(doors, pieces).systems({
   onPrepare: [
-    world.prepareOcclusion(
+    built.prepareOcclusion(
       (view) => ({ closed: view.shared(doors).get(), broken: view.shared(pieces).get() }),
       (index) => showLight(index.visible(lamp3D, target3D)),
     ),

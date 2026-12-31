@@ -29,6 +29,18 @@ export function rooms(closed = true) {
     b2D: [1, 10],
     height: 2,
   })
+  return buildRooms(plan, closed)
+}
+
+export function diagonalDoor() {
+  const plan = structuredClone(example) as SectorsPlan
+  plan.sectors[0]!.loop2D.splice(2, 2, [8, 8], [0, 4])
+  plan.sectors[1]!.loop2D.splice(0, 2, [0, 4], [8, 8])
+  plan.openings = [{ ...plan.openings[0]!, a2D: [2, 5], b2D: [6, 7] }]
+  return buildRooms(plan, true)
+}
+
+function buildRooms(plan: SectorsPlan, closed: boolean) {
   const result = compileSectors(plan)
   if (!result.ok) throw Error(JSON.stringify(result.problems))
   return buildWorld(result.value, closed ? ['door'] : [])

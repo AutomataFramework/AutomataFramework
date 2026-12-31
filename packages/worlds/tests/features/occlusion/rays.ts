@@ -23,8 +23,10 @@ function mesh(world: World) {
   const faces: Triangle[] = []
   for (const sector of world.sectors) {
     for (const triangle of sector.triangles) {
-      for (const side of ['floor', 'ceiling'] as const)
+      for (const side of ['floor', 'ceiling'] as const) {
+        if (side === 'ceiling' && !sector.surfaces.ceiling) continue
         faces.push(triangle.map(({ point2D: [x, z], ...corner }) => ({ x, y: corner[side], z })) as Triangle)
+      }
     }
   }
   for (const wall of world.walls) {

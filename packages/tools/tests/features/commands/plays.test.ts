@@ -160,7 +160,7 @@ test('a game whose code is missing gets a plain sentence', async () => {
   writeFileSync(join(dir, 'src/game.ts'), 'export const nothing = 1\n')
   const result = await cli(dir, ['play'])
   expect(result.said).toBe(
-    'src/game.ts, line 1: It does not share a game with `init` and `update`. Put the game in src/game.ts, as `export const game = { init, update, draw }`.',
+    'src/game.ts, line 1: It does not share a game with `init` and `update`. In src/game.ts, use `export const game = ...` or `export async function createGame() { ... }`.',
   )
 })
 

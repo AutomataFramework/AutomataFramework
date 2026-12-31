@@ -19,10 +19,8 @@ function readMaps(content: ContentSet) {
       else files[key] = file
     }
   }
-  const plans = new Map<
-    string | undefined,
-    { level: string | undefined; path: string | undefined; plan: ReturnType<typeof mapPlan> }
-  >()
+  type Saved = { level: string | undefined; path: string | undefined; plan: ReturnType<typeof mapPlan> }
+  const plans = new Map<string | undefined, Saved>()
   return { levelPath, plans, files }
 }
 
@@ -34,7 +32,14 @@ export function currentMap(host: Host, id?: string, path?: string) {
     const files: Files = { [id]: map }
     if (map.source?.type === 'paths') files[map.source.paths] = host.game.file('paths', map.source.paths)
     const level = map.level ?? (path && host.readPath(path))
-    if (level && map.markers?.places !== false) files[level] = host.game.file('places', level)
+    if (level && !Object.hasOwn(files, level) && map.markers?.places !== false) {
+      try {
+        const places = host.game.file('places', level)
+        if (places) files[level] = places
+      } catch {
+        // A stub host may throw for an absent places file.
+      }
+    }
     return mapPlan(files, id, level)
   }
   const content = contentSet(host.hints.own)

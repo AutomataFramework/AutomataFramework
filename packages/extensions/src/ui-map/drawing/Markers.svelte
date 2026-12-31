@@ -4,7 +4,6 @@
   import type { projection } from './projection.ts'
   import { glyphs } from './glyphs.ts'
   import type { GlyphName } from '../../maps/glyphs.ts'
-
   type Props = {
     points: MapMarker[]
     map: ReturnType<typeof projection>
@@ -54,7 +53,8 @@
   {@const style = flag?.style ?? map.at(point.position2D)}
   {#if choose}
     <button
-      class={point.kind}
+      data-kind={point.kind}
+      class:pin={point.kind === 'pin'}
       {style}
       aria-label={$t(point.label ?? point.id ?? (point.kind === 'player' ? 'you' : point.kind))}
       aria-pressed={point.place && selected === point.place.id}
@@ -63,7 +63,9 @@
       {@render symbol(point, flag?.rotation)}
     </button>
   {:else}
-    <b class={point.kind} {style} aria-hidden="true">{@render symbol(point, flag?.rotation)}</b>
+    <b data-kind={point.kind} class:pin={point.kind === 'pin'} {style} aria-hidden="true">
+      {@render symbol(point, flag?.rotation)}
+    </b>
   {/if}
 {/each}
 
@@ -104,16 +106,16 @@
     height: min(100%, 24px);
     shape-rendering: var(--icon-render);
   }
-  .room {
+  [data-kind='room'] {
     color: var(--map-room-label, #f4f6f9);
     white-space: nowrap;
     text-shadow: 0 1px 2px black;
   }
-  .place {
+  [data-kind='place'] {
     color: var(--words);
     background: var(--page);
   }
-  button:is(.place, .pin) {
+  button:is([data-kind='place'], .pin) {
     border: 2px solid var(--words);
   }
   .pin {

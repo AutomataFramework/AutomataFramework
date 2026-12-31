@@ -61,7 +61,7 @@ for (const language of ['en', 'es']) {
             expect(Math.min(back.width, back.height, travel.width, travel.height)).toBeGreaterThanOrEqual(44)
           }
           if (name === 'map-zoom') {
-            const flag = screen.locator('.drawing .goal')
+            const flag = screen.locator(".drawing [data-kind='goal']")
             await expect(flag.locator('[data-pointer]')).toBeVisible()
             expect(
               await flag.evaluate((one) => {

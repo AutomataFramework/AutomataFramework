@@ -141,14 +141,14 @@ test('map markers share a drawing but only the Map tab has individual buttons', 
     const mini = page.locator('.hud button:has(.drawing)')
     await expect(mini.locator('button')).toHaveCount(0)
     await expect(mini.locator('.drawing > b')).toHaveCount(8)
-    await expect(mini.locator('.room')).toHaveText('Smith')
-    await expect(mini.locator('.waypoint')).toHaveCSS('width', '10px')
-    await expect(mini.locator('.waypoint')).toHaveCSS('pointer-events', 'none')
+    await expect(mini.locator("[data-kind='room']")).toHaveText('Smith')
+    await expect(mini.locator("[data-kind='waypoint']")).toHaveCSS('width', '10px')
+    await expect(mini.locator("[data-kind='waypoint']")).toHaveCSS('pointer-events', 'none')
     await mini.click()
     const drawing = page.locator('.game-screen .drawing')
     const button = (name: string) => drawing.getByRole('button', { name, exact: true })
     await expect(drawing.locator('button')).toHaveCount(8)
-    await expect(drawing.locator('.player')).toHaveAccessibleName('You')
+    await expect(drawing.locator("[data-kind='player']")).toHaveAccessibleName('You')
     await expect(button('Smith')).toHaveText('Smith')
     await expect(button('Forge').locator('svg path')).toHaveCount(1)
     const offset = await button('Forge').evaluate((element) => {
@@ -163,7 +163,7 @@ test('map markers share a drawing but only the Map tab has individual buttons', 
     await expect(button('Ore').locator('svg')).toHaveAttribute('stroke', 'currentColor')
     await expect(button('Ore').locator('path')).toHaveCount(1)
     await expect(button('Coins').locator('circle')).toHaveCount(1)
-    await expect(drawing.locator('.goal svg')).toHaveCSS('stroke', 'rgb(90, 61, 10)')
+    await expect(drawing.locator("[data-kind='goal'] svg")).toHaveCSS('stroke', 'rgb(90, 61, 10)')
     const sizes = await drawing
       .locator('button')
       .evaluateAll((buttons) =>

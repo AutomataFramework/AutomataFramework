@@ -5,7 +5,7 @@
   import type { mapPlan } from './plan.ts'
   import type { Vector2D } from '@automataframework/core'
   import Markers from './Markers.svelte'
-  import type { Choose, MapMarker } from './markers.ts'
+  import type { Choose } from './markers.ts'
   import { placeFound, mapPins } from '../../maps/maps.ts'
   type Props = {
     plan: ReturnType<typeof mapPlan>
@@ -32,14 +32,9 @@
     const found = plan.authored.filter(
       ({ place }) => place && !hidden.includes(place.legend) && placeFound(file, memory, place.id),
     )
-    const pins = mapPins(file, memory).map(({ slot, position2D }): MapMarker => ({
-      slot,
-      position2D,
-      kind: 'pin',
-      glyph: 'pin',
-      label: 'removePin',
-    }))
-    return [...found, ...pins]
+    for (const { slot, position2D } of mapPins(file, memory))
+      found.push({ slot, position2D, kind: 'pin', glyph: 'pin', label: 'removePin' })
+    return found
   })
   const points = $derived([...layer.rooms, ...plan.places, ...contents, ...$markers])
   let width = $state(0),
@@ -102,7 +97,7 @@
   :global(.contrast-2) [data-layer='line'] {
     stroke: var(--map-line, #ffffff99);
   }
-  .drawing :global(.goal svg) {
+  .drawing :global([data-kind='goal'] svg) {
     stroke: var(--map-goal-line, #5a3d0a);
   }
 </style>

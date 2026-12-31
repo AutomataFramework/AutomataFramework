@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test'
-import type { MapFloor } from '../../../src/entries/maps.ts'
+import type { Host } from '@automataframework/shell/kit'
+import type { MapFile, MapFloor } from '../../../src/entries/maps.ts'
 import { glyphNames } from '../../../src/maps/glyphs.ts'
 import { glyphs } from '../../../src/ui-map/drawing/glyphs.ts'
 import type { MapMarker } from '../../../src/ui-map/drawing/markers.ts'
 import { floorPaths } from '../../../src/ui-map/drawing/paths.ts'
-import { mapPlan } from '../../../src/ui-map/drawing/plan.ts'
+import { currentMap, mapPlan } from '../../../src/ui-map/drawing/plan.ts'
 import { markerBounds, projection } from '../../../src/ui-map/drawing/projection.ts'
 
 const bounds2D = { x: -6, y: 2, width: 12, height: 6 }
@@ -123,6 +124,21 @@ test('room labels weight floor polygons, subtract holes and stay on their floor 
   expect(drawing.layer(1).rooms).toBe(rooms)
   expect(drawing.layer(3).rooms).toEqual([])
   expect(mapPlan({ ...files, chart: { ...chart, markers: { rooms: false } } }, 'chart').layer().rooms).toEqual([])
+})
+
+test('a stub host keeps the map when places are missing or share its id', () => {
+  for (const level of ['absent', 'unknown', chart.id]) {
+    const map: MapFile = { format: 3, kind: 'map', id: chart.id, level, picture: 'ink', legend: [], places: [] }
+    const file: Host['game']['file'] = (kind) => {
+      if (kind === 'map') return map
+      if (level === 'absent') throw Error('Missing places')
+      if (level === chart.id) return { kind: 'places', id: level, doors: [], signs: [], checkpoints: [] }
+    }
+    const host = { game: { file } } as Host
+    const drawing = currentMap(host, chart.id)
+    expect(drawing.file).toBe(map)
+    expect(drawing.places).toEqual([])
+  }
 })
 
 test('level places use their own positions, respect the map level and switch off independently', () => {

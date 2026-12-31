@@ -27,7 +27,14 @@ export const mapBake = {
     const maps = await besideOrNext<Maps>(io.cwd, '@automataframework/extensions', 'entries/maps').catch(
       () => undefined,
     )
-    if (!maps?.mapGeometrySchema || !maps.resolveMap || !maps.geometryOfNavigation)
+    if (
+      !maps?.mapGeometrySchema ||
+      !maps.resolveMap ||
+      !maps.geometryOfNavigation ||
+      !maps.mapKind ||
+      !maps.mapGeometryKind ||
+      !maps.mapSchema
+    )
       return problem(
         '',
         'The maps extension is unavailable.',

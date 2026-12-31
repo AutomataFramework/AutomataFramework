@@ -212,3 +212,21 @@ test('map bake: an automatic map cannot take another file id at a different path
   expect(result.said).toContain('dock-map')
   expect(snapshot(cwd)).toEqual(original)
 })
+
+test('map bake: reports an incomplete maps extension before reading the project', async () => {
+  const required = ['mapKind', 'mapGeometryKind', 'mapSchema']
+  await Promise.all(
+    required.map(async (missing) => {
+      const cwd = game()
+      const folder = join(cwd, 'node_modules/@automataframework/extensions/dist/entries')
+      mkdirSync(folder, { recursive: true })
+      const present = [...required, 'mapGeometrySchema', 'resolveMap', 'geometryOfNavigation'].filter(
+        (name) => name !== missing,
+      )
+      writeFileSync(join(folder, 'maps.js'), present.map((name) => `export const ${name} = {}`).join('\n'))
+      const result = await cli(cwd, ['map', 'bake'])
+      expect(result.code, missing).toBe(1)
+      expect(result.said).toContain('The maps extension is unavailable.')
+    }),
+  )
+})

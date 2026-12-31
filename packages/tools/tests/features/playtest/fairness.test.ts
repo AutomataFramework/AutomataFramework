@@ -15,7 +15,7 @@ import * as core from '@automataframework/core'
 import { playtestCommands } from '../../../src/playtest/commands/commands.ts'
 import { runFairness } from '../../../src/playtest/fairness/fairness.ts'
 import { writePlaytestReport } from '../../../src/playtest/report.ts'
-import { createLab, openLab, playOf, runTimeline } from '../../../src/playtest/timeline.ts'
+import { type Lab, createLab, openLab, playOf, runTimeline } from '../../../src/playtest/timeline.ts'
 import { createGame } from '../../fixtures/playtest/ambush/src/game.ts'
 import { probe } from '../../fixtures/playtest/ambush/src/playtest.ts'
 import { cli, mcp } from '../../lib/tools.ts'
@@ -218,8 +218,7 @@ test('playtest fairness inspects a recorded incident and writes replay evidence'
   expect(seeded.report.coverage.seedsFinished).toBe(12)
   expect(seeded.report.findings.some((finding) => finding.id === 'no-telegraph')).toBe(true)
   expect(seeded.fairness.incidents.every((item) => item.telegraph.by === 'none')).toBe(true)
-  const play = playOf(runTimeline(lab, { seed: 27, players: 1, ticks: 120 }))
-  writeFileSync(join(folder.path, 'shot.json'), JSON.stringify(play))
+  const play = writeShot(folder.path, lab)
   const binary = join(import.meta.dirname, '../../../dist/bin.js')
   const result = spawnSync(
     'node',
@@ -234,12 +233,47 @@ test('playtest fairness inspects a recorded incident and writes replay evidence'
   expect(report.results.fairness.incidents[0].telegraph).toEqual({ proof: 'violated', by: 'none', ticks: 0 })
   expect(read('report.md')).toContain('no-telegraph')
   expect(JSON.parse(read(report.findings[0].play))).toEqual(play)
+}, 30000)
+
+function writeShot(path: string, lab: Lab) {
+  const play = playOf(runTimeline(lab, { seed: 27, players: 1, ticks: 120 }))
+  writeFileSync(join(path, 'shot.json'), JSON.stringify(play))
+  return play
+}
+
+test('playtest fairness: command line inspects a recorded incident, rejects bare --tick and exits one', async () => {
+  using folder = project()
+  using lab = await openLab(folder.path)
+  writeShot(folder.path, lab)
+  const result = await cli(folder.path, [
+    'playtest',
+    'fairness',
+    '--play',
+    'shot.json',
+    '--tick',
+    '120',
+    '--output',
+    'audit',
+  ])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('no-telegraph')
+  const report = JSON.parse(readFileSync(join(folder.path, 'audit/report.json'), 'utf8'))
+  expect(report.results.fairness.incidents[0].telegraph).toEqual({ proof: 'violated', by: 'sight', ticks: 4 })
+  const bare = await cli(folder.path, ['playtest', 'fairness', '--tick', '120'])
+  expect(bare.code).toBe(1)
+  expect(bare.said).toContain('Choose a tick within a recorded play.')
+}, 30000)
+
+test('playtest fairness: MCP returns the written report for a recorded play and tick filter', async () => {
+  using folder = project()
+  rmSync(join(folder.path, 'src/playtest.ts'))
+  using lab = await openLab(folder.path)
+  writeShot(folder.path, lab)
   const filtered = await mcp(folder.path, 'playtest_fairness', { play: 'shot.json', tick: 119 })
   expect(filtered.error).toBe(false)
-  const written = JSON.parse(readFileSync(join(folder.path, 'playtests/report.json'), 'utf8'))
-  expect(written.results.fairness).toEqual({ incidents: [], cheapRate: 0 })
-  expect(filtered.said).toContain(JSON.stringify(written, null, 2))
-  expect((await cli(folder.path, ['playtest', 'fairness', '--tick', '120'])).code).toBe(1)
+  const written = readFileSync(join(folder.path, 'playtests/report.json'), 'utf8')
+  expect(JSON.parse(written).results.fairness).toEqual({ incidents: [], cheapRate: 0 })
+  expect(filtered.said).toContain(written.trimEnd())
 }, 30000)
 
 test('a named start preserves the replay prefix and the clock stops between complete seeds', async () => {

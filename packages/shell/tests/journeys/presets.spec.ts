@@ -18,6 +18,7 @@ import {
   test,
   withSixButtons,
 } from '../lib/fixture.ts'
+import { fit } from '../lib/notice-page.ts'
 
 const on = (name: string) => ({ name: new RegExp(`^${name}`) })
 
@@ -191,7 +192,8 @@ test('six buttons with Help with buttons: none meet or shrink upright or in the 
 
     await open(page, box.url, '?touch')
     await helpWithButtons(page)
-    expect(await page.locator('.automata-shell').evaluate((stage) => Math.round(stage.clientHeight))).toBe(212)
+    await fit(page, { name: 'short frame', viewport: { width: 640, height: 360 }, framed: 212 })
+    await expect(page.locator('.automata-shell')).toHaveCSS('height', '212px')
     expect(meeting(await inPlay(page))).toEqual([])
   } finally {
     await copy.close()
@@ -214,6 +216,9 @@ test('six buttons with Help with buttons in the 212 px box, shown smaller: a dra
       for (const e of ['skip', 'settings', 'controls', 'move-controls']) window['__automata'].send(e)
     })
     await screenIs(page, 'move-controls')
+    // Start on the keyboard and mouse slide so the first mouse movement won't resize the editor mid-drag.
+    await page.keyboard.press('Shift')
+    await expect(page.locator('.automata-shell')).toHaveCSS('height', '212px')
     // Run, low on the arc: in this short box the editor's panel lies over the arc's upper buttons.
     const run = page.locator('button.pad').nth(2)
     const width = async (): Promise<number> => Math.round((await run.boundingBox())?.width ?? 0)

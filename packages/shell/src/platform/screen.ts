@@ -89,12 +89,13 @@ export function browserScreen(doc: Page = document) {
 
 export function screenControls({ screen, can }: HostPort, root: HTMLElement, box: HTMLElement, strip?: HTMLElement) {
   const on = atom(screen.full)
+  const safeRoot = root === document.body ? root : box
   const update = () => {
     on.set(screen.full)
     for (const [side, value] of Object.entries(screen.safeArea)) {
       const property = '--automata-safe-' + side
-      if (value > 0) box.style.setProperty(property, value + 'px')
-      else box.style.removeProperty(property)
+      if (value > 0) safeRoot.style.setProperty(property, value + 'px')
+      else safeRoot.style.removeProperty(property)
     }
   }
   screen.onChange(update)

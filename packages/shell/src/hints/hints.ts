@@ -145,11 +145,8 @@ const wideFrom = 720
 /** The least height the game's box keeps; with less, the strip gives way. */
 const smallestGame = 120
 
-/**
- * Whether the strip shows and how high: 64 from 720 wide, else 96. `room` is the height of the place the game sits in
- * (the window when that is the page's body) less the bar; hidden when `room` less the strip is under 120.
- */
-export function layoutOf(width: number, room: number): { shown: boolean; height: 64 | 96 } {
-  const height = width >= wideFrom ? 64 : 96
+/** Keep at least 120 pixels of play space in the room left below the top bar. */
+export function layoutOf(width: number, room: number, compact = false): { shown: boolean; height: 34 | 64 | 96 } {
+  const height = compact ? 34 : width >= wideFrom ? 64 : 96
   return { shown: room - height >= smallestGame, height }
 }

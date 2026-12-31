@@ -30,7 +30,8 @@ import {
   useCamera2D,
 } from '../src/index.ts'
 import { followSettings } from '../src/camera/follow.ts'
-import { cameraForFrame, cameraState2D } from '../src/camera/rig.ts'
+import { shakenCamera } from '../src/camera/shake.ts'
+import { between, cameraForFrame, cameraState2D } from '../src/camera/rig.ts'
 import { stageUnits } from '../src/camera/projection.ts'
 
 const camera = {
@@ -434,4 +435,47 @@ test('skipping a timed door step opens the matching route', async () => {
   expect(blockers.closed.runner).toBe(true)
   expect(director.skip(game, 'gate')).toBe(true)
   expect(blockers.closed.runner).toBe(false)
+})
+
+test('the rig keeps wide and tall views inside the level and centres oversized axes', async () => {
+  using game = await run()
+  placeSubject(game, 'runner', { x: 300, y: -100 })
+  for (const [width, height, x, y] of [
+    [80, 10, 60, 5],
+    [10, 40, 95, 20],
+    [120, 20, 50, 10],
+    [150, 90, 50, 25],
+  ] as const) {
+    step(game, [])
+    expect(cameraRig2D(game, 'ticks0', { width, height }).position2D).toEqual({ x, y })
+    expect(cameraFacing2D(game)?.position2D).toEqual({ x, y })
+  }
+})
+
+test('the rig ignores invalid viewport dimensions independently', async () => {
+  using game = await run()
+  placeSubject(game, 'runner', { x: 300, y: -100 })
+  for (const size of [-20, NaN, Infinity, -Infinity, 0]) {
+    step(game, [])
+    expect(cameraRig2D(game, 'ticks0', { width: size, height: 10 }).position2D).toEqual({ x: 100, y: 5 })
+    step(game, [])
+    expect(cameraRig2D(game, 'ticks0', { width: 10, height: size }).position2D).toEqual({ x: 95, y: 0 })
+  }
+})
+
+test('a viewport uses the shot zoom even after a centre-only resolution in the same tick', async () => {
+  using game = await run()
+  useCamera2D(game, { shot: { position2D: { x: 0, y: 50 }, zoom: 2 } })
+  expect(cameraRig2D(game, 'follow').position2D).toEqual({ x: 0, y: 50 })
+  expect(cameraRig2D(game, 'follow', { width: 80, height: 40 }).position2D).toEqual({ x: 20, y: 40 })
+})
+
+test('camera shake stays inside the viewport limits after frame interpolation', async () => {
+  using game = await run()
+  const view = { width: 60, height: 30 }
+  const shot = cameraRig2D(game, 'follow', view)
+  const current = cameraForFrame(game as SimulationView, 'follow')!
+  const frame = between(shot, current, 0.5)
+  const shake = { across: -1, up: 1, roll: 0, kick2D: { x: 0, y: 0 }, amount: 1 }
+  expect(shakenCamera(frame, shake, camera.limits).position2D).toEqual({ x: 30, y: 15 })
 })

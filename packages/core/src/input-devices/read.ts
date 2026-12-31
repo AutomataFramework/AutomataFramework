@@ -153,15 +153,18 @@ export function readInputs(
     return { pad, missing }
   }
 
-  const keyOn = (code: string | undefined): number =>
-    code !== undefined && !screenKeys.has(code) && (held.has(code) || presses.fresh(code)) ? 1 : 0
   const keyVector = (action: Action, codes: string[]): Vector => {
     const directions = stickDirections(action)
-    const left = keyOn(codes[directions.indexOf('left')])
-    const right = keyOn(codes[directions.indexOf('right')])
-    const up = keyOn(codes[directions.indexOf('up')])
-    const down = keyOn(codes[directions.indexOf('down')])
-    return [right - left, down - up]
+    const pressed = (direction: (typeof directions)[number]) => {
+      const first = directions.indexOf(direction)
+      if (first < 0) return 0
+      for (let index = first; index < codes.length; index += directions.length) {
+        const code = codes[index]!
+        if (!screenKeys.has(code) && (held.has(code) || presses.fresh(code))) return 1
+      }
+      return 0
+    }
+    return [pressed('right') - pressed('left'), pressed('down') - pressed('up')]
   }
 
   return {

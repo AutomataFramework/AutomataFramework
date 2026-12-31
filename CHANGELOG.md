@@ -7,7 +7,16 @@
 - Register an asset provider with `defineAssetAdapter` and list it in `ToolModule.adapters`. Each adapter needs a unique name.
 - Keep shared preferences in `automata.adapters.json`. The `automata check` command rejects private connection settings and credentials in this file.
 
-<!-- Public API: 805f4de852da4d7d6b1369aa570aae31eb5670cac21517fcb51e661e910258ab -->
+<!-- Public API: 536d1509e29830df85076b60b5ea9a0dbc58db8f49a862853630618ba4133fe5 -->
+
+### Camera limits, stick keys and sound effects
+
+- Pass a logical viewport such as `{ width: 320, height: 180 }` to `cameraRig2D` to keep visible edges inside level limits. Without a viewport, limits still constrain the follow centre.
+- Repeat left, right, up and down in a stick's `keys` to share one stick between WASD and the arrow keys. Single-axis sticks take repeated pairs.
+- Add up to four entries to `voice.layers`. Each needs a unique `id`, chooses a wave and can override the sweep, envelope and noise seed. Use `delay` in seconds and `gain` to mix each layer. Set `gainSpread` on a sound to vary the level of each effect, for example `0.04` for up to 4% either way.
+- Native music and effect loops now respect the sound's loop start and end in seconds.
+
+<!-- Public API: 9db56bea009de4755841bd839c5db2fb7283e14b54bf9d57d27bf289a4bf3f81 -->
 
 ### Multi-storey map geometry
 

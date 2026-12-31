@@ -20,7 +20,7 @@
       "type": "skill-md",
       "description": "Use when starting a game or choosing the commands and skill for the next change.",
       "url": "/skills/automata-core/SKILL.md",
-      "digest": "sha256:cb2c345c8838ed794ddcfd142d1b7c2fcc580369f0daf2bafa109d6018805ac9"
+      "digest": "sha256:19697e4964bd148637713623fe6bb5f0712e22578314429f48426fb608fd342f"
     },
     {
       "name": "brief-an-asset",
@@ -28,6 +28,13 @@
       "description": "Use when asking someone to make a model, reference picture, texture or sound.",
       "url": "/skills/brief-an-asset/SKILL.md",
       "digest": "sha256:d0d974842e5b12a29887e2539f4ab1ecdc9cec1c7d54f5a922af3a500ece31d3"
+    },
+    {
+      "name": "build-a-game",
+      "type": "skill-md",
+      "description": "Use when making a whole game from one request, a wiki link or the pages in the game's wiki folder.",
+      "url": "/skills/build-a-game/SKILL.md",
+      "digest": "sha256:681977e1fdbd93d2fb589ed0c3989a4ce2cfe9db3807e9aec3027c11eba1c41d"
     },
     {
       "name": "build-a-piece",
@@ -121,11 +128,18 @@
       "digest": "sha256:fe404bd3a7a121cc0ef1660e5848117fa136352f5cca442f6adf4fc5749939a5"
     },
     {
+      "name": "reimagine-this",
+      "type": "skill-md",
+      "description": "Use when a playable scene, character, screen or sprite needs a better-looking target to build towards.",
+      "url": "/skills/reimagine-this/SKILL.md",
+      "digest": "sha256:4dbd5ecd7b6241db64bb96a7dd442c69ea7bd6c8ac617a5697236ed708acd58d"
+    },
+    {
       "name": "run-the-gauntlet",
       "type": "skill-md",
       "description": "Use when the first area or an important piece is playable. Judge play, fun and looks.",
       "url": "/skills/run-the-gauntlet/SKILL.md",
-      "digest": "sha256:3c2982cdf3ac60c04d942bc259a7b1e887a3c0db3ecf77a873a5284767310103"
+      "digest": "sha256:893fa9f2678b81703d65ddf45dd5ccb635dd540f034f69d3adc80fb4273af046"
     },
     {
       "name": "use-the-tools",

@@ -6,7 +6,7 @@ const vertical = ['up', 'down'] as const
 const allDirections = [...horizontal, ...vertical] as const
 
 /**
- * The directions bound to a stick's keys, in file order.
+ * The direction order for each group of keys bound to a stick.
  * @param action - Stick action to expand.
  */
 export function stickDirections(action: { axis?: StickAxis | undefined }): readonly (typeof allDirections)[number][] {

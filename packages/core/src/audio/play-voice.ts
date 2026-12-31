@@ -1,12 +1,15 @@
 import { seededRandom } from '../numbers/random.ts'
 import type { SoundVoice } from '../audio-content/sound.ts'
 
-function duration({ seconds }: SoundVoice) {
+function duration(seconds: SoundVoice['seconds']) {
   return seconds.attack + seconds.hold + seconds.release
 }
 
 export async function renderVoice(voice: SoundVoice, sampleRate: number) {
-  const context = new OfflineAudioContext(1, Math.ceil(duration(voice) * sampleRate), sampleRate)
+  let length = duration(voice.seconds)
+  for (const layer of voice.layers ?? [])
+    length = Math.max(length, (layer.delay ?? 0) + duration(layer.seconds ?? voice.seconds))
+  const context = new OfflineAudioContext(1, Math.ceil(length * sampleRate), sampleRate)
   playVoice(context, context.destination, voice, 1)
   return context.startRendering()
 }
@@ -26,11 +29,24 @@ export function playVoice(
   gain: number,
   start = context.currentTime,
 ): void {
+  playTone(context, output, voice, gain, start)
+  for (const layer of voice.layers ?? []) {
+    const tone = {
+      wave: layer.wave,
+      hertz: layer.hertz ?? voice.hertz,
+      seconds: layer.seconds ?? voice.seconds,
+      seed: layer.seed ?? voice.seed,
+    }
+    playTone(context, output, tone, gain * (layer.gain ?? 1), start + (layer.delay ?? 0))
+  }
+}
+
+function playTone(context: BaseAudioContext, output: AudioNode, voice: SoundVoice, gain: number, start: number) {
   if (!Number.isFinite(gain) || gain <= 0 || !Number.isFinite(start) || start < 0) return
   const { wave, hertz, seconds, seed } = voice
   if (!Number.isFinite(hertz.from) || hertz.from <= 0 || !Number.isFinite(hertz.to) || hertz.to <= 0) return
   if (seconds.attack < 0 || seconds.hold < 0 || seconds.release < 0) return
-  const total = duration(voice)
+  const total = duration(seconds)
   const end = start + total
   if (!Number.isFinite(end) || total <= 0) return
   const envelope = context.createGain()

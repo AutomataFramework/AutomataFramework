@@ -24,6 +24,7 @@ type Clip = {
   duration: number
   rate: number
   gain: number
+  loop?: SoundFile['loop']
   fadeIn: number
   fadeOut: number
 }
@@ -89,6 +90,7 @@ export function soundPlanner(
           duration: samples.duration / rate,
           rate,
           gain: track && id === root ? 1 : gain,
+          ...(definition?.loop && { loop: definition.loop }),
           fadeIn: 0,
           fadeOut: 0,
         })

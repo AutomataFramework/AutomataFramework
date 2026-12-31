@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { sound, type SoundVoice } from '../../../src/index.ts'
-import { playVoice } from '../../../src/audio/play-voice.ts'
+import { playVoice } from '../../../src/audio/voice/play-voice.ts'
 
 const voice: SoundVoice = {
   wave: 'triangle',

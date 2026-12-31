@@ -1,5 +1,5 @@
-import { seededRandom } from '../numbers/random.ts'
-import type { SoundVoice } from '../audio-content/sound.ts'
+import { seededRandom } from '../../numbers/random.ts'
+import type { SoundVoice } from '../../audio-content/sound.ts'
 
 function duration(seconds: SoundVoice['seconds']) {
   return seconds.attack + seconds.hold + seconds.release

@@ -1,5 +1,5 @@
 // `@automataframework/core/browser`: the parts that need a browser. The main entry never imports this file.
-export { playVoice } from './audio/play-voice.ts'
+export { playVoice } from './audio/voice/play-voice.ts'
 export { createSoundMixer } from './audio/mixer.ts'
 export { createTrackPlayer } from './audio-tracks/player.ts'
 export { createAudio } from './audio/audio.ts'

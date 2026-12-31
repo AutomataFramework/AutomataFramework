@@ -18,6 +18,24 @@ test('shell and extension markup use registered parts and exercise the HUD zones
       }
     }
   }
-  for (const part of ['hud', 'stats', 'stat', 'objective', 'system-bar', 'hud-button', 'minimap', 'toast', 'caption'])
+  for (const part of [
+    'hud',
+    'stats',
+    'stat',
+    'objective',
+    'system-bar',
+    'hud-button',
+    'minimap',
+    'toast',
+    'caption',
+    'stick',
+    'knob',
+    'arc',
+    'jump',
+    'interact',
+    'quick',
+    'prompt',
+    'keycap',
+  ])
     expect(used.has(part), part).toBe(true)
 })

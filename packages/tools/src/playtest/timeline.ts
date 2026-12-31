@@ -20,9 +20,13 @@ export type Lab<GameState = unknown> = Disposable & {
   probe: PlaytestProbe<GameState>
   about: Pick<core.Play, 'game' | 'build'>
 }
-export type Fork<GameState = unknown> = { state: core.State<GameState>; step(inputs: core.Inputs): Frame }
+export type Fork<GameState = unknown> = {
+  state: core.State<GameState>
+  incidents: Incident[]
+  step(inputs: core.Inputs): Frame
+}
 export type Timeline = {
-  start: Pick<core.Play, 'seed' | 'players'>
+  start: core.Start
   about: Lab['about']
   round: core.Round
   frames: Frame[]
@@ -85,10 +89,13 @@ export function forkAt<GameState>(
   let previous = timeline.frames[state.tick - timeline.round.first - 1]
   return {
     state,
+    incidents: [],
     step(inputs) {
       const before = structuredClone(core.serialize(this.state))
       this.state = core.step(scoutGame, this.state, inputs)
-      previous = observe(scout, probe, before, core.serialize(this.state), inputs, previous).frame
+      const observed = observe(scout, probe, before, core.serialize(this.state), inputs, previous)
+      this.incidents = observed.incidents
+      previous = observed.frame
       return previous
     },
   }
@@ -96,15 +103,13 @@ export function forkAt<GameState>(
 
 export function runTimeline<GameState>(
   lab: Lab<GameState>,
-  options: Timeline['start'] & { ticks: number; initial?: core.Round },
-  policy: Policy<GameState> = () => [],
+  options: core.Start & { ticks: number; initial?: core.Round },
+  policy: (view: PolicyView<GameState>, history: PolicyView<GameState>['history']) => core.Inputs = () => [],
 ): Timeline {
   const { main, game, about, probe } = lab
-  const { seed, players, ticks } = options
-  const start = { seed, players }
-  const { initial } = options
+  const { ticks, initial, ...start } = options
   let state = initial ? core.seekRound(game, initial, initial.first, main) : core.newState(game, start, main)
-  const first = state.tick
+  drainBeats(main)
   const hazards = new Set<number>()
   core.newState(lab.scoutGame, start, lab.scout)
   const round = core.recordRound(state, { every: core.ticksPerSecond, most: ticks })
@@ -121,10 +126,10 @@ export function runTimeline<GameState>(
     }
     return future
   }
-  while (state.tick - first < ticks && !state.outcome) {
+  while (frames.length < ticks && !state.outcome) {
     const before = structuredClone(core.serialize(state))
     const previous = frames.at(-1)
-    const inputs = structuredClone(policy({ ...before, history, lookahead, ...(previous && { previous }) }))
+    const inputs = structuredClone(policy({ ...before, history, lookahead, ...(previous && { previous }) }, history))
     round.note(inputs)
     state = core.step(game, state, inputs)
     round.stepped(state, core.takeCheckpoint(core.simulationOf(main)))

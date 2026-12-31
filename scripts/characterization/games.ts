@@ -17,12 +17,12 @@ export function games() {
   return [...examples, 'sample-3d', 'starter', 'starter-3d', 'shell']
 }
 
-export async function withBuild<Value>(read: (directory: string) => Promise<Value>) {
+export async function withBuild<Value>(read: (directory: string) => Promise<Value>, unify = false) {
   const directory = mkdtempSync(join(tmpdir(), 'characterization-'))
   try {
     // Use the preview's Node encoder even when Bun runs the comparison. The keeper GLB embeds a compressed PNG.
     execFileSync('node', ['scripts/preview.ts', 'build', directory], {
-      env: { ...process.env, AUTOMATA_CHARACTERIZE: '1', TEST_WORKER_INDEX: '' },
+      env: { ...process.env, AUTOMATA_CHARACTERIZE: '1', AUTOMATA_UNIFY: unify ? '1' : '', TEST_WORKER_INDEX: '' },
       stdio: 'inherit',
     })
     return await read(directory)

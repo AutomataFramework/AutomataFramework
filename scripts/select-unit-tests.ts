@@ -67,14 +67,17 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/scripts/lint-full-words.test.ts': [],
   'tests/scripts/lint-shaders.test.ts': [],
   'tests/scripts/lint-stores.test.ts': ['core'],
+  'tests/scripts/no-growth.test.ts': ['core', '3d', 'world-builder'],
   'tests/scripts/package-graph.test.ts': '*',
   'tests/scripts/prepare-base-figure-3d.test.ts': ['world-builder'],
   'tests/scripts/preview-route.test.ts': '*',
   'tests/scripts/preview.test.ts': ['create-automata', 'examples-3d', 'sample-3d', 'tools'],
   'tests/scripts/publish-preview.test.ts': '*',
+  'tests/scripts/rekey-check.test.ts': [],
   'tests/scripts/select-browser-tests.test.ts': '*',
   'tests/scripts/select-unit-tests.test.ts': '*',
   'tests/scripts/test-browser.test.ts': '*',
+  'tests/scripts/unify.test.ts': ['3d', 'examples-3d', 'sample-3d', 'create-automata'],
 }
 
 /** The notes that tests outside the root guards read, by path or folder, each with the test that reads it. */

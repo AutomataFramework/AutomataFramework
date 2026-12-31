@@ -176,8 +176,8 @@ test('13: a finger 12 px past Jump jumps; where two rings meet the nearer button
   try {
     await play(page, copy.url)
     const [, jumpAt] = await circles(page)
-    // 12 px right of Jump, toward the box's edge (step 10c: was above it, where Run now sits upright).
-    const outside = { x: (jumpAt?.x ?? 0) + (jumpAt?.radius ?? 0) + 12, y: jumpAt?.y ?? 0 }
+    // Jump now sits in the corner, so test the forgiving ring just above it.
+    const outside = { x: jumpAt?.x ?? 0, y: (jumpAt?.y ?? 0) - (jumpAt?.radius ?? 0) - 12 }
     const before = (await players(page))[0]?.jumping ?? 0
     if (!(await isTouch(page))) {
       // A mouse click just past Jump is a click on the picture, never Jump.
@@ -357,7 +357,7 @@ test('15, six buttons: the controls start apart and a pop-up showing meets none 
 })
 
 // The arc mockup: the stick and the buttons are see-through rings, the game showing through; the main button lighter,
-// with a thicker ring; the stick's knob a soft see-through disc, 44 percent of the stick across.
+// with an inset ring; the stick's knob a soft see-through disc, 42 percent of the stick across.
 test('15, the arc: the stick and buttons are see-through rings, the main one lighter, round the corner', async ({
   page,
   served,
@@ -384,8 +384,13 @@ test('15, the arc: the stick and buttons are see-through rings, the main one lig
     const stick = { main: false, fill: 'rgba(15, 23, 42, 0.9)', ring: '2px rgb(255, 255, 255)' }
     const small = { ...stick, knob: '' }
     expect(looks).toEqual([
-      { ...stick, knob: '44% rgba(255, 255, 255, 0.55)' },
-      { main: true, fill: 'rgba(15, 23, 42, 0.94)', ring: '3px rgb(255, 255, 255)', knob: '' },
+      {
+        main: false,
+        fill: 'rgba(8, 10, 14, 0.28)',
+        ring: '0px rgb(244, 246, 249)',
+        knob: '42% rgba(255, 255, 255, 0.8)',
+      },
+      { main: true, fill: 'rgba(8, 10, 14, 0.46)', ring: '0px rgb(244, 246, 249)', knob: '' },
       small,
       small,
       small,
@@ -750,7 +755,8 @@ test('touch rings and their labels stay readable on white and Paint fits the sma
         }
       }),
     )
-    expect(looks[2]!.label!.size).toBeLessThan(looks[1]!.label!.size)
+    expect(looks[1]!.label!.size).toBe(11)
+    expect(looks[2]!.label!.size).toBeLessThanOrEqual(16)
     expect(looks[3]!.label!.size).toBeLessThan(looks[2]!.label!.size)
     for (const { label } of looks) if (label) expect(label.scale).toBeGreaterThanOrEqual(0.85)
     for (const { edge, label } of looks) {
@@ -872,7 +878,8 @@ for (const [language, textSize, contrast = 0, inset = 0] of [
       await expect(page.locator('.hud .chip b')).toHaveText([/^\d{3}$/, /^\d{3}$/, /^\d{3}$/])
       if (inset) {
         await page.addStyleTag({ content: `:root { --automata-safe-right: ${inset}px }` })
-        await expect(page.locator('.hud')).toHaveCSS('right', `${inset}px`)
+        await expect(page.locator('[data-part=hud]')).toHaveCSS('right', `${inset}px`)
+        expect((await page.locator('.hud').boundingBox())!.width).toBe(640 - inset)
       }
       await checkTouchChips(page, 360)
       await checkTouchChips(page, 212)

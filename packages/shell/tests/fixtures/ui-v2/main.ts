@@ -1,4 +1,4 @@
-import { addItem, faceFrom, hostOf, marker, notice, signpost } from '@automataframework/core'
+import { addItem, faceFrom, hint, hostOf, marker, notice, signpost, wasPressed } from '@automataframework/core'
 import { goalsUi } from '@automataframework/extensions/ui/goals'
 import { itemsUi } from '@automataframework/extensions/ui/items'
 import { journalUi } from '@automataframework/extensions/ui/journal'
@@ -27,6 +27,17 @@ game.systems!.onTick = [
       marker(simulation, { kind: 'waypoint', label: 'northGate', position2D: { x: 220, y: 26 } })
       marker(simulation, { kind: 'entity', glyph: 'key', label: 'ore', position2D: { x: 430, y: 250 } })
       marker(simulation, { kind: 'entity', id: 'coins', position2D: { x: 80, y: 38 } })
+    }
+    const action = document.documentElement.dataset['action'] ?? context.get('action')
+    if (action) {
+      if (action === 'sign' && wasPressed(simulation, 'use')) signpost(simulation, 'bridge', tick)
+      const forge = action === 'forge'
+      hint(simulation, {
+        label: forge ? 'open' : action === 'sign' ? 'read' : 'talk',
+        thing: forge ? 'forge' : action === 'sign' ? 'sign' : 'smith',
+        at: { x: 320, y: 150 },
+        lit: true,
+      })
     }
     if (tick !== 1) return
     if (context.has('sign')) signpost(simulation, 'bridge', tick)

@@ -40,6 +40,7 @@ import {
   playersLeft,
   popup,
   notice,
+  signpost,
   marker,
   clamp,
   clearFiredRules,
@@ -483,6 +484,10 @@ export function testGame(colours: () => readonly string[] = () => []) {
                 y: 140,
               },
             })
+          }
+          if (globalThis.location?.pathname.endsWith('/items/')) {
+            hint(simulation, { label: 'read', thing: 'sign', at: { x: 320, y: 150 }, lit: true })
+            if (wasPressed(simulation, 'use')) signpost(simulation, 'bridge', state.tick)
           }
           if (market && inventory && state.game.rules) {
             hint(simulation, { label: 'smith', thing: 'smith', at: { x: 320, y: 150 }, lit: true })

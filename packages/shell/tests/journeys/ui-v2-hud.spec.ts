@@ -1,12 +1,40 @@
 import type { Page } from '@playwright/test'
+import { keep } from '../lib/notice-page.ts'
 import { reach, tick } from '../lib/game-pieces.ts'
 import { uiGame } from '../fixtures/ui-v2/game.ts'
 import { audit } from '../lib/audit/audit.ts'
 import { compareThemes, layoutBoxes } from '../lib/audit/layout-boxes.ts'
-import { insets, prepareScene, type Frame } from '../lib/audit/scenes.ts'
-import { changeFile, expect, frames, open, screenIs, test } from '../lib/fixture.ts'
+import { insets, prepareScene, scenes, setInsets, viewports, type Frame } from '../lib/audit/scenes.ts'
+import { changeFile, expect, frames, open, padPress, padStandIn, screenIs, test } from '../lib/fixture.ts'
 
 test.use({ deviceScaleFactor: 2 })
+
+function configureArc(built: string, extras = 0) {
+  changeFile(built, 'pack.json', (file) => ({ ...file, wheel: { items: 'items', play: 'slow' } }))
+  changeFile(built, 'config/controls.json', (file) => ({
+    ...file,
+    actions: [
+      {
+        id: 'move',
+        kind: 'stick',
+        keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
+        pad: ['stick:left'],
+        label: 'move',
+      },
+      { id: 'jump', kind: 'button', label: 'jump', keys: ['Space'], pad: ['button:0'] },
+      { id: 'wheel', kind: 'button', label: 'quickItems', keys: ['KeyQ'], pad: ['button:4'], touch: false },
+      { id: 'use', kind: 'button', label: 'read', keys: ['KeyE'], pad: ['button:2'], touch: false },
+      ...Array.from({ length: extras }, (_, index) => ({
+        id: 'extra' + index,
+        label: 'dash',
+        kind: 'button',
+        keys: [],
+        pad: [],
+      })),
+      (file['actions'] as unknown[])[0],
+    ],
+  }))
+}
 
 async function capsule(page: Page, roomy: boolean) {
   const bar = page.locator('[data-part=system-bar]')
@@ -98,7 +126,7 @@ async function feedback(page: Page, frame: Frame, stress: boolean) {
   const line = (await caption.locator('i').boundingBox())!
   expect(line).toMatchObject({ x: strip.x + 18, y: strip.y + strip.height - 6, height: 3 })
   const pads = await page
-    .locator('.touch .pad')
+    .locator('.touch .pad, [data-part=interact], [data-part=quick]')
     .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON() as DOMRect))
   if (frame !== 'desk') {
     expect(pads.length).toBeGreaterThanOrEqual(3)
@@ -115,6 +143,40 @@ async function feedback(page: Page, frame: Frame, stress: boolean) {
   }
 }
 
+async function checkArc(page: Page, frame: Frame, stress: boolean) {
+  const quick = page.locator('[data-part=quick]')
+  const slot = (await quick.boundingBox())!
+  const side = frame === 'desk' ? 48 : 44
+  expect(slot).toMatchObject({ width: side, height: side })
+  expect(await quick.evaluate((node) => getComputedStyle(node).boxShadow)).toContain('inset')
+  const count = (await quick.locator('b').boundingBox())!
+  expect(count.x + count.width).toBe(slot.x + side - 6)
+  expect(count.y + count.height).toBe(slot.y + side - 3)
+  expect(count.x).toBeGreaterThanOrEqual(slot.x)
+  expect(count.y).toBeGreaterThanOrEqual(slot.y)
+  const arc = page.locator('[data-part=arc]')
+  if (frame === 'desk') {
+    await expect(arc).toHaveCount(0)
+    await expect(page.locator('[data-part=prompt]')).toContainText(stress ? 'Leer' : 'Read')
+    return
+  }
+  const short = frame !== 'se-p'
+  const size = short ? 76 : 96
+  expect(await page.locator('[data-part=stick]').boundingBox()).toMatchObject({ width: size, height: size })
+  const knob = (await page.locator('[data-part=knob]').boundingBox())!
+  expect(knob.width).toBeCloseTo(size * 0.42, 1)
+  expect(knob.height).toBeCloseTo(size * 0.42, 1)
+  const jump = (await arc.locator('[data-part=jump]').boundingBox())!
+  const pill = arc.locator('[data-part=interact]')
+  const body = (await pill.boundingBox())!
+  expect(body.x + body.width + 14).toBe(jump.x)
+  expect(body.y + body.height).toBe(jump.y + 56 - (short ? 0 : 14))
+  expect(slot.x + 22).toBe(jump.x + 28)
+  expect(slot.y + 44 + 14).toBe(jump.y)
+  await expect(pill.locator('strong')).toHaveText(stress ? 'Leer' : 'Read')
+  await expect(pill.locator('span > span')).toHaveText(stress ? 'Letrero' : 'Sign')
+}
+
 async function measure(page: Page, frame: Frame, stress: boolean) {
   const phone = frame === 'se-p' || frame === 'se-l'
   if (phone) {
@@ -123,6 +185,7 @@ async function measure(page: Page, frame: Frame, stress: boolean) {
     await canvas.dispatchEvent('pointerup', { pointerType: 'touch' })
     await expect(page.locator('.automata-controls-banner')).toHaveAttribute('data-slide', 'touch')
   }
+  if (frame === 'desk') await page.keyboard.press('Shift')
   await frames(page, 4)
   await page.evaluate(() =>
     Promise.all(
@@ -132,13 +195,12 @@ async function measure(page: Page, frame: Frame, stress: boolean) {
     ),
   )
   // The countdown fill is a measured box, so compare themes at the same drawn tick.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100))
-  await reach(page, 60)
-  expect(await tick(page)).toBe(60)
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+  await reach(page, 120)
+  expect(await tick(page)).toBe(120)
   await feedback(page, frame, stress)
-  const { findings } = await audit(page, frame)
-  // The touch arc belongs to the next controls change.
-  const issues = findings.filter(({ check }) => check !== 'arc')
+  await checkArc(page, frame, stress)
+  const { findings: issues } = await audit(page, frame)
   if (stress && frame === 'se-l') {
     // At 1.3× the approved two rows end at 66.8px, past the centre's 57.8px top edge.
     const objective = (await page.locator('[data-part=objective]').boundingBox())!
@@ -172,24 +234,12 @@ for (const frame of ['se-p', 'se-l', 'box', 'desk'] as const)
       try {
         const errors: string[] = []
         page.on('pageerror', (error) => errors.push(error.message))
-        changeFile(game.built, 'config/controls.json', (file) => ({
-          ...file,
-          actions: [
-            {
-              id: 'move',
-              kind: 'stick',
-              keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
-              pad: ['stick:left'],
-              label: 'move',
-            },
-            ...(file['actions'] as unknown[]),
-          ],
-        }))
+        configureArc(game.built)
         await page.clock.install()
         await prepareScene(page, { frame, view: 'hud', context: 'sign', stress })
         async function snapshot(style: string) {
           changeFile(game.built, 'theme.json', (file) => ({ ...file, style }))
-          await open(page, game.hudUrl + '&sign&pickup' + (frame === 'desk' ? '' : '&touch'))
+          await open(page, game.hudUrl + '&sign&pickup&action=sign' + (frame === 'desk' ? '' : '&touch'))
           await screenIs(page, 'play')
           await expect(page.locator('.automata-shell')).toHaveAttribute('data-theme', style)
           const boxes = await measure(page, frame, stress)
@@ -332,5 +382,357 @@ test('switching to keys after dismissing a sign clears the touch offsets', async
     expect(await offsets()).toEqual(['', '', ''])
   } finally {
     await game.close()
+  }
+})
+
+test('the touch arc follows the available action and never draws a placeholder', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    configureArc(game.built)
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+    await open(page, game.hudUrl + '&touch')
+    const arc = page.locator('[data-part=arc]')
+    await expect(arc.locator('button')).toHaveCount(2)
+    const interact = arc.locator('[data-part=interact]')
+    await expect(interact).toHaveCount(0)
+    const change = async (action: string) =>
+      page.evaluate((value) => {
+        document.documentElement.dataset['action'] = value
+      }, action)
+    await change('talk')
+    await expect(interact).toHaveAccessibleName('Talk Smith')
+    await change('forge')
+    await expect(interact).toHaveAccessibleName('Open Forge')
+    await change('sign')
+    await expect(interact).toHaveAccessibleName('Read Sign')
+    await expect(arc.locator('button')).toHaveCount(3)
+    await interact.click()
+    await expect(page.locator('[data-part=caption]')).toBeVisible()
+    await change('')
+    await expect(interact).toHaveCount(0)
+    await expect(arc.locator('button')).toHaveCount(2)
+    changeFile(game.built, 'pack.json', (file) => ({ ...file, wheel: undefined }))
+    await open(page, game.hudUrl + '&touch')
+    await expect(arc.locator('button')).toHaveCount(1)
+    await expect(arc.locator('[data-part=jump]')).toBeVisible()
+  } finally {
+    await game.close()
+  }
+})
+
+test('keyboard and gamepad show the bound prompt beside a 48px quick slot', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    configureArc(game.built)
+    await padStandIn(page)
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'sign' })
+    await open(page, game.hudUrl + '&action=sign')
+    await screenIs(page, 'play')
+    await page.keyboard.press('Shift')
+    const prompt = page.locator('[data-part=prompt]')
+    const quick = page.locator('[data-part=quick]')
+    await expect(prompt.locator('.cap')).toHaveText('E')
+    await expect(page.locator('[data-part=arc]')).toHaveCount(0)
+    expect(await quick.boundingBox()).toMatchObject({ width: 48, height: 48 })
+    await padPress(page, 2)
+    await expect(prompt.getByRole('img')).toBeVisible()
+    await expect(page.locator('[data-part=caption]')).toBeVisible()
+    await expect(page.locator('[data-part=arc]')).toHaveCount(0)
+    expect(await quick.boundingBox()).toMatchObject({ width: 48, height: 48 })
+  } finally {
+    await game.close()
+  }
+})
+
+test('without a HUD or menu the keyboard and gamepad prompt clears the safe insets', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    configureArc(game.built)
+    changeFile(game.built, 'screens/flow.json', (file) => {
+      const screens = file['screens'] as Record<string, unknown>
+      screens['play'] = { play: true, on: { pause: 'pause', win: 'win', lose: 'lose' } }
+      return file
+    })
+    await padStandIn(page)
+    await prepareScene(page, { frame: 'se-l', view: 'hud', context: 'talk' })
+    await open(page, game.hudUrl + '&action=talk')
+    await screenIs(page, 'play')
+    await page.keyboard.press('Shift')
+    const prompt = page.locator('[data-part=prompt]')
+    const check = async () => {
+      await expect(page.locator('.hud, [data-part=caption], [data-part=toast]')).toHaveCount(0)
+      const rect = (await prompt.boundingBox())!
+      expect(rect.x + rect.width).toBe(667 - 47 - 8)
+      expect(rect.y + rect.height).toBe(375 - 21 - 8)
+    }
+    await expect(prompt.locator('.cap')).toHaveText('E')
+    await check()
+    await padPress(page, 2)
+    await expect(prompt.getByRole('img')).toBeVisible()
+    await check()
+    await expect(prompt).toHaveAttribute('data-film', 'out')
+  } finally {
+    await game.close()
+  }
+})
+
+function withoutJump(built: string) {
+  configureArc(built, 2)
+  changeFile(built, 'config/controls.json', (file) => ({
+    ...file,
+    actions: (file['actions'] as { id: string }[]).filter((action) => action.id !== 'jump'),
+  }))
+}
+
+test('without Jump the quick slot and interaction use only their own space', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    withoutJump(game.built)
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+    await open(page, game.hudUrl + '&touch')
+    const arc = page.locator('[data-part=arc]')
+    const quick = arc.locator('[data-part=quick]')
+    await expect(quick).toBeVisible()
+    expect(await quick.boundingBox()).toEqual({ x: 1220, y: 660, width: 44, height: 44 })
+    expect(await arc.boundingBox()).toEqual(await quick.boundingBox())
+    await page.evaluate(() => {
+      document.documentElement.dataset['action'] = 'talk'
+    })
+    const interact = arc.locator('[data-part=interact]')
+    await expect(interact).toBeVisible()
+    const pill = (await interact.boundingBox())!
+    expect(pill.x + pill.width + 14).toBe(1220)
+    expect(pill.y + pill.height).toBe(704)
+    expect(await quick.boundingBox()).toEqual({ x: 1220, y: 660, width: 44, height: 44 })
+    expect(await arc.boundingBox()).toEqual({ ...pill, width: pill.width + 58 })
+  } finally {
+    await game.close()
+  }
+})
+
+test('extra buttons return to their exact homes after an interaction disappears', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    withoutJump(game.built)
+    changeFile(game.built, 'pack.json', (file) => ({ ...file, wheel: undefined }))
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+    await open(page, game.hudUrl + '&touch')
+    const arc = page.locator('[data-part=arc]')
+    const extras = page.locator('.touch > .pad.button')
+    const boxes = () => extras.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()))
+    await expect(extras).toHaveCount(2)
+    await expect(arc).toHaveCount(0)
+    const homes = await boxes()
+    await page.evaluate(() => {
+      document.documentElement.dataset['action'] = 'talk'
+    })
+    const interact = arc.locator('[data-part=interact]')
+    await expect(interact).toBeVisible()
+    await frames(page, 2)
+    expect(await boxes()).not.toEqual(homes)
+    await page.evaluate(() => {
+      document.documentElement.dataset['action'] = ''
+    })
+    await expect(arc).toHaveCount(0)
+    await frames(page, 2)
+    expect(await boxes()).toEqual(homes)
+    await page.evaluate(() => {
+      document.documentElement.dataset['action'] = 'talk'
+    })
+    await expect(interact).toBeVisible()
+    const pill = (await interact.boundingBox())!
+    expect(pill.x + pill.width).toBe(1264)
+    expect(pill.y + pill.height).toBe(704)
+    expect(await arc.boundingBox()).toEqual(pill)
+  } finally {
+    await game.close()
+  }
+})
+
+test('a saved Jump keeps its position and size while the arc clears it', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    configureArc(game.built)
+    await page.setViewportSize(viewports.desk)
+    await keep(page, {
+      language: 'en',
+      touch: [
+        { from: 'left', across: 80, up: 80, size: 1 },
+        { from: 'right', across: 64, up: 64, size: 1.25 },
+      ],
+    })
+    await open(page, game.hudUrl + '&touch&action=forge')
+    const arc = page.locator('[data-part=arc]')
+    await expect(arc.locator('button')).toHaveCount(2)
+    await frames(page, 3)
+    const jump = { x: 1166, y: 606, width: 100, height: 100 }
+    expect(await page.locator('.touch > .pad.button').boundingBox()).toEqual(jump)
+    const rect = (await arc.boundingBox())!
+    expect(Math.max(jump.x - rect.x - rect.width, jump.y - rect.y - rect.height)).toBeGreaterThanOrEqual(12)
+  } finally {
+    await game.close()
+  }
+})
+
+test('a returning RTL stick stays under the thumb on release and a second touch', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    configureArc(game.built)
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+    await open(page, game.hudUrl + '&touch')
+    const stick = page.locator('[data-part=stick]')
+    await expect(stick).toBeVisible()
+    const positions = await stick.evaluate(async (node) => {
+      document.documentElement.dir = 'rtl'
+      const centre = () => node.getBoundingClientRect().left + node.clientWidth / 2
+      const touch = async (type: string, clientX: number) => {
+        window.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 7, clientX, clientY: 500 }))
+        await new Promise(requestAnimationFrame)
+        return centre()
+      }
+      return [
+        centre(),
+        await touch('pointerdown', 900),
+        await touch('pointerup', 900),
+        await touch('pointerdown', 920),
+        await touch('pointerup', 920),
+      ]
+    })
+    expect(positions).toEqual([1214, 900, 900, 920, 920])
+    await expect.poll(async () => (await stick.boundingBox())!.x).toBe(1166)
+  } finally {
+    await game.close()
+  }
+})
+
+async function compareLiveThemes(page: Page, label: string) {
+  const shell = page.locator('.automata-shell')
+  const snapshot = async (style: string) => {
+    await shell.evaluate((node, value) => {
+      node.dataset['theme'] = value
+    }, style)
+    return layoutBoxes(page)
+  }
+  const base = await snapshot('base')
+  const modern = await snapshot('modern')
+  const retro = await snapshot('retro')
+  expect(compareThemes({ base, modern, retro }), label).toEqual({
+    baseModern: 0,
+    baseRetro: 0,
+    modernRetro: 0,
+  })
+  await snapshot('base')
+}
+
+test('extra buttons clear the touch arc in both directions and at every box size', async ({ page }) => {
+  const game = await uiGame()
+  try {
+    configureArc(game.built, 5)
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'forge', stress: true })
+    await open(page, game.hudUrl + '&touch&action=forge')
+    const arc = page.locator('[data-part=arc]')
+    await expect(arc.locator('button')).toHaveCount(3)
+    await expect(page.locator('.touch > .pad.button')).toHaveCount(5)
+    // oxlint-disable no-await-in-loop -- resize the same live controls and mirror the safe box
+    for (const dir of ['ltr', 'rtl']) {
+      await page.evaluate((value) => {
+        document.documentElement.dir = value
+      }, dir)
+      for (const frame of ['se-p', 'se-l', 'box', 'desk'] as const) {
+        await page.setViewportSize(viewports[frame])
+        await setInsets(page, frame)
+        await frames(page, 4)
+        await compareLiveThemes(page, frame + ' ' + dir)
+        const failures = await arc.evaluate((node) => {
+          const root = node.closest('.touch')!
+          const area = root.getBoundingClientRect()
+          const box = node.getBoundingClientRect()
+          const stick = root.querySelector('[data-part=stick]')!.getBoundingClientRect()
+          const maps = [...document.querySelectorAll('[data-part=minimap]')]
+            .map((map) => map.getBoundingClientRect())
+            .filter((map) => map.width > 0 && map.height > 0)
+          const extras = [...root.querySelectorAll(':scope > .pad.button')].map((button) =>
+            button.getBoundingClientRect(),
+          )
+          return extras
+            .filter(
+              (extra, index) =>
+                extra.width < 44 ||
+                extra.height < 44 ||
+                extra.left < area.left ||
+                extra.right > area.right ||
+                extra.top < area.top ||
+                extra.bottom > area.bottom ||
+                [box, stick, ...maps, ...extras.slice(index + 1)].some(
+                  (other) =>
+                    Math.max(
+                      extra.left - other.right,
+                      other.left - extra.right,
+                      extra.top - other.bottom,
+                      other.top - extra.bottom,
+                    ) < 12,
+                ),
+            )
+            .map((extra) => extra.toJSON())
+        })
+        expect(failures, frame + ' ' + dir).toEqual([])
+        const quick = (await arc.locator('[data-part=quick]').boundingBox())!
+        const jump = (await arc.locator('[data-part=jump]').boundingBox())!
+        expect(quick.y + quick.height + 14).toBe(jump.y)
+        const edge = (await page.locator('.touch').boundingBox())!
+        const pad = frame === 'desk' ? 16 : 8
+        expect(dir === 'rtl' ? jump.x - edge.x : edge.x + edge.width - jump.x - jump.width).toBe(pad)
+      }
+    }
+    // oxlint-enable no-await-in-loop
+  } finally {
+    await game.close()
+  }
+})
+
+test('themes leave every element and text run fixed across the forty scenes', async ({ browser }) => {
+  test.setTimeout(240000)
+  const plain = await uiGame()
+  const phone = await uiGame(true)
+  try {
+    for (const game of [plain, phone]) configureArc(game.built)
+    // oxlint-disable no-await-in-loop -- the scenes share two builds and the last scene changes the inventory
+    for (const scene of scenes) {
+      const game = scene.frame === 'desk' || scene.frame === 'box' ? plain : phone
+      if (scene.view === 'inventory' && scene.slots) {
+        changeFile(game.built, 'items.json', (file) => {
+          const items = file['items'] as Record<string, unknown>[]
+          while (items.length < 24) items.push({ ...items[0], id: 'loaf' + items.length })
+          return file
+        })
+      }
+      const page = await browser.newPage({ deviceScaleFactor: 2 })
+      try {
+        await prepareScene(page, scene)
+        const hud = scene.view === 'hud'
+        const url = hud ? game.hudUrl + '&action=' + scene.context : game.hudUrl + '&wayfind'
+        await open(page, url + (scene.frame === 'desk' ? '' : '&touch'))
+        await screenIs(page, 'play')
+        if (hud) {
+          await expect(page.locator('[data-part=interact],[data-part=prompt]')).toBeVisible()
+        } else {
+          await page.keyboard.press('i')
+          const tab = page
+            .locator('[data-tab-bar] > .tabs > button')
+            .nth(['inventory', 'map', 'journal', 'skills', 'shop'].indexOf(scene.view))
+          await tab.click()
+          await expect(tab).toHaveAttribute('aria-pressed', 'true')
+          if (scene.slots) await expect(page.locator('[data-pack] section button')).toHaveCount(scene.slots)
+          await expect(page.locator('[data-part=arc], [data-part=prompt], [data-part=quick]')).toHaveCount(0)
+        }
+        await frames(page, 4)
+        await compareLiveThemes(page, JSON.stringify(scene))
+      } finally {
+        await page.close()
+      }
+    }
+    // oxlint-enable no-await-in-loop
+  } finally {
+    await Promise.all([plain.close(), phone.close()])
   }
 })

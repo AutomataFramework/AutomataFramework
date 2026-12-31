@@ -346,10 +346,57 @@ Add `--adapter gemini-imagen` to use `GEMINI_API_KEY` instead. Image estimates c
 Input and thinking tokens can cost extra. A `perCallUsd` override of zero disables the local spending check
 for that adapter. The provider can still charge for the request.
 
+To estimate a vector sign offline, run
+`automata asset generate oak.sign --adapter replicate --model recraft --estimate`.
+A confirmed run saves `intake/vectors/oak.svg` and records provenance. SVG files skip preparation even with clearance.
+Use `REPLICATE_API_TOKEN` for Replicate or `FAL_KEY` for fal. Both offer `flux` for PNG, `recraft` for SVG and
+`hunyuan3d` for GLB. On fal, `trellis` takes a PNG with `--input`, `iris360` makes a panorama, and `sound` and
+`music` return WAV files.
+
+For a normal map, write a normal brief and run
+`automata asset generate oak.normal --adapter fal --model patina --input intake/textures/oak.albedo.png --estimate`.
+PATINA prices the requested maps by input size. An ORM map combines roughness and metalness with full visibility.
+To select a custom model with `--model mine`, set `adapters.fal.models.mine` in the user file to an object such as
+`{"fal":"owner/model","capability":"image","output":"png","priceUsd":0.05}`.
+For Replicate, use `replicate` for both the adapter and the slug field.
+By default, routers use the model price. Set `adapters.fal.perCallUsd` or `adapters.replicate.perCallUsd` in the user file
+to override it for estimates, spending checks, local charges and provenance. Even a zero override requires a valid PNG
+for PATINA and Trellis.
+
 Keep keys in the environment, a gitignored .env.local or the user file at
 `$XDG_CONFIG_HOME/automata/adapters.json` (default `~/.config/automata/adapters.json`, mode 600).
 The project file `automata.adapters.json` holds preferences and limits. Keep raw files and task state in
 `intake/` and keep `SOURCE.provenance.json` with the game's source records.
+
+### Run a local asset adapter
+
+Add the entries you need to your user file. Replace the example paths with absolute paths to your workflow and script.
+Run `automata asset adapters` to check for missing settings and programs.
+
+```json
+{
+  "format": 1,
+  "adapters": {
+    "comfyui": { "baseUrl": "http://127.0.0.1:8188", "workflow": "/path/to/workflow.json" },
+    "blender": { "program": "blender", "script": "/path/to/convert.py" },
+    "local-speech": { "command": ["speak", "--output", "{outputFolder}/voice.wav"] }
+  }
+}
+```
+
+- Run `automata asset generate oak --adapter comfyui --skip-stock` for an image or material brief.
+  Export the workflow in API format. Use `{prompt}` and `{seed}` in string values. A standalone `"{seed}"` becomes a number.
+  Use one output node per map. Name the node or file after its class, such as `normal`. Unmatched maps take the first
+  image from each remaining node in sorted node order. A remote server requires `"allowRemote": true` in the same entry.
+- For a model brief, use `--adapter blender --input source.obj --remesh 800 --skip-stock`. The script receives the
+  input path, output GLB path and triangle count after `--`. Omit `--remesh` to use the brief's triangle budget.
+- For a voice brief, use `--adapter local-speech --skip-stock`. The command reads the exact subject from standard input.
+  Write a WAV in the working directory or use `{outputFolder}` in an argument. If several WAV files exist, the first
+  filename in sorted order wins.
+
+Each program gets a temporary directory under `intake/.acquire/`. The runner removes it when the command finishes.
+Local deliveries record `local` as the provider and `proprietary` as the licence. Set `license` in the user entry
+to record a different SPDX identifier when it applies.
 
 ## Keep asset settings
 

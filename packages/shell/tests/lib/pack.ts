@@ -53,6 +53,7 @@ export function addPack(dir: string, play = 'slow') {
   write('screens/flow.json', flow)
   const controls = read('config/controls.json')
   controls.actions.push(
+    { id: 'use', kind: 'button', label: 'read', keys: ['KeyE'], pad: ['button:2'], touch: false },
     { id: 'wheel', kind: 'button', label: 'quickItems', keys: ['KeyQ'], pad: ['button:4'], touch: false },
     { id: 'select', kind: 'button', label: 'selectMenu', keys: ['KeyI'], pad: ['button:8'], touch: false },
   )

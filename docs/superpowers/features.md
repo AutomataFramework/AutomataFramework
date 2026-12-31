@@ -50,6 +50,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test | Title |
 | --- | --- | --- |
+| Inspect a recorded death | `packages/tools/tests/features/playtest/fairness.test.ts` | "playtest fairness inspects a recorded incident and writes replay evidence" |
 | Export a game for the web or itch.io | `packages/tools/tests/features/commands/export.test.ts` | "export: command line applies target and game tags and keeps only playable files" |
 | Discover local and installed extensions | `packages/tools/tests/features/commands/extensions.test.ts` | "discovery reads a named package and local flags without executing them and refreshes the generated list" |
 | Diagnose missing action labels and units | `packages/tools/tests/features/commands/extensions.test.ts` | "check explains how to label action parameters and give numeric values units" |
@@ -245,6 +246,15 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Draw a player between ticks in 2D | `packages/2d/tests/module.test.ts` | "store paths blend from the last tick while list items draw in place with one note" |
 | Draw a player between ticks in 3D | `packages/3d/tests/motion.test.ts` | "a stored placement and the player scene object blend through catch-up and reset on load" |
 | Move either starter player by name | `tests/starter-scene.test.ts` | "both starter players keep their path and store notices when placed by name" |
+| Jump, use the current action and open Quick items by touch | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "the touch arc follows the available action and never draws a placeholder" |
+| Show the current Use binding on keys and pad | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "keyboard and gamepad show the bound prompt beside a 48px quick slot" |
+| Keep extra touch buttons clear in both reading directions | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "extra buttons clear the touch arc in both directions and at every box size" |
+| Keep the keyboard and gamepad prompt inside the safe area without a HUD | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "without a HUD or menu the keyboard and gamepad prompt clears the safe insets" |
+| Use Quick items or interact without Jump | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "without Jump the quick slot and interaction use only their own space" |
+| Restore extra buttons when an interaction ends | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "extra buttons return to their exact homes after an interaction disappears" |
+| Keep a saved Jump clear of the touch arc | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "a saved Jump keeps its position and size while the arc clears it" |
+| Catch a returning stick in right-to-left play | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "a returning RTL stick stays under the thumb on release and a second touch" |
+| Change HUD and menu paint without moving controls or text | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "themes leave every element and text run fixed across the forty scenes" |
 | Group stats and open the map from the HUD | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "only a roomy game box shows the full map" |
 | Read a pickup and dismiss a sign by its countdown strip | `packages/shell/tests/journeys/ui-v2-hud.spec.ts` | "the pickup and sign mirror in RTL and the entire countdown strip dismisses" |
 | Read a score on the HUD | `packages/shell/tests/features/hud/read-path.test.ts` | "HUD store paths repaint on notice and plain paths compare after each frame" |
@@ -1198,6 +1208,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Resume a paid generation from a checkpoint | `packages/tools/tests/features/assets/adapters/acquire.test.ts` | "T-10 a pending task resumes without a second submission" |
 | Estimate and [generate a sign](../../packages/tools/README.md#find-or-generate-an-asset) as a PNG | `packages/tools/tests/features/assets/adapters/image.test.ts` | "AA-8 asset generate estimates the first built-in image adapter offline and saves its PNG" |
 | [Generate and prepare a sprite](../../packages/tools/README.md#find-or-generate-an-asset) in a 2D game without a pack | `packages/tools/tests/features/assets/adapters/sprites.test.ts` | "AA-9 a 2D game without a pack prepares a cleared sprite and passes check" |
+| Save a [vector sign](../../packages/tools/README.md#find-or-generate-an-asset) without preparing a raster image | `packages/tools/tests/features/assets/adapters/router.test.ts` | "Recraft saves a vector and reuses it without preparing, even with clearance" |
+| Extract requested material maps from a PNG | `packages/tools/tests/features/assets/adapters/router.test.ts` | "PATINA needs --input before charging and delivers requested maps in brief order" |
+| Generate [local material maps](../../packages/tools/README.md#run-a-local-asset-adapter) from a workflow | `packages/tools/tests/features/assets/adapters/local.test.ts` | "AA-13 ComfyUI fills a workflow and matches material maps before using unnamed nodes" |
+| Convert a model to GLB | `packages/tools/tests/features/assets/adapters/local.test.ts` | "AA-13 Blender converts an input model in a private working directory" |
+| Render a voice brief to WAV | `packages/tools/tests/features/assets/adapters/local.test.ts` | "AA-13 local speech sends the exact words to a program and reads its WAV" |
 | Search for [CC0 assets](../../packages/tools/README.md#find-or-generate-an-asset) and prepare models, panoramas and textures | `packages/tools/tests/features/assets/adapters/stock.test.ts` | "AA-4 fetch prepares a licensed Poly Haven %s and passes check" |
 | Fetch and prepare four CC0 material maps from one ambientCG archive | `packages/tools/tests/features/assets/adapters/stock.test.ts` | "AA-5 fetch prepares four licensed ambientCG maps and passes check" |
 | Fetch and prepare a CC0 texture | `packages/tools/tests/features/assets/adapters/pipeline.test.ts` | "T-11 fetch prepares a licensed texture and passes check" |

@@ -3,10 +3,10 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { delimiter, dirname, join } from 'node:path'
 import { z } from 'zod'
 import { readBrief } from '../asset-adapters/brief.ts'
-import { spritePath } from '../asset-adapters/image/sprite-brief.ts'
 import { isSprite, provenanceSchema } from '../asset-adapters/contract/contract.ts'
 import type { AssetAdapter, GenerateOptions } from '../asset-adapters/contract/contract.ts'
-import { readLedger, writeLedger } from '../asset-adapters/ledger.ts'
+import { spritePath } from '../asset-adapters/image/sprite-brief.ts'
+import { readLedger, saved, writeLedger } from '../asset-adapters/ledger.ts'
 import { gate, meter } from '../asset-adapters/spend.ts'
 import type { Io } from '../lib/command-types.ts'
 import { nodeFolder } from '../lib/node-folder.ts'
@@ -22,30 +22,21 @@ export function readiness(adapter: AssetAdapter, settings: Settings, io: Io) {
   if (missing) return 'needs ' + missing
   const entry = settings.adapters[name]
   if (entry && 'kind' in entry) return 'ready'
-  if (name === 'soundfont') {
-    if (!entry?.program) return 'needs adapters.soundfont.program'
-    if (!entry.soundFont) return 'needs adapters.soundfont.soundFont'
-  }
+  if (name === 'soundfont' && !entry?.program) return 'needs adapters.soundfont.program'
+  if (name === 'soundfont' && !entry?.soundFont) return 'needs adapters.soundfont.soundFont'
+  if (name === 'comfyui' && !entry?.baseUrl) return 'needs baseUrl'
+  if (name === 'comfyui' && !entry?.workflow) return 'needs workflow'
+  if (name === 'blender' && !entry?.program) return 'needs program'
+  if (name === 'blender' && !entry?.script) return 'needs script'
+  if (name === 'local-speech' && !entry?.command) return 'needs command'
   const fallback = adapter.authMode === 'subscription-cli' ? name : undefined
-  const program = entry?.program ?? entry?.command?.[0] ?? fallback
+  const program = name === 'blender' || name === 'soundfont' ? entry?.program : (entry?.command?.[0] ?? fallback)
   const folders = (io.env.PATH ?? '').split(delimiter)
   if (program && !present(program) && !folders.some((folder) => present(join(folder, program))))
     return 'needs ' + program
   return 'ready'
 }
 const digest = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex')
-const common = { hash: z.string(), seed: z.int() }
-const saved = z.union([
-  z.object({ ...common, status: z.literal('pending'), taskId: z.string().min(1) }),
-  z.object({
-    ...common,
-    status: z.enum(['fetched', 'prepared']),
-    files: z.array(z.string()),
-    rawSha256: z.array(z.string()),
-    provenance: provenanceSchema,
-    at: z.iso.date(),
-  }),
-])
 export type PrepareListed = (root: string, path: string, origin: 'ai' | 'unknown') => Promise<string>
 type Session = Io & { adapters: readonly AssetAdapter[]; settings: Settings; prepareListed: PrepareListed }
 
@@ -88,6 +79,7 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
     return ok(results.flat())
   }
   const key = id + '.' + outputClass
+  const vector = 'intake/vectors/' + id + '.svg'
   const folder = nodeFolder(cwd)
   const path = join(cwd, 'intake/.acquire', key + '.json')
   if ([dirname(path), path].some((file) => lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()))
@@ -146,7 +138,8 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
       const valid = await Promise.all(
         files.map(async (file, index) => {
           const target = outputs[index]!.file
-          if (file !== target && file.replace(/\.(ogg|mp3)$/, '.wav') !== target) return false
+          const svg = capability === 'image' && file === vector
+          if (!svg && file.replace(/\.(ogg|mp3)$/, '.wav') !== target) return false
           return digest(await folder.read(file)) === rawSha256[index]
         }),
       ).catch((error) => {
@@ -177,7 +170,7 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
       const file = result.files.find((item) => item.class === output.class)
       if (!file) throw Error('Missing ' + output.class + ' file.')
       const format = extension(capability, file.bytes)
-      return { path: output.file.replace(/\.wav$/, '.' + format), bytes: file.bytes }
+      return { path: format === 'svg' ? vector : output.file.replace(/\.wav$/, '.' + format), bytes: file.bytes }
     })
     const record = {
       files: data.map((item) => item.path),
@@ -196,11 +189,15 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
   for (const output of outputs)
     ledger.assets[id + '.' + output.class] = { ...provenance, at, adapter: adapter.name, rawSha256 }
   await writeLedger(cwd, ledger, settings.redact)
+  const summary = { adapter: adapter.name, files, prepared: false, provenance, costUsd: provenance.costUsd }
+  if (files[0] === vector) {
+    say('Saved ' + vector + '.')
+    return ok(summary)
+  }
   const clearance = stock
     ? 'LICENSE: CC0-1.0. ' + adapter.label + ' ' + provenance.sourceUrl + ' fetched ' + at + '.'
     : (values.clearance ?? io.env.CLEARANCE ?? settings.adapters[adapter.name]?.clearance)?.replaceAll('{date}', today)
   if (clearance && settings.redact(clearance) !== clearance) throw Error('Remove secrets from the clearance.')
-  const summary = { adapter: adapter.name, files, prepared: !!clearance, provenance, costUsd: provenance.costUsd }
   if (!clearance) {
     preparation.forEach(({ commands }, index) => {
       const file = files[index]!
@@ -232,5 +229,5 @@ export async function acquire(kind: 'fetch' | 'generate', values: z.infer<typeof
   const check = await io.command!('check')!({})
   if (!check.ok) return check
   save({ ...record, status: 'prepared' })
-  return ok(summary)
+  return ok({ ...summary, prepared: true })
 }

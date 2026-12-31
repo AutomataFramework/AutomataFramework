@@ -28,6 +28,7 @@
   "playtest",
   "playtest/personas",
   "playtest/risk",
+  "playtest/fairness",
   "playtest/commands",
   "dev",
   "targets",

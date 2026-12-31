@@ -16,9 +16,13 @@ export type Lab<GameState = unknown> = Disposable & {
   probe: PlaytestProbe<GameState>
   about: Pick<core.Play, 'game' | 'build'>
 }
-export type Fork<GameState = unknown> = { state: core.State<GameState>; step(inputs: core.Inputs): Frame }
+export type Fork<GameState = unknown> = {
+  state: core.State<GameState>
+  incidents: Incident[]
+  step(inputs: core.Inputs): Frame
+}
 export type Timeline = {
-  start: Pick<core.Play, 'seed' | 'players'>
+  start: core.Start
   about: Lab['about']
   round: core.Round
   frames: Frame[]
@@ -77,13 +81,16 @@ export function forkAt<GameState>(
   const { scout, scoutGame, probe } = lab
   const state = core.seekRound(scoutGame, timeline.round, tick, scout)
   drainBeats(scout)
-  let previous = timeline.frames[state.tick - 1]
+  let previous = timeline.frames[state.tick - timeline.round.first - 1]
   return {
     state,
+    incidents: [],
     step(inputs) {
       const before = structuredClone(core.serialize(this.state))
       this.state = core.step(scoutGame, this.state, inputs)
-      previous = observe(scout, probe, before, core.serialize(this.state), inputs, previous).frame
+      const observed = observe(scout, probe, before, core.serialize(this.state), inputs, previous)
+      this.incidents = observed.incidents
+      previous = observed.frame
       return previous
     },
   }
@@ -91,20 +98,21 @@ export function forkAt<GameState>(
 
 export function runTimeline<GameState>(
   lab: Lab<GameState>,
-  options: Timeline['start'] & { ticks: number },
-  policy: Policy<GameState> = () => [],
+  options: core.Start & { ticks: number; initial?: core.Round },
+  policy: (view: PolicyView<GameState>, history: () => Pick<Timeline, 'round' | 'frames'>) => core.Inputs = () => [],
 ): Timeline {
   const { main, game, about, probe } = lab
-  const { seed, players, ticks } = options
-  const start = { seed, players }
-  let state = core.newState(game, start, main)
+  const { ticks, initial, ...start } = options
+  let state = initial ? core.seekRound(game, initial, initial.first, main) : core.newState(game, start, main)
+  drainBeats(main)
   core.newState(lab.scoutGame, start, lab.scout)
   const round = core.recordRound(state, { every: core.ticksPerSecond, most: ticks })
   const frames: Frame[] = []
   const incidents: Incident[] = []
   const hashes = [core.hashState(state)]
+  const history = () => ({ round: round.finish(state), frames })
   const lookahead: Lookahead = (inputs) => {
-    const fork = forkAt(lab, { round: round.finish(state), frames }, state.tick)
+    const fork = forkAt(lab, history(), state.tick)
     const future: Frame[] = []
     for (const input of inputs) {
       if (fork.state.outcome) break
@@ -112,10 +120,10 @@ export function runTimeline<GameState>(
     }
     return future
   }
-  while (state.tick < ticks && !state.outcome) {
+  while (frames.length < ticks && !state.outcome) {
     const before = structuredClone(core.serialize(state))
     const previous = frames.at(-1)
-    const inputs = structuredClone(policy({ ...before, lookahead, ...(previous && { previous }) }))
+    const inputs = structuredClone(policy({ ...before, lookahead, ...(previous && { previous }) }, history))
     round.note(inputs)
     state = core.step(game, state, inputs)
     round.stepped(state, core.takeCheckpoint(core.simulationOf(main)))
@@ -129,10 +137,10 @@ export function runTimeline<GameState>(
 
 export function playOf(timeline: Timeline, tick = timeline.round.last): core.Play {
   const { start, about, hashes, round } = timeline
-  const hash = hashes[tick]
+  const hash = hashes[tick - round.first]
   if (!hash) throw Error('Choose a recorded tick.')
   const runs: core.Play['runs'] = []
-  let remaining = tick
+  let remaining = tick - round.first
   for (const part of round.parts) {
     for (const [count, inputs] of part.runs) {
       if (!remaining) break

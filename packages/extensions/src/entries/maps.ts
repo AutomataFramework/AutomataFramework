@@ -6,6 +6,11 @@ import { tab, id } from '../lib/tab.ts'
 import { check } from '../maps/check.ts'
 export * from '../maps/schema.ts'
 export * from '../maps/maps.ts'
+export type { MapBounds, MapArea, MapSegment, MapFloor, MapGeometry } from '../map-geometry/geometry.ts'
+export { simplify as simplifyMapGeometry } from '../map-geometry/geometry.ts'
+export { geometryOfTilemap } from '../map-geometry/tilemap.ts'
+export { geometryOfPaths } from '../map-geometry/paths.ts'
+export { geometryOfScene } from '../map-geometry/scene.ts'
 /** Adds map discovery and travel actions. */
 export const maps: Extension = {
   check,

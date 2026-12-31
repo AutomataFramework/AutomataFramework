@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Map geometry
+
+- Use `geometryOfTilemap`, `geometryOfPaths` and `geometryOfScene` from `@automataframework/extensions/maps` to read map polygons and routes without a renderer. `simplifyMapGeometry` removes redundant vertices and zero-length segments.
+
+<!-- Public API: c38375b21b7616687314ae97ea7e052dae1133fa5428642299032fd624e7f347 -->
+
 ### Time of day
 
 - Use `sunDirection(time, clock)` for the direction toward the sun at a local solar hour. A clock on an atmosphere steers its live sun while the baked light keys stay in place. Try `/modern/?time=day` to watch sunrise through sunset in one minute.

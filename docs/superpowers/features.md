@@ -982,6 +982,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Skills in the tools and both starters stay free of vendor names and keys | `packages/world-builder/tests/brief.test.ts` | "RST-82 skills and Step 23 source and builds stay neutral" |
 | Games can omit skills and add them later with `--fix` | `packages/tools/tests/features/check/starter-skills.test.ts` | "check: a game with no skills folder is not asked for any, and --fix gives it them" |
 | Each tool has a command in the starter and a row in its guide | `packages/tools/tests/features/check/starter-skills.test.ts` | "every command and MCP tool is in the tools skill and the game's scripts" |
+| See who plays each role and how many builders can work at once | `packages/tools/tests/features/team/team.test.ts` | "team: command line shows all five roles and preserves command arguments" |
 | A newcomer can follow the files, commands and functions in the guides | `packages/tools/tests/features/check/starter-skills.test.ts` | "everything a skill or the guide names is really there" |
 | Making a game never writes over a folder with things in it | `packages/create-automata/tests/create.test.ts` | "it never writes over a folder that has things in it" |
 | With no name, making a game asks for one, and with no terminal says how at once | `packages/create-automata/tests/cli.test.ts` | "with no name and no terminal it fails at once in plain words, and asks nothing" |

@@ -19,6 +19,7 @@ export function readiness(adapter: AssetAdapter, settings: Settings, io: Io) {
   const missing = secrets?.find((key) => !settings.secret(name, key))
   if (missing) return 'needs ' + missing
   const entry = settings.adapters[name]
+  if (entry && 'kind' in entry) return 'ready'
   const fallback = adapter.authMode === 'subscription-cli' ? name : undefined
   const program = entry && 'command' in entry ? entry.command?.[0] : fallback
   const folders = (io.env.PATH ?? '').split(delimiter)

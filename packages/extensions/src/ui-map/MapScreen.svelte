@@ -7,12 +7,15 @@
   import { createRuleManager, type Vector2D, clamp, length2D } from '@automataframework/core'
   import type { MapFile } from '../maps/schema.ts'
   import { canTravel, placeFound, mapPins } from '../maps/maps.ts'
-  import Drawing from './Drawing.svelte'
+  import Drawing from './drawing/Drawing.svelte'
+  import { currentMap } from './drawing/plan.ts'
   let { tab, screen, short }: TabProps = $props()
-  const { game, t, parts, assetUrl, drawnTick } = getHost()
+  const host = getHost()
+  const { game, t, parts, assetUrl, drawnTick } = host
   const { playerPosition } = parts
   const { depth } = game
-  const file = $derived(game.file('map', String(tab.map)) as MapFile)
+  const plan = $derived(currentMap(host, String(tab.map)))
+  const file = $derived(plan.file!)
   const player = $derived(screen.player)
   const memory = () => game.memory(player)
   const kinds = $derived.by(() => {
@@ -84,12 +87,13 @@
         if (!event.detail || !moved) choose(event.detail ? local(event) : drawing.world())
       }}
     ></button>
-    <Drawing bind:this={drawing} selected={place?.id} {file} {player} {hidden} {center} {zoom} {choose} {revision} />
+    <Drawing bind:this={drawing} selected={place?.id} {plan} {player} {hidden} {center} {zoom} {choose} {revision} />
     <nav>
       <button
         aria-label={$t('findMe')}
         onclick={() => {
-          center = $playerPosition
+          center =
+            $playerPosition && 'z' in $playerPosition ? { x: $playerPosition.x, y: $playerPosition.z } : $playerPosition
           zoom = 2
         }}>➤</button
       >

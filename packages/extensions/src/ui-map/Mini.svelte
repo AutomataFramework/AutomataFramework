@@ -1,11 +1,20 @@
 <script lang="ts">
   import { getHost, type HudPieceProps } from '@automataframework/shell/kit'
-  import type { MapFile } from '../maps/schema.ts'
-  import Drawing from './Drawing.svelte'
+  import Drawing from './drawing/Drawing.svelte'
+  import { currentMap } from './drawing/plan.ts'
   let { item }: HudPieceProps = $props()
-  const { game, t, online } = getHost()
+  const host = getHost()
+  const { game, t, online, drawnTick } = host
   const room = online?.room
-  const file = $derived(item.map ? (game.file('map', String(item.map)) as MapFile) : undefined)
+  const plan = $derived.by(() => {
+    void $drawnTick
+    return currentMap(
+      host,
+      typeof item.map === 'string' ? item.map : undefined,
+      typeof item.level === 'string' ? item.level : undefined,
+    )
+  })
+  const file = $derived(plan.file)
   const player = $derived(typeof item.player === 'number' ? item.player : $room?.place)
   function open() {
     const select = game.select()
@@ -16,7 +25,7 @@
   }
 </script>
 
-{#if file}<button aria-label={$t('map')} onclick={open}><Drawing {file} {player} /></button>{/if}
+<button aria-label={$t('map')} disabled={!file} onclick={open}><Drawing {plan} {player} /></button>
 
 <style>
   button {

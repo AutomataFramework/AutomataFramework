@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Vector maps
+
+- The minimap and Map screen now draw the same floor from tilemaps, scenes, paths, sectors or baked geometry. A map picture uses the same world bounds as its markers and pins.
+- Omit `map` on a minimap to use the current level’s map or an unambiguous drawing source.
+
+<!-- Public API: 3659f94700f318dfafd40c83b0fcf9d7dbdaf65f254905665fc3e2a898f08706 -->
+
 ### Map format 3 and automatic drawing sources
 
 - Use `resolveMap(content, item, level)` to select a picture or geometry for a level. A `mapGeometry` file can store a baked plan. Legend entries can name a built-in glyph instead of an image.

@@ -30,3 +30,6 @@ startGame(game, {
   extensions,
   ui: [itemsUi, mapsUi, goalsUi, journalUi, skillsUi, statsUi, { ...tradeUi, tabs: { shop: ShopTab } }],
 })
+
+if (context.has('measure-map'))
+  void import('./map-budget.ts').then(({ measureMap }) => Object.assign(window, { measureMap }))

@@ -1,13 +1,14 @@
 <script lang="ts">
   import { getHost } from '@automataframework/shell/kit'
-  import { pathSize, projection } from './geometry.ts'
+  import { markerBounds, projection } from './projection.ts'
+  import { floorPaths } from './paths.ts'
+  import type { mapPlan } from './plan.ts'
   import type { Vector2D } from '@automataframework/core'
-  import type { MapFile } from '../maps/schema.ts'
-  import type { PathsFile } from '../paths/schema.ts'
-  import { placeFound, mapPins } from '../maps/maps.ts'
+  import type { MapFile } from '../../maps/schema.ts'
+  import { placeFound, mapPins } from '../../maps/maps.ts'
   type Place = MapFile['places'][number]
   type Props = {
-    file: MapFile
+    plan: ReturnType<typeof mapPlan>
     player?: number | undefined
     zoom?: number
     center?: Vector2D | undefined
@@ -16,18 +17,17 @@
     selected?: string | undefined
     revision?: number
   }
-  let { file, player, zoom = 1, center, hidden = [], choose, selected, revision = 0 }: Props = $props()
+  let { plan, player, zoom = 1, center, hidden = [], choose, selected, revision = 0 }: Props = $props()
   const { game, assetUrl, parts, drawnTick, t } = getHost()
-  const { markers } = parts
-  const routes = $derived(file.source?.type === 'paths' ? file.source.paths : file.routes)
-  const paths = $derived(routes ? (game.file('paths', routes) as PathsFile) : undefined)
-  const grid = $derived(paths?.grid)
-  const nodes = $derived(new Map(paths?.graph?.places.map((one) => [one.id, one.position2D])))
-  const picture = $derived(file.picture ? assetUrl(file.picture) : undefined)
-  const size = $derived(file.bounds2D ?? file.size ?? pathSize(grid, nodes))
+  const { markers, playerPosition } = parts
+  const file = $derived(plan.file)
+  const altitude = $derived($playerPosition && 'z' in $playerPosition ? $playerPosition.y : undefined)
+  const layer = $derived(plan.layer(altitude))
+  const paths = $derived(layer.floor ? floorPaths(layer.floor) : [])
   const contents = $derived.by(() => {
     void $drawnTick
     void revision
+    if (!file) return { places: [], pins: [] }
     const memory = game.memory(player)
     return {
       places: file.places.filter((one) => !hidden.includes(one.legend) && placeFound(file, memory, one.id)),
@@ -36,7 +36,8 @@
   })
   let width = $state(0),
     height = $state(0)
-  const map = $derived(projection(width, height, size, choose ? 24 : 6, zoom, center))
+  const bounds2D = $derived(plan.bounds2D ?? markerBounds([...contents.places, ...contents.pins, ...$markers]))
+  const map = $derived(projection(width, height, bounds2D, choose ? 24 : 6, zoom, center))
   export function world(x?: number, y?: number) {
     return map.world(x, y)
   }
@@ -44,26 +45,18 @@
 
 <div class="drawing" bind:clientWidth={width} bind:clientHeight={height} class:mini={!choose}>
   <svg aria-hidden="true" width="100%" height="100%">
-    <g transform={map.transform}>
-      {#if file.picture}<image href={picture} {...size} />
-      {:else if grid}
-        {#each grid.rows as row, y}{#each [...row] as cell, x}{#if cell === '.'}<rect
-                x={x * grid.cellSize}
-                y={y * grid.cellSize}
-                width={grid.cellSize}
-                height={grid.cellSize}
-              />{/if}{/each}{/each}
+    <g transform={map.transform} fill="none" fill-rule="evenodd">
+      {#if layer.picture}
+        <image href={assetUrl(layer.picture)} {...bounds2D} preserveAspectRatio="none" />
       {:else}
-        {#each paths?.graph?.edges ?? [] as edge}
-          {@const a = nodes.get(edge.from)!}
-          {@const b = nodes.get(edge.to)!}
-          <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+        {#each paths as [kind, d]}
+          <path data-layer={kind} {d} vector-effect="non-scaling-stroke" />
         {/each}
       {/if}
     </g>
   </svg>
   {#each contents.places as place}
-    {@const icon = file.legend.find((one) => one.id === place.legend)!.icon}
+    {@const icon = file!.legend.find((one) => one.id === place.legend)!.icon}
     {#if choose}<button
         style={map.at(place.position2D)}
         aria-pressed={selected === place.id}
@@ -86,13 +79,20 @@
     {#if marker.kind === 'goal'}
       {@const flag = map.flag(marker.position2D)}
       <b class="goal" style={flag.style} aria-hidden="true"
-        ><svg viewBox="-20 -20 40 40" width="100%" height="100%" stroke="#161a22" stroke-width="2" fill="#ffcf35">
-          {#if flag.rotation !== undefined}<path
+        ><svg
+          viewBox="-20 -20 40 40"
+          width="100%"
+          height="100%"
+          stroke="var(--map-player-line, var(--on-accent, #0c0f13))"
+          stroke-width="2"
+          fill="var(--map-goal, #f3bd6b)"
+        >
+          {#if flag.rotation !== undefined}<polygon
               data-pointer
               transform="rotate({flag.rotation})"
-              d="M10 -8L19 0L10 8Z"
+              points="10,-8 19,0 10,8"
             />{/if}
-          <path d="M-6 10V-9H9L5 -2L9 5H-6Z" />
+          <polygon points="-6,10 -6,-9 9,-9 5,-2 9,5 -6,5" />
         </svg></b
       >
     {:else}<b style={map.at(marker.position2D)}>➤</b>{/if}
@@ -107,13 +107,30 @@
     isolation: isolate;
     background: #24313c;
     pointer-events: none;
-    fill: #687c90;
-    stroke: #b6c5d3;
-    stroke-width: 7;
+    background-image:
+      linear-gradient(var(--map-grid, #ffffff09) 1px, transparent 1px),
+      linear-gradient(90deg, var(--map-grid, #ffffff09) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  [data-layer='floor'] {
+    fill: var(--map-floor, #242b34);
+  }
+  [data-layer='solid'] {
+    fill: var(--map-solid, #0c0f13);
+  }
+  [data-layer='wall'] {
+    stroke: var(--map-wall, var(--ink-2, #b6bec9));
+  }
+  [data-layer='door'] {
+    stroke: var(--map-door, var(--map-goal, #f3bd6b));
+    stroke-width: 3;
+  }
+  [data-layer='line'] {
+    stroke: var(--map-line, #ffffff33);
+    stroke-width: 2;
   }
   :global(.contrast-2) .drawing {
     background: black;
-    stroke: white;
   }
   button,
   i,
@@ -136,11 +153,11 @@
   }
   b {
     pointer-events: none;
-    color: #7194ff;
+    color: var(--map-player, var(--accent, #f4f6f9));
     background: none;
     border: none;
     font-size: 28px;
-    -webkit-text-stroke: 1px white;
+    -webkit-text-stroke: 1px var(--map-player-line, var(--on-accent, #0c0f13));
   }
   .goal {
     width: 40px;

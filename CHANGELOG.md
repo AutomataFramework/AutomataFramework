@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Sector sound occlusion
+
+- Pass the engine as the third argument to `BuiltWorld.prepareOcclusion` to muffle positioned sounds through walls. Active loops follow doors and partitions on the next frame, including after a restore.
+- Use `sectorSoundOcclusion(index)` with `setSoundOcclusion` for a fixed layout. Each wall halves the volume down to 6% and lowers the low-pass cutoff.
+
+<!-- Public API: 9c7e5915a1afba0808c7bd28e951ab8c293ab274790c92a6f15a94514ec624d3 -->
+
 ### Sound through walls
 
 - Pass a `SoundOcclusion` callback to `setSoundOcclusion` to quiet and muffle positioned sounds between the listener and the source. Return 0 for silence or 1 for clear sound. Pass `null` to remove the effect from active voices.

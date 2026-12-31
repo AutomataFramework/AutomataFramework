@@ -88,6 +88,7 @@ engine.shared(doors, pieces).systems({
     built.prepareOcclusion(
       (view) => ({ closed: view.shared(doors).get(), broken: view.shared(pieces).get() }),
       (index) => showLight(index.visible(lamp3D, target3D)),
+      engine,
     ),
   ],
 })
@@ -95,6 +96,29 @@ engine.shared(doors, pieces).systems({
 
 Frame preparation applies the latest facts after simulation ticks, including before drawing
 the first frame of a loaded game. Each new run starts from the scene's door and partition states.
+
+## Muffle sound through sector walls
+
+Pass the engine as the third argument to `prepareOcclusion` as above. Light and sound then use
+the same index. Pass `undefined` for the second argument for sound alone. Opening a door or breaking
+a partition changes the sound of an active loop on the next frame.
+
+For a fixed layout, connect the index directly when you create the engine.
+
+```ts
+import { createEngine, setSoundOcclusion } from '@automataframework/core'
+import { createSectorOcclusionIndex, sectorSoundOcclusion, type BuiltWorld } from '@automataframework/worlds'
+
+export function roomEngine(world: BuiltWorld) {
+  const engine = createEngine()
+  const index = createSectorOcclusionIndex(world.sceneFile)
+  setSoundOcclusion(engine, sectorSoundOcclusion(index))
+  return engine
+}
+```
+
+Each wall halves the volume down to 6% and filters out more high frequencies.
+A 2D position uses `z = 0`. Simulation hearing stays unchanged.
 
 ## Detach a figure region
 

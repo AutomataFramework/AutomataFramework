@@ -19,7 +19,10 @@ test('sector occlusion stays on the presentation side of world play', () => {
     }
     const code =
       file === 'worlds/src/index.ts'
-        ? source.replace(/export \{ createSectorOcclusionIndex, type SectorOcclusionIndex \} from .*\n/, '')
+        ? source.replace(
+            /export \{ createSectorOcclusionIndex, sectorSoundOcclusion, type SectorOcclusionIndex \} from .*\n/,
+            '',
+          )
         : source
     expect(code, file).not.toMatch(
       /\b(setBox|SectorOcclusionIndex|createSectorOcclusionIndex|sectorsSeenFrom|wallsBetween)\b/,

@@ -2522,6 +2522,7 @@
     "readBuiltWorld",
     "readNavigation",
     "registerWalkAction3D",
+    "sectorSoundOcclusion",
     "sees",
     "senseFacts",
     "settleWalker",

@@ -239,7 +239,7 @@ test('heartbeat without button feedback fails the same command', async () => {
 
 test('pacing stops between seeds and repeats both reports and evidence byte for byte', async () => {
   using folder = hallway('relentless')
-  const command = playtestCommands[1]
+  const command = playtestCommands.find((one) => one.name === 'playtest pacing')!
   async function run(output: string) {
     let clock = 0
     const settings = command.input.parse({ output, seconds: 30, budget: 1 })

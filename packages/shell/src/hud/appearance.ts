@@ -6,7 +6,8 @@ export function watchBarAppearance(hud: HTMLElement) {
     const bars = new Set(hud.querySelectorAll('.temporary'))
     const added = new Set<Element>()
     for (const bar of bars) {
-      if (!previous.has(bar) && bar.parentElement) added.add(bar.parentElement)
+      if (previous.has(bar)) continue
+      for (let parent = bar.parentElement; parent && parent !== hud; parent = parent.parentElement) added.add(parent)
     }
     const removed = [...previous].some((bar) => !bars.has(bar))
     previous = bars

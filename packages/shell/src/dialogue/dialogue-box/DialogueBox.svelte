@@ -98,12 +98,8 @@
 </section>
 
 <style>
-  :global(.layer:has(.dialogue) .hud .pausebtn) {
+  :global(.layer:has(.dialogue) .hud [data-part='system-bar']) {
     z-index: 1;
-  }
-  :global(.layer:has(.dialogue) .hud .pausebtn .shape .body) {
-    stroke: var(--words);
-    stroke-width: 2px;
   }
   .dialogue {
     position: absolute;

@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs'
 import { parseCss } from 'svelte/compiler'
 import { formatKinds, themeSchema } from '../../../src/formats/screen-schemas.ts'
 import { applyTheme } from '../../../src/ui-v2/apply.ts'
-import { tokenName, tokenNames } from '../../../src/ui-v2/tokens.ts'
+import { namesFromCss, tokenName, tokenNames } from '../../../src/ui-v2/tokens.ts'
 
 const css = readFileSync(new URL('../../../src/ui-v2/themes.css', import.meta.url), 'utf8')
 const theme = { kind: 'theme', id: 'theme', format: 1 } as const
 
-test('every style declares every paint token once and contrast only overrides paint', () => {
+test('every style declares or inherits every paint token once and contrast only overrides paint', () => {
   const layout = [
     '--ts',
     '--touch-min',
@@ -25,6 +25,58 @@ test('every style declares every paint token once and contrast only overrides pa
     '--compact',
     '--tile-min',
   ]
+  const defaults = '.automata-shell[data-theme]'
+  const inherited: Record<string, string[]> = {
+    [defaults]: [],
+    ".automata-shell[data-theme='modern']": [
+      '--on-solid-2',
+      '--r-pill',
+      '--r-round',
+      '--smooth',
+      '--icon-render',
+      '--sheet-frame',
+      '--menu-outline',
+      '--menu-outline-offset',
+      '--sel-ring',
+      '--tab-on-ink',
+      '--tab-on-bg',
+      '--tab-line',
+      '--tile-mark',
+      '--row-mark',
+      '--tab-mark',
+      '--node-mark',
+      '--btn-ptr',
+      '--notch-hud',
+      '--notch-menu',
+      '--pip-turn',
+      '--edge-lit',
+      '--paper',
+      '--navy',
+      '--gold',
+      '--window',
+      '--map-wall',
+      '--map-door',
+      '--map-room-label',
+      '--map-player',
+      '--map-player-line',
+    ],
+    ".automata-shell[data-theme='retro']": [
+      '--hud-blur',
+      '--menu-blur',
+      '--reticle-glow',
+      '--tab-glow',
+      '--menu-ticks',
+      '--pip-gear',
+      '--glass',
+      '--tick-c',
+      '--map-wall',
+      '--map-door',
+      '--map-room-label',
+      '--map-player',
+      '--map-player-line',
+    ],
+  }
+  expect(namesFromCss(css)).toEqual(tokenNames)
   const selectors = []
   for (const rule of parseCss(css).children) {
     if (rule.type !== 'Rule') throw Error('Expected a theme rule')
@@ -40,10 +92,11 @@ test('every style declares every paint token once and contrast only overrides pa
       return name
     })
     expect(new Set(names).size).toBe(names.length)
-    if (!selector.endsWith('.contrast-2')) expect(names.toSorted()).toEqual(tokenNames.toSorted())
+    if (!selector.endsWith('.contrast-2'))
+      expect([...names, ...inherited[selector]!].toSorted()).toEqual(tokenNames.toSorted())
   }
   expect(selectors).toEqual([
-    ".automata-shell[data-theme='base']",
+    defaults,
     ".automata-shell[data-theme='modern']",
     ".automata-shell[data-theme='retro']",
     '.automata-shell[data-theme].contrast-2',

@@ -58,9 +58,12 @@ async function expireClaim(project: FolderFiles, path: string) {
 // FolderFiles has no exclusive create. Publish a unique claim and enter only when it is the sole claim.
 // On a tie the lowest name stays put while the others withdraw and wait for an empty directory.
 async function acquire(project: FolderFiles, claim: string) {
-  const at = Date.now()
-  const payload = encode.encode(JSON.stringify({ at }))
-  const publish = () => retryBusy(() => project.writeWhole(claim, payload))
+  let at = 0
+  const publish = () => {
+    at = Date.now()
+    const payload = encode.encode(JSON.stringify({ at }))
+    return retryBusy(() => project.writeWhole(claim, payload))
+  }
   await publish()
   for (let attempt = 0; attempt < 250; attempt++) {
     const entries = await retryBusy(() => project.list(locks))

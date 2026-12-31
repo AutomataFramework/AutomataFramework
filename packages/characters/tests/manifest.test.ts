@@ -86,6 +86,26 @@ test('transient Windows reads and replacements retry while the original manifest
   assert.equal(JSON.parse(new TextDecoder().decode(await project.read(file))).content[0].id, 'keeper-figure')
 })
 
+test('a writer renews its timestamp after yielding to a lower-sorting claim', async () => {
+  const project = memoryFolder({ [file]: original, [locks + '/-first.lock']: jsonBytes({ at: Date.now() - 60000 }) })
+  const timestamps: number[] = []
+  await saveFigures(
+    {
+      ...project,
+      async writeWhole(path, bytes) {
+        if (path.endsWith('.lock')) timestamps.push(JSON.parse(new TextDecoder().decode(bytes)).at)
+        await project.writeWhole(path, bytes)
+      },
+    },
+    ['keeper'],
+  )
+  assert.equal(timestamps.length, 2)
+  const [firstAt, secondAt] = timestamps
+  assert.ok(secondAt! > firstAt!)
+  assert.equal(JSON.parse(new TextDecoder().decode(await project.read(file))).content[0].id, 'keeper-figure')
+  assert.deepEqual(await project.list(locks), [])
+})
+
 test('a stale claim expires without blocking another writer', async () => {
   const project = memoryFolder({ [file]: original, [locks + '/old.lock']: jsonBytes({ at: Date.now() - 60000 }) })
   await saveFigures(project, ['keeper'])

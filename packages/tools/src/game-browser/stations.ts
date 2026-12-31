@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
-import type { Problem, Result } from '@automataframework/core'
+import { ticksFromSeconds, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import type { Io } from '../lib/command-types.ts'
 import { nodeFolder } from '../lib/node-folder.ts'
@@ -19,7 +19,8 @@ export type Station = z.infer<typeof stationSchema>
 async function automatic(cwd: string) {
   const paths = (await nodeFolder(cwd).list('plays')).map(({ path }) => path)
   const play = paths.toSorted().find((path) => /^plays\/[^/]+\.json$/.test(path))
-  return Object.entries({ start: 60, early: 300, later: 900 }).map(([station, tick]) => ({ station, tick, play }))
+  const times = { start: 1, early: 5, later: 15 }
+  return Object.entries(times).map(([station, seconds]) => ({ station, tick: ticksFromSeconds(seconds), play }))
 }
 
 type Options = { route?: string | undefined; seed?: number | undefined; output?: string | undefined }

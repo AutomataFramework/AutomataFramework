@@ -41,20 +41,20 @@ export const commands = [
     tool: 'inspect_frames',
     summary: 'Save native pictures and measure flicker at each camera station.',
     input: captureInput,
-    async run({ id, route, output }: z.infer<typeof captureInput>, io: Io): Promise<Result<unknown>> {
+    async run({ id, route, output }: z.infer<typeof captureInput>, io: Io): Promise<Result<string[]>> {
       if (!io.browser)
         return failure(new Error('Run npx playwright-core install chromium in the game folder to install a browser.'))
       const page = await io.browser()
       try {
-        const frames = await inspect(page, io.cwd, route, output, id)
+        let frames = await inspect(page, io.cwd, route, output, id)
         if (!frames) {
           const shot = io.command?.('shot')
           if (!shot) throw Error('Provide inspection stations and looks with simple names in the built game.')
           const result = await shot({ stations: 'auto', sizes: 'computer,phone', route, output })
-          if (result.ok) io.say('No inspect hook found. Captured stations with shot instead.')
-          return result
-        }
-        io.say('Saved ' + frames.join(', ') + ' in ' + output + '.')
+          if (!result.ok) return result
+          frames = z.array(z.string()).parse(result.value)
+          io.say('No inspect hook found. Captured stations with shot instead.')
+        } else io.say('Saved ' + frames.join(', ') + ' in ' + output + '.')
         return { ok: true, value: frames }
       } catch (error) {
         return failure(error)

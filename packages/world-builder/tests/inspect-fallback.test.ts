@@ -33,7 +33,8 @@ test('only an absent inspection hook delegates to shot, after closing the inspec
     calls.push({ name, options, closed })
     return failure
   }
-  const invalid = await inspect.run(input as never, { ...io, command })
+  const bound = { ...io, command }
+  const invalid = await inspect.run(input as never, bound)
   expect(invalid.ok).toBe(false)
   expect(calls).toEqual([])
   stations = undefined
@@ -43,7 +44,7 @@ test('only an absent inspection hook delegates to shot, after closing the inspec
     expect(unavailable.problems[0]?.message).toBe(
       'Provide inspection stations and looks with simple names in the built game.',
     )
-  expect(await inspect.run(input as never, { ...io, command })).toEqual(failure)
+  expect(await inspect.run(input as never, bound)).toEqual(failure)
   expect(calls).toEqual([
     { name: 'shot', options: { ...input, stations: 'auto', sizes: 'computer,phone' }, closed: true },
   ])

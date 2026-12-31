@@ -5,7 +5,6 @@ description: Use when checking a change, trying inputs, saving a play, taking a 
 <!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Use the tools
-
 Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
 Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
 Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
@@ -14,6 +13,7 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
 | `npm run bake` | `bake_figures` | Make 3D splats. Use `npm run bake -- hero` for one figure. |
+| `npm run map bake` | `map_bake` | Bake level geometry or navmeshes into static map files. |
 | `npm run check` | `check_game` | Find mistakes or use `--graph` to see references. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
 | `npm run playtest risk` | `playtest_risk` | Compare cautious, greedy and novice play across seeds. |

@@ -58,6 +58,8 @@ const floor = z.strictObject({
   lines2D: field(z.array(segment), { label: 'Lines', control: 'path2D' }),
 })
 
+const groundFloor = { id: 'ground', from: 0, to: 3, areas: [], walls2D: [], doors2D: [], lines2D: [] }
+const hall = { unit: 'metre', bounds2D: { x: 0, y: 0, width: 10, height: 10 }, floors: [groundFloor] }
 /** Validates a baked map in world coordinates. */
 export const mapGeometrySchema = z
   .strictObject({
@@ -69,13 +71,10 @@ export const mapGeometrySchema = z
   .superRefine(({ floors }, check) => {
     for (const problem of bandProblems(floors)) check.addIssue({ code: 'custom', ...problem })
   })
+  .meta({ examples: [{ kind: 'mapGeometry', format: 1, id: 'hall', ...hall }] })
+const contentPath = 'content/{id}.json'
 /** Registers baked map geometry as content. */
-export const mapGeometryKind = kind({
-  name: 'mapGeometry',
-  format: 1,
-  path: 'content/{id}.json',
-  schema: mapGeometrySchema,
-})
+export const mapGeometryKind = kind({ name: 'mapGeometry', format: 1, path: contentPath, schema: mapGeometrySchema })
 /** Geometry stored in a mapGeometry content file. */
 export type MapGeometryFile = z.infer<typeof mapGeometrySchema>
 
@@ -235,7 +234,7 @@ const nameTravel = changeFields({ travel: changeFields({ when: nameConditions })
 export const mapKind = kind({
   name: 'map',
   format: 3,
-  path: 'content/{id}.json',
+  path: contentPath,
   schema: currentMap,
   upgrades: { 1: changeFields({ places: changeEach(nameTravel) }), 2: upgradeMap },
 })

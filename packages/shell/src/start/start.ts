@@ -156,6 +156,7 @@ async function begin<GameState>(
     target: box,
     props: {
       host,
+      theme: hosts.theme,
       view: navigator.view,
       hud: navigator.hud,
       hudValues: navigator.hudValues,

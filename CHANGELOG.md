@@ -7,7 +7,13 @@
 - Both map views label rooms and show doors, checkpoints and signs from the level. Set `markers.rooms` or `markers.places` to `false` to hide either layer. Discovered places can use any of the 18 legend glyphs.
 - Call `marker` with `kind: 'waypoint'` or `kind: 'entity'` to show a destination or a moving object. Markers accept an optional `id` and `glyph`. The limit stays at 16 per tick.
 
-<!-- Public API: 3659f94700f318dfafd40c83b0fcf9d7dbdaf65f254905665fc3e2a898f08706 -->
+<!-- Public API: 1ec75c390618c012fc569be9167547dfeb7280b78b2963d05a273b997fdddab5 -->
+
+### Shell theme tokens
+
+- Format 1 theme files accept `style` and `tokens`. Choose `base`, `modern` or `retro` and override individual paint values such as `--map-floor`. The shell defaults to `base`, including for pixel art. Existing screens keep their current layout and colours.
+
+<!-- Public API: 1ec75c390618c012fc569be9167547dfeb7280b78b2963d05a273b997fdddab5 -->
 
 ### Vector maps
 

@@ -1,10 +1,11 @@
 <script lang="ts">
   import { setContext } from 'svelte'
   import type { ReadableAtom as Readable } from 'nanostores'
-  import type { Hud as HudFile } from '../formats/screen-schemas.ts'
+  import type { Hud as HudFile, Theme } from '../formats/screen-schemas.ts'
   import Turn from '../turns/Turn.svelte'
   import Hud from '../hud/Hud.svelte'
   import { signalVars } from '../signal-colours/signals.ts'
+  import { applyTheme } from '../ui-v2/apply.ts'
   import { cssVars } from '../theme/css.ts'
   import { showPlayers } from '../theme/default.ts'
   import { enter, moves } from '../theme/moves.ts'
@@ -28,6 +29,7 @@
 
   let {
     host,
+    theme,
     view,
     hud,
     hudValues,
@@ -37,6 +39,7 @@
     stats,
   }: {
     host: Host
+    theme: Theme | undefined
     view: Readable<View>
     hud: Readable<HudFile | undefined>
     hudValues: Readable<string[]>
@@ -63,11 +66,7 @@
   const turning = turn.asking
   const look = $derived(host.lookAt($settings.palette, $settings.playerOrder))
   $effect(() => showPlayers(look))
-  const vars = $derived(
-    Object.entries({ ...cssVars(look), ...signalVars(look, $settings.palette, $settings.contrast) })
-      .map(([name, value]) => `${name}:${value}`)
-      .join(';'),
-  )
+  const signals = $derived(signalVars(look, $settings.palette, $settings.contrast))
   // svelte-ignore state_referenced_locally
   const { dialog } = host.parts
   // svelte-ignore state_referenced_locally
@@ -85,6 +84,14 @@
   const returning = $derived(modal?.title === 'fullscreenLeft' && !modal.body)
   const answerModal = (id: string): void => ($dialog ? host.parts.answer(id) : host.sideways.playUpright())
   const levels = $derived(levelStyle({ ...$settings, readableFont: $settings.readableFont && host.readableFont }))
+
+  function styleShell(node: HTMLElement) {
+    node.style.cssText = levels.vars
+    node.style.setProperty('--good', signals['--good'])
+    node.style.setProperty('--bad', signals['--bad'])
+    for (const [name, value] of Object.entries(cssVars(look))) node.style.setProperty(name, value)
+    return applyTheme(node, theme)
+  }
 
   // The stage's width, for the sheet-or-card choice in the shapes.
   let width = $state(0)
@@ -117,13 +124,14 @@
   class:filming={!!$filming}
   class:replaying={$view.kind === 'replay'}
   class="automata-shell {levels.classes} [&:not(:lang(ja),:lang(zh))]:[word-break:keep-all]"
-  style="{vars};{levels.vars}"
+  {@attach styleShell}
   bind:this={root}
   bind:clientWidth={width}
   use:moves
   onfocusin={noteFocus}
 >
   <div
+    style:--warn={signals['--warn']}
     class="layer isolate absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
   >
     {#if $view.kind === 'play' && !$open}

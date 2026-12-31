@@ -1,6 +1,6 @@
 import { readerFor } from '../check-models/read-model.ts'
 import { coreText } from '../check-models/models.ts'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -21,9 +21,79 @@ import { fail, ok } from '../lib/result.ts'
 import type { Io } from '../lib/command-types.ts'
 
 export { problem }
-export type Loaded = Content & { host: SimulationHost; game: Game<unknown> }
 
-const problem = (file: string, message: string, fix: string): Result<never> => fail([{ file, line: 1, message, fix }])
+type Exported = Game<unknown> | GameDefinition<unknown>
+type GameModule = {
+  game?: Exported | Promise<Exported>
+  createGame?(): Exported | Promise<Exported>
+}
+
+export type Loaded = Content & { host: SimulationHost; game: Game<unknown>; probe?: unknown }
+
+const problem = (file: string, message: string, fix: string, line = 1): Result<never> =>
+  fail([{ file, line, message, fix }])
+
+function probeImportLine(source: string) {
+  if (!source.includes('playtest')) return
+  const tokens = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|[\w$]+|\S/g
+  let previous = ''
+  let before = ''
+  for (const match of source.matchAll(tokens)) {
+    const token = match[0]
+    if (token.startsWith('//') || token.startsWith('/*')) continue
+    if (
+      /^['"`]\.\/playtest(?:\.[jt]s)?(?:[?#].*)?['"`]$/.test(token) &&
+      (previous === 'from' ||
+        previous === 'import' ||
+        (previous === '(' && (before === 'import' || before === 'require')))
+    )
+      return source.slice(0, match.index).split('\n').length
+    before = previous
+    previous = token
+  }
+}
+
+const gameFix = 'In src/game.ts, use `export const game = ...` or `export async function createGame() { ... }`.'
+
+async function readCode(cwd: string): Promise<Result<{ game: Exported; probe?: unknown }>> {
+  let file = 'src/game.ts'
+  try {
+    for (file of ['src/main.ts', 'src/game.ts']) {
+      const path = join(cwd, file)
+      if (!existsSync(path)) continue
+      const line = probeImportLine(readFileSync(path, 'utf8'))
+      if (line)
+        return problem(
+          file,
+          'Importing src/playtest.ts would ship the probe in the game bundle.',
+          'Do not import it from src/main.ts or src/game.ts. The runner loads it for you.',
+          line,
+        )
+    }
+    file = 'src/game.ts'
+    const path = join(cwd, file)
+    if (!existsSync(path)) return problem(file, 'The game code is not there.', gameFix)
+    const code = await importFresh<GameModule>(path)
+    const exported = await (code.game ?? code.createGame?.())
+    if (
+      !exported ||
+      typeof exported !== 'object' ||
+      ('init' in exported
+        ? typeof exported.init !== 'function' || typeof exported.update !== 'function'
+        : !(exported.start || exported.shared || exported.systems))
+    )
+      return problem(file, 'It does not share a game with `init` and `update`.', gameFix)
+    file = 'src/playtest.ts'
+    const probePath = join(cwd, file)
+    if (!existsSync(probePath)) return ok({ game: exported })
+    const module = await importFresh<{ probe?: unknown; default?: unknown }>(probePath)
+    return ok({ game: exported, probe: module.probe ?? module.default })
+  } catch (error) {
+    const why = (error instanceof Error ? error.message : String(error)).split(/\r?\n/)[0]
+    const what = file === 'src/playtest.ts' ? 'The playtest probe' : 'The game code'
+    return problem(file, `${what} stopped before it could start: ${why}`, 'Fix that, then try again.')
+  }
+}
 
 /** The game's content files, then its code from `src/game.ts`, which runs in plain Node with no screen. */
 export async function loadCode(cwd: string, reportDevelopment?: Io['say']): Promise<Result<Loaded>> {
@@ -44,19 +114,12 @@ export async function loadCode(cwd: string, reportDevelopment?: Io['say']): Prom
     if (!figures.ok) return fail(figures.problems.map((found) => ({ ...found, file: 'public/' + found.file })))
     reader.giveFigures(figures.value, host)
   } else reader?.giveFigures?.(new Map(), host)
-  const file = join(cwd, 'src', 'game.ts')
-  const fix = 'Put the game in src/game.ts, as `export const game = { init, update, draw }`.'
-  if (!existsSync(file)) return problem('src/game.ts', 'The game code is not there.', fix)
-  let code: { game?: Game<unknown> | GameDefinition<unknown> }
-  try {
-    code = await importFresh<{ game?: Game<unknown> | GameDefinition<unknown> }>(file)
-  } catch (error) {
-    const why = (error instanceof Error ? error.message : String(error)).split('\n')[0]
-    return problem('src/game.ts', `The game code stopped before it could start: ${why}`, 'Fix that, then try again.')
-  }
-  if (code.game && !('init' in code.game) && (code.game.start || code.game.shared || code.game.systems)) {
-    const engine = engineFor(code.game)
-    if (reportDevelopment && !code.game.modules?.some((item) => item.name === 'develop')) {
+  const code = await readCode(cwd)
+  if (!code.ok) return code
+  const { game, probe } = code.value
+  if (!('init' in game)) {
+    const engine = engineFor(game)
+    if (reportDevelopment && !game.modules?.some((item) => item.name === 'develop')) {
       engine.add(developModule())
       reportDevelopment('Added developModule() for the recorded development commands.')
     }
@@ -67,14 +130,7 @@ export async function loadCode(cwd: string, reportDevelopment?: Io['say']): Prom
     const files = plan.kinds.size ? await loadGame(read, host, { kinds: Object.fromEntries(plan.kinds) }) : loaded
     if (!files.ok) return fail(files.problems.map((found) => ({ ...found, file: 'public/' + found.file })))
     host.plan = plan
-    return ok({ ...files.value, host, game: gameFromPlan(code.game, plan) })
+    return ok({ ...files.value, host, probe, game: gameFromPlan(game, plan) })
   }
-  if (
-    !code.game ||
-    !('init' in code.game) ||
-    typeof code.game.update !== 'function' ||
-    typeof code.game.init !== 'function'
-  )
-    return problem('src/game.ts', 'It does not share a game with `init` and `update`.', fix)
-  return ok({ ...loaded.value, host, game: code.game })
+  return ok({ ...loaded.value, host, probe, game })
 }

@@ -7,7 +7,15 @@
 - Set `volumetricFog` to `froxel` at Medium or above to scatter sunlight and lamps in Modern fog. WebGL2 uses analytic height fog. All presets keep the setting off.
 - Set `fog.height` to the elevation where fog has its specified density. Use `scatter`, `forward` and `reach` to tune the light and distance of the WebGPU grid.
 
-<!-- Public API: 406058a1c011d1c3d4f9daa94f676b484566afad6751d2b8bb9669b8c7bd336b -->
+<!-- Public API: fe9ea89677aa3b188d082748f900543ab29c335d09d6360f08df55b69d9fcb1e -->
+
+### Painted light in Vintage
+
+- Set `vertexLight` to `painted` to replace daylight with vertex RGB and add local lights per pixel. Use `both` to add those lights at vertices or `lamps` to keep daylight with vertex lamps. Existing looks start with this setting off.
+- Add scene strokes through `sceneKind3D().ops` and pass the scene's `paintedLight` to `bakeLight`. The [courtyard](packages/3d/vintage.md#painted-light) shows the same stream format.
+- Choose `vertexColour: "tint"` for imported colour or `"light"` for Vintage illumination. Modern and Plain report omitted light in the frame trace.
+
+<!-- Public API: 422b91cd8965fd1372f7a338d29cb0a078c50f8c20d1e20ee584e01444b9f282 -->
 
 ### Scattering skies in Modern
 

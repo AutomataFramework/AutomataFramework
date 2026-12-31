@@ -29,7 +29,7 @@ function tangents(positions: Float32Array, uv: Float32Array) {
   }
   return values
 }
-type LightSamples3D = { sky: Uint8Array; bentNormals: Int8Array }
+type LightSamples3D = { sky: Uint8Array; bentNormals: Int8Array; paintedLight?: Uint8Array }
 /**
  * Decodes a built scene into renderable meshes.
  * @param shell - Encoded shell geometry.
@@ -91,6 +91,9 @@ export function readBuiltScene(
             ...(isShell && region && { lightmapRegion: region }),
             ...(!isShell && { probePivot3D: 'vertices' as const }),
             lightmapUV: mapped ? expand('TEXCOORD_1', 2) : new Float32Array(count * 2),
+            ...(options.light?.paintedLight && {
+              paintedLight: options.light.paintedLight.slice(offset * 3, (offset + count) * 3),
+            }),
             sky,
             bentNormals,
             owner,
@@ -105,7 +108,12 @@ export function readBuiltScene(
   append(shell, true)
   if (options.anatomy) append(options.anatomy, false)
   if (!meshes.length) throw new ModelError('Missing built meshes.')
-  if (options.light && (options.light.sky.length !== offset || options.light.bentNormals.length !== offset * 2))
+  if (
+    options.light &&
+    (options.light.sky.length !== offset ||
+      options.light.bentNormals.length !== offset * 2 ||
+      (options.light.paintedLight && options.light.paintedLight.length !== offset * 3))
+  )
     throw new ModelError('Lighting does not match the built vertices.')
   return { meshes }
 }

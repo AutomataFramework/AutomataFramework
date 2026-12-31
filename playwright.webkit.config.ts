@@ -35,12 +35,17 @@ export default defineConfig({
       name,
       testMatch: [
         '**/3d/tests/vintage/pixel-grid.spec.ts',
+        '**/3d/tests/features/render-graph/painted-light.spec.ts',
+        '**/3d/tests/modern/sky.spec.ts',
         '**/3d/tests/modern/fog.spec.ts',
         '**/examples-3d/world/tests/sustained.spec.ts',
         '**/examples-3d/figure/tests/faces.spec.ts',
       ],
       grep: new RegExp(
-        'sustained play|M4A\\.1o|' + (name === 'webkit-3d' ? 'webgpu' : 'webgl2') + ' (Vintage fills|froxel fog)',
+        'sustained play|M4A\\.1o|' +
+          (name === 'webkit-3d' ? 'webgpu' : 'webgl2') +
+          ' (?:Vintage fills|Vintage paints|froxel fog|keeps all eleven gradient presets|renders a non-HDR scattering sky|rebuilds the scattering sky)' +
+          (name === 'webkit-webgl2' ? '|WebGL2 without float targets' : ''),
       ),
       use: { browserName: 'webkit' as const },
     })),

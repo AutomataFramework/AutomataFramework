@@ -1,3 +1,4 @@
+import { withoutTint } from '../geometry/vertex-colour.ts'
 import { spriteBatch } from '../sprites/batch.ts'
 import {
   InstancedBufferGeometry,
@@ -10,6 +11,7 @@ import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { batchStencil, stencilMesh, stencilOrder, geometryFor, clipTransform } from '../figure-draw/render/geometry.ts'
 import type { Batch } from '../geometry/batches.ts'
 import type { DrawList } from '../draw/list.ts'
+import { vertexLightRequested } from '../draw/vertex-light.ts'
 import { figureOffset } from '../shaders/shared/layout.ts'
 import { attachment } from '../geometry/attachment.ts'
 import { materialLibrary, type Custom } from './library.ts'
@@ -62,15 +64,25 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList) {
   if (!entries?.size) return
   const groups = new Map<Custom, Map<Batch['geometry'], Group>>()
   const marked: Batch[] = []
+  const originals = new Map<Batch, Batch['geometry']>()
   function materialFor(batch: Batch) {
     const entry = batch.material ? entries?.get(batch.material) : undefined
+    const mode = entry ? (entry.material.vertexColour ?? 'off') : undefined
+    if (mode && mode !== 'tint') {
+      if (mode === 'light') vertexLightRequested.set(list, true)
+      const geometry = withoutTint(batch.geometry, mode === 'light')
+      if (geometry !== batch.geometry) {
+        originals.set(batch, batch.geometry)
+        batch.geometry = geometry
+      }
+    }
     if (entry?.material.stencil) {
       batchStencil.set(batch, entry.material.stencil)
       marked.push(batch)
     }
     return entry
   }
-  for (const group of list.faded) for (const batch of group.draws) materialFor(batch)
+  for (const group of [...list.faded, ...(list.late ?? [])]) for (const batch of group.draws) materialFor(batch)
   function standard(batch: Batch) {
     const entry = materialFor(batch)
     const state = entry?.material.stencil
@@ -88,6 +100,8 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList) {
   const meshes: Mesh[] = []
   function release() {
     list.solid = solid
+    vertexLightRequested.delete(list)
+    for (const [batch, geometry] of originals) batch.geometry = geometry
     for (const batch of marked) batchStencil.delete(batch)
     prepared.delete(list)
     for (const mesh of meshes) {

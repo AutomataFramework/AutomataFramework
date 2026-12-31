@@ -1,5 +1,5 @@
 import { cardLayer } from '../../figure-draw/parts/cards.ts'
-import { liveBuffers } from '../../figure-draw/parts/buffers.ts'
+import { bufferKey, liveBuffers } from '../../figure-draw/parts/buffers.ts'
 import { bindSheet, drawnCloth, figureShaders } from '../../figure-draw/deform/bind.ts'
 import { splatTransition } from '../../figure-draw/splats/split.ts'
 import { splatBuffers, splatBlend } from '../../figure-draw/splats/buffers.ts'
@@ -7,7 +7,7 @@ import { spritePool } from '../../sprites/pool.ts'
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
-import { keeper3D } from '../../geometry/lifetime.ts'
+import { derived, dispose, keeper3D, own, type Lifetime } from '../../geometry/lifetime.ts'
 import { mip3D } from '../../draw/load/mips.ts'
 import {
   programGeometry,
@@ -17,7 +17,8 @@ import {
   type ShaderSource,
 } from '@automataframework/core/render'
 import { srgbToLinear } from '@automataframework/core'
-import { type BufferGeometry } from 'three/webgpu'
+import { paintedVertices } from '../../geometry/vertex-colour.ts'
+import type { BufferGeometry } from 'three/webgpu'
 import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
@@ -118,6 +119,27 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     found.write(pixels)
     return found
   }
+  const paintRows = new WeakMap<object, { source: Uint8Array; values: Float32Array; release: () => void }>()
+  function paintedRecords(key: object, paint: Uint8Array) {
+    const previous = paintRows.get(key)
+    if (previous?.source === paint) return records(previous.values)
+    let rows = previous
+    const length = (paint.length / 3) * 4
+    if (!rows || rows.values.length < length) {
+      rows?.release()
+      const resources: Lifetime = new Set()
+      const values = own(resources, new Float32Array(length))
+      const release = lifetime.track(() => {
+        dispose(resources)
+        paintRows.delete(key)
+      }, key)
+      rows = { source: paint, values, release }
+      paintRows.set(key, rows)
+    }
+    rows.source = paint
+    for (let i = 0; i < paint.length; i += 3) rows.values.set(paint.subarray(i, i + 3), (i / 3) * 4)
+    return records(rows.values, true)
+  }
   const buffers = splatBuffers(records, physical)
   function build({ batch, vertices, unlit }: Command) {
     if (batch) {
@@ -147,7 +169,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       coordinates: column(9, 2),
       tint: column(11, 3),
     })
-    const extra = new Float32Array(count * 8)
+    const extra = derived(vertices, new Float32Array(count * 8))
     for (let i = 0; i < count; i++) {
       const v = vertices.subarray(i * 17, i * 17 + 17)
       extra.set(v.subarray(6, 9), i * 8)
@@ -186,7 +208,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       live(
         batch.geometry,
         () => build(command).geometry,
-        (key, dispose) => lifetime.keep(key, 0, dispose, key),
+        (key, release) => lifetime.keep(key, 0, release, key),
       )
     if (held) mesh = { geometry: held }
     else if (!mesh || (!indexed && batch?.geometry.live?.dirty)) {
@@ -229,6 +251,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         })
     }
     if (mesh.details) inputs.details = mesh.details
+    const paint = !physical && paintedVertices.get(vertices)
+    if (paint) inputs.painted = paintedRecords(held && batch ? bufferKey.get(batch.geometry)! : vertices, paint)
     if (rows) {
       inputs.boneRows = poseUniforms(rows, batch)
       inputs.priorRows = prior ? poseUniforms(prior) : inputs.boneRows

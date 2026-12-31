@@ -24,6 +24,7 @@
   "game-browser",
   "play-commands",
   "playtest",
+  "playtest/personas",
   "dev",
   "targets",
   "team",

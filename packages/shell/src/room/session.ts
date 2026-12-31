@@ -78,6 +78,7 @@ export function roomSession<GameState>(
   const play = createOnlinePlay(game, {
     context,
     prepareLoad,
+    address,
     about: { game: id, build: '' },
     least: local.least,
     most: local.most,

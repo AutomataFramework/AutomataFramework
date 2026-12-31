@@ -13,7 +13,7 @@ A recovery frame can carry the controls the game saw (`seen`) and the buttons wa
 
 ## Wait for a load
 
-Send `protocol: 2` with `make` and `join`, including a return by token. Omission selects protocol 1.
+Send `protocol: 3` with `make` and `join`, including a return by token. Omission selects protocol 1.
 A room keeps its creator's number. Unknown versions and mixed rooms get `onlineWrongVersion`.
 Protocol 1 rooms continue without a load barrier.
 

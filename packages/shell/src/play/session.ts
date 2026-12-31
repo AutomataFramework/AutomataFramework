@@ -375,7 +375,7 @@ export function createSession<GameState>(
         speed: hooks.speed,
         mode() {
           if (run.reading() || loads.waiting()) return 'waiting'
-          if (online?.play.state) return online.play.state.outcome ? 'ended' : 'playing'
+          if (online?.play.state) return 'playing'
           if (current.outcome) return 'ended'
           return !online?.play.dialog && (hooks.playing(false) || hooks.replaying?.()) ? 'playing' : 'paused'
         },
@@ -384,7 +384,14 @@ export function createSession<GameState>(
           const frozen = state.tick < (state.pace?.frozenUntil ?? 0)
           if (online?.play.state) {
             const advanced = online.step(() => feed.next(input.real), !hooks.playing())
-            if (online.play.state) current = set(online.play.state)
+            if (online.play.state) {
+              current = set(online.play.state)
+              // A predicted ending can still be undone by a late input.
+              if (current.outcome && online.play.confirmed === current.tick) {
+                online.play.leave()
+                hooks.ended(current.outcome)
+              }
+            }
             if (!advanced) return 'waiting'
           } else if (hooks.replaying?.()) hooks.replay()
           else if (hooks.playing()) {
@@ -396,6 +403,7 @@ export function createSession<GameState>(
           if (frozen) return 'frozen'
         },
         draw(progress): void {
+          if (online?.play.state) current = set(online.play.state)
           takeChanges()
           if (ready === undefined) drawGame(reloadDue.size ? 1 : progress) // a ready pick is not shown until its press (9-p)
           input.pointer.show(hooks.playing)

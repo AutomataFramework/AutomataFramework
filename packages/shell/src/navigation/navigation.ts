@@ -54,6 +54,12 @@ export function roomNavigation(
       return true
     }
     if (!play) return false
+    if ((started || panel) && (event === 'win' || event === 'lose')) {
+      started = waiting = false
+      panel = ''
+      flow.play()
+      return false
+    }
     if (event === 'leave-room') {
       play.leave()
       started = waiting = false

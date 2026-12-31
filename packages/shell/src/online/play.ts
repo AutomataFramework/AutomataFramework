@@ -10,6 +10,8 @@ import {
   createRollbackSession,
   inputDelayTicks,
 } from '@automataframework/core'
+import { seatTokens } from './seat.ts'
+import type { Address } from './transport.ts'
 import type { ClientMessage, RoomListener, RoomPort, ServerMessage } from './protocol.ts'
 
 type Room = Extract<ServerMessage, { type: 'room' }>
@@ -19,6 +21,7 @@ type Dialog = Connection | Extract<ServerMessage, { type: 'refused' | 'ended' }>
 type Event = 'onlineLeft' | 'onlineBack' | 'onlineLostLine' | 'onlineTogether'
 type Status = 'onlineWaitingFor' | 'onlineYouLostLine' | 'onlineSplit'
 type Options = Pick<RollbackOptions, 'about' | 'effects' | 'context'> & {
+  address?: Address
   prepareLoad?: PrepareLoad | undefined
   most: number
   least: number
@@ -42,7 +45,8 @@ export function createOnlinePlay<GameState>(game: Playable<GameState>, options: 
 }
 
 function online<GameState>(game: Playable<GameState>, options: Options) {
-  const { most, least, now, event, open, prepareLoad, ...record } = options
+  const { most, least, now, event, open, prepareLoad, address, ...record } = options
+  const tokens = seatTokens(record.about?.game, address)
   let room: Room | undefined
   let port: RoomPort | undefined
   let session: ReturnType<typeof createRollbackSession<GameState>> | undefined
@@ -97,6 +101,7 @@ function online<GameState>(game: Playable<GameState>, options: Options) {
   function send(next: Request) {
     dialog = undefined
     request = next
+    restoring = next.type === 'join' && !!next.token
     port ??= open({ receive, closed: disconnected }, (word) => {
       if (!session) dialog = word
     })
@@ -116,6 +121,7 @@ function online<GameState>(game: Playable<GameState>, options: Options) {
         else if (!before?.connected && after?.connected) event('onlineBack', place)
       }
     }
+    if (room?.token !== next.token || room.code !== next.code) tokens.save(next.code, next.token)
     room = next
     fallback = false
     if (dialog === 'onlineWaking') dialog = undefined
@@ -129,6 +135,7 @@ function online<GameState>(game: Playable<GameState>, options: Options) {
     if (message.type === 'refused') {
       if (fallback && request.type === 'join' && message.why === 'onlineCouldNotReturn') {
         fallback = false
+        tokens.save(request.code)
         room = undefined
         return send({ type: 'join', code: request.code })
       }
@@ -144,7 +151,7 @@ function online<GameState>(game: Playable<GameState>, options: Options) {
     const { place } = room
     if (message.type === 'start') {
       lastPlay = undefined
-      restoring = !!session || !room.places.find((seat) => seat.place === place)?.ready
+      restoring ||= !!session || !room.places.find((seat) => seat.place === place)?.ready
       session ??= createRollbackSession(
         game,
         { players: message.most, seed: message.seed, here: message.here },
@@ -258,7 +265,10 @@ function online<GameState>(game: Playable<GameState>, options: Options) {
     stepMs = now() - started
   }
   function leave() {
-    if (room) port?.send({ type: 'leave' })
+    if (room) {
+      tokens.save(room.code)
+      port?.send({ type: 'leave' })
+    }
     port?.close()
     port = room = dialog = undefined
     fallback = false
@@ -270,8 +280,9 @@ function online<GameState>(game: Playable<GameState>, options: Options) {
       send({ type: 'make', most, least })
     },
     join(code: string) {
-      fallback = false
-      send({ type: 'join', code })
+      const token = tokens.read(code)
+      fallback = !!token
+      send({ type: 'join', code, ...(token && { token }) })
     },
     retry() {
       if (dialog === 'onlineCouldNotReturn' && room) {

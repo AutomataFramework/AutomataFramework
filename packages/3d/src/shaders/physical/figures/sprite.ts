@@ -3,13 +3,11 @@ import type { ShaderSource } from '@automataframework/core/render'
 import { vec4 } from 'three/tsl'
 import { spriteFinish, spriteVertex, spriteInputs } from '../../shared/sprite/quad.ts'
 import { physicalLighting } from '../lighting/light.ts'
-import { shadowResult, forwardInputs, lightLimit, projection } from '../forward/surface.ts'
+import { shadowResult, forwardInputs, projection } from '../forward/surface.ts'
 import { figureResult } from './figure.ts'
 
-export const physicalSprite: ShaderSource = {
-  name: 'modern sprite',
+export const buildPhysicalSprite: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['ORTHOGRAPHIC', 'DEBAND', 'HDR', 'CONTACT', 'UNLIT', 'DEPTH_ONLY', 'LINEAR', 'RADIAL', 'CLOUD_SHADOW'],
-  parameters: lightLimit,
   inputs: [...forwardInputs, ...spriteInputs, ...radialInputs],
   build(context) {
     const data = physicalLighting(context)

@@ -5,13 +5,16 @@
   "kind": "pipelines",
   "entries": [
     {
-      "id": "vintage scene | DEPTH_ONLY | blend none | cull none | depth test | depth write | depth24plus | mesh",
-      "source": "vintage scene",
+      "id": "forward scene | DEPTH_ONLY | RETRO | lights=4 | blend none | cull none | depth test | depth write | depth24plus | mesh",
+      "source": "forward scene",
       "choice": {
         "features": [
-          "DEPTH_ONLY"
+          "DEPTH_ONLY",
+          "RETRO"
         ],
-        "parameters": {}
+        "parameters": {
+          "lights": 4
+        }
       },
       "state": {
         "blend": "none",
@@ -27,13 +30,16 @@
       "geometry": "mesh"
     },
     {
-      "id": "vintage mesh | DEPTH_ONLY | blend none | cull none | depth test | depth write | depth24plus | skinned",
-      "source": "vintage mesh",
+      "id": "forward mesh | DEPTH_ONLY | RETRO | lights=4 | blend none | cull none | depth test | depth write | depth24plus | skinned",
+      "source": "forward mesh",
       "choice": {
         "features": [
-          "DEPTH_ONLY"
+          "DEPTH_ONLY",
+          "RETRO"
         ],
-        "parameters": {}
+        "parameters": {
+          "lights": 4
+        }
       },
       "state": {
         "blend": "none",
@@ -49,13 +55,16 @@
       "geometry": "skinned"
     },
     {
-      "id": "vintage splat | DEPTH_ONLY | blend none | cull none | depth test | depth write | depth24plus | skinnedSplat",
-      "source": "vintage splat",
+      "id": "forward splat | DEPTH_ONLY | RETRO | lights=4 | blend none | cull none | depth test | depth write | depth24plus | skinnedSplat",
+      "source": "forward splat",
       "choice": {
         "features": [
-          "DEPTH_ONLY"
+          "DEPTH_ONLY",
+          "RETRO"
         ],
-        "parameters": {}
+        "parameters": {
+          "lights": 4
+        }
       },
       "state": {
         "blend": "none",
@@ -71,11 +80,15 @@
       "geometry": "skinnedSplat"
     },
     {
-      "id": "vintage scene | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
-      "source": "vintage scene",
+      "id": "forward scene | RETRO | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
+      "source": "forward scene",
       "choice": {
-        "features": [],
-        "parameters": {}
+        "features": [
+          "RETRO"
+        ],
+        "parameters": {
+          "lights": 4
+        }
       },
       "state": {
         "blend": "none",
@@ -93,11 +106,15 @@
       "geometry": "mesh"
     },
     {
-      "id": "vintage mesh | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinned",
-      "source": "vintage mesh",
+      "id": "forward mesh | RETRO | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinned",
+      "source": "forward mesh",
       "choice": {
-        "features": [],
-        "parameters": {}
+        "features": [
+          "RETRO"
+        ],
+        "parameters": {
+          "lights": 4
+        }
       },
       "state": {
         "blend": "none",
@@ -115,11 +132,15 @@
       "geometry": "skinned"
     },
     {
-      "id": "vintage splat | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinnedSplat",
-      "source": "vintage splat",
+      "id": "forward splat | RETRO | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinnedSplat",
+      "source": "forward splat",
       "choice": {
-        "features": [],
-        "parameters": {}
+        "features": [
+          "RETRO"
+        ],
+        "parameters": {
+          "lights": 4
+        }
       },
       "state": {
         "blend": "none",
@@ -137,10 +158,12 @@
       "geometry": "skinnedSplat"
     },
     {
-      "id": "vintage decal | blend over | cull none | depth test | rgba8unorm + depth24plus | mesh",
-      "source": "vintage decal",
+      "id": "forward decal | RETRO | blend over | cull none | depth test | rgba8unorm + depth24plus | mesh",
+      "source": "forward decal",
       "choice": {
-        "features": [],
+        "features": [
+          "RETRO"
+        ],
         "parameters": {}
       },
       "state": {
@@ -204,11 +227,12 @@
       "geometry": "skinned"
     },
     {
-      "id": "modern scene | DEPTH_ONLY | lights=64 | blend none | cull none | depth test | depth write | depth24plus | mesh",
-      "source": "modern scene",
+      "id": "forward scene | DEPTH_ONLY | PHYSICAL | lights=64 | blend none | cull none | depth test | depth write | depth24plus | mesh",
+      "source": "forward scene",
       "choice": {
         "features": [
-          "DEPTH_ONLY"
+          "DEPTH_ONLY",
+          "PHYSICAL"
         ],
         "parameters": {
           "lights": 64
@@ -228,11 +252,12 @@
       "geometry": "mesh"
     },
     {
-      "id": "modern mesh | DEPTH_ONLY | lights=64 | blend none | cull none | depth test | depth write | depth24plus | skinned",
-      "source": "modern mesh",
+      "id": "forward mesh | DEPTH_ONLY | PHYSICAL | lights=64 | blend none | cull none | depth test | depth write | depth24plus | skinned",
+      "source": "forward mesh",
       "choice": {
         "features": [
-          "DEPTH_ONLY"
+          "DEPTH_ONLY",
+          "PHYSICAL"
         ],
         "parameters": {
           "lights": 64
@@ -252,12 +277,13 @@
       "geometry": "skinned"
     },
     {
-      "id": "modern scene | HDR | OCCLUSION | lights=64 | blend none | cull none | depth test | depth write | rgba16float + rg16float + rgba8unorm + rgba8unorm + depth24plus | mesh",
-      "source": "modern scene",
+      "id": "forward scene | HDR | OCCLUSION | PHYSICAL | lights=64 | blend none | cull none | depth test | depth write | rgba16float + rg16float + rgba8unorm + rgba8unorm + depth24plus | mesh",
+      "source": "forward scene",
       "choice": {
         "features": [
           "HDR",
-          "OCCLUSION"
+          "OCCLUSION",
+          "PHYSICAL"
         ],
         "parameters": {
           "lights": 64
@@ -281,11 +307,12 @@
       "geometry": "mesh"
     },
     {
-      "id": "modern mesh | HDR | lights=64 | blend none | cull none | depth test | depth write | rgba16float + rg16float + rgba8unorm + rgba8unorm + depth24plus | skinned",
-      "source": "modern mesh",
+      "id": "forward mesh | HDR | PHYSICAL | lights=64 | blend none | cull none | depth test | depth write | rgba16float + rg16float + rgba8unorm + rgba8unorm + depth24plus | skinned",
+      "source": "forward mesh",
       "choice": {
         "features": [
-          "HDR"
+          "HDR",
+          "PHYSICAL"
         ],
         "parameters": {
           "lights": 64
@@ -309,11 +336,15 @@
       "geometry": "skinned"
     },
     {
-      "id": "vintage scene | blend over | cull none | depth test | rgba8unorm + depth24plus | mesh",
-      "source": "vintage scene",
+      "id": "forward scene | RETRO | lights=4 | blend over | cull none | depth test | rgba8unorm + depth24plus | mesh",
+      "source": "forward scene",
       "choice": {
-        "features": [],
-        "parameters": {}
+        "features": [
+          "RETRO"
+        ],
+        "parameters": {
+          "lights": 4
+        }
       },
       "state": {
         "blend": "over",
@@ -376,11 +407,12 @@
       "geometry": "skinnedSplat"
     },
     {
-      "id": "modern scene | DEPTH_ONLY | lights=4 | blend none | cull none | depth test | depth write | depth24plus | mesh",
-      "source": "modern scene",
+      "id": "forward scene | DEPTH_ONLY | PHYSICAL | lights=4 | blend none | cull none | depth test | depth write | depth24plus | mesh",
+      "source": "forward scene",
       "choice": {
         "features": [
-          "DEPTH_ONLY"
+          "DEPTH_ONLY",
+          "PHYSICAL"
         ],
         "parameters": {
           "lights": 4
@@ -400,11 +432,12 @@
       "geometry": "mesh"
     },
     {
-      "id": "modern mesh | DEPTH_ONLY | lights=4 | blend none | cull none | depth test | depth write | depth24plus | skinned",
-      "source": "modern mesh",
+      "id": "forward mesh | DEPTH_ONLY | PHYSICAL | lights=4 | blend none | cull none | depth test | depth write | depth24plus | skinned",
+      "source": "forward mesh",
       "choice": {
         "features": [
-          "DEPTH_ONLY"
+          "DEPTH_ONLY",
+          "PHYSICAL"
         ],
         "parameters": {
           "lights": 4
@@ -424,10 +457,12 @@
       "geometry": "skinned"
     },
     {
-      "id": "modern scene | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
-      "source": "modern scene",
+      "id": "forward scene | PHYSICAL | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
+      "source": "forward scene",
       "choice": {
-        "features": [],
+        "features": [
+          "PHYSICAL"
+        ],
         "parameters": {
           "lights": 4
         }
@@ -448,10 +483,12 @@
       "geometry": "mesh"
     },
     {
-      "id": "modern pond | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
-      "source": "modern pond",
+      "id": "forward pond | PHYSICAL | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
+      "source": "forward pond",
       "choice": {
-        "features": [],
+        "features": [
+          "PHYSICAL"
+        ],
         "parameters": {
           "lights": 4
         }
@@ -472,10 +509,12 @@
       "geometry": "mesh"
     },
     {
-      "id": "modern mesh | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinned",
-      "source": "modern mesh",
+      "id": "forward mesh | PHYSICAL | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinned",
+      "source": "forward mesh",
       "choice": {
-        "features": [],
+        "features": [
+          "PHYSICAL"
+        ],
         "parameters": {
           "lights": 4
         }

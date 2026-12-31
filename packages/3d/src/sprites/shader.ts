@@ -44,7 +44,9 @@ export function spriteShader(
     program = {
       ...base,
       name,
-      inputs: [...base.inputs, ...source.inputs.map((input) => ({ ...input, name: parameter(input.name) }))],
+      get inputs() {
+        return [...base.inputs, ...source.inputs.map((input) => ({ ...input, name: parameter(input.name) }))]
+      },
       build(context) {
         const ink = source.build({ ...context, input: (key) => context.input(parameter(key)) }).colour
         const painted = { ...context, ink }

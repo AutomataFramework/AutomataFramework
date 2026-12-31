@@ -1,6 +1,10 @@
+import type { ShaderParameter } from '@automataframework/core/render'
 import type { Node } from 'three/webgpu'
 import type { Rows } from './records.ts'
 
+export const lightLimit: readonly ShaderParameter[] = [{ name: 'lights', type: 'u32', default: 4 }] as const
+export const pointLimit = 240
+export const retroPointLimit = 32
 export const lampRows = 4
 export const radialLimit = 32
 

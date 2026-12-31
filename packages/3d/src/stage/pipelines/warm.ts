@@ -21,23 +21,24 @@ export async function warmLooks(
   if (new URLSearchParams(globalThis.location?.search).has('cold')) return
   const manifest = coreKinds.pipelines.schema.parse(recorded)
   const builtin = manifest.entries.filter(
-    (entry) =>
-      sources.some((source) => source.name === entry.source) &&
+    ({ source, choice, targets }) =>
+      sources.some(
+        (item) => item.name === source && !choice?.features?.some((flag) => !item.features.includes(flag)),
+      ) &&
       (owner.gpu.api === 'webgpu' ||
-        (!entry.targets.some((format) => format.endsWith('float')) &&
-          Number(entry.choice?.parameters?.lights ?? 4) <= 4)),
+        (!targets.some((format) => format.endsWith('float')) && Number(choice?.parameters?.lights ?? 4) <= 4)),
   )
   const modes = []
   for (const entry of builtin) {
     const source = sources.find((item) => item.name === entry.source)!
     const features = entry.choice?.features ?? []
-    modes.push(...spritePipelines(entry, sources, sprites))
+    if (!features.includes('LATE')) modes.push(...spritePipelines(entry, sources, sprites))
     if (features.includes('DEPTH_ONLY')) continue
     if (shading.has('unlit') && source.features.includes('UNLIT')) {
       const choice = { ...entry.choice, features: [...features, 'UNLIT'] }
       modes.push(pipelineEntry(source, { ...entry, choice }))
-      // The recorded Modern views contain only meshes. Splats use the same light limits and outputs.
-      const splat = source.name === 'modern mesh' && lighting.find((item) => item.name === 'modern splat')
+      const physical = source.name === 'forward mesh' && features.includes('PHYSICAL') && !features.includes('LATE')
+      const splat = physical && lighting.find((item) => item.name === 'forward splat')
       if (splat) modes.push(pipelineEntry(splat, { ...entry, choice, geometry: 'skinnedSplat' }))
     }
     if (shading.has('raw') && source.features.includes('RAW'))
@@ -50,8 +51,7 @@ export async function warmLooks(
         }),
       )
   }
-  const entries = new Map(
-    [...builtin, ...modes, ...(renderer.pipelines?.entries ?? [])].map((entry) => [entry.id, entry]),
-  )
+  const all = [...builtin, ...modes, ...(renderer.pipelines?.entries ?? [])]
+  const entries = new Map(all.map((entry) => [entry.id, entry]))
   await owner.programs.warmPipelines({ ...manifest, entries: [...entries.values()] }, renderer.pipelineProgress)
 }

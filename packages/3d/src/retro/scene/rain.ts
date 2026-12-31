@@ -1,5 +1,5 @@
+import { rain as shader } from '../../shaders/forward/retro.ts'
 import { retroSceneOffset } from '../../shaders/retro/scene/layout.ts'
-import { retroRain as shader } from '../../shaders/retro/scene/rain.ts'
 import type { Vector3D } from '@automataframework/core'
 import { uniforms3D, type Command3D } from './scene.ts'
 

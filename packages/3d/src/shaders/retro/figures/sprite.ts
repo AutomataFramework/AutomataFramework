@@ -6,10 +6,8 @@ import { spriteFinish, spriteVertex, spriteInputs } from '../../shared/sprite/qu
 import { litInputs, lightingInputs } from '../light/inputs.ts'
 import { figureColour } from './figure.ts'
 
-export const retroSprite: ShaderSource = {
-  name: 'vintage sprite',
+export const buildRetroSprite: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['UNLIT', 'DEPTH_ONLY', 'LINEAR', 'ORTHOGRAPHIC', 'RADIAL', 'CLOUD_SHADOW'],
-  parameters: [],
   inputs: [...litInputs, ...spriteInputs, ...radialInputs],
   build(context) {
     const data = { ...lightingInputs(context), radial: radialLighting(context) }

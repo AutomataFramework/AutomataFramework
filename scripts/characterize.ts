@@ -12,7 +12,7 @@ const changedProgram = (line: string) => {
   const name = line.split(' | ')[1] ?? ''
   return (
     name.endsWith(' splat') ||
-    /^(plain|vintage|modern) (mesh|splat) surface \{/.test(name) ||
+    /^(plain|forward) (mesh|splat) surface \{/.test(name) ||
     (name === 'lit surface' && / \| lit surface \| (PICTURE \| )?blend none /.test(line)) ||
     (name === 'plain look' && /EDGES|SEAMS/.test(line)) ||
     [
@@ -26,7 +26,7 @@ const changedProgram = (line: string) => {
       'modern blur',
     ].includes(name) ||
     (name === 'modern colour copy' && line.includes(' | OCCLUSION | ')) ||
-    /^(vintage|modern) (sprite|scene|mesh|decal|rain|pond|clear and water|light clusters)/.test(name)
+    /^(forward (sprite|scene|mesh|decal|rain|pond)|modern (clear and water|light clusters))/.test(name)
   )
 }
 const parallelComposite = (line: string) =>

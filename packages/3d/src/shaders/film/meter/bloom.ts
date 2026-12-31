@@ -143,5 +143,10 @@ export function fogComposite(hdr: boolean, linear = false): ShaderSource {
           return { colour: vec4(colour, 1) }
         },
       }
-  return { ...source, inputs: [...source.inputs, { name: 'depth', type: 'depth' }] }
+  return {
+    ...source,
+    get inputs() {
+      return [...source.inputs, { name: 'depth', type: 'depth' as const }]
+    },
+  }
 }

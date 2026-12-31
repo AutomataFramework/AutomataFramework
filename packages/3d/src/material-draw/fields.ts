@@ -43,7 +43,9 @@ export function instanceShader(file: ShaderFile, source: ShaderSource) {
   const shader: ShaderSource = {
     ...source,
     name: source.name + ' / ' + file.id,
-    inputs: source.inputs.filter((input) => !names.includes(input.name)),
+    get inputs() {
+      return source.inputs.filter((input) => !names.includes(input.name))
+    },
     instanceUniforms: fields.map(({ name, type }) => ({ name, type })),
     build(context) {
       const nodes = new Map(fields.map((field) => [field.name, fieldNode(field)]))

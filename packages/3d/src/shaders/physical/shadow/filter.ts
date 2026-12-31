@@ -19,12 +19,12 @@ import {
   vec2,
   vec4,
 } from 'three/tsl'
-import type { ShaderContext, ShaderInput, ShaderParameter } from '@automataframework/core/render'
+import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
 import type { Node, TextureNode } from 'three/webgpu'
 import { rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
 import { imageAt } from '../frame/frame.ts'
 
-export const lightLimit: readonly ShaderParameter[] = [{ name: 'lights', type: 'u32', default: 4 }] as const
+export { lightLimit } from '../../shared/lamps.ts'
 export const shadowInputs: readonly ShaderInput[] = [
   {
     name: 'lights',

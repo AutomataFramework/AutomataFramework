@@ -13,9 +13,9 @@ import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframewor
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
 import type { Rows, Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
-import { eyeDirection } from '../lighting/brdf.ts'
+import { eyeDirection } from '../../surface/brdf.ts'
 import { physicalLighting, illuminateModern } from '../lighting/light.ts'
-import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from '../forward/surface.ts'
+import { shadowResult, forwardInputs, projection, surfaceResult } from '../forward/surface.ts'
 
 export const figureBindings: readonly ShaderInput[] = [
   ...forwardInputs,
@@ -129,8 +129,7 @@ export function figureResult(
     alpha: figureOpacity(draw),
   })
 }
-export const physicalMesh: ShaderSource = {
-  name: 'modern mesh',
+export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: [
     'ORTHOGRAPHIC',
     'DEBAND',
@@ -143,7 +142,6 @@ export const physicalMesh: ShaderSource = {
     'CARD',
     'CLOUD_SHADOW',
   ],
-  parameters: lightLimit,
   inputs: [...figureBindings, ...pictures('picture')],
   build(context) {
     const vertex = pose(context, false),

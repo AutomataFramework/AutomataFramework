@@ -12,7 +12,9 @@ export function withSteps(source: ShaderSource, nodes: Step[], key: string): Sha
   return {
     ...source,
     name: source.name + ' deform ' + key,
-    inputs: [...source.inputs, { name: 'pointData', type: 'texture' }],
+    get inputs() {
+      return [...source.inputs, { name: 'pointData', type: 'texture' as const }]
+    },
     build(context) {
       steps.set(context, nodes)
       return source.build(context)

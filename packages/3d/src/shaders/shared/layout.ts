@@ -57,6 +57,21 @@ export const filmLayout = {
   bounce: uniformRow(15),
 } as const
 export const filmLength = filmLayout.bounce.index + 1
+export const filmOffset = {
+  time: lens.y,
+  hasFixedExposure: lens.w,
+  fogDensity: filmLayout.fog.w,
+  hasPreviousFrame: filmLayout.viewport.y,
+  size: filmLayout.viewport.z,
+  eye: filmLayout.eye.x,
+  waterHeight: filmLayout.eye.w,
+  projection: filmLayout.projection.x,
+  jitterX: filmLayout.jitter.x,
+  jitterY: filmLayout.jitter.y,
+  emissionGain: filmLayout.jitter.z,
+} as const
+export const drawView = uniformRow(9)
+
 export const contactLimit = 16
 export const contactRows = 2
 export const contactStride = contactRows * floatsPerRow

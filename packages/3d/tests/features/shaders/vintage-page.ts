@@ -1,3 +1,4 @@
+import { scene as sceneShader, decal as decalShader } from '../../../src/shaders/forward/programs.ts'
 import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
 import { retroLightLength, retroLightRows } from '../../../src/shaders/retro/light/layout.ts'
 import { Fn, screenCoordinate, float, vec2, vec3, vec4 } from 'three/tsl'
@@ -34,7 +35,6 @@ import {
 } from '../../../src/shaders/retro/light/light.ts'
 import { lightingInputs, litInputs, rows, type Triple } from '../../../src/shaders/retro/light/inputs.ts'
 import { rainPosition, rainOpacity } from '../../../src/shaders/retro/scene/rain.ts'
-import { retroScene, retroDecal } from '../../../src/shaders/retro/scene/scene.ts'
 import { finishSurface } from '../../../src/shaders/retro/scene/finish.ts'
 import { glassSurface } from '../../../src/shaders/surface/glass.ts'
 import { puddleMask, skyReflection } from '../../../src/shaders/surface/puddles.ts'
@@ -178,7 +178,7 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
     tint: [1, 0, 0, 1, 0, 0, 1, 0, 0],
     coordinates: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25],
   })
-  const mesh = new Mesh(geometry, owner.programs.program(source).material)
+  const mesh = new Mesh(geometry, owner.programs.program(source, { features: ['RETRO'] }).material)
   mesh.frustumCulled = false
   setInputs(mesh, {
     draw,
@@ -186,7 +186,7 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
     picture,
     shadow,
     environment: picture,
-    ...(source === retroScene && { details, bumps: picture, roughnessMap: picture }),
+    ...(source === sceneShader && { details, bumps: picture, roughnessMap: picture }),
   })
   const target = owner.renderTexture('surface', { width: 1, height: 1, colour: 'rgba8unorm', depth: true })
   drawFixture(owner, target, frame(1, 1), new Scene().add(mesh))
@@ -314,7 +314,7 @@ export const screens = (api: Api) =>
       sharpened: [...sharpened],
       edge: Array.from(edge).filter((_, index) => index % 4 === 0),
       samples: [...samples],
-      scene: await drawSurface(owner, depth, retroScene),
-      decal: await drawSurface(owner, depth, retroDecal),
+      scene: await drawSurface(owner, depth, sceneShader),
+      decal: await drawSurface(owner, depth, decalShader),
     }
   })

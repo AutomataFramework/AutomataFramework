@@ -63,15 +63,17 @@ function torn(context: ShaderContext, layers: Layers, surface: Row, mask: Row) {
 export function withSurface(source: ShaderSource, layers: Layers): ShaderSource {
   if (!layers.paint.length && !layers.wear.length && !layers.covered) return source
   const key = JSON.stringify(layers)
-  const inputs: ShaderInput[] = [...source.inputs, { name: 'surfacePoints', type: 'texture' }]
-  if (layers.paint.length) inputs.push({ name: 'overlayRows', type: 'texture' })
-  if (layers.atlas) for (const slot of layers.paint) inputs.push({ name: 'overlay' + slot, type: 'texture' })
+  const extra: ShaderInput[] = [{ name: 'surfacePoints', type: 'texture' }]
+  if (layers.paint.length) extra.push({ name: 'overlayRows', type: 'texture' })
+  if (layers.atlas) for (const slot of layers.paint) extra.push({ name: 'overlay' + slot, type: 'texture' })
   for (const layer of layers.wear)
-    inputs.push({ name: 'tear' + layer, type: 'texture' }, { name: 'threshold' + layer, type: 'f32' })
+    extra.push({ name: 'tear' + layer, type: 'texture' }, { name: 'threshold' + layer, type: 'f32' })
   const shader: ShaderSource = {
     ...source,
     name: source.name + ' surface ' + key,
-    inputs,
+    get inputs() {
+      return [...source.inputs, ...extra]
+    },
     build(context) {
       const point = layers.splat ? (indexedSplat(context)?.order ?? instanceIndex) : vertexIndex
       const index = int(point).mul(2)

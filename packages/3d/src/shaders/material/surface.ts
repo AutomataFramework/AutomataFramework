@@ -3,7 +3,7 @@ import { attribute, dot, normalize, positionWorld, normalWorld, varying, vec4 } 
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
 import { rows } from '../shared/records.ts'
-import { directLight } from '../physical/lighting/brdf.ts'
+import { directLight } from '../surface/brdf.ts'
 
 /** Direct light without atmosphere. The same draw rows feed the Modern forward pass. */
 export const litSurface: ShaderSource = {

@@ -15,7 +15,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
       expect(errors.slice(0, 4)).toEqual([])
       expect(result.api).toBe(api)
       expect(result.before).toEqual([])
-      expect(result.after).toContain(name + ' sprite')
+      expect(result.after).toContain('forward sprite')
       const [base, sky, shade, lit, beam] = result.centre
       expect(Math.abs(sky! - base!)).toBeLessThanOrEqual(2)
       expect(Math.abs(shade! - base!)).toBeLessThanOrEqual(2)

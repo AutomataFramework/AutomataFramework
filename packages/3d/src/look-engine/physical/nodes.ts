@@ -1,17 +1,14 @@
+import * as forward from '../../shaders/forward/physical.ts'
 import { cloudLayer } from '../../clouds/layer.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
 import { surfaceWeather } from '../../look/weather/uniforms.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
-import { physicalSprite } from '../../shaders/physical/figures/sprite.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
 import { drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
 import { materialOffset } from '../../shaders/physical/lighting/layout.ts'
 import { sceneOffset } from '../../shaders/physical/forward/layout.ts'
-import { physicalMesh } from '../../shaders/physical/figures/figure.ts'
-import { physicalSplat } from '../../shaders/physical/figures/splat.ts'
-import { physicalScene, physicalPond } from '../../shaders/physical/forward/scene.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, clearState, type Surface } from '../../render-graph/geometry/surfaces.ts'
@@ -37,7 +34,7 @@ import type { Command3D } from '../../physical/vertices/vertices.ts'
 export { frameTiming } from '../../film/tiers/time.ts'
 export { filmFromLook } from '../../film/post/grade.ts'
 export { regionLightmaps } from '../../physical/baked-light/atlas.ts'
-export const sources = [physicalSprite, physicalScene, physicalMesh, physicalSplat, physicalPond] as const
+export const sources = [forward.sprite, forward.scene, forward.mesh, forward.splat, forward.pond] as const
 
 // Geometry and uploaded materials belong to the scene. A change in resolution replaces only the view targets.
 export function physicalAssets(
@@ -223,9 +220,9 @@ export function physicalStages(
     const transform = clipTransform(projection, owner.renderer.coordinateSystem)
     function submit(command: Command3D, prepared?: Surface, after = false) {
       const { data, shader } = command
-      if (currentSurfaces && (shader === physicalMesh || shader === physicalSplat)) {
+      if (currentSurfaces && (shader === forward.mesh || shader === forward.splat)) {
         const id = data[figureOffset.owner]!
-        const bit = shader === physicalMesh ? 1 : 2
+        const bit = shader === forward.mesh ? 1 : 2
         currentSurfaces.set(id, (currentSurfaces.get(id) ?? 0) | bit)
       }
       data.set(transform)
@@ -248,11 +245,12 @@ export function physicalStages(
       }
       if (!visible) return
       const linear = after ? hdr : extra
-      for (const cull of paneSides(!after && source === physicalScene)) {
+      for (const cull of paneSides(!after && source === forward.scene)) {
         const program = owner.programs.program(
           view.fogShader?.(source) ?? source,
           {
             features: [
+              'PHYSICAL',
               ...(orthographic ? ['ORTHOGRAPHIC'] : []),
               ...(linear ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
               ...(surface.features ?? []),

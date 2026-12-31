@@ -9,6 +9,10 @@ import {
   WGSLNodeBuilder,
 } from 'three/webgpu'
 
+export function modeInputs(source: ShaderSource, features: string[]) {
+  return source.inputs.filter((input) => !('mode' in input) || features.includes(String(input.mode)))
+}
+
 export function offlineShader(
   source: ShaderSource,
   webgl: boolean,
@@ -20,7 +24,7 @@ export function offlineShader(
   Object.assign(renderer, { _bindings: undefined })
   Object.assign(renderer.backend, { renderer, extensions: new Set() })
   const inputs = new Map(
-    source.inputs
+    modeInputs(source, features)
       .filter(({ feature }) => !feature || features.includes(feature))
       .map((input) => [input.name, shaderInput(input, { lights }).node]),
   )

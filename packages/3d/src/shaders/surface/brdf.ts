@@ -1,9 +1,8 @@
-import { parallelBack } from '../../shared/view-position.ts'
-import { clipTransform } from '../../shared/slots.ts'
-import { drawEye } from '../frame/slots.ts'
-import { directionalEnergy } from './slots.ts'
+import { parallelBack } from '../shared/view-position.ts'
+import { clipTransform } from '../shared/slots.ts'
+import { drawEye, directionalEnergy } from './slots.ts'
 import { Fn, dot, float, int, mix, normalize, vec3 } from 'three/tsl'
-import type { Rows, Scalar, Triple } from '../../shared/records.ts'
+import type { Rows, Scalar, Triple } from '../shared/records.ts'
 
 export type Surface = { base: Triple; metal: Scalar; rough: Scalar; normal: Triple; point: Triple }
 export const studioDirection = () => normalize(vec3(-0.5, 0.8, 0.6))

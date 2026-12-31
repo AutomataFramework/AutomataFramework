@@ -1,16 +1,14 @@
 export { fogReader } from '../../fog/sample.ts'
-export { filmInput, imageAt, sizeOf } from '../../shared/screen.ts'
+export { filmInput, imageAt, pictures, pixelAt, sizeOf } from '../../shared/screen.ts'
 import { clipTransform } from '../../shared/slots.ts'
-import { filmSlots, previousClipTransform, type Film } from './slots.ts'
-import { Fn, distance, exp, float, ivec2, mix, screenCoordinate, textureLoad, vec2, vec4 } from 'three/tsl'
-import type { TextureNode, UniformArrayNode } from 'three/webgpu'
-import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
-import { rows, type Rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
+export { frame } from '../../screen/slots.ts'
+import { previousClipTransform, type Film } from './slots.ts'
+import { Fn, distance, exp, float, mix, vec2, vec4 } from 'three/tsl'
+import type { UniformArrayNode } from 'three/webgpu'
+import type { ShaderContext } from '@automataframework/core/render'
+import type { Rows, Pair, Scalar, Triple } from '../../shared/records.ts'
 
-export const pictures = (...names: string[]): ShaderInput[] => names.map((name) => ({ name, type: 'texture' }))
 export const filmRows = (input: ShaderContext['input']) => input('film') as unknown as UniformArrayNode<'vec4'>
-export const frame = (input: ShaderContext['input']) => filmSlots(rows(input, 'film'))
-export const pixelAt = (image: TextureNode) => textureLoad(image, ivec2(screenCoordinate.xy))
 export const onScreen = (uv: Pair) => uv.x.min(uv.y).greaterThanEqual(0).and(uv.x.max(uv.y).lessThanEqual(1))
 
 export { worldPosition } from '../../shared/view-position.ts'

@@ -22,6 +22,7 @@ import { meshPool, batchStencil, stencilMesh, clipTransform } from './geometry.t
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
 
 type FigureLook = {
+  mode: 'RETRO' | 'PHYSICAL'
   mesh: ShaderSource
   splat: ShaderSource
   inputs(batch: Batch, transform: Float32Array): Record<string, InputValue>
@@ -45,7 +46,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
     const { width, height } = colour.description
     const { geometry, uniforms, joints } = batch
     const cloth = drawnCloth(batch)
-    const features: string[] = []
+    const features: string[] = look ? [look.mode] : []
     const indexed = buffers.bind(batch, features)
     // Preparing sprite geometry also supplies the facing texture used by spriteInputs.
     const meshGeometry = indexed?.geometry ?? cache.geometry(batch, splat, !!(look || joints))

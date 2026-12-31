@@ -1,10 +1,10 @@
+import { mesh as meshShader } from '../../../src/shaders/forward/programs.ts'
 import { expect, test } from 'bun:test'
 import type { RenderOwner } from '@automataframework/core/render'
 import { bufferKey } from '../../../src/figure-draw/parts/buffers.ts'
 import { dispose, own, type Lifetime } from '../../../src/geometry/lifetime.ts'
 import { paintedVertices, rememberColours, withoutTint } from '../../../src/geometry/vertex-colour.ts'
 import { surfaceCache } from '../../../src/render-graph/geometry/surfaces.ts'
-import { retroMesh } from '../../../src/shaders/retro/figures/figure.ts'
 
 function textures() {
   const uploads: number[][] = []
@@ -37,7 +37,7 @@ test('cached and instanced draws share clamped vertex light until the model is r
   const { owner, active, uploads } = textures()
   const cache = surfaceCache(owner, false)
   const batch = { geometry, uniforms: data }
-  const command = { shader: retroMesh, data, vertices, batch }
+  const command = { shader: meshShader, data, vertices, batch }
   const painted = cache.bind(command).inputs.painted
   expect(painted).toBeDefined()
   const instances = new Float32Array(32)
@@ -79,7 +79,7 @@ test('live geometry refreshes and grows painted records without retaining earlie
     const geometry = { vertices }
     bufferKey.set(geometry, slot)
     paintedVertices.set(vertices, new Uint8Array(count * 3).fill(value))
-    return cache.bind({ vertices, shader: retroMesh, data, batch: { geometry, uniforms: data } }).inputs.painted
+    return cache.bind({ vertices, shader: meshShader, data, batch: { geometry, uniforms: data } }).inputs.painted
   }
   const first = bind(3, 42)
   expect(first).toBeDefined()

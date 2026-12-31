@@ -255,7 +255,7 @@ export async function stage(api: Api) {
   const shadowCulling: string[] = []
   const program = programs.program
   programs.program = (shader, choice, state) => {
-    if (shader.name === 'vintage mesh' && choice?.features?.includes('DEPTH_ONLY'))
+    if (shader.name === 'forward mesh' && choice?.features?.includes('RETRO') && choice.features.includes('DEPTH_ONLY'))
       shadowCulling.push(state?.cull ?? 'none')
     return program(shader, choice, state)
   }

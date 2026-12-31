@@ -90,7 +90,7 @@ export function forwardReference(api: string) {
       finish((i) => (person ? figure(i, name === 'splat') : name === 'pond' ? pond(i) : material(i, power, hdr)))
     const alpha = person ? 204 : 255
     const tail = [...labels, depth(person ? 0.6 : 0.4)]
-    const key = 'modern ' + name
+    const key = 'forward ' + name
     results[key] = [...colour(false), alpha, ...tail]
     results[key + ' depth'] = [0, 0, 0, 0, ...labels, depth(person ? 0.45 : 0.25)]
     const normal = name === 'splat' ? [128, 0, 128, 0] : [128, 128, 255, person ? 133 : 153]

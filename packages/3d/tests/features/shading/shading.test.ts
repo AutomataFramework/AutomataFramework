@@ -1,3 +1,4 @@
+import { historicalKey } from '../../lib/shader-history.ts'
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -71,6 +72,12 @@ test('S30 the draw and scene component win over the file and a pooled draw forge
   expect(next.solid.draws[0]?.shading ?? 'lit').toBe('lit')
 })
 
+const variant = (entry: PipelineManifest['entries'][number]) =>
+  [
+    entry.source,
+    ...(entry.choice?.features?.filter((feature) => feature === 'RETRO' || feature === 'PHYSICAL') ?? []),
+  ].join(' ')
+
 test('S30 warms only the shading variants named by the game', async () => {
   using host = createSimulationHost()
   const renderer = fixtureRenderer(host)
@@ -95,8 +102,15 @@ test('S30 warms only the shading variants named by the game', async () => {
   for (const entry of baseline) expect(ids).toContain(entry.id)
   expect(await list('lit')).toEqual(baseline)
   const unlit = (await list('unlit')).filter((entry) => entry.choice?.features?.includes('UNLIT'))
-  expect(new Set(unlit.map((entry) => entry.source))).toEqual(
-    new Set(['plain mesh', 'plain splat', 'vintage mesh', 'vintage splat', 'modern mesh', 'modern splat']),
+  expect(new Set(unlit.map(variant))).toEqual(
+    new Set([
+      'plain mesh',
+      'plain splat',
+      'forward mesh RETRO',
+      'forward splat RETRO',
+      'forward mesh PHYSICAL',
+      'forward splat PHYSICAL',
+    ]),
   )
   const raw = (await list('raw')).filter((entry) => entry.choice?.features?.includes('RAW'))
   expect(new Set(raw.map((entry) => entry.source))).toEqual(new Set(['plain mesh', 'plain splat']))
@@ -107,8 +121,8 @@ test('S30 warms only the shading variants named by the game', async () => {
     { shading: 'unlit', filter: 'linear', cutout: 0 },
   )
   const programs = (await list()).filter((entry) => entry.source.endsWith(' sprite'))
-  expect(new Set(programs.map((entry) => entry.source))).toEqual(
-    new Set(['plain sprite', 'vintage sprite', 'modern sprite']),
+  expect(new Set(programs.map(variant))).toEqual(
+    new Set(['plain sprite', 'forward sprite RETRO', 'forward sprite PHYSICAL']),
   )
   expect(programs.every((entry) => entry.geometry === 'sprite2D')).toBe(true)
   for (const entry of programs) {
@@ -119,7 +133,12 @@ test('S30 warms only the shading variants named by the game', async () => {
       expect(entry.targets).toEqual(plain ? [colour] : [colour, 'depth24plus'])
       expect(entry.state?.depth).toEqual({ test: !plain, write: false })
     }
-    if (features.includes('DEPTH_ONLY')) expect(features).toEqual(['DEPTH_ONLY'])
+    if (features.includes('DEPTH_ONLY'))
+      expect(features).toEqual(
+        entry.source === 'plain sprite'
+          ? ['DEPTH_ONLY']
+          : ['DEPTH_ONLY', features.includes('RETRO') ? 'RETRO' : 'PHYSICAL'],
+      )
   }
 })
 
@@ -140,12 +159,12 @@ test('K-59 preserves the 22 preset files and every retained A-24d program hash',
   // M4A.0c retires two display variants on each backend in all three generations.
   expect(inherited.filter((row) => row.includes(' | vintage screen | '))).toHaveLength(4)
   expect(inherited).toHaveLength(509)
-  expect(createHash('sha256').update(inherited.join('\n')).digest('hex')).toBe(
+  expect(createHash('sha256').update(inherited.map(historicalKey).join('\n')).digest('hex')).toBe(
     'b1b7666836531a31486803ea47a4c10005ac38ad7ae9d4c3210544abf4366197',
   )
-  const previous = inherited.filter((row) => !/ \| (plain|vintage|modern) sprite \| /.test(row))
+  const previous = inherited.filter((row) => !/ \| (plain|forward) sprite \| /.test(row))
   expect(previous).toHaveLength(397)
-  expect(createHash('sha256').update(previous.join('\n')).digest('hex')).toBe(
+  expect(createHash('sha256').update(previous.map(historicalKey).join('\n')).digest('hex')).toBe(
     '5a3aafa06931973c9641e25d4fa94bff9c45d5004922783a5faff2c7f2d041e9',
   )
   const added = previous.filter((row) => row.includes(' | quadCard | CUTOUT |'))
@@ -154,7 +173,7 @@ test('K-59 preserves the 22 preset files and every retained A-24d program hash',
     .filter((row) => !added.includes(row) && !/UNLIT|RAW|INSTANCES/.test(row))
     .map((row) => row.replace(' | quadCard | ', ' | sprite card 2D | '))
   expect(old).toHaveLength(241)
-  expect(createHash('sha256').update(old.join('\n')).digest('hex')).toBe(
+  expect(createHash('sha256').update(old.map(historicalKey).join('\n')).digest('hex')).toBe(
     '351a4a8c96c03321aac7229ae9448fbb4e21b2c95ab89eea48da960977c84c83',
   )
 })

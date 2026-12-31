@@ -472,6 +472,7 @@
   "zoomOut": "缩小",
   "findMe": "我的位置",
   "fitMap": "显示全图",
+  "rotateMinimap": "旋转小地图",
   "addPin": "添加标记",
   "removePin": "移除标记",
   "travelHere": "前往这里",

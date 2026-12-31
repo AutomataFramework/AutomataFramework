@@ -336,6 +336,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Roomcode1Inputs */
 /** @typedef {{}} Roomopen1Inputs */
 /** @typedef {{}} Roomsays1Inputs */
+/** @typedef {{}} Rotateminimap1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
 /** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Rowposition1Inputs */
 /** @typedef {{}} RumbleInputs */
@@ -5430,6 +5431,21 @@ const roomsays1 = /** @type {((inputs?: Roomsays1Inputs, options?: { locale?: "e
 	return __en.roomsays1(inputs)
 });
 export { roomsays1 as "roomSays" }
+/**
+* | output |
+* | --- |
+* | "Rotate minimap" |
+*
+* @param {Rotateminimap1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const rotateminimap1 = /** @type {((inputs?: Rotateminimap1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Rotateminimap1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.rotateminimap1(inputs)
+	return __en.rotateminimap1(inputs)
+});
+export { rotateminimap1 as "rotateMinimap" }
 /**
 * | output |
 * | --- |

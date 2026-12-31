@@ -23,6 +23,7 @@
   "ui-shop",
   "ui-skills",
   "ui-map/drawing",
+  "ui-map/minimap",
   "ui-map",
   "ui-tips",
   "ui-journal",

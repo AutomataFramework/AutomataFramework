@@ -52,14 +52,19 @@ async function checkFloor(container: Locator, padding: number) {
       const drawing = element as SVGSVGElement
       const box = drawing.getBBox()
       const { clientWidth, clientHeight } = drawing.parentElement!
-      const scale = Math.min((clientWidth - 2 * inset) / bounds.width, (clientHeight - 2 * inset) / bounds.height)
+      const tracking = drawing.closest('.hud') !== null
+      const scale = tracking
+        ? (clientWidth * 3) / bounds.width
+        : Math.min((clientWidth - 2 * inset) / bounds.width, (clientHeight - 2 * inset) / bounds.height)
+      const left = tracking ? clientWidth / 2 + (bounds.x - 48) * scale : (clientWidth - bounds.width * scale) / 2
+      const top = tracking ? clientHeight / 2 + (bounds.y - 178) * scale : (clientHeight - bounds.height * scale) / 2
       const width = bounds.width * scale
       const height = bounds.height * scale
       return Math.max(
         Math.abs(box.width - width),
         Math.abs(box.height - height),
-        Math.abs(box.x - (clientWidth - width) / 2),
-        Math.abs(box.y - (clientHeight - height) / 2),
+        Math.abs(box.x - left),
+        Math.abs(box.y - top),
       )
     },
     { bounds: bounds2D, inset: padding },
@@ -70,10 +75,10 @@ async function checkFloor(container: Locator, padding: number) {
   return error
 }
 
-test('the minimap and Map screen fit the same five paths', async ({ page }) => {
+test('the minimap tracks the player while the Map screen fits the same five paths', async ({ page }) => {
   const game = await uiGame(false, geometry)
   try {
-    await prepareScene(page, { frame: 'se-p', view: 'hud', context: 'talk' })
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
     await open(page, game.url)
     const errors: number[] = []
     // oxlint-disable no-await-in-loop -- both views use the same page and resize it in sequence
@@ -172,6 +177,78 @@ test('map markers share a drawing but only the Map tab has individual buttons', 
     expect(sizes.every(([width, height]) => width === 44 && height === 44)).toBe(true)
     await button('Forge').click()
     await expect(page.locator('.game-screen article')).toBeVisible()
+  } finally {
+    await game.close()
+  }
+})
+
+test('the Map chip turns the floor and marker around the player at four headings', async ({ page }, info) => {
+  const game = await uiGame(false, geometry)
+  try {
+    await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
+    await open(page, game.url + '&radar')
+    const mini = page.locator('.hud button:has(.drawing)')
+    const drawing = mini.locator('.drawing')
+    const chip = page.getByRole('button', { name: 'Rotate minimap' })
+    const turn = async (on: boolean) => {
+      await mini.click()
+      await expect(chip).toHaveAttribute('aria-pressed', String(!on))
+      await chip.click()
+      await expect(chip).toHaveAttribute('aria-pressed', String(on))
+      await page.locator('.game-screen [data-tab-bar] > button').last().click()
+      await expect(mini).toBeVisible()
+    }
+    await expect(mini.locator('[data-kind="entity"]')).toBeVisible()
+    // oxlint-disable no-await-in-loop -- one player changes heading and switches modes in the same game
+    for (const rotating of [false, true]) {
+      if (rotating) await turn(true)
+      for (const [heading, east, down] of [
+        [0, 32, -16],
+        [90, -16, -32],
+        [180, -32, 16],
+        [-90, 16, 32],
+      ] as const) {
+        await page.evaluate((angle) => {
+          document.documentElement.dataset['heading'] = String(angle)
+        }, heading)
+        const direction = rotating ? 0 : heading
+        await expect(mini.locator(':scope > span')).toHaveCSS('rotate', direction + 'deg')
+        await expect(mini.locator('[data-kind="player"] svg')).toHaveCSS('rotate', direction - 90 + 'deg')
+        await expect(mini.getByText('N', { exact: true })).toHaveCount(rotating ? 1 : 0)
+        await expect
+          .poll(() =>
+            drawing.evaluate(
+              (root, offset) => {
+                const box = root.getBoundingClientRect()
+                const x = box.left + box.width / 2
+                const y = box.top + box.height / 2
+                const scale = box.width / 2 / (640 / 6)
+                const center = (kind: string) => {
+                  const rect = root.querySelector('[data-kind="' + kind + '"]')!.getBoundingClientRect()
+                  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+                }
+                const player = center('player')
+                const entity = center('entity')
+                const projected = new DOMPoint(80, 162).matrixTransform(root.querySelector('g')!.getScreenCTM()!)
+                const targetX = x + offset.x * scale
+                const targetY = y + offset.y * scale
+                return Math.max(
+                  Math.hypot(player.x - x, player.y - y),
+                  Math.hypot(entity.x - targetX, entity.y - targetY),
+                  Math.hypot(projected.x - targetX, projected.y - targetY),
+                )
+              },
+              rotating ? { x: east, y: down } : { x: 32, y: -16 },
+            ),
+          )
+          .toBeLessThanOrEqual(0.5)
+        if (heading === 90)
+          await mini.screenshot({ path: info.outputPath(rotating ? 'player-up.png' : 'north-up.png') })
+      }
+    }
+    // oxlint-enable no-await-in-loop
+    await turn(false)
+    await expect(mini.getByText('N', { exact: true })).toHaveCount(0)
   } finally {
     await game.close()
   }

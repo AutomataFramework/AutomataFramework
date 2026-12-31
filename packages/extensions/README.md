@@ -207,8 +207,9 @@ const places = facing
   : []
 ```
 
-In the shell, `host.facing()` consumes the latest heading once. A turning 2D view can supply
-it with `faceFrom(own, { position2D, degrees })`. Degrees run clockwise from north.
+Supply a turning view with `faceFrom(own, { position2D, degrees })`. Degrees run clockwise from north.
+The shell samples it once per drawn tick. The compass and minimap can both read that sample through
+`host.facing()` or subscribe to `host.parts.facing`.
 
 The default span is 180 degrees. Each place has a `share` from −1 (left) to 1 (right).
 A mark outside the span stays at the edge with `side` set to `left` or `right`. Marks closer
@@ -297,6 +298,14 @@ Set `markers.rooms` or `markers.places` to `false` to hide either automatic laye
 Call `marker(simulation, { kind: 'entity', id: 'guide', glyph: 'person', position2D })` each tick to
 track a guide. An entity without a known glyph appears as a dot. Use `kind: 'waypoint'` for a ringed
 diamond. Give a marker a translated `label` key for its Map button. The minimap opens the Map tab.
+
+The minimap keeps the player marker centred. Set `range` to the distance from the player to the side
+edge in map units. It defaults to one sixth of the map’s longer side. North stays up unless the HUD
+item sets `heading: 'player'`, which turns the map and marks north on its rim. Without `faceFrom`,
+the cone appears after the player moves at least one map unit and follows the last such move.
+
+The Map tab’s **Rotate minimap** button saves the choice across visits. The shell setting
+`minimapHeading` starts at 0 for the game’s default. Set it to 1 for north up or 2 for player up.
 
 A picture needs `bounds2D` with an origin and positive dimensions unless a source supplies its extent.
 

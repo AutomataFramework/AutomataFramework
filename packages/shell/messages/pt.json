@@ -473,6 +473,8 @@
   "findMe": "Me localizar",
   "fitMap": "Ajustar mapa",
   "rotateMinimap": "Girar minimapa",
+  "setWaypoint": "Definir destino",
+  "clearWaypoint": "Remover destino",
   "addPin": "Adicionar marcador",
   "removePin": "Remover marcador",
   "travelHere": "Viajar para cá",

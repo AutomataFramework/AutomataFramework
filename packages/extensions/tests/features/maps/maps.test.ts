@@ -15,6 +15,9 @@ import {
 } from '@automataframework/core'
 import {
   canTravel,
+  clearWaypoint,
+  mapWaypoint,
+  setWaypoint,
   findPlace,
   mapPins,
   mapKind,
@@ -137,6 +140,53 @@ test('only a rule can reveal a place while a player may add and remove pins', ()
   expect(mapPins(file, memory)).toHaveLength(1)
   rules.command(simulation, memory, { name: 'map.unpin', params: { map: 'town', slot: 0 } }, options)
   expect(mapPins(file, memory)).toEqual([])
+})
+
+test('a waypoint replaces only its own map destination and rejects invalid coordinates without writing', () => {
+  const memory = createRuleMemory()
+  expect(mapWaypoint(file, memory)).toBeNull()
+  expect(clearWaypoint(file, memory)).toBe(false)
+  expect(setWaypoint(file, memory, { x: NaN, y: 1 })).toBe(false)
+  expect(memory).toEqual(createRuleMemory())
+  expect(setWaypoint(file, memory, position2D)).toBe(true)
+  expect(setWaypoint(file, memory, { x: -0.4, y: 3.8 })).toBe(true)
+  expect(setWaypoint(file, memory, { x: 12, y: Infinity })).toBe(false)
+  expect(setWaypoint(file, memory, { x: 2 ** 53, y: 0 })).toBe(false)
+  expect(mapWaypoint(file, memory)).toEqual({ x: 0, y: 4 })
+  expect(mapWaypoint({ ...file, id: 'island' }, memory)).toBeNull()
+  expect(mapPins(file, memory)).toEqual([])
+  expect(clearWaypoint(file, memory)).toBe(true)
+  expect(mapWaypoint(file, memory)).toBeNull()
+})
+
+test('a saved waypoint survives loading and replays the same player commands', () => {
+  const set = { name: 'map.waypoint', params: { map: file.id, ...position2D } }
+  const clear = { name: 'map.unwaypoint', params: { map: file.id } }
+  const after = checkReplay(
+    {
+      init,
+      update(state, _inputs, simulation) {
+        if (state.tick === 0 || state.tick === 2)
+          expect(
+            manager.command(simulation, state.game.memory, state.tick ? clear : set, {
+              tick: state.tick,
+              player: 0,
+              subject: state.game,
+            }),
+          ).toBe(true)
+        return state
+      },
+    },
+    2,
+    4,
+    ({ memory }) => expect(mapWaypoint(file, memory)).toEqual(position2D),
+  )
+  expect(mapWaypoint(file, after.memory)).toBeNull()
+  const recording = recordPlay(game, { seed: 42, players: 1 })
+  recording.push([{ ...idle, commands: [set] }])
+  const replay = replayPlay(game, recording.finish())
+  expect(replay.same).toBe(true)
+  expect(mapWaypoint(file, replay.state.game.memory)).toEqual(position2D)
 })
 
 test('B23: travel requires discovery, open conditions, life and an idle level queue', () => {

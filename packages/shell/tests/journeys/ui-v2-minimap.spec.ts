@@ -45,12 +45,22 @@ const geometry: MapGeometryFile = {
 
 async function checkFloor(container: Locator, padding: number) {
   const svg = container.locator(':scope > svg')
-  await expect(svg.locator('path')).toHaveCount(5)
+  await expect(svg.locator('g[transform] path')).toHaveCount(5)
+  await expect(svg.locator('[data-layer="route-under"]')).toHaveCount(1)
+  await expect(svg.locator('[data-layer="route"]')).toHaveCount(1)
   await expect(svg.locator('rect, line, image')).toHaveCount(0)
   const error = await svg.evaluate(
     (element, { bounds, inset }) => {
       const drawing = element as SVGSVGElement
-      const box = drawing.getBBox()
+      const group = drawing.querySelector('g')!
+      const local = group.getBBox()
+      const scaleMatrix = drawing.getScreenCTM()!.inverse().multiply(group.getScreenCTM()!)
+      const box = {
+        x: local.x * scaleMatrix.a + scaleMatrix.e,
+        y: local.y * scaleMatrix.d + scaleMatrix.f,
+        width: local.width * scaleMatrix.a,
+        height: local.height * scaleMatrix.d,
+      }
       const { clientWidth, clientHeight } = drawing.parentElement!
       const tracking = drawing.closest('.hud') !== null
       const scale = tracking
@@ -120,7 +130,8 @@ test('8192 points stay within the build and tick budgets', async ({ page }) => {
     await prepareScene(page, { frame: 'desk', view: 'hud', context: 'talk' })
     await open(page, game.url + '&measure-map')
     await expect(page.locator('.hud .drawing > svg image')).toHaveCount(1)
-    await expect(page.locator('.hud .drawing > svg path')).toHaveCount(0)
+    await expect(page.locator('.hud .drawing > svg g[transform] path')).toHaveCount(0)
+    await expect(page.locator('.hud .drawing [data-layer="route"]')).toHaveAttribute('d', 'M48 178L1050 140')
     await page.waitForFunction(() => 'measureMap' in window)
     const result = await page.evaluate(
       (file) => (window as Window & typeof globalThis & { measureMap: typeof measureMap }).measureMap(file),
@@ -247,6 +258,23 @@ test('the Map chip turns the floor and marker around the player at four headings
             ),
           )
           .toBeLessThanOrEqual(0.5)
+        const angle = Math.atan2(-38, 1002) - ((rotating ? heading : 0) * Math.PI) / 180
+        const chevron = mini.locator('[data-objective]')
+        await expect(chevron).toBeVisible()
+        const error = await chevron.evaluate((element, expected) => {
+          const box = element.getBoundingClientRect()
+          const frame = element.parentElement!
+          const bounds = frame.getBoundingClientRect()
+          const x = box.left + box.width / 2 - bounds.left - frame.clientLeft
+          const y = box.top + box.height / 2 - bounds.top - frame.clientTop
+          const inset = Math.min(x, y, frame.clientWidth - x, frame.clientHeight - y)
+          const bearing = Math.atan2(y - frame.clientHeight / 2, x - frame.clientWidth / 2)
+          const rotation = (parseFloat(getComputedStyle(element).rotate) * Math.PI) / 180
+          return { inset, direction: Math.cos(bearing - expected), rotation: Math.cos(rotation - expected) }
+        }, angle)
+        expect(error.inset).toBeCloseTo(10, 1)
+        expect(error.direction).toBeCloseTo(1, 4)
+        expect(error.rotation).toBeCloseTo(1, 4)
         if (heading === 90)
           await mini.screenshot({ path: info.outputPath(rotating ? 'player-up.png' : 'north-up.png') })
       }

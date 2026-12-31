@@ -11,7 +11,7 @@ import {
   type Manifest,
   type QualityLevel,
 } from '@automataframework/core'
-import { addModel, camera, module3D, plainLook, render } from '@automataframework/3d'
+import { addModel, camera, module3D, plainLook, render } from '../../../3d/src/index.ts'
 import { decodeShards, resolveScene, type Scene3D } from '@automataframework/3d/scene'
 import { addBody3D, loadPhysics3D, physicsModule3D, worldQuery3D } from '@automataframework/physics'
 import { commands3D, drawScene } from '../../../3d/src/draw/commands.ts'

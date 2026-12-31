@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { builtScene, decodeShards } from '@automataframework/3d/scene'
+import { glb } from '../../../../3d/tests/lib/glb.ts'
 import { buildEnvironment, checkBuiltEnvironment, coarseBakeProfile } from '../../../src/environment/build.ts'
 import { project } from './environment.ts'
 
@@ -66,4 +67,25 @@ test('a prefab instance bakes its own transformed cells and tracks changes to it
   expect(cells.every(({ centre }) => centre.x > 6.5 && centre.x < 7.5)).toBe(true)
   write(8)
   expect(checkBuiltEnvironment(game.cwd, content, coarseBakeProfile)).toHaveLength(1)
+})
+
+test('two breakable objects sharing one model bake separate shards and list the source once', () => {
+  using game = project()
+  const assets = [{ id: 'crate', kind: 'model3D', path: 'crate.glb' }]
+  writeFileSync(join(game.root, 'automata.json'), JSON.stringify({ content: game.content, assets }))
+  writeFileSync(join(game.root, 'crate.glb'), glb())
+  const components = { fracture3D: { cells: 4, seed: 7, inside: 'wood' } }
+  const objects = ['east', 'west'].map((id, index) => ({
+    id,
+    model: 'crate',
+    components,
+    position3D: { x: index * 5, y: 0, z: 0 },
+  }))
+  writeFileSync(join(game.root, 'room.json'), JSON.stringify({ kind: 'scene3D', format: 2, id: 'room', objects }))
+  expect(buildEnvironment(game.cwd, 'yard', coarseBakeProfile)).toEqual({ ok: true, value: ['yard'] })
+  const folder = join(game.root, 'built/yard')
+  const manifest = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8'))
+  expect(manifest.sources.filter(({ path }: { path: string }) => path === 'public/crate.glb')).toHaveLength(1)
+  for (const { id } of objects)
+    expect(decodeShards(readFileSync(join(folder, 'shards.' + id + '.bin')))).toHaveLength(4)
 })

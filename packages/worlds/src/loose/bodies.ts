@@ -1,19 +1,16 @@
-import {
-  add3D,
-  particlesAt3D,
-  rendererHost,
-  ticksPerSecond,
-  type Emitter,
-  type Quaternion,
-  type Renderer,
-  type Vector3D,
-} from '@automataframework/core'
+import { add3D, particlesAt3D, rendererHost, ticksPerSecond } from '@automataframework/core'
+import type { Emitter, Quaternion, Renderer, Vector3D } from '@automataframework/core'
 import { compose, multiply, type detach, type Matrix4 } from '@automataframework/3d/scene'
 
 export type Pose = { position3D: Vector3D; rotation3D: Quaternion }
 export type Chunk = Omit<ReturnType<typeof detach>, 'sockets' | 'id' | 'scale3D'> & { figure: string }
 const looseDrawing = Symbol.for('@automataframework/3d/loose')
-type Drawing = Pick<typeof import('@automataframework/3d'), 'drawFigure' | 'drawBox'>
+type FigurePose = { root: number[]; matrices: number[] }
+type FigureOptions = { looseRegions: Uint32Array; owner: number }
+type BoxPlacement = { position3D: Vector3D; scale3D: Vector3D; color: string; material?: string }
+type DrawFigure = (renderer: Renderer, figure: string, pose: FigurePose, options: FigureOptions) => void
+type DrawBox = (renderer: Renderer, placement: BoxPlacement) => void
+type Drawing = { drawFigure: DrawFigure; drawBox: DrawBox }
 const dust: Emitter = {
   kind: 'emitter',
   format: 1,

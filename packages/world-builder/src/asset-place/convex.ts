@@ -35,8 +35,9 @@ export function sceneTriangles(
     return boxTriangles(undefined, world)
   }
   if (!/^(?:[\w.-]+\/)*[\w.-]+\.glb$/.test(path) || path.split('/').includes('..')) throw Error('Use a local GLB.')
-  const bytes = readFileSync(local(cwd, 'public/' + path))
-  sources.push({ path: 'public/' + path, sha256: bakeDigest(bytes) })
+  const source = 'public/' + path
+  const bytes = readFileSync(local(cwd, source))
+  if (!sources.some((entry) => entry.path === source)) sources.push({ path: source, sha256: bakeDigest(bytes) })
   const coordinates: number[] = []
   for (const { positions, indices } of placedMeshes3D(bytes))
     for (const index of indices) {

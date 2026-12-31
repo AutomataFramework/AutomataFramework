@@ -32,6 +32,7 @@ export function detachPart3D(target: Engine | Simulation, figure?: string, regio
 
 /** Register breakable pieces and break one on the first tick.
  * @param engine - Builder for the game.
+ * @param simulation - Running simulation in which to break the piece immediately.
  * @param piece - Scene object path matching the body and partition.
  * @example `breakPiece3D(engine, 'panel')`
  */

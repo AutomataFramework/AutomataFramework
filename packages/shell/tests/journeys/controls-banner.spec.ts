@@ -146,7 +146,7 @@ test('10c-strip: a game that says where the strip goes has it there, under its p
     await expect(page.locator('body > div:first-child .automata-controls-banner')).toHaveCount(0)
     expect(band.y).toBeGreaterThanOrEqual(pane.y + pane.height - 1)
     expect(pane.y).toBeGreaterThanOrEqual(part.y + part.height - 1)
-    expect(band.height).toBe(96)
+    expect(band.height).toBe((await slideNow(page)) === 'touch' ? 34 : 96)
     // The game is not lifted: its box fills its part to the bottom.
     expect(game).toEqual({ x: part.x, y: part.y, width: part.width, height: part.height })
     expect(place.height).toBe(band.height)
@@ -184,10 +184,7 @@ test('10c-strip-full: Full screen in the bar takes a strip placed outside the ga
   }
 })
 
-test('2, 3: under the game and never over it, at a fixed height that no slide, screen or language changes', async ({
-  page,
-  served,
-}) => {
+test('2, 3: under the game and never over it, at a height set by the slide and width', async ({ page, served }) => {
   const copy = await framed(served.built, top)
   try {
     await opened(page, copy.url)
@@ -196,7 +193,9 @@ test('2, 3: under the game and never over it, at a fixed height that no slide, s
     const canvas = await page.locator('canvas').boundingBox()
     const bar = await page.getByRole('banner').boundingBox()
     if (!band || !canvas || !bar) throw new Error('the strip, the canvas and the bar should all show')
-    expect(band.height).toBe(width >= 720 ? 64 : 96)
+    const touch = (await slideNow(page)) === 'touch'
+    const fullHeight = width >= 720 ? 64 : 96
+    expect(band.height).toBe(touch ? 34 : fullHeight)
     expect(band.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1)
     expect(bar.y + bar.height).toBeLessThanOrEqual(canvas.y + 1)
     const others = [
@@ -207,21 +206,21 @@ test('2, 3: under the game and never over it, at a fixed height that no slide, s
       for (const other of others) expect(overlap(part, other)).toBe(false)
     }
 
-    // Another slide, a menu and another language leave the strip and the game as they were.
-    // The slide the strip opened on is at one end: the other way is the button that is not dimmed.
-    await strip(page)
-      .getByRole('button', { name: /^(Previous|Next)$/ })
-      .and(page.locator(':enabled'))
-      .first()
-      .dispatchEvent('click')
+    if (touch) await swipeNext(page)
+    else await strip(page).getByRole('button', { name: 'Previous' }).dispatchEvent('click')
+    await expect(strip(page)).toHaveAttribute('data-slide', 'pad')
+    await expect(strip(page)).toHaveCSS('height', fullHeight + 'px')
+    await frames(page, 3)
+    const resized = await page.locator('canvas').boundingBox()
+    if (!touch) expect(resized).toEqual(canvas)
     await page.evaluate(() => window['__automata'].send('pause'))
     await page.evaluate(() => window['__automata'].send('settings'))
     await page.evaluate(() => window['__automata'].send('language'))
     // Picked without a mouse: on the phone a mouse click is the mouse in use, which rightly hides the touch controls.
     await page.getByRole('radio', { name: 'Español' }).dispatchEvent('click')
     await expect(strip(page)).toHaveAttribute('aria-label', 'Controles')
-    expect((await strip(page).boundingBox())?.height).toBe(band.height)
-    expect(await page.locator('canvas').boundingBox()).toEqual(canvas)
+    expect((await strip(page).boundingBox())?.height).toBe(fullHeight)
+    expect(await page.locator('canvas').boundingBox()).toEqual(resized)
   } finally {
     await copy.close()
   }
@@ -639,6 +638,12 @@ test('11: the pad slide draws its buttons as pictures, each with its name', asyn
   }
 })
 
+async function swipeNext(page: Page) {
+  await strip(page)
+    .locator('.slides')
+    .evaluate((slides) => slides.scrollBy({ left: slides.clientWidth, behavior: 'instant' }))
+}
+
 test('12: Previous and Next change the slide, dimmed at each end; so do a swipe and the arrows', async ({
   page,
   served,
@@ -648,29 +653,27 @@ test('12: Previous and Next change the slide, dimmed at each end; so do a swipe 
     await opened(page, copy.url)
     const previous = strip(page).getByRole('button', { name: 'Previous' })
     const next = strip(page).getByRole('button', { name: 'Next' })
+    const touch = info.project.name !== 'computer'
+    if (touch) {
+      await expect(strip(page).locator('.turn')).toHaveCount(0)
+      await swipeNext(page)
+      await slideAfter(page, 'pad')
+      expect(await deviceNow(page)).toBe('touch')
+    }
     for (const button of [previous, next]) {
       // oxlint-disable-next-line no-await-in-loop -- one button at a time
       const size = await button.boundingBox()
       expect(size?.width).toBeGreaterThanOrEqual(44)
       expect(size?.height).toBeGreaterThanOrEqual(44)
     }
-    const touch = info.project.name !== 'computer'
-    const press = (button: Locator): Promise<void> => (touch ? button.tap() : button.click())
     if (touch) {
-      await expect(previous).toBeDisabled()
-      await press(next)
-      await slideAfter(page, 'pad')
-      expect(await deviceNow(page)).toBe('touch')
-      // A swipe: the slides scrolled one along.
-      await strip(page)
-        .locator('.slides')
-        .evaluate((slides) => slides.scrollBy({ left: slides.clientWidth, behavior: 'instant' }))
+      await next.tap()
       await slideAfter(page, 'desk')
       await expect(next).toBeDisabled()
       return
     }
     await expect(next).toBeDisabled()
-    await press(previous)
+    await previous.click()
     await slideAfter(page, 'pad')
     expect(await deviceNow(page)).toBe('keys')
     // The arrows with the focus in the strip: neither the game nor the menu hears them.
@@ -680,9 +683,8 @@ test('12: Previous and Next change the slide, dimmed at each end; so do a swipe 
     await frames(page, 20)
     await page.keyboard.up('ArrowLeft')
     await slideAfter(page, 'touch')
-    await expect(previous).toBeDisabled()
-    // At the end the dimmed button gives the focus to the other one, so the arrows still work here.
-    await expect(next).toBeFocused()
+    await expect(strip(page).locator('.turn')).toHaveCount(0)
+    await expect(strip(page).locator('.slides')).toBeFocused()
     expect((await players(page))[0]?.x).toBe(before?.x)
     await page.keyboard.press('ArrowRight')
     await slideAfter(page, 'pad')

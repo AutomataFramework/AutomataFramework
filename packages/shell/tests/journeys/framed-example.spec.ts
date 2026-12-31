@@ -169,12 +169,11 @@ test.describe('310 × 496 frame', () => {
           await document.fonts.ready
         })
         const banner = await strip.boundingBox()
-        const name = await touch.locator('.name').boundingBox()
+        await expect(touch.locator('.name')).toHaveCount(0)
         const hint = await line.boundingBox()
-        if (!banner || !name || !hint) throw new Error('Missing strip, device name or touch hint')
-        expect(banner.height).toBe(96)
-        expect(name.y).toBeGreaterThanOrEqual(banner.y)
-        expect(hint.y).toBeGreaterThanOrEqual(name.y + name.height)
+        if (!banner || !hint) throw new Error('Missing strip or touch hint')
+        expect(banner.height).toBe(34)
+        expect(hint.y).toBeGreaterThanOrEqual(banner.y)
         expect(hint.y + hint.height).toBeLessThanOrEqual(banner.y + banner.height)
         const size = await line.evaluate((part) => ({
           overflow: part.scrollWidth - part.clientWidth,
@@ -185,7 +184,9 @@ test.describe('310 × 496 frame', () => {
         }))
         expect(size.overflow).toBeLessThanOrEqual(0)
         expect(size.height).toBeLessThanOrEqual(hint.height)
-        expect(size.rows).toBeLessThanOrEqual(2)
+        expect(size.rows).toBeLessThanOrEqual(1)
+        await page.keyboard.press('Shift')
+        await expect(strip).toHaveAttribute('data-slide', 'desk')
         await expect(strip.locator('.slide').last().locator('.line')).toHaveClass(/more/)
       } finally {
         await copy.close()

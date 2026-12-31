@@ -22,6 +22,7 @@ import {
   walkTo,
   withSixButtons,
 } from '../lib/fixture.ts'
+import { fit } from '../lib/notice-page.ts'
 
 type Point = { x: number; y: number }
 type Circle = Point & { radius: number }
@@ -781,6 +782,8 @@ test('the saving sign clears Pause and every touch ring by 8 px in a short frame
     await page.clock.install()
     await open(page, example.url, '?touch')
     await screenIs(page, 'play')
+    await fit(page, { name: 'short frame', viewport: { width: 640, height: 360 }, framed: 212 })
+    await expect(page.locator('.automata-shell')).toHaveCSS('height', '212px')
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500)
     await walkTo(page, 300, 160)
     const sign = page.locator('.automata-shell .saving')

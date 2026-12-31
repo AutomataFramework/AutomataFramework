@@ -1,0 +1,23 @@
+{
+  "name": "nodmoor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node make-assets.ts",
+    "dev": "node make-assets.ts && vite",
+    "build": "node make-assets.ts && vite build",
+    "check": "node make-assets.ts && automata check",
+    "typecheck": "tsc --noEmit",
+    "test": "bun ../../scripts/test.ts ./temp/nodmoor/tests"
+  },
+  "dependencies": {
+    "@automataframework/3d": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "@automataframework/shell": "workspace:*"
+  },
+  "devDependencies": {
+    "@automataframework/art": "workspace:*",
+    "@automataframework/tools": "workspace:*",
+    "vite": "8.4.0"
+  }
+}

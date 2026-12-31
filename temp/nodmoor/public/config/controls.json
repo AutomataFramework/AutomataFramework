@@ -1,0 +1,79 @@
+{
+  "format": 2,
+  "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "move",
+      "label": "Move",
+      "kind": "stick",
+      "keys": [
+        "KeyA",
+        "KeyD",
+        "KeyW",
+        "KeyS"
+      ],
+      "pad": [
+        "stick:left"
+      ]
+    },
+    {
+      "id": "act",
+      "label": "Look closer",
+      "kind": "button",
+      "keys": [
+        "Space",
+        "KeyF"
+      ],
+      "pad": [
+        "button:0"
+      ]
+    },
+    {
+      "id": "change",
+      "label": "Change",
+      "kind": "button",
+      "keys": [
+        "KeyC"
+      ],
+      "pad": [
+        "button:2"
+      ]
+    },
+    {
+      "id": "pinch",
+      "label": "Pinch awake",
+      "kind": "button",
+      "keys": [
+        "KeyX"
+      ],
+      "pad": [
+        "button:3"
+      ]
+    },
+    {
+      "id": "turn-right",
+      "label": "Turn right",
+      "kind": "button",
+      "keys": [
+        "KeyE"
+      ],
+      "pad": [
+        "button:5"
+      ]
+    },
+    {
+      "id": "turn-left",
+      "label": "Turn left",
+      "kind": "button",
+      "keys": [
+        "KeyQ"
+      ],
+      "pad": [
+        "button:4"
+      ]
+    }
+  ],
+  "players": []
+}

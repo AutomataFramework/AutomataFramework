@@ -1,0 +1,728 @@
+{
+  "format": 2,
+  "id": "nodmoor",
+  "uid": "uid://d62va69sgdkqg",
+  "name": "Nodmoor",
+  "size": [640, 360],
+  "look3D": "vintage",
+  "languages": [
+    "en"
+  ],
+  "start": "menu",
+  "content": [
+    {
+      "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "theme",
+      "uid": "uid://9b6lq9rnue368",
+      "kind": "theme",
+      "path": "config/theme.json"
+    },
+    {
+      "id": "doll",
+      "uid": "uid://e94n7ek8sk5f2",
+      "kind": "atmosphere3D",
+      "path": "content/doll.json"
+    },
+    {
+      "id": "landing",
+      "uid": "uid://6f1b36l6b4lsm",
+      "kind": "atmosphere3D",
+      "path": "content/landing.json"
+    },
+    {
+      "id": "marsh",
+      "uid": "uid://aensea2v4sf36",
+      "kind": "atmosphere3D",
+      "path": "content/marsh.json"
+    },
+    {
+      "id": "morning",
+      "uid": "uid://0rp74d5ji0fnh",
+      "kind": "atmosphere3D",
+      "path": "content/morning.json"
+    },
+    {
+      "id": "orchard",
+      "uid": "uid://6ac1istu559si",
+      "kind": "atmosphere3D",
+      "path": "content/orchard.json"
+    },
+    {
+      "id": "room",
+      "uid": "uid://9a8v3vrk2r470",
+      "kind": "atmosphere3D",
+      "path": "content/room.json"
+    },
+    {
+      "id": "under",
+      "uid": "uid://3d5ne5riahc43",
+      "kind": "atmosphere3D",
+      "path": "content/under.json"
+    },
+    {
+      "id": "washing",
+      "uid": "uid://0lico5hnogiqg",
+      "kind": "atmosphere3D",
+      "path": "content/washing.json"
+    },
+    {
+      "id": "access",
+      "uid": "uid://0b2cr2rvvk9us",
+      "kind": "screen",
+      "path": "screens/access.json"
+    },
+    {
+      "id": "colours",
+      "uid": "uid://1sebm2e1qc1h7",
+      "kind": "screen",
+      "path": "screens/colours.json"
+    },
+    {
+      "id": "controls-screen",
+      "uid": "uid://clb93qca1pfen",
+      "kind": "screen",
+      "path": "screens/controls-screen.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://e343slpuo480t",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "move-controls",
+      "uid": "uid://58npmqgetvsng",
+      "kind": "screen",
+      "path": "screens/move-controls.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "save",
+      "uid": "uid://9hgvo7h6shn87",
+      "kind": "screen",
+      "path": "screens/save.json"
+    },
+    {
+      "id": "saves",
+      "uid": "uid://5rn22f0m50j0s",
+      "kind": "screen",
+      "path": "screens/saves.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "sound",
+      "uid": "uid://4ocoo8chj9k7h",
+      "kind": "screen",
+      "path": "screens/sound.json"
+    },
+    {
+      "id": "win",
+      "uid": "uid://b4fr5ni42c1is",
+      "kind": "screen",
+      "path": "screens/win.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "fluff",
+      "uid": "uid://2diitkm8uqjsc",
+      "kind": "image",
+      "sha256": "d99a3a37d456557f05c71844f1f53c1cc28cfb9da053e93b918835fed56c0c55",
+      "bytes": 393,
+      "path": "pictures/fluff.png"
+    },
+    {
+      "id": "fruit-normal",
+      "uid": "uid://1j1v44lqasm7t",
+      "kind": "image",
+      "sha256": "41e87af5072048242a6c6840228fd12394b0872896fbbeb90bb8aa366b8a4fd2",
+      "bytes": 458,
+      "path": "pictures/fruit-normal.png"
+    },
+    {
+      "id": "fruit",
+      "uid": "uid://9b05i7clhar8n",
+      "kind": "image",
+      "sha256": "ed797d7641df484945c1f6a24cb1af4abba375ffd39a767e367a48e0fdf6f7e5",
+      "bytes": 464,
+      "path": "pictures/fruit.png"
+    },
+    {
+      "id": "glow",
+      "uid": "uid://54ku3elvtna4q",
+      "kind": "image",
+      "sha256": "9c818c7f659eb115f5af6d40ff0a123aec9ba8da53a6ae23374427686c9be6a1",
+      "bytes": 1873,
+      "path": "pictures/glow.png"
+    },
+    {
+      "id": "hare-glow",
+      "uid": "uid://bva7vmbe6ij61",
+      "kind": "image",
+      "sha256": "370d0596d7b7a7c16e4881345f1cb9cf621c9180f20ab54ca130f00a881f0d2d",
+      "bytes": 701,
+      "path": "pictures/hare-glow.png"
+    },
+    {
+      "id": "hare-normal",
+      "uid": "uid://8csquivk2dk23",
+      "kind": "image",
+      "sha256": "bbb7a7f1a45348434cf9efa56d3b72215ead7f6d994dc2cf707554f754f86785",
+      "bytes": 20094,
+      "path": "pictures/hare-normal.png"
+    },
+    {
+      "id": "hare",
+      "uid": "uid://fan1qdpojh4hd",
+      "kind": "image",
+      "sha256": "6e054ed985485440b9164a5ab51907e94d0a99b5e1f925d80e4b9571a88928da",
+      "bytes": 7623,
+      "path": "pictures/hare.png"
+    },
+    {
+      "id": "heron-glow",
+      "uid": "uid://785rbfj4ilvu3",
+      "kind": "image",
+      "sha256": "f6b4f723779afcd8148f5e4638e025daf3ee088b448b989f838bdc9f585a5542",
+      "bytes": 1605,
+      "path": "pictures/heron-glow.png"
+    },
+    {
+      "id": "heron-normal",
+      "uid": "uid://634n04nj9612l",
+      "kind": "image",
+      "sha256": "4396bf1d972ab5f43a2c61406f123ac5803218c9b11d0127693c828ae90d5fe2",
+      "bytes": 52977,
+      "path": "pictures/heron-normal.png"
+    },
+    {
+      "id": "heron",
+      "uid": "uid://fjrmkhdvfn28f",
+      "kind": "image",
+      "sha256": "23fc00f98c898a991f16d9afaf5a947b7f497480a6c6640c390ca8f1943db4b7",
+      "bytes": 12210,
+      "path": "pictures/heron.png"
+    },
+    {
+      "id": "icon",
+      "uid": "uid://02nppcejq5f2u",
+      "kind": "image",
+      "sha256": "f656fba864420186f547dfd2a11b16056b0b09e4482f2ad2eb75f72fda46cd27",
+      "bytes": 615,
+      "path": "pictures/icon.png"
+    },
+    {
+      "id": "keep",
+      "uid": "uid://8b90ha6rldhfe",
+      "kind": "image",
+      "sha256": "d7f7d14b7bbe6f74c9f99b2ae64df23d707faea6ec2ab6fe20c0e8d47f14c40c",
+      "bytes": 470,
+      "path": "pictures/keep.png"
+    },
+    {
+      "id": "lampling-glow",
+      "uid": "uid://dbabs67m939f9",
+      "kind": "image",
+      "sha256": "923d8317e65810d497b9c8a7e07ee86506754407124daf9263327e785f54d93b",
+      "bytes": 2129,
+      "path": "pictures/lampling-glow.png"
+    },
+    {
+      "id": "lampling-normal",
+      "uid": "uid://2pislnttlomeb",
+      "kind": "image",
+      "sha256": "77657b6aee10bd2a7f7ded3704994c5d4e920a11aa77325afe2144b5f4850a50",
+      "bytes": 26873,
+      "path": "pictures/lampling-normal.png"
+    },
+    {
+      "id": "lampling",
+      "uid": "uid://24fd2b5an8nrl",
+      "kind": "image",
+      "sha256": "cc6a277e12a3fa76e6611ed5adc3fe319585cf04ca18a53f957191e7f0e86510",
+      "bytes": 9285,
+      "path": "pictures/lampling.png"
+    },
+    {
+      "id": "leaves",
+      "uid": "uid://6h8i9a3qicfrb",
+      "kind": "image",
+      "sha256": "bae70592235d7428a2aec48d216631ff97999e0db1d58c74c07e8e6d714c559b",
+      "bytes": 848,
+      "path": "pictures/leaves.png"
+    },
+    {
+      "id": "lily",
+      "uid": "uid://0bcq29erh3nln",
+      "kind": "image",
+      "sha256": "39ed960ed2f488663906204147011655b2d44cbd10008fb33ac4f80462e8ed8e",
+      "bytes": 838,
+      "path": "pictures/lily.png"
+    },
+    {
+      "id": "mist",
+      "uid": "uid://2scgl8jqge1fq",
+      "kind": "image",
+      "sha256": "cd33dda301e8f56d68267dcf98fb3abbf01e6969cdb17281cb8530136d9b4845",
+      "bytes": 14019,
+      "path": "pictures/mist.png"
+    },
+    {
+      "id": "mote",
+      "uid": "uid://fg90c8jat4r6o",
+      "kind": "image",
+      "sha256": "06a9e867df8ded24de875e9c3446446ab7542e756b30f3685c9ca07e9fea0d5d",
+      "bytes": 99,
+      "path": "pictures/mote.png"
+    },
+    {
+      "id": "moth-normal",
+      "uid": "uid://61ul01d7gcrm5",
+      "kind": "image",
+      "sha256": "265f0dca47ff20c55163d139f80cb5c31a3ff12bd14f5b06000ab025f3328e49",
+      "bytes": 41312,
+      "path": "pictures/moth-normal.png"
+    },
+    {
+      "id": "moth",
+      "uid": "uid://fg9098jat4ptv",
+      "kind": "image",
+      "sha256": "af456f99f394ce031f66194a411504ab14b8bd3e9c5eed5341c50984e9ed7c74",
+      "bytes": 10631,
+      "path": "pictures/moth.png"
+    },
+    {
+      "id": "other-oti-normal",
+      "uid": "uid://3it7f9e9i5h10",
+      "kind": "image",
+      "sha256": "ee8135a37f8f547454efc92a1ca7de2e6688eabc34bd08cb1352f1932f9a7804",
+      "bytes": 80830,
+      "path": "pictures/other-oti-normal.png"
+    },
+    {
+      "id": "other-oti",
+      "uid": "uid://37gsbti2psg30",
+      "kind": "image",
+      "sha256": "e5fd0ebace3917af168701648949e088673c0028e9612dedb0ea7e305fcc8b5d",
+      "bytes": 19654,
+      "path": "pictures/other-oti.png"
+    },
+    {
+      "id": "oti-bell-normal",
+      "uid": "uid://8nsppv3ch61m1",
+      "kind": "image",
+      "sha256": "446c591ba43237e033051f7ef96c92f6992a7cc95fdf036a882c99873bc0e48c",
+      "bytes": 46034,
+      "path": "pictures/oti-bell-normal.png"
+    },
+    {
+      "id": "oti-bell",
+      "uid": "uid://17k07hoi972ab",
+      "kind": "image",
+      "sha256": "b1d2975af39625aeea83c284c25f6c5f28e394d4c0e4456c0e0045eac07cebda",
+      "bytes": 12650,
+      "path": "pictures/oti-bell.png"
+    },
+    {
+      "id": "oti-lamp-glow",
+      "uid": "uid://c18jmst5iuu0i",
+      "kind": "image",
+      "sha256": "7c5df3eb133f236ae6785b3f4455870c4b3e81184655337c7a65672340543561",
+      "bytes": 3311,
+      "path": "pictures/oti-lamp-glow.png"
+    },
+    {
+      "id": "oti-lamp-normal",
+      "uid": "uid://f50d1o41do58g",
+      "kind": "image",
+      "sha256": "a92c0b8f045966832586395163813f6f3557eb12c86afda782ee7f4a884b03b5",
+      "bytes": 58902,
+      "path": "pictures/oti-lamp-normal.png"
+    },
+    {
+      "id": "oti-lamp",
+      "uid": "uid://cnmbhns1lr8mg",
+      "kind": "image",
+      "sha256": "e67a0fd8392fb10107fc87dec077c4192fa86528196c6faa0b3f7db1b4775326",
+      "bytes": 19411,
+      "path": "pictures/oti-lamp.png"
+    },
+    {
+      "id": "oti-plain-normal",
+      "uid": "uid://f71aralaq6c7q",
+      "kind": "image",
+      "sha256": "ee8135a37f8f547454efc92a1ca7de2e6688eabc34bd08cb1352f1932f9a7804",
+      "bytes": 80830,
+      "path": "pictures/oti-plain-normal.png"
+    },
+    {
+      "id": "oti-plain",
+      "uid": "uid://2t9l3u0ukejfi",
+      "kind": "image",
+      "sha256": "79fc3e065ad303e2353cbcb7dbf4babb3b68c57eec2694f9b2db3feacb7d3674",
+      "bytes": 24129,
+      "path": "pictures/oti-plain.png"
+    },
+    {
+      "id": "oti-sheet-normal",
+      "uid": "uid://87u0emq4f29on",
+      "kind": "image",
+      "sha256": "0b0f6fb66bc353122c3609a9a2a7d71ffeb0ea0871bbbe54c3f6108116fa695c",
+      "bytes": 40731,
+      "path": "pictures/oti-sheet-normal.png"
+    },
+    {
+      "id": "oti-sheet",
+      "uid": "uid://f78sbu0fe80uh",
+      "kind": "image",
+      "sha256": "b952c4b44444faa33602bcd2501e4ce4c402e679bae22cb54eed10b008cad5ad",
+      "bytes": 12169,
+      "path": "pictures/oti-sheet.png"
+    },
+    {
+      "id": "oti-stilts-normal",
+      "uid": "uid://0j6c0j1n0icdn",
+      "kind": "image",
+      "sha256": "f653b10c325a7ae5073ae615f360e2334c06260ac948be9319030c0ee40ed54e",
+      "bytes": 114002,
+      "path": "pictures/oti-stilts-normal.png"
+    },
+    {
+      "id": "oti-stilts",
+      "uid": "uid://14np9n8j07jnh",
+      "kind": "image",
+      "sha256": "f8debf63ae29d7b758a8cff98cfd99567b3ccc489bb3464508f3b0e265269875",
+      "bytes": 33833,
+      "path": "pictures/oti-stilts.png"
+    },
+    {
+      "id": "oti-thimble-normal",
+      "uid": "uid://evpjbs5ku251b",
+      "kind": "image",
+      "sha256": "5630c7b0854c19e61387082723d8e5b471cfc40602a91de7ef73916dfc055fb7",
+      "bytes": 7801,
+      "path": "pictures/oti-thimble-normal.png"
+    },
+    {
+      "id": "oti-thimble",
+      "uid": "uid://3eieuppk1s42l",
+      "kind": "image",
+      "sha256": "b7b82827880446c93d414c966c402e5b12c121cf5dd480f2de7adf30b808eb9c",
+      "bytes": 4287,
+      "path": "pictures/oti-thimble.png"
+    },
+    {
+      "id": "pebble",
+      "uid": "uid://0c3fss4874p17",
+      "kind": "image",
+      "sha256": "e2a71315b9119f272c5a389df819b4c917f53bba98746f41e0ce904441650760",
+      "bytes": 226,
+      "path": "pictures/pebble.png"
+    },
+    {
+      "id": "peg-normal",
+      "uid": "uid://0vmorflr6cja3",
+      "kind": "image",
+      "sha256": "d55ac05d62c80bdf6be84ae3c8e1bc4dcc6eef8af3c57055edf81a317a7f2fb0",
+      "bytes": 48822,
+      "path": "pictures/peg-normal.png"
+    },
+    {
+      "id": "peg",
+      "uid": "uid://0igblhc0s669d",
+      "kind": "image",
+      "sha256": "e7ddbbac754677036e5928c27848265b975e5c09905496820489bd6f637e04b7",
+      "bytes": 22841,
+      "path": "pictures/peg.png"
+    },
+    {
+      "id": "reed",
+      "uid": "uid://15nho48bvorf7",
+      "kind": "image",
+      "sha256": "1b7c1c46fd0d0d71055f3c163eca446e4e2ae01139fe65ae268faf2640727dbb",
+      "bytes": 3102,
+      "path": "pictures/reed.png"
+    },
+    {
+      "id": "ring",
+      "uid": "uid://7n7o5499oo2bh",
+      "kind": "image",
+      "sha256": "d9b7989aa776bffd3494e6ae9bb091130de5acba2436bf612cfed73adf1dc6f1",
+      "bytes": 602,
+      "path": "pictures/ring.png"
+    },
+    {
+      "id": "rust",
+      "uid": "uid://9vkls49k7s8ih",
+      "kind": "image",
+      "sha256": "791766eaf4ba4a7afe50ff8a7fe305126dde0d653270b9a414865f9a22c47fa2",
+      "bytes": 1278,
+      "path": "pictures/rust.png"
+    },
+    {
+      "id": "shade",
+      "uid": "uid://6ikk5bk6s12us",
+      "kind": "image",
+      "sha256": "0ae5d4ac3585cca0b17a6049c6a417d0fd4240407aad576f9581814479d06405",
+      "bytes": 249,
+      "path": "pictures/shade.png"
+    },
+    {
+      "id": "straw",
+      "uid": "uid://7lbe7efoip6k6",
+      "kind": "image",
+      "sha256": "b09b5737521aa42adf5e33d3047166ea84324880bf4e3e0ca0b9bff6507db836",
+      "bytes": 1400,
+      "path": "pictures/straw.png"
+    },
+    {
+      "id": "tuft",
+      "uid": "uid://28u0m2m8noioe",
+      "kind": "image",
+      "sha256": "5b6fe38fb7f8a1dfaca0ce9ec77d87302110cb3afa5dd703bc90cae6038bb125",
+      "bytes": 1045,
+      "path": "pictures/tuft.png"
+    },
+    {
+      "id": "washing",
+      "uid": "uid://5blh8bhef3gc8",
+      "kind": "image",
+      "sha256": "1a32701919a6e517baf469a3914367b5f1dbc47217f35355af1d2de751a069fe",
+      "bytes": 4751,
+      "path": "pictures/washing.png"
+    },
+    {
+      "id": "watcher-normal",
+      "uid": "uid://97v0ji1mhkssn",
+      "kind": "image",
+      "sha256": "b3e522be3ccd6e6c6ba4de227e2eea7706b4a60bd77ca208bd26613b00c5efab",
+      "bytes": 55968,
+      "path": "pictures/watcher-normal.png"
+    },
+    {
+      "id": "watcher",
+      "uid": "uid://8rk7csj8a0kah",
+      "kind": "image",
+      "sha256": "fc53cbf3de096b22f18c2a61b7d532ee3666cd6b5e26edc447b97d65901aaa6e",
+      "bytes": 16376,
+      "path": "pictures/watcher.png"
+    },
+    {
+      "id": "caught",
+      "uid": "uid://201v3bjlaed39",
+      "kind": "sound",
+      "sha256": "0b34ce64394bf4b21c1f5465d8bfd68c3e549ebadc2be2feb4f074b9dd8b2690",
+      "bytes": 52964,
+      "path": "sounds/caught.wav"
+    },
+    {
+      "id": "change",
+      "uid": "uid://fa46f8jtm3491",
+      "kind": "sound",
+      "sha256": "9ef853295e0d79c7788f44881af84fb09bc1e2288be98db63c156a4a6c9f18a1",
+      "bytes": 22094,
+      "path": "sounds/change.wav"
+    },
+    {
+      "id": "doll-song",
+      "uid": "uid://cmls5f8nor86u",
+      "kind": "sound",
+      "sha256": "d7058218a80a58bfc70439610c482b230d07f20dd752285012b8764b3b17f46b",
+      "bytes": 846764,
+      "path": "sounds/doll-song.wav"
+    },
+    {
+      "id": "door",
+      "uid": "uid://esfj0bifvbh4d",
+      "kind": "sound",
+      "sha256": "0b2cf35de5a57ad6841bec033b58127d70f4c7c025d983103e8cfb758e892f21",
+      "bytes": 48554,
+      "path": "sounds/door.wav"
+    },
+    {
+      "id": "found",
+      "uid": "uid://ei6nfbhm0abhb",
+      "kind": "sound",
+      "sha256": "abaa35a37c7cbf0a3f3c10cfd27f371ae18f69a9c96fecebc63f9efb12d852e4",
+      "bytes": 83834,
+      "path": "sounds/found.wav"
+    },
+    {
+      "id": "frogs",
+      "uid": "uid://aqg7ip03p2hn8",
+      "kind": "sound",
+      "sha256": "141c156c9dadd22da10fae8211230aa3a5cb94e8d02d3d5b00b3506e277d9d62",
+      "bytes": 308744,
+      "path": "sounds/frogs.wav"
+    },
+    {
+      "id": "give",
+      "uid": "uid://b5sg7cvfvucjg",
+      "kind": "sound",
+      "sha256": "d24eee86ff28e33c753c9aafd0c73da1bc86ee547ef85433e46a3b97b1f3dea5",
+      "bytes": 70604,
+      "path": "sounds/give.wav"
+    },
+    {
+      "id": "hum",
+      "uid": "uid://9tqrf1kur7pel",
+      "kind": "sound",
+      "sha256": "fd4848ed64725f30ab5fcc0c6773199dbd260d32ac99a54506da7d7b326ba0cf",
+      "bytes": 264644,
+      "path": "sounds/hum.wav"
+    },
+    {
+      "id": "landing-song",
+      "uid": "uid://7svmd396lurou",
+      "kind": "sound",
+      "sha256": "ba71dc5f1d2f580cf7461b28446d928b2672faaa5a472baee7a749c127d447a7",
+      "bytes": 1058444,
+      "path": "sounds/landing-song.wav"
+    },
+    {
+      "id": "marsh-song",
+      "uid": "uid://dg31a7780e80a",
+      "kind": "sound",
+      "sha256": "1f0206abea557a1ac1afef8df99316251e2263860bd92c716a4626dc90da881c",
+      "bytes": 1058444,
+      "path": "sounds/marsh-song.wav"
+    },
+    {
+      "id": "morning-song",
+      "uid": "uid://b1lsai56ri7gb",
+      "kind": "sound",
+      "sha256": "9ca3d259a2c8a62f5087b5cd8ed12afda58144be29874b2d57e31c55866c5712",
+      "bytes": 846764,
+      "path": "sounds/morning-song.wav"
+    },
+    {
+      "id": "morning",
+      "uid": "uid://3n52068a8pisb",
+      "kind": "sound",
+      "sha256": "a262418b4b57c19b260795038fdc0ecc05ac53bc63ff088b7fd7bd1606db60c3",
+      "bytes": 132344,
+      "path": "sounds/morning.wav"
+    },
+    {
+      "id": "no",
+      "uid": "uid://6f006kj7v66bm",
+      "kind": "sound",
+      "sha256": "bca83921b2dd5ae1effafedf812b7668ed0464c5381c1db7268da10411ce36ce",
+      "bytes": 13274,
+      "path": "sounds/no.wav"
+    },
+    {
+      "id": "orchard-song",
+      "uid": "uid://eeb90en5k5q76",
+      "kind": "sound",
+      "sha256": "88d9e0a6d2db91e4b4c595e36157d1769a0fb2933c5118e8d4f62d24b5327fc9",
+      "bytes": 1058444,
+      "path": "sounds/orchard-song.wav"
+    },
+    {
+      "id": "room-song",
+      "uid": "uid://droegqjokjb30",
+      "kind": "sound",
+      "sha256": "4714fda068b76df5fda48dfd2986072c115c91a15581e42f4703200041cd64d2",
+      "bytes": 1411244,
+      "path": "sounds/room-song.wav"
+    },
+    {
+      "id": "sleep",
+      "uid": "uid://8gfa62doftkj4",
+      "kind": "sound",
+      "sha256": "cc63cb2583dfa9890c7718901f44c2b3c1f30bf5e9139b6e63b682094b63199f",
+      "bytes": 79424,
+      "path": "sounds/sleep.wav"
+    },
+    {
+      "id": "step",
+      "uid": "uid://bb0d7oulsluvb",
+      "kind": "sound",
+      "sha256": "1171c6a4169fe524a59864eef153afd4d620736425d02e951f04fd4f687d4220",
+      "bytes": 5336,
+      "path": "sounds/step.wav"
+    },
+    {
+      "id": "under-song",
+      "uid": "uid://517ej8bo7sh95",
+      "kind": "sound",
+      "sha256": "a7f847cd874a7f23f54380c6f22edef59cc7722aadf3236613d44b3e25c299dc",
+      "bytes": 1552364,
+      "path": "sounds/under-song.wav"
+    },
+    {
+      "id": "wade",
+      "uid": "uid://1bic3tairpr26",
+      "kind": "sound",
+      "sha256": "baceae55711c00167d90381547e53346b6c4a7f653b5f087fdaa38d603a864a2",
+      "bytes": 15478,
+      "path": "sounds/wade.wav"
+    },
+    {
+      "id": "wake",
+      "uid": "uid://1b953taips1j9",
+      "kind": "sound",
+      "sha256": "953dee65447dcfbcd7a64d5113981dd60ef8921b4cc9e1ce2def06ba82406205",
+      "bytes": 52964,
+      "path": "sounds/wake.wav"
+    },
+    {
+      "id": "washing-song",
+      "uid": "uid://2v3dc332ohgg0",
+      "kind": "sound",
+      "sha256": "ce341a3ce5f24f4a04bd07f49a318c415c8e3ee03dd683a8f69c656da1417241",
+      "bytes": 1058444,
+      "path": "sounds/washing-song.wav"
+    },
+    {
+      "id": "watched",
+      "uid": "uid://8upvktoaui76d",
+      "kind": "sound",
+      "sha256": "676713a481408c534cdf8610375fe9571d538b6f6b723d99de17f69915fccade",
+      "bytes": 70604,
+      "path": "sounds/watched.wav"
+    },
+    {
+      "id": "wind",
+      "uid": "uid://5rguotb7k88db",
+      "kind": "sound",
+      "sha256": "a08abf85c768288b3c99c9d3dda94e5bc1f3bbc3e2b0e38c61858dee23433c5c",
+      "bytes": 264644,
+      "path": "sounds/wind.wav"
+    }
+  ]
+}

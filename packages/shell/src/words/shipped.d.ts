@@ -1,5 +1,4 @@
-// The shell's own font files and packs, reached through the package's own name so a game's build writes each as a file
-// of its own (the shell's build leaves `@automataframework/*` outside). A font is imported with `?url`: its address.
+// Font addresses come from the game's build. The message files remain ordinary JSON outside the shell build.
 declare module '@automataframework/shell/fonts/*.woff2?url' {
   const address: string
   export default address

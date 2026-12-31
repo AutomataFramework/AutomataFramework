@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### One 3D look entry
+
+- Import `createLook` and presets from `@automataframework/3d/look`. Use `createLook(vintage)` for retro lighting or `createLook()` for Modern. Both old entry points have been removed.
+- From the framework checkout, run `node scripts/migrate-look-entry.ts path/to/game/src`. Review custom settings and sun definitions. Use `lamps` for local lights, `time` for the clock and `sun.shadow` to disable retro sun shadows. Await `controls.update(changes)` before the next frame.
+- Use `PhysicalMaterial`, `physicalMaterial`, `tierFor`, `tierBudgets` and `graphOutline` for physical surfaces and quality settings.
+
+<!-- Public API: f9dcda8f77f021fecc671f28b38c14ee148c020c548ad4beb548332039103a2d -->
+
 ### Breakable scene pieces
 
 - Add `fracture3D` to a convex scene object or a sector asset and rebuild the environment to bake its shards. Existing environments without the component keep their original files.

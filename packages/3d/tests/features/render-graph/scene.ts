@@ -10,7 +10,7 @@ import {
 } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
-import { nativeGrid } from '../../../src/look-engine/grid/settings.ts'
+import { nativeGrid } from '../../../src/look.ts'
 import type { RenderNode } from '../../../src/render-graph/types.ts'
 import { drawFixture, frame } from './frame.ts'
 

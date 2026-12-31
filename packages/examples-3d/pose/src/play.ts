@@ -1,12 +1,12 @@
 import { degreesPerRadian, shotAtHeight, startTurntable, turnView } from '../../shared/src/turntable.ts'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
 import { lookControls } from './looks.ts'
 import { cloth } from '@automataframework/cloth'
 import { galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
+
 import type { course } from '../../capsule/src/course.ts'
 
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
@@ -17,12 +17,12 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   const motion = cloth({ wind })
   const direction3D = { x: -1, y: 0.79, z: 0.61 }
-  const look = vintageLook({
+  const look = createLook(vintage, {
     lightField,
     sun: { sunKey: 'day', direction3D, colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
   })
   const controls = lookControls()
-  const looks = [look, modernLook({ scene: { meshes: shell.meshes }, lightField }), studio.plainLook()]
+  const looks = [look, createLook(modern, { scene: { meshes: shell.meshes }, lightField }), studio.plainLook()]
   const framing = {
     target3D: position(),
     distance: 3.5,

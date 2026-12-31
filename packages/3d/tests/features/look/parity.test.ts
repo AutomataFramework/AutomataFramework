@@ -11,7 +11,7 @@ import { air3D, emission3D } from '../../../src/retro/light/atmosphere.ts'
 import { lighting3D } from '../../../src/retro/light/sun.ts'
 import { screenData3D } from '../../../src/retro/screen/screen.ts'
 import { filmData3D, filmFromLook } from '../../../src/film/post/grade.ts'
-import { dynamicResolution } from '../../../src/film/tiers/scale.ts'
+import { dynamicResolution } from '../../../src/look-engine/quality/scale.ts'
 const modernTiers = JSON.parse(readFileSync(new URL('./tiers.snap', import.meta.url), 'utf8'))
 import { lights3D } from '../../../src/physical/lights/lights.ts'
 import type { RenderOwner } from '@automataframework/core/render'
@@ -163,7 +163,7 @@ test('Ultra keeps every shadow tile at full resolution on an 8192 pixel device',
 
 import { skyCubes3D } from '../../../src/sky/gradient/cube.ts'
 import { cameraFrame3D } from '../../../src/film/post/frame.ts'
-import { irradianceVolume } from '../../../src/physical/baked-light/field.ts'
+import { irradianceVolume } from '../../../src/look-engine/baked-light/field.ts'
 import type { LightField } from '../../../src/light/field.ts'
 import { lookNotes, passNotes3D } from '../../../src/look/notes.ts'
 test('individual pass cells control cascade, light, probe and target sizes', () => {

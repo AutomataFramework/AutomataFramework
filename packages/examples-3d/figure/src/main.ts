@@ -3,11 +3,11 @@ import { duo, movePair, route, selectedTake } from './route.ts'
 import { portrait, portraitFile } from './portrait.ts'
 import { motion as actorMotion } from '@automataframework/characters'
 import { glass } from './glass.ts'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, modern as modernPreset, vintage as vintagePreset } from '@automataframework/3d/look'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
 import { cloth } from '@automataframework/cloth'
-import { vintageLook } from '@automataframework/3d/vintage'
+
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -177,8 +177,8 @@ async function start() {
           looks: capture
             ? [inspection]
             : [
-                vintageLook({ ready: (value) => (controls.vintage = value) }),
-                modernLook({ ready: (value) => (controls.modern = value) }),
+                createLook(vintagePreset, { ready: (value) => (controls.vintage = value) }),
+                createLook(modernPreset, { ready: (value) => (controls.modern = value) }),
                 studio.plainLook(),
                 inspection,
               ],

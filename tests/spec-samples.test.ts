@@ -1,5 +1,6 @@
-// Spec A, section 3.10: the first two samples of section 2.5 compile as they stand there and share one shape. The 2D
-// starter is outside the repo's own type check, so it compiles here too.
+// Keep the historical spec intact. Compile its 3D sample through the same migration as a game.
+// The 2D starter is outside the repo's own type check, so it compiles here too.
+import { migrateLookEntry } from '../scripts/migrate-look-entry.ts'
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -43,7 +44,9 @@ test('the first two samples of the spec are the 2D starter and the same game in 
 })
 
 test('both samples and the 2D starter compile, and a call that is not there does not', () => {
-  const [flat, deep] = samples as [string, string]
+  const [flat, original] = samples as [string, string]
+  const deep = migrateLookEntry('3d.ts', original)
+  expect(deep).toContain('createLook(vintage')
   expect(compile({ '2d.ts': flat, '3d.ts': deep })).toMatchObject({ status: 0 })
   const broken = compile({ '3d.ts': deep.replaceAll('placeOf3D', 'placeOf4D') })
   expect(broken.status).not.toBe(0)

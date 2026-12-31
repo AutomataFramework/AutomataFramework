@@ -3,8 +3,8 @@ import { films, suns, filmFor, grades } from './presets.ts'
 import { filmData3D } from '../../src/film/post/grade.ts'
 import { expect, test } from 'bun:test'
 import { lights3D } from '../../src/physical/lights/lights.ts'
-import { renderGraph, ev100 } from '../../src/modern.ts'
-import { areaExposure3D } from '../../src/film/post/meter.ts'
+import { graphOutline, ev100 } from '../../src/look.ts'
+import { areaExposure3D } from '../../src/look-engine/quality/meter.ts'
 import { bloomSizes3D } from '../../src/film/post/chain.ts'
 import { cameraFrame3D } from '../../src/film/post/frame.ts'
 import { posedRows } from '../../src/draw/figure.ts'
@@ -18,7 +18,7 @@ test('RST-48 exact Phase 1 totals include only the reserved hooks and no prepass
     ['medium', 6, 7, 1, 2, 0],
     ['high', 8, 10, 1, 3, 1],
   ] as const) {
-    const graph = renderGraph(tier)
+    const graph = graphOutline(tier)
     expect([
       graph.full.length,
       graph.smaller.length,

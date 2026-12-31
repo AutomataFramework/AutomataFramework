@@ -1,8 +1,11 @@
 import * as core from '@automataframework/core'
 import { module3D, render, type BuiltScene, type FrameDraws } from '@automataframework/3d'
-import { vintageLook, vintageDefaults, type VintageSettings, type VintageControls } from '@automataframework/3d/vintage'
+import { createLook, vintage, type LookOptions, type LookControls } from '@automataframework/3d/look'
 
-type Station = { station: string; settings: Partial<VintageSettings> }
+export type Station = {
+  station: string
+  settings: LookOptions & { atmosphere?: import('@automataframework/3d').Atmosphere; edges?: boolean }
+}
 export function vintageInspection<State>(
   options: Parameters<core.OpenStage>[0] & { canvas: HTMLCanvasElement },
   scene: BuiltScene,
@@ -10,11 +13,11 @@ export function vintageInspection<State>(
   game: (background: boolean, station?: string) => core.GameDefinition<State>,
   subject: number,
 ) {
-  let controls: VintageControls
+  let controls: LookControls
   let camera: FrameDraws['camera']
   const beforeDraw3D = (frame: FrameDraws) => (camera = frame.camera)
-  async function open(settings: VintageSettings) {
-    const look = vintageLook({ ...settings, scene, ready: (value) => (controls = value) })
+  async function open(settings: LookOptions) {
+    const look = createLook(vintage, { ...settings, scene, ready: (value) => (controls = value) })
     const own = core.createSimulationHost()
     const size: [number, number] = [640, 360]
     const manifest = { ...options.manifest, look3D: look.name, size, grows: 'both' as const }
@@ -48,11 +51,12 @@ export function vintageInspection<State>(
     async render(request: { station: string; offset: number; layers: boolean }) {
       const view = views.find(({ station }) => station === request.station)
       if (!view) throw RangeError('Unknown Vintage station.')
-      const settings = { ...vintageDefaults, ...view.settings, time: () => 0 }
+      const { atmosphere, edges = false, ...lighting } = view.settings
+      const settings = { ...lighting, time: () => 0 }
       const { stage, draw } = (session ??= await open(settings))
-      controls.update(settings)
-      stage.setLook({ atmosphere: settings.atmosphere.id })
-      stage.setLook3D({ edges: settings.edges })
+      await controls.update(settings)
+      stage.setLook({ atmosphere: atmosphere?.id ?? 'vintage-day' })
+      stage.setLook3D({ edges })
       stage.fit(640, 360, { left: request.offset, top: 0, width: 640, height: 360 })
       if (request.layers) draw(true, view.station)
       const background = request.layers ? (await stage.readTargets3D()).colour : undefined
@@ -61,7 +65,7 @@ export function vintageInspection<State>(
       const image = { width, height, pixels }
       if (!background) return image
       const owners = Array.from({ length: 65536 }, (_, id) => (id === subject ? 'figure' : id ? 'owner-' + id : 'sky'))
-      const points = settings.pointLights?.filter((light) => light.power.retro > 0 && light.range > 0) ?? []
+      const points = settings.lamps?.filter((light) => light.power.retro > 0 && light.range > 0) ?? []
       const lights = Math.min(32, points.length) + Number((settings.sun?.strength ?? 0.43) > 0)
       const { near = 0.1, far = 400 } = camera
       const { draws: drawCalls, triangles } = stage.trace3D().find((row) => row.node === 'forward')!

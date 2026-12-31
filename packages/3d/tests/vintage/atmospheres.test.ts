@@ -1,7 +1,8 @@
+import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
 import { atmospherePresets as air } from '../../src/scene.ts'
 import { test, expect } from 'bun:test'
 import { metrics } from '../../../world-builder/src/inspection/metrics.ts'
-import { vintageLook, vintageDefaults } from '../../src/vintage.ts'
+import { createLook, vintage } from '../../src/look.ts'
 import { emission3D } from '../../src/retro/light/atmosphere.ts'
 import { resurrect64 } from '../../../world-builder/src/index.ts'
 test('RST-22 inspection still recognises all 64 art colours', () => {
@@ -22,8 +23,8 @@ test('RST-22 inspection still recognises all 64 art colours', () => {
   )
   expect(result.paletteColours).toBe(64)
   expect(result.distinctColours).toBe(64)
-  expect(vintageLook().name).toBe('vintage')
-  expect(vintageDefaults).not.toHaveProperty('palette')
+  expect(createLook(vintage).name).toBe('vintage')
+  expect(retroDefaults).not.toHaveProperty('palette')
 })
 test('RST-25 amber dusk, navy night, slate rain and pale fog deepen aerial perspective', () => {
   const [day, dusk, night, rain, fog] = [

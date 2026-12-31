@@ -13,8 +13,8 @@ import {
 } from '../../../src/look-definition/definition.ts'
 import { loadLooks } from '../../../src/stage/look/load.ts'
 import { selectLook3D } from '../../../src/stage/pipeline-select/select.ts'
-import { vintageLook } from '../../../src/vintage.ts'
-import { modernLook } from '../../../src/modern.ts'
+import { createLook, vintage as vintagePreset, modern as modernPreset } from '../../../src/look.ts'
+
 import { overrideStockMaps, stockMaterial } from '../../../src/look/stock.ts'
 
 const gpu: RenderType<'gpu'> = {
@@ -110,10 +110,10 @@ test('only physical lighting on WebGL2 adds the low cap after fitting later pass
   expect(fit({ ...gpu, api: 'webgpu' }, requested, 'physical')).toEqual({ passes: requested, lowered: [] })
 })
 
-test('two public entries share one prepared scene and bind materials by current lighting', async () => {
+test('two presets share one prepared scene and bind materials by current lighting', async () => {
   const owner = {} as RenderType<'owner'>
-  const vintage = vintageLook(),
-    modern = modernLook()
+  const vintage = createLook(vintagePreset),
+    modern = createLook(modernPreset)
   const looks = [vintage, modern]
   const states = new Map<LookDefinition, LookState>()
   const reads: string[] = []
@@ -140,8 +140,8 @@ test('two public entries share one prepared scene and bind materials by current 
 })
 
 test('the selected definition keeps a requested lighting it lists, including in second views', async () => {
-  const vintage = vintageLook(),
-    modern = modernLook()
+  const vintage = createLook(vintagePreset),
+    modern = createLook(modernPreset)
   const record = definitionOf(vintage)!
   expect(record.lightings).toEqual(['retro'])
   expect(definitionOf(modern)!.lightings).toEqual(['physical'])

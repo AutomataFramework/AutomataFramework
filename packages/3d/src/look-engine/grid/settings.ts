@@ -4,24 +4,14 @@ import type { SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import type { ContactPool, LightField, TextureSource } from '../../index.ts'
 
-/**
- * Fits a native pixel grid to a target resolution.
- * @param width - Target width.
- * @param height - Target height.
- * @param lines - Desired scanline count.
- */
-export function nativeGrid(width: number, height: number, lines = 360) {
-  if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw RangeError('Invalid display size.')
-  const scale = lines ? lines / Math.min(width, height) : 1
-  return { width: Math.round(width * scale), height: Math.round(height * scale) }
-}
-
 /** One local light shared by both looks. */
 export type PointLight = import('../../light/lamps.ts').LookLamp
 export type { ContactPool }
 /** Defines the direction and appearance of sunlight. */
 export type Sun = {
-  sunKey: string
+  sunKey?: string
+  lux?: number
+  shadow?: boolean
   direction3D: Vector3D
   colour: readonly [number, number, number]
   strength: number

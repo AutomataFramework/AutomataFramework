@@ -4,12 +4,11 @@ import { securityMonitor } from './monitor.ts'
 import { basin } from './basin.ts'
 import { readAsset, startGame } from '@automataframework/shell'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
-import { vintageLook } from '@automataframework/3d/vintage'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import * as modern from '@automataframework/3d/modern'
+import * as looks from '@automataframework/3d/look'
 
 const built = async (name: string) => new Uint8Array(await (await readAsset('built/hall/' + name)).arrayBuffer())
 
@@ -54,9 +53,9 @@ function solarDay(atmosphere: 'day' | 'sunmist') {
       lift: 0.004,
     },
   }
-  const sun = { ...dawn.sun, direction: studio.sunDirection(6, clock) }
+  const sun = { ...dawn.sun, direction3D: studio.sunDirection(6, clock) }
   let previousHour = -1
-  function update(stage: studio.Stage3D, film: modern.Film) {
+  function update(stage: studio.Stage3D, film: looks.Film) {
     const hour = 6 + core.clamp((film.time ?? 0) / 5, 0, 12)
     if (hour === previousHour) return
     previousHour = hour
@@ -66,7 +65,7 @@ function solarDay(atmosphere: 'day' | 'sunmist') {
     // Let scattering supply the warmth as the sun drops through the last two degrees.
     const evening = studio.blendAtmosphere(goldenHour, sunset, (0.04 - direction.y) / 0.02)
     const air = morning ? studio.blendAtmosphere(dawn, noon, share) : studio.blendAtmosphere(noon, evening, share)
-    Object.assign(sun, air.sun, { direction })
+    Object.assign(sun, air.sun, { direction3D: direction })
     stage.setLook({ atmosphere, filters: [{ id: 'grade', name: 'grade', on: true, settings: air.grade }] })
     stage.setWeather(morning ? 'night' : 'dusk', morning ? (1 - share) * 0.42 : share)
     // Weather blends stock presets. Apply the custom bounce and meter from the solar keyframes.
@@ -75,13 +74,22 @@ function solarDay(atmosphere: 'day' | 'sunmist') {
   function reset() {
     previousHour = -1
   }
-  return { sun, update, reset }
+  return {
+    get sun() {
+      const { direction3D, lux, kelvin, ambient } = sun
+      return { direction3D, lux, kelvin, ambient, strength: lux / 100000, colour: [1, 1, 1] as const }
+    },
+    update,
+    reset,
+  }
 }
 
 async function start() {
-  const lightField = modern.windowedIrradiance(studio.readLightField(await built('light.bin')))
+  const lightField = looks.windowedIrradiance(studio.readLightField(await built('light.bin')))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
-  const materials: Record<string, Partial<modern.Material>> = await (await readAsset('content/materials.json')).json()
+  const materials: Record<string, Partial<looks.PhysicalMaterial>> = await (
+    await readAsset('content/materials.json')
+  ).json()
   const { owners } = await (await readAsset('built/hall/world.json')).json()
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
   const preview = new URLSearchParams(globalThis.location?.search)
@@ -91,18 +99,18 @@ async function start() {
   const previewClouds = clouds === 'layer' || clouds === 'volume'
   const position = previewFog ? at(5.86, 1.86, 0.38) : at(7.76, 1.45, 3.45)
   const points = [{ ...pointLight(position, 'interior', 2300, 4.2, [1, 0.36, 0.09]), shadow: true }]
-  const film: modern.Film = {}
-  const contactPools = [modern.contactPool(at(4.5, 0, -0.62)), modern.contactPool(at(8.6, 0, -2.5), 1)]
-  const water: modern.Water = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
+  const film: looks.Film = {}
+  const contactPools = [looks.contactPool(at(4.5, 0, -0.62)), looks.contactPool(at(8.6, 0, -2.5), 1)]
+  const water: looks.Water = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
   const lamp = { ...pointLight(position, 'none', 900, 4.2, [1, 0.5, 0.24]) }
-  const vintage = vintageLook({ lightField, pointLights: [lamp] })
+  const vintage = looks.createLook(looks.vintage, { lightField, lamps: [lamp] })
   materials.glow = { ...materials.glow, emissive: 1.35 }
   const controls = lookControls()
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
   let monitor: Awaited<ReturnType<typeof securityMonitor>> | undefined
-  const tier = () => modern.modernTier(stage.quality3D(), stage.rendererName3D() === 'webgpu')
+  const tier = () => looks.tierFor(stage.quality3D(), stage.rendererName3D() === 'webgpu')
   const moods = ['day', 'dusk', 'night', 'rain', 'fog']
   const currentSky = () => {
     const sky = stage.look3D().atmosphere
@@ -216,7 +224,7 @@ async function start() {
           if (controls.active() === 'modern' && stage.look().jitter !== jitter) stage.setLook({ jitter })
           if (solar && controls.active() === 'modern') {
             solar.update(stage, film)
-            void controls.modern?.update({ film })
+            void controls.modern?.update({ film, sun: solar.sun })
           }
           const aspect = stage.canvas.width / stage.canvas.height
           const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
@@ -254,15 +262,15 @@ async function start() {
     },
   })
   const tools = {}
-  const ready = (value: modern.ModernControls) => (controls.modern = value)
+  const ready = (value: looks.LookControls) => (controls.modern = value)
   const timing = (ms: number) => (path.ms = ms)
-  const gallery = modern.modernLook({
+  const gallery = looks.createLook(looks.modern, {
     scene: { meshes },
     ...(solar && { sun: solar.sun }),
     ready,
     lightField,
     materials,
-    points,
+    lamps: points,
     film,
     water,
     timing,

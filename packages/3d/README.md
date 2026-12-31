@@ -109,17 +109,16 @@ Playback of those tracks is deferred to A-28a.
 
 ## Switch presets
 
-[Vintage](vintage.md)
-provides retro lighting and [Modern](modern.md) provides physical lighting.
+[Vintage](look.md#vintage)
+provides retro lighting and [Modern](look.md#modern) provides physical lighting.
 The frozen `lookPresets` object holds both defaults.
-Pass only the adapters your game uses. To compare both, open `/looks/` or set up the stage as follows.
+Pass only the looks your game uses. To compare both, open `/looks/` or set up the stage as follows.
 
 ```ts
 import { module3D } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
 
-const looks = [vintageLook(), modernLook()]
+const looks = [createLook(vintage), createLook(modern)]
 const modules = [module3D({ looks, look: 'vintage' })]
 ```
 

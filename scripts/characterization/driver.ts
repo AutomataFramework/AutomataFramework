@@ -1,6 +1,6 @@
 import type { Game, OpenStage, newState, step, hashState } from '@automataframework/core'
 import type { Stage3D } from '@automataframework/3d'
-import type { ModernControls } from '@automataframework/3d/modern'
+import type { LookControls } from '@automataframework/3d/look'
 import type { plainData } from './plain-data.ts'
 
 declare global {
@@ -17,7 +17,8 @@ declare global {
     inspectData: typeof plainData
     passes: string[]
     programs: Promise<string>[]
-    unifyModern?: Pick<ModernControls, 'update' | 'frameTime'>
+    activeQuality?: () => string | undefined
+    unifyModern?: Pick<LookControls, 'update' | 'frameTime'>
     device?: GPUDevice
   }
 }
@@ -113,8 +114,7 @@ export async function play({ name, timing, quality, ultra, look, picture, cardPa
   const { game, stage, first, newState, step, hashState } = window.corpus
   const scene = stage as typeof stage & Stage3D
   const modern =
-    window.unifyModern ??
-    (Reflect.get(window, '__automata3D') as unknown as { look?: ModernControls } | undefined)?.look
+    window.unifyModern ?? (Reflect.get(window, '__automata3D') as unknown as { look?: LookControls } | undefined)?.look
   if (ultra && look === 'vintage') stage.looks!.setQuality('ultra')
   else if (ultra) {
     await modern!.update({ ultra: true, touch: false, adaptive: false })
@@ -168,11 +168,11 @@ export async function play({ name, timing, quality, ultra, look, picture, cardPa
     draw()
     stage.looks!.setQuality('high')
     draw()
-    for (let i = 0; i < 119; i++) modern!.frameTime(8)
-    if (modern!.frameTime(8).tier !== 'ultra') throw Error('Ultra did not activate')
+    for (let i = 0; i < 120; i++) modern!.frameTime(8)
   }
   window.passes.length = 0
   draw()
+  if (ultra && look === 'modern' && window.activeQuality!() !== 'ultra') throw Error('Ultra did not activate')
   const passes = window.passes.slice()
   const renderer = stage.rendererName()
   if (!look) {

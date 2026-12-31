@@ -3,8 +3,7 @@ import type { GpuInfo } from '../packages/core/src/render.ts'
 import { passes, qualityPresets } from '../packages/3d/src/appearance/passes.ts'
 import { traceTable } from '../packages/3d/src/look/notes.ts'
 import { plainLook } from '../packages/3d/src/look-definition/definition.ts'
-import { modernLook } from '../packages/3d/src/modern.ts'
-import { vintageLook } from '../packages/3d/src/vintage.ts'
+import { createLook, modern, vintage } from '../packages/3d/src/look.ts'
 
 const webgpu: GpuInfo = {
   api: 'webgpu',
@@ -60,7 +59,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     expect(Object.keys(traceTable[key]).toSorted(), key).toEqual(['physical', 'plain', 'retro'])
 })
 
-for (const look of [plainLook(), vintageLook(), modernLook()])
+for (const look of [plainLook(), createLook(vintage), createLook(modern)])
   for (const [tier, requested] of Object.entries(look.start.passes))
     test(look.name + ' ' + tier + ' reports every change when compute is unavailable', () => {
       expect(look.fit(webgpu, requested)).toEqual({ passes: requested, lowered: [] })
@@ -88,7 +87,7 @@ for (const [tier, ceiling] of Object.entries({ low: 1, medium: 1, high: 2, ultra
     for (const views of [-1, 0.5, ceiling + 1]) expect(schema.safeParse({ views }).success).toBe(false)
     const { views } = schema.parse({ views: ceiling })
     const requested = { ...qualityPresets[tier as keyof typeof qualityPresets], views }
-    for (const look of [plainLook(), vintageLook(), modernLook()])
+    for (const look of [plainLook(), createLook(vintage), createLook(modern)])
       for (const gpu of [webgpu, webgl2]) expect(look.fit(gpu, requested).passes.views).toBe(ceiling)
   })
 }
@@ -107,7 +106,7 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
 
 test('only missing float targets lower scattering to the gradient', () => {
   const requested = { ...qualityPresets.medium, sky: 'scattering' } as const
-  for (const look of [modernLook(), vintageLook()]) {
+  for (const look of [createLook(modern), createLook(vintage)]) {
     for (const extension of ['EXT_color_buffer_float', 'EXT_color_buffer_half_float']) {
       const gpu = { ...webgl2, features: new Set([extension]) }
       expect(look.fit(gpu, requested).passes.sky).toBe('scattering')
@@ -124,7 +123,7 @@ test('only missing float targets lower scattering to the gradient', () => {
 
 test('only compute draws froxels and the fallback preserves the height fog request', () => {
   const requested = { ...qualityPresets.medium, volumetricFog: 'froxel' } as const
-  for (const look of [modernLook(), vintageLook()]) {
+  for (const look of [createLook(modern), createLook(vintage)]) {
     expect(look.fit(webgpu, requested).lowered).toEqual([])
     const fitted = look.fit(webgl2, requested)
     expect(fitted.passes.volumetricFog).toBe('froxel')
@@ -145,7 +144,7 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
 
 test('cloud shadows reach both lights and only the march needs compute', () => {
   expect(traceTable.clouds).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
-  for (const look of [modernLook(), vintageLook()]) {
+  for (const look of [createLook(modern), createLook(vintage)]) {
     const request = { ...qualityPresets.high, clouds: 'volume' } as const
     expect(look.fit(webgpu, request).passes.clouds).toBe('volume')
     expect(look.fit(webgl2, request).lowered.filter((row) => row.pass === 'clouds')).toMatchObject([

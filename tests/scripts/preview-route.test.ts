@@ -90,8 +90,7 @@ describe('primaryRoute', () => {
     expect(primaryRoute(['packages/core/src/requests/sound-position-3d.ts'])).toBe('/sample-3d/')
     expect(primaryRoute(['packages/core/src/numbers/vector-3d.ts'])).toBe('/sectors/')
     expect(primaryRoute(['packages/physics/src/movement/capsule.ts'])).toBe('/capsule/')
-    expect(primaryRoute(['packages/3d/src/vintage.ts'])).toBe('/looks/')
-    expect(primaryRoute(['packages/3d/src/modern.ts'])).toBe('/modern/')
+    expect(primaryRoute(['packages/3d/src/look.ts'])).toBe('/looks/')
     for (const [prefix, route] of Object.entries(routes)) {
       expect(primaryRoute([`packages/${prefix}/index.ts`])).toBe(`/${route}/`)
     }
@@ -148,7 +147,7 @@ describe('primaryRoute', () => {
     expect(primaryRoute(['scripts/check-base-figure-3d.ts'])).toBe('/figure/')
     expect(primaryRoute(['packages/3d/package.json', 'packages/examples-3d/pose/tests/reach.spec.ts'])).toBe('/pose/')
     expect(primaryRoute(['packages/examples-3d/capsule/tests/replay.spec.ts'])).toBe('/capsule/')
-    const changed = ['packages/sample-3d/src/game.ts', 'packages/3d/src/vintage.ts']
+    const changed = ['packages/sample-3d/src/game.ts', 'packages/3d/src/look.ts']
     expect(primaryRoute(changed, `Text\r\n${override}\r\nMore`)).toBe('/camera/')
     expect(primaryRoute(changed, `Mention ${override}`)).toBe(primaryRoute(changed))
     expect(primaryRoute(changed, '<!-- automata-preview-route: //elsewhere/ -->')).toBe(primaryRoute(changed))

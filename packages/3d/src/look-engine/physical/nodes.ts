@@ -15,7 +15,7 @@ import { surfaceCache, clearState, type Surface } from '../../render-graph/geome
 import { linearForward } from '../../render-graph/stages/lighting/lighting.ts'
 import { filmStages } from '../../render-graph/stages/nodes.ts'
 import type { BuiltScene, PassSettings } from '../../index.ts'
-import type { PhysicalSettings } from '../../physical/materials/settings.ts'
+import type { PhysicalSettings } from '../surface/settings.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 import { figures3D } from '../../physical/figures/splats.ts'
@@ -27,13 +27,13 @@ import { intersects3D } from '../../physical/lights/bounds.ts'
 import { scatteringSky, skyCubes3D } from '../../sky/gradient/cube.ts'
 import { skyClear3D, sunlight3D } from '../../sky/gradient/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../../physical/surface/scene.ts'
-import { neutral3D } from '../../physical/baked-light/atlas.ts'
-import { fogProbes, probeBinding3D, irradianceVolume } from '../../physical/baked-light/field.ts'
+import { neutral3D } from '../baked-light/atlas.ts'
+import { fogProbes, probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
 import type { Command3D } from '../../physical/vertices/vertices.ts'
 
-export { frameTiming } from '../../film/tiers/time.ts'
+export { frameTiming } from '../quality/time.ts'
 export { filmFromLook } from '../../film/post/grade.ts'
-export { regionLightmaps } from '../../physical/baked-light/atlas.ts'
+export { regionLightmaps } from '../baked-light/atlas.ts'
 export const sources = [forward.sprite, forward.scene, forward.mesh, forward.splat, forward.pond] as const
 
 // Geometry and uploaded materials belong to the scene. A change in resolution replaces only the view targets.

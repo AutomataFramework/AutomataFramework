@@ -1,7 +1,12 @@
 import { clamp, createSimulation, defineGame, drawFrame, engineFor, openRenderer } from '@automataframework/core'
 import { camera, module3D, render } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
-import { modernLook, type PointLight } from '@automataframework/3d/modern'
+import {
+  createLook,
+  vintage as vintagePreset,
+  modern as modernPreset,
+  type PointLight,
+} from '@automataframework/3d/look'
+
 import { at, library } from './room.ts'
 import { portrait } from './figures.ts'
 
@@ -25,13 +30,13 @@ async function openLibrary() {
   const canvas = document.querySelector('canvas')!
   const direction = at(-0.57, 0.82, 0.82)
   const lamps = [at(-1.43, 2.05, -0.35), at(1.43, 2.05, -0.35)] as const
-  const vintage = vintageLook({
+  const vintage = createLook(vintagePreset, {
     sun: { direction3D: direction, sunKey: 'day', colour: [1, 0.87, 0.78], strength: 0.73 },
-    pointLights: lamps.map((position3D) => lamp(position3D, false)),
+    lamps: lamps.map((position3D) => lamp(position3D, false)),
   })
-  const modern = modernLook({
-    sun: { direction, lux: 72000 },
-    points: lamps.map((position) => lamp(position, true)),
+  const modern = createLook(modernPreset, {
+    sun: { direction3D: direction, colour: [1, 1, 1], strength: 1, lux: 72000 },
+    lamps: lamps.map((position) => lamp(position, true)),
     film: { manualEV100: 15.15 },
   })
   let angle = 0

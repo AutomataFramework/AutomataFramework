@@ -1,6 +1,6 @@
-import { probeOffsets, probeRows } from '../../shaders/physical/figures/layout.ts'
+import { probeOffsets, probeRows } from '../../uniform-layout/probes.ts'
 import type { Vector3D } from '@automataframework/core'
-import { readLightField, type LightField } from '../../index.ts'
+import { readLightField, type LightField } from '../../light/field.ts'
 /**
  * Prepares an irradiance volume with four or nine harmonic coefficients.
  * @param source - Encoded or decoded lighting field.

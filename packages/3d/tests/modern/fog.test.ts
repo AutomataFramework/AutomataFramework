@@ -1,4 +1,4 @@
-import { probeBinding3D } from '../../src/physical/baked-light/field.ts'
+import { probeBinding3D } from '../../src/look-engine/baked-light/field.ts'
 import { probeRows } from '../../src/shaders/physical/figures/layout.ts'
 import { expect, test } from 'bun:test'
 import { fogGrid, gridSize } from '../../src/fog/grid.ts'

@@ -28,13 +28,9 @@
       "types": "./dist/scene.d.ts",
       "import": "./dist/scene.js"
     },
-    "./vintage": {
-      "types": "./dist/vintage.d.ts",
-      "import": "./dist/vintage.js"
-    },
-    "./modern": {
-      "types": "./dist/modern.d.ts",
-      "import": "./dist/modern.js"
+    "./look": {
+      "types": "./dist/look.d.ts",
+      "import": "./dist/look.js"
     }
   },
   "files": [

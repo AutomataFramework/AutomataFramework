@@ -5,14 +5,13 @@ import { graphView } from '../../../src/stage/frame/view.ts'
 import { loadLooks } from '../../../src/stage/look/load.ts'
 import { selectLook3D } from '../../../src/stage/pipeline-select/select.ts'
 import type { LookDefinition, LookState } from '../../../src/look-definition/definition.ts'
-import { modernLook } from '../../../src/modern.ts'
-import { vintageLook } from '../../../src/vintage.ts'
+import { createLook, modern, vintage } from '../../../src/look.ts'
 
 export const switches = (api: Api) =>
   withOwner(api, async (owner) => {
     const graph = graphView(owner, [], () => 0)
     const states = new Map<LookDefinition, LookState>()
-    const looks = [modernLook(), vintageLook()]
+    const looks = [createLook(modern), createLook(vintage)]
     await loadLooks(states, looks, owner, graph.controls, undefined, null, async () => new Blob())
     const selection = selectLook3D(looks, states, 'modern', undefined, owner.gpu)
     selection.frame('low', false)

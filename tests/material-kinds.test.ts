@@ -25,7 +25,7 @@ import { calibrationSphere } from '../packages/3d/tests/fixtures/calibration/sph
 import { materialBinding } from '../packages/3d/src/material-draw/bind.ts'
 import { mapRows } from '../packages/3d/src/shaders/shared/layout.ts'
 import { physicalSurface } from '../packages/3d/src/physical/materials/file.ts'
-import { surfaceData } from '../packages/3d/src/physical/materials/settings.ts'
+import { surfaceData } from '../packages/3d/src/look-engine/surface/settings.ts'
 import { passes3D, prepareMaterial3D } from '../packages/3d/src/retro/figures/order.ts'
 import * as stages from '../packages/3d/src/look-engine/retro/nodes.ts'
 import { lookState } from '../packages/3d/src/look-engine/state/state.ts'

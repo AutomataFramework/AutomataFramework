@@ -3,7 +3,7 @@ import { pipelineEntry } from '@automataframework/core/render'
 import { forwardChoice } from '../../../src/render-graph/stages/lighting/lighting.ts'
 import { waterChoice } from '../../../src/render-graph/stages/nodes.ts'
 import { physicalWater } from '../../../src/shaders/water/surface.ts'
-import { modernLook } from '../../../src/modern.ts'
+import { createLook, modern } from '../../../src/look.ts'
 import { physicalStages } from '../../../src/look-engine/physical/nodes.ts'
 import { calibrationBox } from '../../fixtures/calibration/box.ts'
 import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
@@ -24,7 +24,7 @@ export const tiers = (api: Api) =>
     const surface = { geometry, id: 513, inputs: { ...resources, draw: drawData(sceneShader, 1) } }
     const results = []
     for (const [tier, preset] of Object.entries(qualityPresets)) {
-      const { passes: settings } = modernLook().fit(owner.gpu, preset)
+      const { passes: settings } = createLook(modern).fit(owner.gpu, preset)
       const lights = lamps(settings.lights)
       const view = {
         film: resources.film,

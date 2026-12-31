@@ -16,17 +16,17 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
 
 Set `look3D` in the manifest to a name or an object such as `{ "preset": "modern", "atmosphere": "night" }`.
 Use `lookSettings` to make a `LookSettings` value from the frozen Vintage or Modern files in `lookPresets`.
-Register the looks and filters you use. Check that unused adapters stay out of the build (RST-45).
+Register the looks and filters you use.
+Direct calls such as `createLook(vintage)` let the starter omit unused renderer chunks (RST-45).
 
 ```ts
 import { module3D, plainLook, render } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
 import { gradeFilter, paletteSnapFilter, crtFilter } from '@automataframework/core/render'
-const vintage = vintageLook({ lightField, textures: source, palette })
-const modern = modernLook({ scene, lightField, materials, palette })
+const retro = createLook(vintage, { lightField, textures: source, palette })
+const physical = createLook(modern, { scene, lightField, materials, palette })
 const filters = [gradeFilter, paletteSnapFilter, crtFilter]
-const modules = [module3D({ looks: [plainLook(), vintage, modern], filters })]
+const modules = [module3D({ looks: [plainLook(), retro, physical], filters })]
 
 const stage = renderer.shared(render)
 stage.setLook('modern')
@@ -40,7 +40,7 @@ const nodes = stage.trace3D()
 ```
 
 Each level in `stage.look().passes` has its own `PassSettings`. Copy all four before editing one.
-Use `modernTiers` for budgets. With `stage.quality(1)`, 1 selects Low, 2 Medium and 3 High.
+Use `tierBudgets` for budgets. With `stage.quality(1)`, 1 selects Low, 2 Medium and 3 High.
 Use the named selector for Ultra. WebGL2 fits Modern passes to Low.
 
 Each adjustment names the pass, requested value, applied value and reason. The renderer's internal `passNotes3D`

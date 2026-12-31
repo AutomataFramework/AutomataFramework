@@ -2,12 +2,20 @@ import { paintCourtyard } from './paint.ts'
 import { vintageInspection } from '../../shared/src/inspection.ts'
 import { pointLight, vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
-import { contactPool, modernLook } from '@automataframework/3d/modern'
+import {
+  contactPool,
+  createLook,
+  modern,
+  vintageHighPixel,
+  vintage as vintagePreset,
+  vintageLowPixel,
+  type LookOptions,
+} from '@automataframework/3d/look'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageHighPixel, vintageLook, vintageLowPixel, type VintageSettings } from '@automataframework/3d/vintage'
+
 import { startGame } from '@automataframework/shell'
 import { stagePlace3D, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 
@@ -42,7 +50,7 @@ async function start() {
   for (const { position3D: p, floor } of lamps) if (floor) contactPools.push(contactPool(at(p.x, 0, p.z), 0.48))
   let tick = 0
   const palette = await studio.loadMaterialPictures(read, 'built/courtyard')
-  const look = vintageLook({
+  const look = createLook(vintagePreset, {
     ready: (value) => (controls.vintage = value),
     time: () => core.secondsFromTicks(tick),
     palette,
@@ -77,8 +85,10 @@ async function start() {
     )
       stage.setLook3D({ vertexLight })
     const pixel = query.get('pixel')
-    if (controls.active() === 'vintage' && (pixel === 'low' || pixel === 'high'))
-      stage.setLook3D(pixel === 'low' ? vintageLowPixel : vintageHighPixel)
+    if (controls.active() === 'vintage' && (pixel === 'low' || pixel === 'high')) {
+      const { gridLines, filters } = pixel === 'low' ? vintageLowPixel : vintageHighPixel
+      stage.setLook3D({ gridLines: gridLines!, filters })
+    }
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
     if (seams || distance) {
@@ -90,7 +100,7 @@ async function start() {
       stage.setLook3D({ passes })
     }
   }
-  function lighting(index: number): Partial<VintageSettings> {
+  function lighting(index: number): Partial<LookOptions> {
     const atmosphere = skies[index]!
     const lamp = studio.atmospherePresets[atmosphere]!.gains.exterior
     const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
@@ -98,7 +108,7 @@ async function start() {
       lightField,
       contactPools,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
-      pointLights: lamps.map(({ position3D, floor }, seed) => {
+      lamps: lamps.map(({ position3D, floor }, seed) => {
         const radius = floor ? 3.5 : 3.3
         if (!showcase) return pointLight(position3D, 'none', lamp * 1000, radius, [1, 0.61, 0.24])
         return {
@@ -199,7 +209,11 @@ async function start() {
       ...(source.modules ?? []),
       studio.module3D({
         scene: 'stage',
-        looks: [look, modernLook({ scene: builtScene, lightField, points, contactPools, palette }), studio.plainLook()],
+        looks: [
+          look,
+          createLook(modern, { scene: builtScene, lightField, lamps: points, contactPools, palette }),
+          studio.plainLook(),
+        ],
       }),
       galleryTools(tools, (view, options) => {
         const canvas = document.createElement('canvas')

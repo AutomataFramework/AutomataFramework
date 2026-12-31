@@ -59,7 +59,7 @@ export const buildGameAliases = [
   { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
   { find: /^@automataframework\/2d\/shaders$/, replacement: at('2d/src/shaders.ts') },
   { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
-  { find: /^@automataframework\/3d\/(scene|vintage|modern)$/, replacement: at('3d/src/$1.ts') },
+  { find: /^@automataframework\/3d\/(scene|look)$/, replacement: at('3d/src/$1.ts') },
   { find: /^@automataframework\/3d$/, replacement: at('3d/src/index.ts') },
   { find: /^@automataframework\/rooms\/same-browser$/, replacement: at('rooms/src/same-browser.ts') },
   { find: /^@automataframework\/shell$/, replacement: at('shell/src/index.ts') },
@@ -132,6 +132,11 @@ export const characterization = {
   name: 'characterization',
   enforce: 'pre',
   transform(this: void, source, id) {
+    if (id.split('?')[0]!.endsWith('/3d/src/look.ts')) {
+      const anchor = 'ready?.({'
+      if (!source.includes(anchor)) throw Error('Missing look controls')
+      return source.replace(anchor, 'if (physical) window.activeQuality = state.activeQuality; ' + anchor)
+    }
     if (id.endsWith('/3d/src/look-engine/physical/look.ts')) {
       const call = 'physicalStages(owner, passes, settings, scene, false, assets,'
       if (!source.includes(call)) throw Error('Cannot select the Modern candidate')

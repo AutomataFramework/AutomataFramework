@@ -43,8 +43,8 @@ export function selectLook3D(
   function lowered() {
     if (supports(selected, settings.lighting)) return fitted.lowered
     const from = settings.lighting
-    const suggestion =
-      from === 'physical' ? ' Add modernLook() to looks.' : from === 'retro' ? ' Add vintageLook() to looks.' : ''
+    const preset = from === 'physical' ? 'modern' : from === 'retro' ? 'vintage' : undefined
+    const suggestion = preset ? ' Add createLook(' + preset + ') to looks.' : ''
     const reason = 'No look of this game draws the ' + from + ' light.' + suggestion
     return [{ pass: 'lighting', from, to: selected.lighting, reason }, ...fitted.lowered]
   }

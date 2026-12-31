@@ -89,11 +89,11 @@ const definitions = attachment<
 >()
 export const definitionOf = (look: LookDefinition) => definitions.get(look)
 export function definePreset(
-  name: 'modern' | 'vintage',
+  preset: LookSettings,
   scene: BuiltScene | undefined,
   open: Parameters<typeof defineLook3D>[3],
 ) {
-  return defineLook3D(name, lookPresets[name], scene, open, (gpu, passes, lighting) =>
+  return defineLook3D(preset.id, preset, scene, open, (gpu, passes, lighting) =>
     fitPasses(gpu, passes, lighting === 'physical' ? 'physical' : 'retro'),
   )
 }

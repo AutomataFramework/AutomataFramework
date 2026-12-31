@@ -1,7 +1,7 @@
 import { lantern } from '../../src/light/lamps.ts'
 import { atmospherePresets as air } from '../../src/scene.ts'
 import { openFixture, fixtureLook } from './fixture.ts'
-import { type PointLight } from '../../src/vintage.ts'
+import { type PointLight } from '../../src/look.ts'
 import { slab3D } from './hall.ts'
 
 async function environment() {

@@ -15,6 +15,7 @@ const ceilings = {
   '3d/look-definition': 160,
   '3d/stage/pipeline-select': 175,
   '3d/entries': 380,
+  '3d/look-engine/presets': 45,
   '3d/stage': 391,
   '3d/stage/pipelines': 57,
   '3d/layer-leaks': 610,

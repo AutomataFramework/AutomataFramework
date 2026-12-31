@@ -1,5 +1,5 @@
-import type { BuiltMesh, LinearColour } from '@automataframework/3d'
-import type { PointLight, vintageMaterials } from '@automataframework/3d/vintage'
+import type { BuiltMesh, LinearColour, surfaceMaterials } from '@automataframework/3d'
+import type { PointLight } from '@automataframework/3d/look'
 import type { Vector3D } from '@automataframework/core'
 
 export function pointLight(
@@ -38,7 +38,7 @@ export function roomMesh(material: string, owner: number, vertices: number): Bui
   }
 }
 
-type Finish = keyof typeof vintageMaterials
+type Finish = keyof typeof surfaceMaterials
 // Keep timber grain in metres even on tall uprights.
 export function vintageBox(material: Finish, position3D: Vector3D, size3D: Vector3D, owner: number) {
   const mesh = roomMesh(material, owner, 36)

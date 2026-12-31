@@ -1,15 +1,15 @@
 import { expect, test } from 'bun:test'
 import type { RenderOwner } from '@automataframework/core/render'
 import { material, plainLook } from '../../../src/index.ts'
-import { modernLook } from '../../../src/modern.ts'
-import { vintageLook } from '../../../src/vintage.ts'
+import { createLook, modern, vintage } from '../../../src/look.ts'
+
 import { definitionOf, type ViewControls } from '../../../src/look-definition/definition.ts'
 import { directionalEnergy3D } from '../../../src/materials/energy.ts'
 import glass from '../../../presets/materials/glass.json' with { type: 'json' }
 import glow from '../../../presets/materials/glow.json' with { type: 'json' }
 import brick from '../../../presets/materials/brick.json' with { type: 'json' }
 
-for (const look of [plainLook(), vintageLook(), modernLook()])
+for (const look of [plainLook(), createLook(vintage), createLook(modern)])
   test(look.name + ' binds stock materials only on an opened owner', async () => {
     const owner = {} as RenderOwner
     const bind = (file: unknown) => look.material(material.schema.parse(file), owner)

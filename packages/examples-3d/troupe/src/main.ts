@@ -1,6 +1,6 @@
 import { degreesPerRadian, shotAtHeight, startTurntable, turnView } from '../../shared/src/turntable.ts'
 import { readAsset } from '@automataframework/shell'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
 import { cloth } from '@automataframework/cloth'
@@ -8,7 +8,7 @@ import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import * as cast from '@automataframework/characters'
-import { vintageLook } from '@automataframework/3d/vintage'
+
 import { startGame } from '@automataframework/shell'
 
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
@@ -28,7 +28,7 @@ async function start() {
   const lightField = studio.readLightField(await built('light.bin'))
 
   const motion = cloth({ wind })
-  const look = vintageLook({ lightField })
+  const look = createLook(vintage, { lightField })
   const courtyard = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   const controls = lookControls()
   let stage: studio.Stage3D
@@ -149,7 +149,7 @@ async function start() {
       motion,
       studio.module3D({
         scene: 'stage',
-        looks: [look, modernLook({ scene: courtyard, lightField }), studio.plainLook()],
+        looks: [look, createLook(modern, { scene: courtyard, lightField }), studio.plainLook()],
       }),
       galleryTools(tools, (view) => {
         stage = view

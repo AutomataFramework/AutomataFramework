@@ -46,9 +46,9 @@ import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { paneRegion3D } from '../../../src/surfaces/world.ts'
 import { rain3D } from '../../../src/retro/scene/rain.ts'
 import { environmentFlag } from '../../../src/retro/light/sun.ts'
-import { packPhysical } from '../../../src/physical/materials/settings.ts'
+import { packPhysical } from '../../../src/look-engine/surface/settings.ts'
 import { updatePond3D } from '../../../src/physical/surface/scene.ts'
-import { probeBinding3D } from '../../../src/physical/baked-light/field.ts'
+import { probeBinding3D } from '../../../src/look-engine/baked-light/field.ts'
 
 // Give each channel its own float address. Run the real slot getters against these rows.
 const addresses: Rows = (index) => {

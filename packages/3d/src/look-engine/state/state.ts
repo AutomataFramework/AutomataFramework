@@ -9,7 +9,7 @@ import type { LookSettings, PassSettings } from '../../appearance/types.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import type { LookState } from '../../look-definition/definition.ts'
 import { defaultSplatLod } from '../../figure-draw/render/shared.ts'
-import type { PhysicalSettings } from '../../physical/materials/settings.ts'
+import type { PhysicalSettings } from '../surface/settings.ts'
 import type { RetroSettings, Sun } from '../grid/settings.ts'
 import type { Options } from '../grid/adapter.ts'
 import type { PhysicalLookOptions } from '../physical/look.ts'
@@ -118,6 +118,7 @@ function createState(entry: Open): Runtime {
     if (changes.retro) {
       Object.assign(retro, changes.retro)
       Object.assign(grid, changes.retro)
+      if (changes.retro.sun) gridSun = changes.retro.sun
       if ('textures' in changes.retro || 'palette' in changes.retro) grid.textures = pictures(textures)
     }
     const next = changes.physical
@@ -128,6 +129,7 @@ function createState(entry: Open): Runtime {
     Object.assign(physical, next)
     if (grade && previous) physical.film = { ...previous, ...grade }
     Object.assign(film, settings)
+    if (next.sun) defaultSun = next.sun
     if (grade) Object.assign((film.film ??= {}), grade)
     if ('materials' in next || 'palette' in next) {
       film.materials = materialsFor(filmTextures)
@@ -295,7 +297,7 @@ function createState(entry: Open): Runtime {
       const limit = currentFrame?.passes.lights
       if (lighting === 'retro') {
         grid.sun = sun ? retroSun(sun, grid.atmosphere.lightKey ?? '') : gridSun
-        grid.shadows = (currentFrame?.passes.shadowCascades ?? 1) > 0 && sun?.shadow !== false
+        grid.shadows = (currentFrame?.passes.shadowCascades ?? 1) > 0 && (sun ?? grid.sun)?.shadow !== false
         grid.staged = lamps.retro.select(
           lights,
           cards,

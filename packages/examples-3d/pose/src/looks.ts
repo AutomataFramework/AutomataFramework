@@ -1,7 +1,6 @@
 import { type Simulation, wasPressed } from '@automataframework/core'
 import type { Render } from '@automataframework/3d'
-import type { ModernControls } from '@automataframework/3d/modern'
-import type { VintageControls } from '@automataframework/3d/vintage'
+import type { LookControls } from '@automataframework/3d/look'
 
 export function lookControls() {
   let stage: Render
@@ -19,7 +18,7 @@ export function lookControls() {
     connect,
     active,
     toggle,
-    vintage: undefined as VintageControls | undefined,
-    modern: undefined as ModernControls | undefined,
+    vintage: undefined as LookControls | undefined,
+    modern: undefined as LookControls | undefined,
   }
 }

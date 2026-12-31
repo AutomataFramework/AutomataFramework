@@ -5,7 +5,7 @@ import { definitionOf } from '../../src/look-definition/definition.ts'
 import { lookPresets, type LookSettings } from '../../src/look/appearance-settings.ts'
 import { graphView } from '../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../src/stage/pipeline-select/select.ts'
-import { vintageHighPixel, vintageLook, vintageLowPixel } from '../../src/vintage.ts'
+import { vintageHighPixel, createLook, vintage as vintagePreset, vintageLowPixel } from '../../src/look.ts'
 import { manifest } from '../lib/blockout/game.ts'
 import { slab3D } from './hall.ts'
 
@@ -80,7 +80,7 @@ export const capture = (api: Api) =>
       height: 2,
       bytes: new Uint8Array([232, 94, 62, 255, 34, 42, 64, 255, 34, 42, 64, 255, 232, 94, 62, 255]),
     }
-    const look = vintageLook({ textures: { brick }, time: () => 0 })
+    const look = createLook(vintagePreset, { textures: { brick }, time: () => 0 })
     const filters = [crtFilter, lcdFilter, await paletteSnapFilter.open!(manifest, async () => new Blob())]
     const graph = graphView(owner, [], () => 0, filters)
     const state = await definitionOf(look)!.load(owner, graph.controls, scene)

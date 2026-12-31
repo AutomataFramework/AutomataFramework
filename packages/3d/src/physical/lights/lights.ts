@@ -12,7 +12,7 @@ import {
 import { floatsPerRow } from '../../shaders/shared/layout.ts'
 import { packContacts } from '../occlusion/contact.ts'
 import type { Vector3D } from '@automataframework/core'
-import type { PhysicalSettings } from '../materials/settings.ts'
+import type { PhysicalSettings } from '../../look-engine/surface/settings.ts'
 import { sunlight3D } from '../../sky/gradient/sky.ts'
 import { cascade3D } from './matrices.ts'
 import type { PassSettings } from '../../appearance/types.ts'
@@ -30,7 +30,7 @@ export function lights3D(passes: PassSettings, settings: Partial<PhysicalSetting
   const snapshot = () => settings.sun && { ...settings.sun, direction: { ...settings.sun.direction } }
   let previous = snapshot()
   const sun = sunlight3D(previous)
-  const slots: NonNullable<PhysicalSettings['points']> = []
+  const slots: NonNullable<PhysicalSettings['points']>[number][] = []
   const splits = Array.from({ length: caps.cascades }, (_, i) => passes.shadowReach * 2 ** i)
   const data = new Float32Array(lightLength(passes.lights) * floatsPerRow)
   function writeSun() {

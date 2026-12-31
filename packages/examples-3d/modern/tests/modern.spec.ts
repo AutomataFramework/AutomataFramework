@@ -3,9 +3,8 @@ import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
 import { paceFrames } from '../../camera/pace.ts'
-import { renderGraph, type FilmTier } from '../../../3d/src/film/outline/graph.ts'
 import type { Targets } from '@automataframework/3d'
-import type { ModernControls } from '@automataframework/3d/modern'
+import { graphOutline, type LookControls } from '@automataframework/3d/look'
 type Browser = typeof globalThis & {
   forward: string[]
   passes: string[]
@@ -21,7 +20,7 @@ type Browser = typeof globalThis & {
     stage: import('@automataframework/3d').Stage3D
     film: { lessMotion: boolean; time?: number }
     points: { power: { physical: number } }[]
-    look: ModernControls
+    look: LookControls
     read(): Promise<Targets>
     renderer(): string
   }
@@ -253,7 +252,7 @@ for (const backend of ['webgl2', 'webgpu'])
     const first = await sample()
     expect(first.samples).toBe(false)
     const medium = backend === 'webgpu' && info.project.name === 'computer' ? await bayColours(page) : undefined
-    async function passes(tier: FilmTier) {
+    async function passes(tier: Parameters<typeof graphOutline>[0]) {
       const attachments = await page.evaluate(async () => {
         const host = globalThis as Browser
         await new Promise(requestAnimationFrame)
@@ -265,7 +264,7 @@ for (const backend of ['webgl2', 'webgpu'])
           trace: host['__automata3D'].stage.trace3D(),
         }
       })
-      const graph = renderGraph(tier, { fade: false, photo: false })
+      const graph = graphOutline(tier, { fade: false, photo: false })
       const shadows = Array.from({ length: graph.cascades }, (_, index) => 'shadow-cascade-' + (index + 1))
       const local = tier === 'high' ? ['shadow-local-1'] : []
       // The first inspection shows the mesh. The player switches to splats before High and Low.

@@ -29,9 +29,7 @@ const ownSource: Plugin = {
     const extension = /^@automataframework\/extensions\/(.+)$/.exec(id)
     if (extension) return `${packages}extensions/src/entries/${extension[1]}.ts`
     const own =
-      /^@automataframework\/([^/]+)(?:\/(browser|render|bake|pictures|shaders|scene|vintage|modern|kit|draw|kinds))?$/.exec(
-        id,
-      )
+      /^@automataframework\/([^/]+)(?:\/(browser|render|bake|pictures|shaders|scene|look|kit|draw|kinds))?$/.exec(id)
     return own ? `${packages}${own[1]}/src/${own[2] ?? 'index'}.ts` : null
   },
 }

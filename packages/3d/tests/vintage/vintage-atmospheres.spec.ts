@@ -1,3 +1,4 @@
+import { type RetroSettings } from '../../src/look-engine/grid/settings.ts'
 import { lantern } from '../../src/light/lamps.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { bundle } from '../../../../tests/lib/bundle.ts'
@@ -7,7 +8,6 @@ import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { courtyard } from './courtyard.ts'
 import { resurrect64 } from '../../../world-builder/src/index.ts'
-import type { VintageSettings } from '../../src/vintage.ts'
 import type { NodeTrace } from '../../src/render-graph/types.ts'
 import type { Studio } from './browser.ts'
 declare global {
@@ -20,7 +20,7 @@ declare global {
 test.use({
   launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
 })
-type Options = Partial<Pick<VintageSettings, 'edges' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>> & {
+type Options = Partial<Pick<RetroSettings, 'edges' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>> & {
   atmosphere?: string
   timeSeconds?: number
   offset?: number
@@ -69,7 +69,7 @@ async function session(context: BrowserContext, kind: string) {
           ...(grade && { filters: [{ id: 'grade', name: 'grade', on: true, settings: grade }] }),
           ...(atmosphere && { atmosphere: 'vintage-' + atmosphere }),
         })
-        pipeline.update({ ...(pointLights && { pointLights }), time: () => timeSeconds })
+        await pipeline.update({ ...(pointLights && { lamps: pointLights }), time: () => timeSeconds })
         const width = wide ? 1280 : 640,
           height = wide ? 720 : 360
         stage.fit(width, height, { left: offset, top: 0, width, height })

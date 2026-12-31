@@ -70,7 +70,7 @@
     },
     "packages/3d": {
       "entry": [
-        "src/{index,scene,bake,vintage,modern,gpu}.ts",
+        "src/{index,scene,bake,look,gpu}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
         "examples/hd2d/src/play.ts",

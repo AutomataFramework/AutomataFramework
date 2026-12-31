@@ -12,8 +12,8 @@ import {
 import { module2D, drawSprite2D, drawOnPlane2D, changeObject2D, stage2D, type Scene2D } from '@automataframework/2d'
 import { lightModule2D } from '@automataframework/2d/light'
 import { module3D, render } from '@automataframework/3d'
-import { modernLook } from '@automataframework/3d/modern'
-import { vintageLook } from '@automataframework/3d/vintage'
+import { createLook, modern as modernPreset, vintage } from '@automataframework/3d/look'
+
 import { atmospherePresets } from '@automataframework/3d/scene'
 import { border, paint, pathLamps } from './art.ts'
 import { bounce } from '../../../packages/3d/examples/bounce.ts'
@@ -149,7 +149,7 @@ async function start() {
         filters: [bounce],
         shaders: water ? [waterShader2D] : [],
       }),
-      module3D({ looks: [modern ? modernLook() : vintageLook()] }),
+      module3D({ looks: [modern ? createLook(modernPreset) : createLook(vintage)] }),
       ...(radial ? [lightModule2D()] : []),
     )
     .systems({ onDraw: [draw] })

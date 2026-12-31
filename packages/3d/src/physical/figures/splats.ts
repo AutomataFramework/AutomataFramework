@@ -8,7 +8,7 @@ import { origin3D } from '../../figure-draw/render/shared.ts'
 import { type Batch, derived } from '../../index.ts'
 import { srgbToLinear } from '@automataframework/core'
 import type { DrawList, TextureSource } from '../../index.ts'
-import type { PhysicalSettings } from '../materials/settings.ts'
+import type { PhysicalSettings } from '../../look-engine/surface/settings.ts'
 import { figureData3D } from './mesh.ts'
 import type { Command3D } from '../vertices/vertices.ts'
 const channels = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * srgbToLinear(i / 255)))

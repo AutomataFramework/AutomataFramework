@@ -3,25 +3,25 @@ import { calibrationBox } from '../fixtures/calibration/box.ts'
 import { calibrationSphere } from '../fixtures/calibration/sphere.ts'
 import { shadowAtlas } from '../../src/render-graph/stages/lighting/lighting.ts'
 import { sceneCommands3D } from '../../src/physical/surface/scene.ts'
-import { neutral3D } from '../../src/physical/baked-light/atlas.ts'
-import { frameClock3D } from '../../src/film/tiers/time.ts'
+import { neutral3D } from '../../src/look-engine/baked-light/atlas.ts'
+import { frameClock3D } from '../../src/look-engine/quality/time.ts'
 import { test, expect } from 'bun:test'
 import {
   regionLightmaps,
   windowedIrradiance,
-  modernMaterial,
-  modernTier,
-  modernTiers,
-  renderGraph,
+  physicalMaterial,
+  tierFor,
+  tierBudgets,
+  graphOutline,
   dynamicResolution,
   gpuTiming,
-} from '../../src/modern.ts'
+} from '../../src/look.ts'
 test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
   const middle = ['colour-copy', 'clear-and-water', 'temporal-aa', 'composite']
   const bloom = ['bloom-down-1', 'bloom-down-2', 'bloom-down-3', 'bloom-up-3', 'bloom-up-2', 'bloom-up-1']
-  const low = renderGraph('low'),
-    medium = renderGraph('medium'),
-    high = renderGraph('high')
+  const low = graphOutline('low'),
+    medium = graphOutline('medium'),
+    high = graphOutline('high')
   expect(low.full).toEqual(['forward', 'present', 'fade'])
   expect(medium.full).toEqual(['forward', ...middle, 'fade'])
   expect(high.full).toEqual(['forward', 'ambient-occlusion', ...middle, 'fade', 'photo'])
@@ -38,7 +38,7 @@ test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
   expect([low, medium, high].map((g) => g.compute)).toEqual([[], ['light-clusters'], ['light-clusters']])
   expect([low, medium, high].map((g) => g.cascades)).toEqual([1, 2, 3])
   for (const tier of ['low', 'medium'] as const) {
-    const graph = renderGraph(tier, { photo: true, fade: true })
+    const graph = graphOutline(tier, { photo: true, fade: true })
     expect(graph.full).not.toContain('fade')
     expect(graph.full).toContain('photo')
   }
@@ -57,7 +57,7 @@ test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
     expect(passes.includes('depth-reflection') && passes.includes('planar-reflection')).toBe(false)
   }
   expect(low.depthStoreOp).toBe('discard')
-  expect(renderGraph('low', { readDepth: true }).depthStoreOp).toBe('store')
+  expect(graphOutline('low', { readDepth: true }).depthStoreOp).toBe('store')
   for (const g of [medium, high]) {
     expect(g.loadOp).toBe('clear')
     expect(g.depthStoreOp).toBe('store')
@@ -80,13 +80,13 @@ test('RST-53 slow frames, recovery and ordered fallback', () => {
   expect(gpuTiming().milliseconds(1, 20)).toBe(19)
 })
 test('RST-54 tier caps and sustained desktop headroom', () => {
-  const rows = Object.values(modernTiers)
+  const rows = Object.values(tierBudgets)
   expect(rows.map((t) => t.gpuMB)).toEqual([160, 320, 640, 1536])
   for (const row of rows)
     expect(Object.keys(row)).toEqual(
       'passes smaller compute triangles draws figures textureMB gpuMB heapMB gpuMilliseconds'.split(' '),
     )
-  expect(modernTier(3, false)).toBe('low')
+  expect(tierFor(3, false)).toBe('low')
   for (const touch of [false, true]) {
     const frame = dynamicResolution('high', { webgpu: true, ultra: true, touch })
     for (let i = 0; i < 119; i++) expect(frame(10).tier).toBe('high')
@@ -162,8 +162,8 @@ test('corridor UVs stop at texel centres and shared slate only receives the assi
     bakedMeshes: new Map([[hall, atlas]]),
     splatLod: { nearPixels: 120, farPixels: 28 },
   }
-  expect(modernMaterial(hall, settings).baked).toBe(atlas)
-  expect(modernMaterial(terrace, settings).baked).toBeUndefined()
+  expect(physicalMaterial(hall, settings).baked).toBe(atlas)
+  expect(physicalMaterial(terrace, settings).baked).toBeUndefined()
 })
 
 test('RST-87 small props sample the pivot and long props follow the light across the wall', () => {
@@ -228,11 +228,11 @@ test('full-size cascades and local shadows fit the WebGPU 8192 limit', () => {
 test('photo requests preserve the Modern pass lists and the high tier fade', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
     const high = tier === 'high' || tier === 'ultra'
-    const ordinary = renderGraph(tier, { photo: false })
-    const photo = renderGraph(tier, { photo: true })
+    const ordinary = graphOutline(tier, { photo: false })
+    const photo = graphOutline(tier, { photo: true })
     expect(ordinary.full.at(-1)).toBe('fade')
     expect(ordinary.full).not.toContain('photo')
     expect(photo).toEqual({ ...ordinary, full: [...ordinary.full.slice(0, -1), ...(high ? ['fade'] : []), 'photo'] })
-    expect(renderGraph(tier)).toEqual(high ? photo : ordinary)
+    expect(graphOutline(tier)).toEqual(high ? photo : ordinary)
   }
 })

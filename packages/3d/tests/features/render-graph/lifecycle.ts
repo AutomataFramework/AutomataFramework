@@ -1,5 +1,5 @@
-import { modernLook } from '../../../src/modern.ts'
-import { vintageLook } from '../../../src/vintage.ts'
+import { createLook, modern, vintage } from '../../../src/look.ts'
+
 import {
   createSimulation,
   defineGame,
@@ -89,7 +89,7 @@ export async function lifecycle() {
 export async function mixes() {
   const result = []
   for (const physical of [false, true]) {
-    const look = physical ? modernLook() : vintageLook()
+    const look = physical ? createLook(modern) : createLook(vintage)
     const game = defineGame({ modules: [module3D({ looks: [look] })], start: () => ({}) })
     // oxlint-disable-next-line no-await-in-loop -- each game owns the canvas in turn
     const { plan, content } = await engineFor(game).build({ content: null })

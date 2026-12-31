@@ -1,5 +1,5 @@
 import { ticksPerSecond } from '@automataframework/core'
-import type { FilmTier as ModernTier } from '../outline/graph.ts'
+import type { FilmTier } from './graph.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
 /**
  * Adjusts resolution and quality tiers in response to frame times.
@@ -7,7 +7,7 @@ import { qualityPresets } from '../../appearance/passes.ts'
  * @param options - Pass limits, device capabilities and logging options.
  */
 export function dynamicResolution(
-  initial: ModernTier,
+  initial: FilmTier,
   options: {
     passes?: import('../../scene.ts').LookSettings['passes'] | undefined
     ultra?: boolean
@@ -30,7 +30,7 @@ export function dynamicResolution(
       else console.debug('Modern resolution fallback', step)
     }
   }
-  return (milliseconds: number): { tier: ModernTier; scale: number; vintage: boolean } => {
+  return (milliseconds: number): { tier: FilmTier; scale: number; vintage: boolean } => {
     const minimum = options.passes?.[tier].minimumScale ?? qualityPresets[tier].minimumScale
     late = milliseconds > 1000 / ticksPerSecond ? late + 1 : 0
     clear = milliseconds < 14 ? clear + 1 : 0
@@ -62,19 +62,19 @@ export function dynamicResolution(
  */
 export function resolutionFeedback(
   options: { resolutionScale?: number | 'dynamic'; fallback?: () => void },
-  report: (tier: ModernTier, scale: number) => void,
+  report: (tier: FilmTier, scale: number) => void,
 ) {
-  let active: ModernTier,
+  let active: FilmTier,
     scale = 1,
     fallen = false
   let resolution: ReturnType<typeof dynamicResolution>
-  function reset(tier: ModernTier, measure: typeof resolution) {
+  function reset(tier: FilmTier, measure: typeof resolution) {
     active = tier
     resolution = measure
     scale = 1
     fallen = false
   }
-  function frameTime(milliseconds: number): { tier: ModernTier; scale: number; vintage: boolean } {
+  function frameTime(milliseconds: number): { tier: FilmTier; scale: number; vintage: boolean } {
     if (typeof options.resolutionScale === 'number')
       return {
         tier: active,

@@ -31,6 +31,7 @@ import type { Command3D } from '../../retro/scene/scene.ts'
 import { rain3D } from '../../retro/scene/rain.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
+export { openPixelFilter } from '../../pixel-grid/filter.ts'
 export { retroDefaults } from '../grid/settings.ts'
 export const sources = [sprite, sceneShader, decal, meshShader, splat, rain] as const
 

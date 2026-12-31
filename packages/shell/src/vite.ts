@@ -1,4 +1,5 @@
 // `@automataframework/shell/vite`: the framework's Vite plugins, for a game's `vite.config.ts`. Formats may change.
+import { singleLook } from './files/look.ts'
 import { roomLoader } from './files/plugin.ts'
 import type { Plugin } from 'vite'
 import { definePlaytest } from './playtest/define.ts'
@@ -14,6 +15,7 @@ import { automata as words } from './words/plugin.ts'
  * @param options - Project settings shared by the Vite plugins.
  */
 export const automata = (options: Parameters<typeof liveContent>[0] = {}): Plugin[] => [
+  singleLook(),
   compactLook(),
   compactShellMessages(),
   words(options),

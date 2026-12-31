@@ -5,8 +5,8 @@ import { makeTexture } from '../packages/core/src/render/pictures/textures.ts'
 import { lookPresets, type LookSettings } from '../packages/3d/src/look/appearance-settings.ts'
 import { adaptLook3D } from '../packages/3d/src/look/adapter.ts'
 import { definitionOf, plainLook, type ViewControls } from '../packages/3d/src/look-definition/definition.ts'
-import { modernLook } from '../packages/3d/src/modern.ts'
-import { vintageLook } from '../packages/3d/src/vintage.ts'
+import { createLook, modern, vintage } from '../packages/3d/src/look.ts'
+
 import { clearSplats } from '../packages/3d/src/render-graph/passes/scene.ts'
 import type { CardLayer } from '../packages/3d/src/render-graph/late.ts'
 import type { RenderNode, ScenePass } from '../packages/3d/src/render-graph/types.ts'
@@ -101,7 +101,7 @@ function countPasses(owner: RenderOwner, nodes: readonly RenderNode[], cardTarge
 
 const plain = plainLook()
 const automata = plainLook('automata')
-const definitions = [modernLook(), vintageLook(), plain, automata]
+const definitions = [createLook(modern), createLook(vintage), plain, automata]
 const presets: Record<string, LookSettings> = { ...lookPresets, plain: plain.start, automata: automata.start }
 for (const [name, preset] of Object.entries(presets))
   for (const tier of tiers)

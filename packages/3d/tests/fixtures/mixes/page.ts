@@ -4,8 +4,8 @@ import { crtFilter, gradeFilter, paletteSnapFilter } from '@automataframework/co
 import colours from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
 import { camera, clear3D, drawPlane, plainLook, type Shot } from '../../../src/index.ts'
 import type { Surface } from '../../../src/stage/stage.ts'
-import { vintageLook } from '../../../src/vintage.ts'
-import { modernLook } from '../../../src/modern.ts'
+import { createLook, vintage, modern } from '../../../src/look.ts'
+
 import { manifest } from '../../lib/blockout/game.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { fixtureStage } from '../../lib/stage.ts'
@@ -57,7 +57,7 @@ export async function capture(request: Mix | Motion) {
   const open = fixtureStage(
     {
       scene,
-      looks: [plainLook(), vintageLook({ palette }), modernLook({ palette })],
+      looks: [plainLook(), createLook(vintage, { palette }), createLook(modern, { palette })],
       filters: [gradeFilter, snap, crtFilter],
       now: () => 0,
       look: still ? stillSettings(request).look : request.name,

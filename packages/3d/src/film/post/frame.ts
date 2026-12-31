@@ -3,7 +3,7 @@ import type { PassSettings } from '../../appearance/types.ts'
 import type { Sun } from '../../sky/gradient/sky.ts'
 import type { Vector3D } from '@automataframework/core'
 import { type Film, filmData3D } from './grade.ts'
-import { areaExposure3D, referenceEV, type ExposureArea } from './meter.ts'
+import { areaExposure3D, referenceEV, type ExposureArea } from '../../look-engine/quality/meter.ts'
 import type { Water } from '../../water/pond.ts'
 import { jitter3D } from './resolve.ts'
 export type FrameEffects3D = { film?: Film; water?: Water | undefined; lightAreas?: ExposureArea[]; sun?: Sun }

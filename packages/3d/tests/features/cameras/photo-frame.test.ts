@@ -8,7 +8,7 @@ import {
   type GpuTexture,
 } from '@automataframework/core/render'
 import { manifest } from '../../lib/blockout/game.ts'
-import { pixelFilter } from '../../../src/vintage.ts'
+import { pixelFilter } from '../../../src/look.ts'
 import { screenFilters } from '../../../src/filters/nodes.ts'
 import { photoFilter } from '../../../src/filters/photo.ts'
 import { openPhotoCamera, photoShot, setPhotoCamera } from '../../../src/cameras/photo/photo.ts'

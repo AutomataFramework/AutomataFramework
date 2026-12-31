@@ -1,7 +1,7 @@
 import { lantern } from '../../src/light/lamps.ts'
 import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { openFixture, fixtureLook } from './fixture.ts'
-import { type PointLight, type ContactPool } from '../../src/vintage.ts'
+import { type PointLight, type ContactPool } from '../../src/look.ts'
 import { slab3D } from './hall.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function measure() {

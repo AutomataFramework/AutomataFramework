@@ -2,8 +2,8 @@ import { preparedPose } from '../../packages/3d/src/figure-draw/render/poses.ts'
 import { hostOf } from '@automataframework/core'
 import { fixtureStage } from '../../packages/3d/tests/lib/stage.ts'
 import { plainLook, type LookDefinition } from '@automataframework/3d'
-import { modernLook } from '@automataframework/3d/modern'
-import { vintageLook } from '@automataframework/3d/vintage'
+import { createLook, modern, vintage } from '@automataframework/3d/look'
+
 import { fixtureRenderer } from '../../packages/3d/tests/lib/renderer.ts'
 import { createSimulationHost, newState, type Game } from '@automataframework/core'
 import {
@@ -20,7 +20,8 @@ import { settings } from '../../packages/3d/tests/features/figures/game.ts'
 
 async function exercise(name: string) {
   const own = createSimulationHost()
-  const makePipeline = () => (name === 'modern' ? modernLook() : name === 'vintage' ? vintageLook() : plainLook())
+  const makePipeline = () =>
+    name === 'modern' ? createLook(modern) : name === 'vintage' ? createLook(vintage) : plainLook()
   const pipeline = makePipeline()
   const blocks = new Set<Float32Array>()
   const submitted = new WeakSet<object>()

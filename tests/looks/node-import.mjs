@@ -29,14 +29,19 @@ registerHooks({
     return next(url, context)
   },
 })
-const vintageImports = registerHooks({
+const lookImports = registerHooks({
   load(url, context, next) {
-    if (url.includes('/3d/src/shaders/')) throw Error('Vintage imported a shader from ' + url)
+    if (
+      /\/3d\/(?:src|dist)\/(?:shaders|look-engine\/(?:state|graph|retro|physical)|retro|physical|painted|film|render-graph\/stages)\//.test(
+        url,
+      )
+    )
+      throw Error('Look imported rendering code from ' + url)
     return next(url, context)
   },
 })
-const { pixelFilter, vintageLook } = await import('@automataframework/3d/vintage')
-vintageImports.deregister()
+const { pixelFilter, createLook, vintage, modern } = await import('@automataframework/3d/look')
+lookImports.deregister()
 
 const games = [
   'packages/cloth/index.ts',
@@ -50,4 +55,4 @@ await Promise.all(games.map((file) => import(pathToFileURL(resolve(file)).href))
 const { lightModule2D } = await import('@automataframework/2d/light')
 lightModule2D()
 const { module3D, plainLook } = await import('@automataframework/3d')
-module3D({ looks: [plainLook(), vintageLook()], filters: [pixelFilter()] })
+module3D({ looks: [plainLook(), createLook(vintage), createLook(modern)], filters: [pixelFilter()] })

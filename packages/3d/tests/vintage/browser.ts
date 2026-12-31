@@ -1,7 +1,7 @@
 import { lantern } from '../../src/light/lamps.ts'
 import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { fixtureStage } from '../lib/stage.ts'
-import { vintageLook, type VintageControls } from '../../src/vintage.ts'
+import { createLook, vintage, type LookControls } from '../../src/look.ts'
 import { fixtureRenderer } from '../lib/renderer.ts'
 import {
   setMotion,
@@ -70,9 +70,9 @@ async function setup(
     const red = 48 + Math.floor((i % 1024) / 8)
     print.bytes.set([red, i % 2 ? 230 : 30, 100, 255], i * 4)
   }
-  let pipeline!: VintageControls
+  let pipeline!: LookControls
   let targets!: FrameTargets
-  const look = vintageLook({
+  const look = createLook(vintage, {
     ready(value) {
       pipeline = value
     },
@@ -88,7 +88,7 @@ async function setup(
         shadowRadius: 5,
       },
     }),
-    pointLights:
+    lamps:
       variant === 'dusk'
         ? [
             lantern(at(4, 1.76, 0.73), 'none', 480, 2.05, [1, 0.5, 0.18]),

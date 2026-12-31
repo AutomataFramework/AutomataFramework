@@ -1,5 +1,5 @@
 {
-  "vintage-3d:3d/vintage": {
+  "vintage-3d:3d/retro": {
     "settings": ["settings", "occlusion", "adapter"],
     "materials": ["material-shaders", "geometry"],
     "light": ["atmosphere", "point-lights", "sun-shadow"],
@@ -8,7 +8,7 @@
     "screen": ["edges", "reconstruction"],
     "look": ["pipeline", "look"]
   },
-  "modern-3d:3d/modern": {
+  "modern-3d:3d/physical": {
     "frame": ["frame-targets", "render-graph"],
     "tiers": ["tier-table", "dynamic-resolution", "gpu-timing"],
     "water-low": ["water-low"],

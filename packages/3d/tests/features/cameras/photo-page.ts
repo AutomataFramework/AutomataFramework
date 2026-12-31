@@ -12,8 +12,8 @@ import { colourMatrixFilter, lcdFilter, openRenderOwner, paletteSnapFilter } fro
 import { capture } from '../../../../core/src/remote-ports/capture.ts'
 import { drawScreen, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { module3D, plainLook, render } from '../../../src/index.ts'
-import { vintageLook } from '../../../src/vintage.ts'
-import { modernLook } from '../../../src/modern.ts'
+import { createLook, vintage, modern } from '../../../src/look.ts'
+
 import { cameraRig3D, openPhotoCamera, releaseCamera3D, setPhotoCamera, useCamera3D } from '../../../src/scene.ts'
 import { photoFilter } from '../../../src/filters/photo.ts'
 import { applyPhotoFilter3D, filters } from './photo-reference.ts'
@@ -92,7 +92,7 @@ export async function photographs(api: Api) {
   const game = defineGame({
     modules: [
       module3D({
-        looks: [plainLook(), vintageLook(), modernLook()],
+        looks: [plainLook(), createLook(vintage), createLook(modern)],
         filters: [paletteSnapFilter, lcdFilter],
         photoCamera: (rig) => setPhotoCamera(openPhotoCamera(rig), { filter, exposure }),
       }),

@@ -9,8 +9,7 @@ import {
   drawFrame,
 } from '@automataframework/core'
 import { camera, materialTextures, module3D, render } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, vintage, modern } from '@automataframework/3d/look'
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
@@ -34,8 +33,8 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
   }
   const pipeline =
     look === 'vintage'
-      ? vintageLook({ scene, textures: selected.textures, palette: { brick } })
-      : modernLook({ scene, materials: selected.materials, palette: { brick } })
+      ? createLook(vintage, { scene, textures: selected.textures, palette: { brick } })
+      : createLook(modern, { scene, materials: selected.materials, palette: { brick } })
   const own = createSimulationHost()
   const sourceGame = defineGame({
     modules: [module3D({ looks: [pipeline], look: 'ink' })],

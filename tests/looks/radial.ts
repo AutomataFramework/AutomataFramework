@@ -10,8 +10,8 @@ import { openRenderOwner } from '@automataframework/core/render'
 import { module2D, drawSprite2D, drawOnPlane2D, type Scene2D } from '@automataframework/2d'
 import { lightModule2D, drawLight2D, drawGroundShadow2D, lightReport2D } from '@automataframework/2d/light'
 import { module3D, render } from '@automataframework/3d'
-import { vintageLook } from '@automataframework/3d/vintage'
-import { modernLook } from '@automataframework/3d/modern'
+import { createLook, vintage as vintagePreset, modern as modernPreset } from '@automataframework/3d/look'
+
 import { dark, pillar, stage } from '../../packages/2d/tests/lib/radial-stage.ts'
 import { picture } from '../../examples/cellar/art.ts'
 
@@ -118,7 +118,7 @@ async function cellar(api: 'webgpu' | 'webgl2', name: 'vintage' | 'modern') {
   const { plan, content } = await createEngine()
     .add(
       module2D({ scene: 'cellar', pixelsPerUnit: 32, pixelArt: true }),
-      module3D({ looks: [vintageLook(), modernLook()] }),
+      module3D({ looks: [createLook(vintagePreset), createLook(modernPreset)] }),
       lightModule2D(),
     )
     .systems({ onDraw: [draw] })

@@ -7,7 +7,14 @@
 - Use `resolveMap(content, item, level)` to select a picture or geometry for a level. A `mapGeometry` file can store a baked plan. Legend entries can name a built-in glyph instead of an image.
 - Read older maps with `contentValue(mapKind, file)`. The upgrade moves `paths` to both `source` and `routes` and converts `size` to `bounds2D` at the origin. For a picture without a source or size, supply the world bounds.
 
-<!-- Public API: f8a0e4437d0cc434545140d46d8a715e7148776893463994662367b1ebdafb6e -->
+<!-- Public API: 3659f94700f318dfafd40c83b0fcf9d7dbdaf65f254905665fc3e2a898f08706 -->
+
+### Asset adapters
+
+- Register an asset provider with `defineAssetAdapter` and list it in `ToolModule.adapters`. Each adapter needs a unique name.
+- Keep shared preferences in `automata.adapters.json`. The `automata check` command rejects private connection settings and credentials in this file.
+
+<!-- Public API: 536d1509e29830df85076b60b5ea9a0dbc58db8f49a862853630618ba4133fe5 -->
 
 ### Camera limits, stick keys and sound effects
 

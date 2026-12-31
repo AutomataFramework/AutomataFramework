@@ -4,10 +4,70 @@ Generated from the public declarations by `node scripts/api-docs.ts` after `pnpm
 
 ## `@automataframework/tools`
 
+### `AdapterContext`
+
+```typescript
+export type AdapterContext = { http(request: Request): Promise<Response>; download(url: string): Promise<Uint8Array>; run(command: readonly string[], standardInput: string): Promise<{ code: number; output: string; }>; wait(milliseconds: number): Promise<void>; now(): Date; secret(name: string): string; setting(name: string): Json | undefined; charge(usd: number): void; checkpoint(taskId: string): void; say(line: string): void; readonly signal: AbortSignal; };
+```
+
+### `AssetAdapter`
+
+```typescript
+export type AssetAdapter = { readonly name: string; readonly label: string; readonly capabilities: readonly AssetCapability[]; readonly authMode: AuthMode; readonly source: 'stock' | 'generated'; readonly hosts: readonly string[]; readonly secrets?: readonly string[]; estimateCost?(brief: AssetBrief, options: GenerateOptions, context: Pick<AdapterContext, 'setting'>): number; search?(brief: AssetBrief, query: { words: string; limit: number; }, context: AdapterContext): Promise<readonly AssetCandidate[]>; generate(brief: AssetBrief, options: GenerateOptions, context: AdapterContext): Promise<AssetResult>; };
+```
+
+### `AssetBrief`
+
+```typescript
+export type AssetBrief = { readonly id: string; readonly capability: AssetCapability; readonly subject: string; readonly prompt: string; readonly outputs: readonly AssetOutput[]; readonly must: readonly string[]; readonly mustNot: readonly string[]; readonly size: Readonly<Record<string, number | string>>; readonly budget: Readonly<Record<string, number>>; readonly request: { readonly language?: string; readonly manner?: string; readonly loop?: boolean; readonly tiling?: boolean; readonly seconds?: number; readonly longest?: number; readonly frames?: number; }; };
+```
+
+### `AssetCandidate`
+
+```typescript
+export type AssetCandidate = { readonly id: string; readonly title: string; readonly sourceUrl: string; readonly license: string; readonly detail?: string; };
+```
+
+### `AssetCapability`
+
+```typescript
+export type AssetCapability = (typeof capabilities)[number];
+```
+
+### `AssetFile`
+
+```typescript
+export type AssetFile = { readonly class: string; readonly name: string; readonly bytes: Uint8Array; };
+```
+
+### `AssetInput`
+
+```typescript
+export type AssetInput = { readonly path: string; readonly bytes: Uint8Array; };
+```
+
+### `AssetOutput`
+
+```typescript
+export type AssetOutput = { readonly class: string; readonly file: string; };
+```
+
+### `AssetResult`
+
+```typescript
+export type AssetResult = { readonly files: readonly AssetFile[]; readonly provenance: Provenance; };
+```
+
 ### `AssetSettings`
 
 ```typescript
 export type AssetSettings = z.output<ReturnType<typeof assetSettingsKind>['schema']>;
+```
+
+### `AuthMode`
+
+```typescript
+export type AuthMode = 'none' | 'api-key' | 'subscription-cli' | 'mcp' | 'local' | 'custom';
 ```
 
 ### `BuildStep`
@@ -76,6 +136,12 @@ export type ExportTargetId = 'web' | 'itch' | 'ruken' | 'wavedash' | 'desktop' |
 export type ExtensionManifest = DeepReadonly<Omit<Description, 'inspectorActions'>> & { readonly inspectorActions?: readonly InspectorAction[] | undefined; };
 ```
 
+### `GenerateOptions`
+
+```typescript
+export type GenerateOptions = { readonly model?: string; readonly seed: number; readonly inputs: readonly AssetInput[]; readonly rig?: boolean; readonly remesh?: number; readonly pick?: string; readonly resume?: string; };
+```
+
 ### `InspectorAction`
 
 ```typescript
@@ -94,6 +160,12 @@ export type Io = { cwd: string; env: Record<string, string | undefined>; say(lin
 export type PixelArtSettings = NonNullable<AssetSettings['pixelArt']>;
 ```
 
+### `Provenance`
+
+```typescript
+export type Provenance = { readonly provider: string; readonly model: string | null; readonly sourceUrl: string | null; readonly license: string; readonly prompt: string | null; readonly seed: number | null; readonly costUsd: number; };
+```
+
 ### `ToolCommand`
 
 ```typescript
@@ -109,7 +181,7 @@ export type ToolContext = { readonly folder: string; readonly environment: Reado
 ### `ToolModule`
 
 ```typescript
-export type ToolModule = { readonly name: string; readonly commands?: readonly ToolCommand[]; readonly kinds?: readonly ContentKind[]; readonly checks?: readonly ((project: ProjectView) => readonly ContentProblem[])[]; readonly targets?: readonly ExportTarget[]; readonly skills?: readonly string[]; readonly builds?: readonly BuildStep[]; };
+export type ToolModule = { readonly name: string; readonly commands?: readonly ToolCommand[]; readonly kinds?: readonly ContentKind[]; readonly checks?: readonly ((project: ProjectView) => readonly ContentProblem[])[]; readonly targets?: readonly ExportTarget[]; readonly skills?: readonly string[]; readonly adapters?: readonly AssetAdapter[]; readonly builds?: readonly BuildStep[]; };
 ```
 
 ### `ToolResult`
@@ -128,6 +200,12 @@ assetSettings: import("@automataframework/core").ContentKind<{ format: 1; id: st
 
 ```typescript
 checkProject: typeof check
+```
+
+### `defineAssetAdapter`
+
+```typescript
+export declare function defineAssetAdapter(adapter: AssetAdapter): AssetAdapter;
 ```
 
 ### `defineTools`

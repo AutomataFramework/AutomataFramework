@@ -76,6 +76,17 @@ test('the short index lists each public page once and the full index joins the g
   )
 })
 
+test('T19: root AGENTS.md links to llms.txt and existing game-making skills', () => {
+  const links = Array.from(read('AGENTS.md').matchAll(/\[[^\]]+\]\(([^)]+)\)/g), (match) => match[1]!)
+  expect(links).toContain('llms.txt')
+  for (const name of ['automata-core', 'build-a-game', 'run-the-gauntlet', 'reimagine-this']) {
+    expect(links).toContain('skills/' + name + '/SKILL.md')
+  }
+  for (const link of links) {
+    if (link.startsWith('skills/') && link.endsWith('/SKILL.md')) expect(statSync(link).isFile(), link).toBe(true)
+  }
+})
+
 test('the lighting and palette samples come from Lantern Bay', () => {
   const scene = read('skills/author-2d-scene/SKILL.md')
   const source = read('examples/lit2d/src/art.ts') + read('examples/lit2d/src/main.ts')

@@ -149,7 +149,10 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     const anatomy = outputs[names.indexOf('anatomy.glb')]
     const world = buildWorld(plan)
     const shell = outputs[1]!
-    const expected = lightHash({ world, shell, assets, paintedLight, ...(anatomy && { anatomy }) }, profile)
+    const expected = lightHash(
+      { world, shell, materials: input.materials, assets, paintedLight, ...(anatomy && { anatomy }) },
+      profile,
+    )
     if (!outputs[3]!.subarray(0, 32).equals(expected)) return problem(base + 'light.bin', stale)
   } catch (error) {
     return problem(file, (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'is missing' : edited)
@@ -210,13 +213,13 @@ export function outputWriter(cwd: string, id: string) {
 }
 
 function write(cwd: string, input: Source, profile: Profile) {
-  const { plan } = input
+  const { plan, materials, geometry: positions, paintedLight } = input
   const save = outputWriter(cwd, plan.id)
   const world = buildWorld(plan)
   const { shell } = buildSurfaces(plan)
   const { names, assets, splats, bodies } = input
   const colliders = buildColliders(plan)
-  const geometry: LightInput = { world, shell, assets: input.geometry, paintedLight: input.paintedLight }
+  const geometry: LightInput = { world, shell, materials, assets: positions, paintedLight }
   if (plan.anatomy.length || plan.decals.length) {
     const result = checkedAnatomy3D(plan, input.entry.path, input.pictures, input.kits)
     if (!result.ok) return result

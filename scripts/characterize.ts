@@ -83,6 +83,7 @@ if (mode === '--times' && output) {
       const expected = {
         ...legacy.frames,
         corners: approved.frames.corners,
+        'tinted-glass': approved.frames['tinted-glass'],
         starter: approved.frames.starter,
         shell: approved.frames.shell,
       }

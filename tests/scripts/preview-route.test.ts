@@ -97,6 +97,7 @@ describe('primaryRoute', () => {
     for (const name of [
       'seams',
       'corners',
+      'tinted-glass',
       'figure',
       'sectors',
       'looks',

@@ -110,7 +110,16 @@ test('every baked region matches the original RGBA pixels in both readers', asyn
         .update(await checkAtlas(added[0]!))
         .digest('hex'),
     ).toBe('5ce2ae077df6c61b7654b9647e8648c166c5420f3fc097d8ebf3e339ad384ec6')
-    const maps = files.filter((file) => file !== cove).flatMap(regions)
+    const gallery = 'packages/examples-3d/tinted-glass/public/built/gallery/light.bin'
+    expect(files).toContain(gallery)
+    const tinted = regions(gallery)
+    expect(tinted).toHaveLength(1)
+    expect(
+      createHash('sha256')
+        .update(await checkAtlas(tinted[0]!))
+        .digest('hex'),
+    ).toBe('bddc68d8dffa74b639ddf2318d00ff1530e7c15b28fc3b1d5e5251f97cb960d9')
+    const maps = files.filter((file) => file !== cove && file !== gallery).flatMap(regions)
     expect(maps).toHaveLength(48)
     const hash = createHash('sha256')
     for (const pixels of await Promise.all(maps.map(checkAtlas))) hash.update(pixels)

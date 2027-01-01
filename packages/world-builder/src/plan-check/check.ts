@@ -39,6 +39,10 @@ export function checkSectors(text: string, entry: Entry): Result<CompiledSectors
       ],
     }
   const plan = checked.value as SectorsPlan
+  if (plan.bake?.tintedShadows === false) {
+    delete plan.bake.tintedShadows
+    if (!Object.keys(plan.bake).length) delete plan.bake
+  }
   for (const sector of plan.sectors) {
     const tag = sector.components?.navigation3D
     if (tag !== undefined) sector.walkable = tag !== 'blocked'

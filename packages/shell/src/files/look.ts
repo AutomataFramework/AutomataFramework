@@ -41,7 +41,7 @@ function lighting(program: ESTree.Program, declaration: ESTree.ImportDeclaration
       count(factory, -1)
     })
   }
-  if (modes.size !== 1) return
+  if (modes.size !== 1 || uses.has('setLook3D') || uses.has('setLook')) return
   for (const [name, imported] of bindings) if (/^(createLook|modern|vintage)/.test(imported) && uses.get(name)) return
   return [...modes][0]
 }
@@ -58,7 +58,9 @@ export function singleLook() {
       const variant = resolved.get(id)
       if (!variant) return
       const code = readFileSync(variant.file, 'utf8')
-      return code.replace(/preset\.lighting === ['"]physical['"]/g, String(variant.physical))
+      return code
+        .replace(/const alternate = physical \? screen : studio/, 'const alternate = undefined')
+        .replace(/preset\.lighting === ['"]physical['"]/g, String(variant.physical))
     },
     async transform(code, id) {
       if (!code.includes('createLook') || !/\.[cm]?[jt]sx?$/.test(id)) return

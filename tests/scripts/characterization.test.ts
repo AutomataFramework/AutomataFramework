@@ -184,6 +184,26 @@ test('every M4B picture names its provisional status and recording unit', () => 
   }
 })
 
+test('U2a records exactly the approved painted frames and their original hashes', () => {
+  const audit = readFileSync('docs/superpowers/audits/u2a-frames/moved.md', 'utf8')
+  const prior = Object.assign(
+    {},
+    ...[...audit.matchAll(/\x60{3}json\n([\s\S]+?)\x60{3}/g)].map((match) => JSON.parse(match[1]!)),
+  )
+  const saved = snapshot('frames-unify-2').frames
+  const current = { ...snapshot('frames-m4b-0').frames, ...snapshot('frames-unify').frames }
+  expect(Object.keys(prior)).toHaveLength(8)
+  expect(Object.keys(saved).toSorted()).toEqual(Object.keys(prior).toSorted())
+  for (const name of Object.keys(prior)) {
+    expect(saved[name], name).toEqual({
+      ...current[name],
+      status: 'provisional',
+      unit: 'U2a',
+      replaces: prior[name].presented,
+    })
+  }
+})
+
 test('unified and VC pictures name the recording unit and the hash they replace', () => {
   const files = readdirSync('tests/characterization')
     .filter((file) => /^frames-(unify.*|vc-.+)\.snap$/.test(file))

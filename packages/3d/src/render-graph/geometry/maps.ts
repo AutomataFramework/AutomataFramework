@@ -7,7 +7,8 @@ import { mapRows } from '../../shaders/shared/layout.ts'
 
 export function surfaceVertices(mesh: BuiltMesh) {
   const vertices = new Float32Array(mesh.sky.length * 17)
-  if (mesh.paintedLight) paintedVertices.set(vertices, mesh.paintedLight)
+  // A constant neutral stream is the no-stream case, including on devices that round interpolated ones.
+  if (mesh.paintedLight?.some((channel) => channel !== 128)) paintedVertices.set(vertices, mesh.paintedLight)
   return vertices
 }
 

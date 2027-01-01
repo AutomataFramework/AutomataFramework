@@ -7,6 +7,8 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const newPaint = (line: string) =>
+  line.includes(' | PAINTED | ') || (line.includes(' | PHYSICAL | ') && line.includes(' | PAINTED_LIGHT | '))
 const paintedProgram = (line: string) => /\b(PAINTED_LIGHT|VERTEX_LAMPS)\b/.test(line)
 const changedProgram = (line: string) => {
   const name = line.split(' | ')[1] ?? ''
@@ -70,7 +72,9 @@ if (mode === '--times' && output) {
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
-      const shaders = programs.filter((line) => !paintedProgram(line))
+      check('shaders-unify', programs.filter(newPaint))
+      const priorPrograms = programs.filter((line) => !newPaint(line))
+      const shaders = priorPrograms.filter((line) => !paintedProgram(line))
       check('states', states)
       check('plain-data', findings)
       const approved = JSON.parse(readFileSync(join(baseline, 'frames.snap'), 'utf8'))
@@ -122,7 +126,7 @@ if (mode === '--times' && output) {
       check('shaders-m4a-0', earlier)
       check(
         'shaders-m4b-0',
-        programs.filter((line) => !cloud(line) && (pixel(line) || paintedProgram(line))),
+        priorPrograms.filter((line) => !cloud(line) && (pixel(line) || paintedProgram(line))),
       )
     }
   })

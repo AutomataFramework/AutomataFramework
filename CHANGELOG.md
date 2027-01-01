@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Painted lighting and pass defaults
+
+- Switch shading with `stage.setLook3D({ lighting: 'painted' })`. Set `painted.base`, `shadow`, `lampGain`, `lampFalloff` and `vertexLamps` to tune the light. Retro and painted looks inherit missing passes from Vintage. Physical looks inherit the quality presets.
+- Replace `vertexLight` in code with the lighting switch or use `painted: { vertexLamps: true }` for vertex lamps under retro lighting. Format 1 files upgrade on load. Imported vertex light now works in all three engine modes.
+
+<!-- Public API: 1ac4730633bc0ef27ffa4d64abdf315c3033fd15ac8dc8aa4ec4c5e803b55e15 -->
+
 ### One 3D look entry
 
 - Import `createLook` and presets from `@automataframework/3d/look`. Use `createLook(vintage)` for retro lighting or `createLook()` for Modern. Both old entry points have been removed.

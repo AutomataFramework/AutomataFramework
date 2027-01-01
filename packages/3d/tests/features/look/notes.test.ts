@@ -16,8 +16,10 @@ function checkRows(keys: Iterable<string>) {
 
 test('every pass and optional look field has a rule under each lighting model', () => {
   for (const level of Object.values(passSchema.unwrap().shape)) checkRows(Object.keys(level.unwrap().shape))
-  if (!(lookKind.schema instanceof z.ZodObject)) throw Error('Expected the look schema to be an object')
-  const shape: z.ZodRawShape = lookKind.schema.shape
+  const schema = lookKind.schema
+  if (!(schema instanceof z.ZodPreprocess) || !(schema.out instanceof z.ZodObject))
+    throw Error('Expected an open look object')
+  const shape: z.ZodRawShape = schema.out.shape
   checkRows(Object.keys(shape).filter((key) => z.safeParse(shape[key]!, undefined).success))
 })
 
@@ -57,9 +59,9 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
   ]
   const retroOmitted = {
     low: { contactShadows },
-    medium: { contactShadows, antiAliasing, refraction },
-    high: { contactShadows, antiAliasing, refraction },
-    ultra: { contactShadows, antiAliasing, refraction },
+    medium: { contactShadows },
+    high: { contactShadows },
+    ultra: { contactShadows },
   }
   const physicalUnread = {
     low: ['caustics', 'waves', 'specularOcclusion'],
@@ -90,7 +92,12 @@ test('only changed retro omissions reach the stage and authored notes name each 
     contactShadows: 16,
     antiAliasing: 'temporal',
     refraction: true,
-  }
+  } as const
+  expect(passNotes3D(look, { ...qualityPresets.low, ...low, antiAliasing: 'temporal' }).omitted).toEqual({
+    contactShadows,
+    antiAliasing,
+    refraction,
+  })
   expect(lookNotes({ ...look, passes: { low } })).toEqual([
     'jitter is unread.',
     'splatSky is unread.',

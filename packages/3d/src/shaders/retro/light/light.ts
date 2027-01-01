@@ -43,7 +43,7 @@ export const retroGrade = Fn(([input, world, eye, horizon, warm]: [Triple, Tripl
   )
 })
 
-const lampCurve = (hardCones: boolean) =>
+const lampCurve = (hardCones: boolean, exponent?: Scalar) =>
   Fn(([delta, radius, cone, normal, knee]: [Triple, Scalar, Row, Triple, Scalar]) => {
     const ray = delta.div(length(delta).max(0.00001)).toVar()
     const falloff = dot(delta, delta).div(radius.mul(radius)).oneMinus().toVar()
@@ -59,6 +59,7 @@ const lampCurve = (hardCones: boolean) =>
         }).Else(graded)
       } else graded()
     })
+    if (exponent) return falloff.mul(falloff).max(0).pow(exponent).mul(dot(normal, ray).max(0))
     const strength = knee.sub(0.3).max(0).mul(2.1).mul(falloff).add(1)
     return falloff
       .mul(falloff)
@@ -73,10 +74,11 @@ export const pointLights = (
   world: Triple,
   normal: Triple,
   reflection?: Triple,
+  exponent?: Scalar,
 ) =>
   Fn(() => {
     // Creating a TSL function allocates node IDs, even in scenes that never use the variant.
-    const curve = radial ? lampCurve(true) : lampLight
+    const curve = radial || exponent ? lampCurve(!!radial, exponent) : lampLight
     const total = vec3(0).toVar()
     const knee = atmosphereSlots(draw).lightKnee
     Loop(retroPointLimit, ({ i }) => {
@@ -111,7 +113,7 @@ export const pointLights = (
         })
       })
     })
-    if (reflection) return total
+    if (reflection || exponent) return total
     const ratio = knee.div(knee.max(peak(total))).toVar()
     return total.mul(ratio.mul(float(2).sub(ratio)))
   })()

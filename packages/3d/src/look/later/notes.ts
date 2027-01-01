@@ -1,7 +1,4 @@
-import type { LookSettings } from '../../appearance/types.ts'
 import type { LaterPasses } from '../../appearance/later/passes.ts'
-
-export const vertexLightMode = (look?: LookSettings) => look?.vertexLight ?? 'off'
 
 export const allLights = { plain: 'read', retro: 'read', physical: 'read' } as const
 export const laterNotes = {
@@ -16,8 +13,8 @@ export const laterNotes = {
   },
   clouds: { plain: 'unread', retro: 'read', physical: 'read' },
   sky: { plain: 'unread', retro: 'unread', physical: 'read' },
-  vertexLight: { plain: 'unread', retro: 'read', physical: 'unread' },
+  painted: { plain: 'unread', retro: 'read', physical: 'unread' },
 } as const satisfies Record<
-  keyof LaterPasses | 'vertexLight',
+  keyof LaterPasses | 'painted',
   Record<'plain' | 'retro' | 'physical', 'read' | 'unread' | ((passes: LaterPasses) => unknown)>
 >

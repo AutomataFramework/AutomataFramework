@@ -160,7 +160,8 @@ const drawingParts = new Set([
   'look',
   'look/weather',
 ])
-const { vintage: retro, modern: physical } = rendererFolders
+const retro = [...rendererFolders.vintage, 'painted']
+const physical = rendererFolders.modern
 const lookParts = new Set(
   [...retro, ...physical].flatMap((part) =>
     files(join(source, part)).map((file) => relative(source, dirname(file)).split(sep).join('/')),
@@ -235,6 +236,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
       'figure-draw/parts/update',
       'figure-draw/index',
       'look/later/notes',
+      'look/later/rules',
       'look/notes',
       'look/grade',
       'look/appearance-settings',

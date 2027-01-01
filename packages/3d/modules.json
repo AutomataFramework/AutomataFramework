@@ -126,6 +126,7 @@
   "retro/figures",
   "retro/screen",
   "pixel-grid",
+  "painted",
   "look-engine/retro",
   "look-engine/presets",
   "look-engine/quality",

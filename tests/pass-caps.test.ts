@@ -28,6 +28,12 @@ const caps = {
     high: { passes: 6, smaller: 0, compute: 0 },
     ultra: { passes: 6, smaller: 0, compute: 0 },
   },
+  painted: {
+    low: { passes: 4, smaller: 0, compute: 0 },
+    medium: { passes: 4, smaller: 0, compute: 0 },
+    high: { passes: 6, smaller: 0, compute: 0 },
+    ultra: { passes: 6, smaller: 0, compute: 0 },
+  },
   physical: {
     low: { passes: 5, smaller: 0, compute: 0 },
     medium: { passes: 8, smaller: 14, compute: 1 },
@@ -101,8 +107,9 @@ function countPasses(owner: RenderOwner, nodes: readonly RenderNode[], cardTarge
 
 const plain = plainLook()
 const automata = plainLook('automata')
-const definitions = [createLook(modern), createLook(vintage), plain, automata]
-const presets: Record<string, LookSettings> = { ...lookPresets, plain: plain.start, automata: automata.start }
+const painted = { ...vintage, id: 'painted', lighting: 'painted' } as const
+const definitions = [createLook(painted), createLook(modern), createLook(vintage), plain, automata]
+const presets: Record<string, LookSettings> = { ...lookPresets, painted, plain: plain.start, automata: automata.start }
 for (const [name, preset] of Object.entries(presets))
   for (const tier of tiers)
     test(name + ' stays within the ' + tier + ' pass caps', async () => {

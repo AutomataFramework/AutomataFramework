@@ -88,20 +88,29 @@ export function createLook(preset: LookSettings = modern, options: LookOptions =
   return definePreset(preset, scene, async (view, built, owner) => {
     const { lookState } = await import('./look-engine/state/state.ts')
     const { lookNodes: build } = await import('./look-engine/graph/graph.ts')
-    const shared = { owner, built, build }
     const physical = preset.lighting === 'physical'
-    let state
-    if (physical) {
-      const stages = await import('./look-engine/physical/nodes.ts')
-      state = lookState({ ...shared, physical: physicalOptions(settings), stages })
-    } else {
+    const shared = { owner, built, build }
+    const screen = async () => {
       const stages = await import('./look-engine/retro/nodes.ts')
-      state = lookState({ ...shared, retro: retroOptions(settings), stages, filter: await stages.openPixelFilter() })
+      return { ...shared, retro: retroOptions(settings), stages, filter: await stages.openPixelFilter() }
     }
+    const studio = async () => ({
+      ...shared,
+      physical: physicalOptions(settings),
+      stages: await import('./look-engine/physical/nodes.ts'),
+    })
+    const alternate = physical ? screen : studio
+    const state = lookState({ ...(await (physical ? studio() : screen())), alternate })
     ready?.({
       ...view,
       update: (changes) =>
-        state.update(physical ? { physical: physicalOptions(changes) } : { retro: retroOptions(changes) }),
+        state.update(
+          state.single
+            ? { physical: physicalOptions(changes), retro: retroOptions(changes) }
+            : physical
+              ? { physical: physicalOptions(changes) }
+              : { retro: retroOptions(changes) },
+        ),
       frameTime: (milliseconds) => {
         if (physical) state.frameTime?.(milliseconds)
       },

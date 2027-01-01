@@ -3,7 +3,7 @@ import type { AtmosphereFields, FogFields } from '../atmospheres/files.ts'
 import type { LinearColour } from '../materials/colour.ts'
 import type { Light } from '../materials/light.ts'
 /** Names a built-in or custom lighting model. */
-export type Lighting = 'plain' | 'retro' | 'physical' | (string & Record<never, never>)
+export type Lighting = 'plain' | 'retro' | 'physical' | 'painted' | (string & Record<never, never>)
 
 /** Combines a visual preset with lighting, atmosphere and filters. */
 export type LookSettings = {
@@ -20,7 +20,7 @@ export type LookSettings = {
   toneMap: 'none' | 'ACES' | 'AgX'
   filters: readonly { id: string; name: string; settings: Json; on: boolean }[]
   passes: Readonly<Record<QualityLevel, PassSettings>>
-  vertexLight?: import('./later/vertex.ts').VertexLight
+  painted?: import('./later/vertex.ts').Painted
   gridLines?: number
   jitter?: boolean
   ditherFades?: boolean

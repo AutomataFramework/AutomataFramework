@@ -1,3 +1,4 @@
+import { paintInput, vertexLighting } from '../../painted/light.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { figureTint } from '../../shared/slots.ts'
 import { Fn, attribute, varying, vec4 } from 'three/tsl'
@@ -8,13 +9,21 @@ import { splatVertex } from '../../splat/splat.ts'
 import { figureColour, figureInputs, figureVertex } from './figure.ts'
 
 export const buildRetroSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
-  features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'CLOUD_SHADOW'],
-  inputs: [...figureInputs, ...rowInputs],
+  features: ['PAINTED', 'VERTEX_LAMPS', 'ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'CLOUD_SHADOW'],
+  inputs: [...figureInputs, paintInput, ...rowInputs],
   build(context) {
     const point = indexedSplat(context)
     const mask = levelMask(context, point)
     const depthOnly = context.choice.features.includes('DEPTH_ONLY')
-    const { position: centre, world, projection, normals, data, movedNormal } = figureVertex(context, true, point)
+    const {
+      position: centre,
+      vertexPoint,
+      world,
+      projection,
+      normals,
+      data,
+      movedNormal,
+    } = figureVertex(context, true, point)
     const { position, axis, local, filter } = splatVertex(
       centre,
       projection,
@@ -34,7 +43,7 @@ export const buildRetroSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'
         const surface = layerOverlays(context, tint.rgb.mul(figureTint(data.draw)))
         return finish(
           figureColour(
-            data,
+            vertexLighting(data, context.choice.features, vertexPoint, axis),
             world,
             axis,
             surface.base,

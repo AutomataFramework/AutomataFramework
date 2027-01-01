@@ -1,4 +1,5 @@
 // A walk over every schema inside the framework's own content kinds.
+import { definitionOf as fieldDefinition } from '../../packages/core/src/fields/inside.ts'
 import type { ContentKind, FieldMeta } from '@automataframework/core'
 import { fieldKey } from '../../packages/core/src/fields/field.ts'
 import { contentKinds } from './content-kinds.ts'
@@ -17,7 +18,7 @@ type Definition = {
 /** One schema in a kind, and the note that holds there: its own, or that of the nearest schema around it. */
 export type Place = { path: string; schema: Schema; note: FieldMeta | undefined }
 
-export const definitionOf = (schema: Schema) => schema.def as unknown as Definition
+export const definitionOf = (schema: Schema) => fieldDefinition(schema) as Definition
 /** Schemas at the same place in the file: what a wrapper holds, and each form of a union. */
 export const formsOf = ({ options = [], innerType, in: input, out, left, right }: Definition) =>
   [...options, innerType, input, out, left, right].filter((inner) => inner !== undefined)

@@ -19,18 +19,25 @@ export const switches = (api: Api) =>
     const { draws, camera } = frame(64, 36)
     graph.sync(selection, 'low')
     function draw(name: string) {
-      selection.setLook3D(name)
+      if (name === 'painted') selection.setLook3D({ lighting: 'painted' })
+      else selection.setLook3D(name)
+      if (
+        selection.frameLook()?.look.lighting !==
+        (name === 'modern' ? 'physical' : name === 'vintage' ? 'retro' : 'painted')
+      )
+        throw Error('Shading switch failed')
       if (selection.state() !== state) throw Error('Look switch replaced the state')
       graph.draw(draws, camera, { postSolid() {}, beforePresent() {} })
       return memory(owner)
     }
     try {
       graph.controls.resize(64, 36)
-      draw('modern')
-      draw('vintage')
-      const baseline = [draw('modern'), draw('vintage')]
-      const samples = Array.from({ length: 100 }, (_, index) => draw(index % 2 ? 'vintage' : 'modern'))
-      return { api: owner.gpu.api, baseline, samples }
+      const modes = ['modern', 'vintage', 'painted']
+      modes.forEach(draw)
+      const baseline = modes.map(draw)
+      const samples = Array.from({ length: 100 }, (_, index) => draw(modes[index % modes.length]!))
+      const bytes = await graph.readScreen()
+      return { api: owner.gpu.api, baseline, samples, readback: bytes.length }
     } finally {
       graph.controls.close()
     }

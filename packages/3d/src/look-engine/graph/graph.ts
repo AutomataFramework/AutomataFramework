@@ -136,7 +136,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
       const frame = current()!
       effects.water = context.retro.water
       effects.film = { ...filmFromLook(frame), time: context.retro.time?.() ?? frame.seconds }
-      const { projection, data } = camera(draws.projection, shot.position3D)
+      const { projection, data } = camera(draws.projection, shot.position3D, shot.physical)
       film.set(data)
       if (temporal && !targets.previous('resolved')) film[filmOffset.hasPreviousFrame] = 0
       const view = snapped ? projection : draws.projection

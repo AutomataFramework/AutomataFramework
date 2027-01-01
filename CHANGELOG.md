@@ -6,7 +6,14 @@
 
 - Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.
 
-<!-- Public API: 3de6e949424f21f0a68975a87708c3707ebef582ac684fcb4a082c58983f82c1 -->
+<!-- Public API: c64cfaf8fa5062f36c4f7654178b4dd68111a597e254a0c2754c4fb09e46438d -->
+
+### Camera atmospheres and exposure
+
+- Set `atmosphere` on a camera rig or second view to give it its own sky and fog. Add `atmosphereVolume3D` to a scene object to blend selected groups as the camera enters it. The baker still uses the scene atmosphere.
+- Set `physical` on a rig with aperture (f-number), shutter (seconds) and sensitivity (ISO) to replace automatic exposure. Omit it to keep the current meter.
+
+<!-- Public API: f6d09c56fb552cf6d5222ef04d81af477addfdcff2072a2e312dc830a04c52a0 -->
 
 ### Five 3D material recipes
 

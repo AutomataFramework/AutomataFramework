@@ -18,6 +18,19 @@ const webgl2: GpuInfo = {
   features: new Set(),
 }
 
+test('screen reflections need float targets, while the other choices remain distinct', () => {
+  const capable = { ...webgl2, features: new Set(['EXT_color_buffer_half_float']) }
+  for (const look of [createLook(modern), createLook(vintage)]) {
+    const request = { ...qualityPresets.high, reflections: 'screen' as const }
+    for (const gpu of [webgpu, capable]) expect(look.fit(gpu, request).passes.reflections).toBe('screen')
+    const { passes: fitted, lowered } = look.fit(webgl2, request)
+    expect(fitted.reflections).toBe('off')
+    expect(lowered).toContainEqual(expect.objectContaining({ pass: 'reflections', from: 'screen', to: 'off' }))
+    for (const reflections of ['probes', 'planar'] as const)
+      expect(look.fit(webgl2, { ...request, reflections }).passes.reflections).toBe(reflections)
+  }
+})
+
 test('a fitted physical sun map keeps local shadows within the WebGL2 light budget', () => {
   const look = createLook(modern)
   const mapped = { ...qualityPresets.medium, sunShadow: 'map' as const }
@@ -38,6 +51,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'reflections',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',

@@ -1,3 +1,5 @@
+import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
+import { screenReflections, reflectionBlend } from '../../packages/3d/src/reflections/screen/trace.ts'
 import { programFog } from '../../packages/3d/src/fog/node.ts'
 import { fogGrid } from '../../packages/3d/src/fog/grid/grid.ts'
 import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
@@ -224,11 +226,19 @@ async function buildCompute(owner: RenderOwner) {
   const grid = owner.buffer('grid', 'storage', new Uint32Array(4096 * 8))
   const bins = owner.buffer('histogram', 'storage', new Uint32Array(65))
   const scene = owner.texture('scene', { width: 8, height: 8, format: 'rgba8unorm', use: ['read'], filter: 'linear' })
+  const pyramid = owner.texture('depth-half', { width: 4, height: 4, format: 'rgba16float', use: ['read', 'storage'] })
+  const depth = owner.texture('depth', { width: 8, height: 8, format: 'depth24plus', use: ['read', 'target'] })
   const steps = [
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit)),
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit, true)),
     countLight(scene.texture, bins.attribute, 4, 4),
     resolveLight(bins.attribute),
+    visibilityStep(depth, pyramid, true),
+    visibilityStep(
+      pyramid,
+      owner.texture('depth-quarter', { width: 2, height: 2, format: 'rgba16float', use: ['read', 'storage'] }),
+      false,
+    ),
   ]
   const { _nodes } = owner.renderer as unknown as {
     _nodes: { getForCompute(step: (typeof steps)[number]): { computeShader: string } }
@@ -369,6 +379,16 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: [...geometryFlags, 'PAINTED'] })
       if (source !== family.rain || mode === 'PHYSICAL')
         builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: geometryFlags })
+    }
+    for (const source of [screenReflections, reflectionBlend, depthReduction(true), depthReduction(false)])
+      builds.push({ ...step, source, targets: ['rgba16float'] })
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      const samples =
+        base.mode === 'RETRO'
+          ? [['FILM_NORMAL'], ['FILM_NORMAL', 'PAINTED'], ['FILM_NORMAL', 'SUN_SHARE']]
+          : [['SCREEN_NORMAL'], ['HDR', 'CONTACT']]
+      for (const flags of samples) builds.push({ ...base, sample: [...flags, 'REFLECTIVE'] })
     }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []

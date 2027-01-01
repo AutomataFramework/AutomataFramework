@@ -96,8 +96,9 @@ async function start() {
     const scattering = query.get('sky') === 'scattering'
     const clouds = query.get('clouds')
     const fog = query.get('fog')
+    const reflections = query.get('reflections') === 'screen'
     const volumes = query.get('volumes') === '1'
-    if (seams || distance || scattering || clouds || fog || volumes) {
+    if (seams || distance || scattering || clouds || fog || volumes || reflections) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
         if (tier !== 'low') {
@@ -107,6 +108,7 @@ async function start() {
         }
         if (fog === 'distance' || fog === 'height' || fog === 'froxel')
           level.fogModel = fog === 'froxel' ? 'height' : fog
+        if (reflections && (tier === 'high' || tier === 'ultra')) level.reflections = 'screen'
         if (volumes) level.fogVolumes = tier === 'low' ? 2 : 3
         if (seams) level.outlineSeams = true
         if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }

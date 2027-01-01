@@ -1,0 +1,97 @@
+import { expect, test } from 'bun:test'
+import { targetSet, type RenderOwner } from '../../core/src/render.ts'
+import { makeTexture } from '../../core/src/render/pictures/textures.ts'
+import { makeBuffer } from '../../core/src/render/pictures/buffers.ts'
+import { passes } from '../src/appearance/passes.ts'
+import { createLook, modern, vintage, vintageHighPixel, vintageLowPixel } from '../src/look.ts'
+import { adaptLook3D } from '../src/look/adapter.ts'
+import { definitionOf, type ViewControls } from '../src/look-definition/definition.ts'
+import { passNotes3D } from '../src/look/notes.ts'
+import { missingInputs, orderedNodes } from '../src/render-graph/order/order.ts'
+import { depthLevels, depthPyramid } from '../src/reflections/pyramid/depth.ts'
+
+const modes = ['off', 'probes', 'screen', 'planar'] as const
+test('all presets leave reflections off and each tier accepts one bounded choice', () => {
+  for (const [tier, limit] of [
+    ['low', 1],
+    ['medium', 2],
+    ['high', 4],
+    ['ultra', 4],
+  ] as const) {
+    for (const look of [modern, vintage, vintageLowPixel, vintageHighPixel])
+      expect(look.passes[tier].reflections).toBe('off')
+    const field = passes.unwrap().shape[tier].unwrap().shape.reflections
+    expect(field.parse(undefined)).toBe('off')
+    expect(modes.filter((mode) => field.safeParse(mode).success)).toEqual(modes.slice(0, limit))
+    expect(field.safeParse(['screen', 'planar']).success).toBe(false)
+  }
+})
+
+const buffer: RenderOwner['buffer'] = (name, use, data, size = 1) => makeBuffer(name, use, data, size, () => {})
+
+function fixture(api: 'webgpu' | 'webgl2') {
+  let textures = 0
+  const texture: RenderOwner['texture'] = (name, description) => {
+    const result = makeTexture(name, description, (released) => {
+      textures -= released.bytes
+    })
+    textures += result.bytes
+    return result
+  }
+  const targets = targetSet(texture, () => 0)
+  targets.resize(641, 361)
+  return {
+    targets,
+    texture,
+    buffer,
+    bytes: () => ({ textures }),
+    gpu: { api, name: api, features: new Set(['EXT_color_buffer_float']), limits: { maxTextureSize: 8192 } },
+    globalUniforms: { declare() {}, set() {} },
+    renderer: { domElement: targets },
+  } as unknown as RenderOwner
+}
+
+for (const api of ['webgpu', 'webgl2'] as const) {
+  test(api + ' releases every depth level on resize and close', () => {
+    const owner = fixture(api)
+    for (const width of [641, 320, 641]) {
+      owner.targets.resize(width, 361)
+      const nodes = depthPyramid(owner)
+      expect(nodes.map((node) => node.name)).toEqual(api === 'webgpu' ? ['visibility'] : [...depthLevels])
+      for (const [index, name] of depthLevels.entries())
+        expect(owner.targets.get(name).description.width).toBe(Math.ceil(width / 2 ** (index + 1)))
+      expect(owner.bytes().textures).toBeGreaterThan(0)
+      for (const node of nodes) node.destroy?.()
+      owner.targets.destroy()
+      expect(owner.bytes().textures).toBe(0)
+    }
+  })
+
+  for (const preset of [modern, vintage, { ...vintage, lighting: 'painted' as const }])
+    test(api + ' ' + preset.lighting + ' never builds planar and screen reflections together', async () => {
+      const owner = fixture(api)
+      const look = createLook(preset)
+      const state = await definitionOf(look)!.load(owner, {} as ViewControls, null)
+      for (const reflections of modes) {
+        const high = { ...preset.passes.high, reflections }
+        const request = { ...preset, passes: { ...preset.passes, high } }
+        const fitted = look.fit(owner.gpu, high).passes
+        expect(fitted.reflections).toBe(reflections)
+        state.configure?.(adaptLook3D(request, 'high', false))
+        const nodes = look.nodes(owner, request, fitted)
+        try {
+          const names = new Set(orderedNodes(nodes).map((node) => node.name))
+          expect([...missingInputs(nodes).values()]).toEqual([])
+          expect(names.has('screen-reflections') && names.has('planar-reflections')).toBe(false)
+          expect(names.has('screen-reflections')).toBe(reflections === 'screen')
+          expect(names.has('visibility') || names.has('depth-half')).toBe(reflections === 'screen')
+          if (reflections === 'probes' || reflections === 'planar')
+            expect(passNotes3D(request, fitted).omitted.reflections?.reason).toContain('environment')
+        } finally {
+          for (const node of nodes) node.destroy?.()
+          owner.targets.destroy()
+        }
+      }
+      state.releaseScene?.()
+    })
+}

@@ -12,6 +12,11 @@ export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?:
         : 'plain'
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
+  if (lighting !== 'plain' && (passes.reflections === 'probes' || passes.reflections === 'planar'))
+    omitted.reflections = {
+      node: passes.reflections + '-reflections',
+      reason: 'Using environment light until the selected reflection pass is available.',
+    }
   if (photo) omitted.focus = { node: 'focus', reason: 'Depth of field arrives in M4B.6.' }
   for (const key of Object.keys(traceTable) as Setting[]) {
     if (!Object.hasOwn(passes, key) && !Object.hasOwn(look, key)) continue

@@ -1,0 +1,47 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { openRenderPage, renderLaunchOptions, run } from '../../../core/tests/lib/render-page.ts'
+import type * as Checks from './reflections-board.ts'
+
+test.use({
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? renderLaunchOptions() : {}),
+})
+const fixture = new URL('./reflections-board.ts', import.meta.url)
+for (const api of ['webgpu', 'webgl2'] as const) {
+  test(api + ' reflects the pillar only on the smooth floor', async ({ page }, info) => {
+    test.setTimeout(240000)
+    const errors = await openRenderPage(page, fixture)
+    const { results, problems, api: backend } = await run<typeof Checks, 'board'>(page, 'board', api)
+    const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
+    mkdirSync(directory, { recursive: true })
+    for (const row of results)
+      writeFileSync(
+        join(directory, [api, 'reflections', row.lighting, row.mode].join('-') + '.png'),
+        Buffer.from(row.png, 'base64'),
+      )
+    writeFileSync(
+      join(directory, api + '-reflections.json'),
+      JSON.stringify(results.map(({ png: _png, ...row }) => row)),
+    )
+    expect(backend).toBe(api)
+    expect(errors).toEqual([])
+    expect(problems).toEqual([])
+    for (const lighting of ['physical', 'retro', 'painted']) {
+      const [baseline, off, screen, environment] = results.filter((row) => row.lighting === lighting)
+      expect(off!.presented).toBe(baseline!.presented)
+      expect(screen!.matte).toEqual(off!.matte)
+      // Painted light gains its first sky sheen when reflections are enabled.
+      if (lighting === 'painted') expect(screen!.miss.blue).toBeGreaterThan(off!.miss.blue)
+      else expect(screen!.miss).toEqual(off!.miss)
+      expect(screen!.glossy.red).toBeGreaterThan(off!.glossy.red + 40)
+      for (const row of [screen!, environment!]) {
+        expect(row.active).toBe('screen')
+        expect(row.orphaned).toEqual([])
+        expect(row.glossy.red, lighting).toBeGreaterThan(row.glossy.blue + 20)
+        expect(row.miss.darkest).toBeGreaterThan(0)
+      }
+      expect(environment!.miss.blue).toBeGreaterThan(environment!.miss.red + 25)
+    }
+  })
+}

@@ -73,7 +73,7 @@ test('3D-5 no cost to games using other packages', () => {
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
   if (part === 'sky' && (nested === 'clock' || nested === 'gradient')) return 'sky/' + nested
-  if (part === 'look-engine') return part + '/' + nested
+  if (part === 'look-engine' || part === 'reflections') return part + '/' + nested
   if (part === 'bake' && (nested === 'stretch' || nested === 'surface')) return 'bake/' + nested
   return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
 }
@@ -162,6 +162,8 @@ const drawingParts = new Set([
   'fog',
   'clouds',
   'environment',
+  'reflections/pyramid',
+  'reflections/screen',
   'render-graph/stages/atmosphere',
   'render-graph/stages',
   'render-graph/shadows',

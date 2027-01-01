@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Screen reflections on smooth surfaces
+
+- Set `passes.high.reflections` or `passes.ultra.reflections` to `screen` to reflect visible objects in polished surfaces. Misses keep environment lighting. All presets default to `off`. The `probes` and `planar` choices reserve their passes and report the fallback in the trace.
+
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+
 ### Image-based lighting from float panoramas
 
 - Set `atmosphere3D.environment.map` to an HDR or EXR panorama. Use `strength` to adjust the light and `turn` to rotate it about the vertical axis in degrees. Physical, retro and painted lighting share the map. The visible sky and baked lighting stay unchanged.

@@ -14,6 +14,8 @@ export type LaterPasses = {
   fogVolumes: number
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
+  /** Screen hits replace environment light on smooth surfaces. */
+  reflections: 'off' | 'probes' | 'screen' | 'planar'
   clouds: 'off' | 'layer' | 'volume'
 }
 
@@ -26,6 +28,7 @@ export const laterDefaults: LaterPasses = {
   fogVolumes: 0,
   volumetricFog: 'off',
   clouds: 'off',
+  reflections: 'off',
 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
@@ -37,7 +40,14 @@ export function laterFields(tier: QualityLevel) {
       : tier === 'medium'
         ? z.enum(['off', 'layer'])
         : z.enum(['off', 'layer', 'volume'])
+  const reflections: z.ZodType<LaterPasses['reflections'], LaterPasses['reflections']> =
+    tier === 'low'
+      ? z.literal('off')
+      : tier === 'medium'
+        ? z.enum(['off', 'probes'])
+        : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
+    reflections: field(reflections.default('off'), { label: 'Reflections' }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
@@ -67,6 +77,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   volumetricFog: (gpu) => gpu.api === 'webgpu',
   clouds: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,
+  reflections: floatTargets,
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
 }
 
@@ -76,6 +87,7 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
       to = pass === 'clouds' ? 'layer' : laterDefaults[pass]
+    if (pass === 'reflections' && from !== 'screen') continue
     if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {
       // Keep the opt-in distinct from the original off path on the fallback renderer.

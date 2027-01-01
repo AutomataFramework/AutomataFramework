@@ -92,7 +92,7 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     appearance.gridLines === undefined && !secondary ? lookPresets.vintage.gridLines : features.pixelGrid,
     current,
     grid,
-    features.post === 'film' || features.water
+    features.post === 'film' || features.water || passes.reflections === 'screen'
       ? retroDestination(owner, shadowSettings(passes, orthographic), context, grid.snap)
       : undefined,
   )
@@ -105,7 +105,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
   if (screen) passes = { ...passes, ambientOcclusion: 'off' }
   const { contactShadows, antiAliasing, ambientOcclusion } = passes
   const temporal = antiAliasing === 'temporal'
-  const normals = contactShadows > 0 || ambientOcclusion !== 'off'
+  const normals = passes.reflections === 'screen' || contactShadows > 0 || ambientOcclusion !== 'off'
   const linear = linearForward(passes) ? ['FILM_LINEAR'] : []
   const features = [...linear]
   const outputs: string[] = []
@@ -116,6 +116,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
   }
   if (normals) {
     features.push('FILM_NORMAL')
+    if (passes.reflections === 'screen') features.push('REFLECTIVE')
     if (contactShadows) features.push('SUN_SHARE')
     outputs.push('normal')
     targets.add('normal', { format: contactShadows ? 'rgba16float' : 'rgba8unorm' })
@@ -159,6 +160,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
         passes,
         {
           film,
+          retro: true,
           ...air,
           linear: linearForward(passes),
           sun: lights,

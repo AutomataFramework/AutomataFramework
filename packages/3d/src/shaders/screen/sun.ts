@@ -1,4 +1,4 @@
-import { dot, vec3, vec4 } from 'three/tsl'
+import { dot, float, vec3, vec4 } from 'three/tsl'
 import type { Row, Scalar, Triple } from '../shared/records.ts'
 
 // Four colour attachments must suffice on WebGL2. Each half float holds an exact
@@ -13,6 +13,28 @@ export function packLight(normal: Triple, rough: Scalar, direct: Triple, colour:
     .round()
   const low = dot(share.mod(8), vec3(1, 8, 64))
   return vec4(bytes.add(share.div(8).floor().mul(256)), rough.greaterThan(0).select(low.add(1), 0))
+}
+
+// Keep the four-target limit. Contact shadows occupy the high bits of the
+// normal channels and all of alpha, leaving two low bits per normal byte.
+export function reflectionSurface(normal: Triple, rough: Scalar, metal: Scalar, direct?: Triple, colour?: Triple) {
+  const finish = rough.clamp(0, 1).mul(30).round().add(metal.greaterThanEqual(0.5).select(32, 0)).add(1)
+  if (!direct) return vec4(normal.mul(0.5).add(0.5), rough.greaterThan(0).select(finish.div(255), 0))
+  const packed = packLight(normal, rough, direct, colour!)
+  const bits = finish
+    .div(vec3(1, 4, 16))
+    .floor()
+    .mod(4)
+  return vec4(packed.xyz.div(4).floor().mul(4).add(bits), packed.w)
+}
+
+export function readFinish(surface: Row, contact: boolean) {
+  const code = contact ? dot(surface.xyz.mod(4), vec3(1, 4, 16)) : surface.w.mul(255).round()
+  const value = code.sub(1).max(0)
+  return {
+    rough: surface.w.greaterThan(0).and(code.greaterThan(0)).select(value.mod(32).div(30), float(1)),
+    metal: value.greaterThanEqual(32),
+  }
 }
 
 export function sunShare(surface: Row) {

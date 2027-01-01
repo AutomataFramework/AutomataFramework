@@ -26,6 +26,13 @@ test('the recorder includes both M4B pixel grids and all three standalone scatte
     })
 })
 
+test('the coplanar preview matches the complete default Modern capture', () => {
+  const { status, unit, ...frame } = snapshot('coplanar').frames['webgpu/coplanar/modern/medium']
+  expect({ status, unit }).toEqual({ status: 'provisional', unit: 'M4B.3e' })
+  const preview = JSON.parse(readFileSync('tests/characterization/frames.snap', 'utf8'))
+  expect(frame).toEqual(preview.frames.coplanar)
+})
+
 test('U1a locks every 3D game, preset, tier and recorded M4B view on both backends', () => {
   const games = readdirSync('packages/examples-3d').filter((name) =>
     existsSync('packages/examples-3d/' + name + '/src/main.ts'),
@@ -34,6 +41,7 @@ test('U1a locks every 3D game, preset, tier and recorded M4B view on both backen
   const { frames, chromium } = snapshot('frames')
   const { graphs } = snapshot('graphs')
   const units = new Map([
+    ['coplanar', 'M4B.3e'],
     ['corners', 'M4B.7g'],
     ['tinted-glass', 'M4B.2f'],
   ])

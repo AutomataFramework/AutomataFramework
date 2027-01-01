@@ -6,7 +6,13 @@
 
 - Set each quality tier's `post` to `screen` for keyed bloom and grading or `film` for exposure, bloom and tone mapping. Retro and painted looks default to screen. Physical looks default to film. Film falls back to screen when a required floating-point target is unavailable.
 
-<!-- Public API: 2a6df00f09035bf93514f47456759f865f60eb5a22d5ce39fc4fc8fb1073878c -->
+<!-- Public API: 37f162cc6774bd284c3e98f65e90b8c96076bc9a25c0be7720e88b10ad3bfc99 -->
+
+### Coplanar faces
+
+- Set `bake.coplanarCull` to `true` on a sector plan and rebuild. A lower-ID shell span or static model can cover a shell face on the same plane facing the same way. Opposite walls stay intact. The builder removes fully covered triangles and recesses only the covered parts of other triangles by one millimetre. The exposed wall edges still meet the floor, ceiling and side walls. Collision and navigation geometry stay unchanged. Leave the setting out or use `false` to keep the previous rendering.
+
+<!-- Public API: 37f162cc6774bd284c3e98f65e90b8c96076bc9a25c0be7720e88b10ad3bfc99 -->
 
 ### Painted lighting and pass defaults
 

@@ -1,0 +1,78 @@
+{
+  "format": 2,
+  "id": "coplanar",
+  "uid": "uid://4p4i92s12be57",
+  "name": "The brass inlay",
+  "size": [640, 360],
+  "look3D": "modern",
+  "languages": [
+    "en"
+  ],
+  "start": "menu",
+  "content": [
+    {
+      "id": "inlay",
+      "uid": "uid://cv7a5t8ue85kf",
+      "kind": "sectors3D",
+      "path": "content/inlay.json"
+    },
+    {
+      "id": "stage",
+      "uid": "uid://9n3j57scc0ed1",
+      "kind": "scene3D",
+      "path": "content/stage.json"
+    },
+    {
+      "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://e343slpuo480t",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "brass",
+      "uid": "uid://5kgq0mp23e75f",
+      "kind": "model3D",
+      "sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+      "bytes": 4080,
+      "path": "models/brass/model.glb"
+    }
+  ]
+}

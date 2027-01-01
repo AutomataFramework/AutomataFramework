@@ -80,7 +80,9 @@ export async function capture(page: Page, url: string, backend: string, view: Vi
   // The cloud preview consumes the shell's first quality selection before accepting player choices.
   if (query?.includes('clouds=')) await page.evaluate(() => window.corpus.stage.looks!.setQuality('medium'))
   const frames = []
-  for (const tier of tiers) {
+  // Capture the default inlay frame before a tier switch allocates new compute passes.
+  const inlay = game === 'coplanar' && backend === 'webgpu' && look === 'modern'
+  for (const tier of inlay ? ['medium', 'low', 'high', 'ultra'] : tiers) {
     const name = [backend, game, look, tier, ...(variant ? [variant] : [])].join('/')
     const ultra = tier === 'ultra' && (look === 'vintage' || backend === 'webgpu')
     // oxlint-disable-next-line no-await-in-loop -- switch tiers on the same stage, as in the original lock.
@@ -107,7 +109,7 @@ export async function capture(page: Page, url: string, backend: string, view: Vi
     }, look)
     if (!graph.length) throw Error('Empty graph for ' + name)
     const { nodes: _nodes, ...hashes } = frame
-    frames.push({ name, frame: hashes, graph })
+    frames.push({ name, frame: inlay && tier === 'medium' ? frame : hashes, graph })
   }
   return frames
 }

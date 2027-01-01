@@ -475,6 +475,7 @@
   "examples-3d/capsule/tests/capsule.spec.ts / RST-67 and RST-68 jump leaves the deck and lands again",
   "examples-3d/capsule/tests/replay.spec.ts / PHY-41 walk and jump by stick and replay the capsule course on webgl2",
   "examples-3d/capsule/tests/replay.spec.ts / PHY-41 walk and jump by stick and replay the capsule course on webgpu",
+  "examples-3d/coplanar/tests/coplanar.spec.ts / the inlay stays steady in Modern and Vintage during a camera sweep",
   "examples-3d/corners/tests/corners.spec.ts / webgl2 shades baked corners in Modern and Vintage at 1280",
   "examples-3d/corners/tests/corners.spec.ts / webgl2 shades baked corners in Modern and Vintage at 360",
   "examples-3d/corners/tests/corners.spec.ts / webgpu shades baked corners in Modern and Vintage at 1280",

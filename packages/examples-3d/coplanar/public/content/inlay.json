@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "id": "inlay",
+  "uid": "uid://cv7a5t8ue85kf",
+  "kind": "sectors3D",
+  "seed": 7,
+  "bake": {
+    "coplanarCull": true
+  },
+  "start": "room",
+  "reach": [],
+  "sectors": [
+    {
+      "id": "room",
+      "region": "room",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [0, 0],
+        [7, 0],
+        [7, 6],
+        [0, 6]
+      ],
+      "floor": 0,
+      "ceiling": 3.5,
+      "surfaces": {
+        "floor": {
+          "material": "tile"
+        },
+        "ceiling": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      }
+    }
+  ],
+  "openings": [],
+  "assets": [
+    {
+      "id": "brass",
+      "asset": "brass",
+      "sector": "room",
+      "position2D": [3.5, 0.03125]
+    }
+  ]
+}

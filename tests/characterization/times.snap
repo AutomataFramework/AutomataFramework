@@ -79,6 +79,11 @@
       "tickMs": 0.004166666666666667,
       "frameMs": 76.86666665474574,
       "platform": "darwin"
+    },
+    "coplanar": {
+      "tickMs": 0.022499998410542805,
+      "frameMs": 798.0999999841055,
+      "platform": "win32"
     }
   }
 }

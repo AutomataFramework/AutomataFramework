@@ -536,5 +536,35 @@
   },
   "tinted-glass/built/gallery/world.json": {
     "revision": "9deffa573d1ab9e91d0019a309e7d92bbc8d023d44c16262be7799e3db8a4a80"
+  },
+  "coplanar/built/inlay/colliders.json": {
+    "revision": "2467684037fcf6e13def2f4bbe1b69655a35c312f4752094422d6c6091a070a9"
+  },
+  "coplanar/built/inlay/light.bin": {
+    "lightHash3D": "432972176b1b941169161da09b2123fedae2ac3c76ac835d192075d7ec8dd37d"
+  },
+  "coplanar/built/inlay/manifest.json": {
+    "revision": "2467684037fcf6e13def2f4bbe1b69655a35c312f4752094422d6c6091a070a9",
+    "sources.0.sha256": "8e2ef503dd0f450e9d30726ccee1f52dcde268dd12513ec12401d6ffedeb5d40",
+    "sources.1.sha256": "44cf2756b3c79bcadc64c59964690248d6963836fca1b2020533e98e8639fae1",
+    "sources.2.sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+    "outputs.0.sha256": "9dba695c6f3d4ab171ad18504a979fca3a8321d1b128780a8c5c0a612982016e",
+    "outputs.1.sha256": "ecc7d189844e05570e6910b4da8dd508c7b4c40f43b7c477da742bdb2a8399d1",
+    "outputs.2.sha256": "268e1c6047cd8a80a1258147acb3a9c4a0340ee0de90819ac75f3367de328728",
+    "outputs.3.sha256": "f998e3849d7a8ee31b99db7c9b59f2d4e5e4c504d385bca90e09678d8258ef04",
+    "outputs.4.sha256": "6f49b944da49d0c0ca38f05e28a98984cb62b2adb80335fb81c3566d8971b822",
+    "sha256": "4e6a4cb6ee9ec50b5c2d64d14bfd5f0896a5931340c6b59b4ada965748654294"
+  },
+  "coplanar/built/inlay/world.json": {
+    "revision": "2467684037fcf6e13def2f4bbe1b69655a35c312f4752094422d6c6091a070a9"
+  },
+  "coplanar/models/brass/manifest.json": {
+    "source.sha256": "2f3c030c427f3349a9e1cf39eeb25e3e52267c68b114728c441ad7881e5173bf",
+    "optionsHash": "b7d3661a5632f23ab3bcf0996862a240ea283436e5c570dea3350ec4cdb4195f",
+    "outputs.0.sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+    "outputs.1.sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+    "outputs.2.sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+    "outputs.3.sha256": "5ca80ebc4236e0c9949b46abe748a7704154db1488228946f749e23b3edbd665",
+    "outputs.4.sha256": "ee323801b3c61ed962e3c991cb3c7f5a803de06314ae9b2a1d0134cf2c1b4935"
   }
 }

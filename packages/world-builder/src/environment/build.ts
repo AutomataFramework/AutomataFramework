@@ -84,6 +84,7 @@ function layerProblem(file: string, error: unknown): Problem {
       : 'Check the prepared models, kits and pictures.'
   return { file, line: 1, message, fix: 'Check the plan and prepare its assets again.' }
 }
+const shellVersion = (plan: Source['plan']) => (plan.bake?.coplanarCull ? 7 : 5)
 function manifest(
   { entry: { id, path }, bytes, plan, pictures, kits, sources, palette }: Source,
   outputs: { path: string; sha256: string }[],
@@ -93,7 +94,7 @@ function manifest(
     format: 1,
     ...(plan.decals.length ? { pictures: bakeDigest(json(pictures)) } : {}),
     ...(plan.anatomy.length ? { kits: bakeDigest(json(kits.map(({ uid: _uid, ...kit }) => kit))) } : {}),
-    shellVersion: 5,
+    shellVersion: shellVersion(plan),
     ...(palette && { palette: bakeDigest(json(palette)) }),
     ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 3 } : {}),
     id,
@@ -129,7 +130,7 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     const { sha256, ...record } = JSON.parse(raw)
     if (bakeDigest(json(record)) !== sha256 || raw !== json({ ...record, sha256 })) return problem(path, edited)
     if (
-      record.shellVersion !== 5 ||
+      record.shellVersion !== shellVersion(plan) ||
       record.revision !== plan.revision ||
       record.sources[0].sha256 !== bakeDigest(input.bytes)
     )
@@ -216,7 +217,7 @@ function write(cwd: string, input: Source, profile: Profile) {
   const { plan, materials, geometry: positions, paintedLight } = input
   const save = outputWriter(cwd, plan.id)
   const world = buildWorld(plan)
-  const { shell } = buildSurfaces(plan)
+  const { shell } = buildSurfaces(plan, [], input.staticPieces)
   const { names, assets, splats, bodies } = input
   const colliders = buildColliders(plan)
   const geometry: LightInput = { world, shell, materials, assets: positions, paintedLight }

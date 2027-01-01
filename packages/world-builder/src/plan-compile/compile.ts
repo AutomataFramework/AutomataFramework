@@ -200,7 +200,7 @@ export function buildShell(plan: SectorsPlan) {
   const revision = bakeDigest(JSON.stringify(canonical(geometry)))
   return {
     id: plan.id,
-    ...((plan.bake?.cornerOcclusion || plan.bake?.tintedShadows) && { bake: plan.bake }),
+    ...(plan.bake && Object.values(plan.bake).some(Boolean) && { bake: plan.bake }),
     ...(navigationMesh && { navigationMesh }),
     ...(plan.palette && { palette: plan.palette }),
     start: plan.start,

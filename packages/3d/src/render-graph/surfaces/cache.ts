@@ -1,3 +1,4 @@
+import { mesh as meshShader, scene as sceneShader } from '../../shaders/forward/family.ts'
 import { passOf } from '../../material-draw/passes/chain.ts'
 import { bindPass } from '../../material-draw/passes/draw.ts'
 import { detailMask } from '../../detail-levels/blend.ts'
@@ -42,6 +43,7 @@ type Command = {
   unlit?: boolean
 }
 export type Surface = ReturnType<typeof bindPass> & {
+  rigid?: Float32Array | undefined
   linked: boolean
   shadowOnly?: Batch['geometry']['shadowOnly']
   stencil?: import('../../materials/material.ts').StencilState | undefined
@@ -305,7 +307,17 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       : batch
         ? shader(source, batch, inputs, (dataRows, refresh = true) => records(dataRows, refresh))
         : source
+    const rigid = batch
+      ? bound === meshShader &&
+        !batch.joints &&
+        !batch.geometry.live &&
+        !batch.geometry.skin &&
+        !batch.geometry.cutout &&
+        !mask &&
+        !batchStencil.get(batch)
+      : source === sceneShader
     return {
+      rigid: rigid ? vertices : undefined,
       shadowOnly: batch?.geometry.shadowOnly,
       ...(indexed && { castsShadow: false }),
       ...(cards && { castsShadow: cards.castsShadow }),

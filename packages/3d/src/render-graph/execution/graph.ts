@@ -9,7 +9,7 @@ import { building, computeEnabled, skyRebuilt } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
 import { lateLayers, hasLate, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
-import { scenePass } from '../passes/scene.ts'
+import { beforeSolid, cullSolids, scenePass } from '../passes/scene.ts'
 import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
 
 type Step = (frame: FrameView3D) => void | false | number
@@ -264,6 +264,9 @@ export function buildGraph(
       node.resize?.(owner, owner.targets.width, owner.targets.height)
       return measured(owner, now, node, compile(build, node, index === lastScreen, node === warm))
     })
+    // The visibility group reads last frame's pyramid just before solid draws, then rebuilds it from their depth.
+    const visibility = sorted.find((node) => node.name === 'visibility')
+    const cull = visibility && !noCompute && cullSolids.get(visibility)
     const display = sorted.findLastIndex((node) => node.writes.includes('screen'))
     let raw: ReturnType<typeof measured> | undefined
     for (const [node, reason] of omitted) {
@@ -284,12 +287,21 @@ export function buildGraph(
           // The first render can advance the library clock and rotate history targets.
           let refreshed = -1
           traces = []
+          let dispatched = false
+          if (cull)
+            beforeSolid.set(frame, (scene) => {
+              const restore = cull(scene, frame)
+              dispatched = !!restore
+              return restore
+            })
           runs.forEach((run, index) => {
             if (refreshed !== renderer.info.frame) {
               refreshed = renderer.info.frame
               for (const refresh of build.refresh) refresh()
             }
-            traces.push(run(frame))
+            const trace = run(frame)
+            if (dispatched && trace.node === 'visibility') trace.passes++
+            traces.push(trace)
             if (index === display && frame.draws.raw?.length) {
               if (!raw) {
                 const pass = displayPass(owner)
@@ -311,6 +323,7 @@ export function buildGraph(
               gpuMilliseconds: undefined,
             })
         } finally {
+          if (cull) beforeSolid.delete(frame)
           renderer.setRenderTarget(previous)
         }
       },

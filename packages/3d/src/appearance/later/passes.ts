@@ -6,6 +6,8 @@ export type LaterPasses = {
   materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
+  /** Use compute to cull rigid meshes and issue indirect draws. */
+  gpuCulling: boolean
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
   /** Selects keyed screen grading or the film post-processing chain. */
@@ -28,6 +30,7 @@ export type LaterPasses = {
 
 export const laterDefaults: LaterPasses = {
   detailLevels: false,
+  gpuCulling: false,
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
@@ -61,6 +64,9 @@ export function laterFields(tier: QualityLevel) {
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
+    gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Indirect mesh culling',
+    }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
@@ -94,8 +100,10 @@ export function laterFields(tier: QualityLevel) {
 type Capability = (gpu: RenderType<'gpu'>) => boolean
 export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
+export const canCull: Capability = (gpu) => gpu.api === 'webgpu' && gpu.features.has('indirect-first-instance')
 const supported: Record<keyof LaterPasses, Capability> = {
   detailLevels: () => true,
+  gpuCulling: canCull,
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,
@@ -124,7 +132,12 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
       continue
     }
     Object.assign(passes, { [pass]: to })
-    lowered.push({ pass, from, to, reason: gpu.name + ' cannot draw ' + pass + '.' })
+    const reason =
+      pass === 'gpuCulling'
+        ? gpu.name +
+          ' lacks compute or indirect instance draws. Using CPU frustum and sector culling with direct draws.'
+        : gpu.name + ' cannot draw ' + pass + '.'
+    lowered.push({ pass, from, to, reason })
   }
   return { passes, lowered }
 }

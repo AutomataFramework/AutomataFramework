@@ -1,3 +1,4 @@
+import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
 import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
 import { screenReflections, reflectionBlend } from '../../packages/3d/src/reflections/screen/trace.ts'
 import { programFog } from '../../packages/3d/src/fog/node.ts'
@@ -235,6 +236,18 @@ async function buildCompute(owner: RenderOwner) {
     countLight(scene.texture, bins.attribute, 4, 4),
     resolveLight(bins.attribute),
     visibilityStep(depth, pyramid, true),
+    visibilityKernel(
+      owner.buffer('bounds', 'storage', new Float32Array(header + stride), 4).attribute,
+      owner.buffer('arguments', 'storage', new Uint32Array(words)).attribute,
+      [
+        pyramid.texture,
+        ...[2, 1].map(
+          (size) =>
+            owner.texture('depth level', { width: size, height: size, format: 'rgba16float', use: ['read', 'storage'] })
+              .texture,
+        ),
+      ],
+    ),
     visibilityStep(
       pyramid,
       owner.texture('depth-quarter', { width: 2, height: 2, format: 'rgba16float', use: ['read', 'storage'] }),

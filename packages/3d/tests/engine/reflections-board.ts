@@ -45,6 +45,21 @@ function patch(bytes: Uint8Array, x: number) {
   return { red: red / 1344, blue: blue / 1344, darkest }
 }
 
+function reflection(bytes: Uint8Array) {
+  let pixels = 0
+  const tail: number[] = []
+  // Below both pillars, only the left half of the floor is polished.
+  for (let y = 240; y < height; y++) {
+    for (let x = 160; x < width / 2; x++) {
+      const offset = (y * width + x) * 4
+      if (bytes[offset]! > bytes[offset + 2]! + 20) pixels++
+    }
+    if (y >= height - 24) tail.push(bytes[(y * width + 234) * 4]!)
+  }
+  const side = (300 * width + 264) * 4
+  return { pixels, tail, side: bytes[side]!, blue: bytes[side + 2]! }
+}
+
 export const board = (api: Api) =>
   withOwner(api, async (owner) => {
     const atmospheres = new Map<string, Atmosphere>()
@@ -126,6 +141,7 @@ export const board = (api: Api) =>
             mode,
             ...picture(bytes),
             presented: assetDigest(bytes),
+            reflection: reflection(bytes),
             glossy: patch(bytes, 234),
             matte: patch(bytes, 406),
             miss: patch(bytes, 110),

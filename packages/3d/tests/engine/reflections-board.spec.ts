@@ -36,12 +36,19 @@ for (const api of ['webgpu', 'webgl2'] as const) {
       else expect(screen!.miss).toEqual(off!.miss)
       expect(screen!.glossy.red).toBeGreaterThan(off!.glossy.red + 40)
       for (const row of contact ? [screen!, environment!, contact] : [screen!, environment!]) {
+        const { tail } = row.reflection
+        const drops = tail.slice(1).map((red, index) => tail[index]! - red)
+        expect.soft(Math.max(...drops), lighting + ' ' + row.mode).toBeLessThan(80)
         expect(row.active).toBe('screen')
         expect(row.orphaned).toEqual([])
         expect(row.glossy.red, lighting).toBeGreaterThan(row.glossy.blue + 20)
         expect(row.miss.darkest).toBeGreaterThan(0)
       }
       if (lighting === 'retro' || (lighting === 'physical' && api === 'webgpu')) {
+        const footprint = contact!.reflection
+        expect.soft(Math.abs(footprint.pixels - screen!.reflection.pixels)).toBeLessThan(100)
+        expect.soft(footprint.side).toBeGreaterThan(footprint.blue + 20)
+        if (lighting === 'physical') expect.soft(footprint.side).toBeLessThan(contact!.glossy.red - 50)
         expect(contact!.steps).toBe(8)
         expect(contact!.darkened, lighting).toBeGreaterThan(0)
         expect(contact!.matte).toEqual(screen!.matte)

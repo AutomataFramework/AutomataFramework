@@ -1,3 +1,4 @@
+import { warp } from '../../geometry/grid.ts'
 import { modulate, paintedInput } from '../../shared/paint.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'
@@ -63,6 +64,7 @@ export function pose(
     box,
     vertexPoint: world.xyz,
     point: varying(world.xyz),
+    priorPoint: prior.xyz,
     prior: varying(prior.xyz),
     position: view.mul(world),
     normals,
@@ -151,7 +153,7 @@ export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'buil
     if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
     const normal = vertex.movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3'))
     const axis = varying(normal)
-    const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
+    const uv = warp(position, context)
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     const texel = imageAt(context.input, 'picture').sample(uv)
     const base = texel.rgb.mul(pigment)
@@ -162,7 +164,8 @@ export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'buil
     }
     if (context.choice.features.includes('LATE'))
       return { position, colour: vec4(result.colour.rgb, result.colour.a.mul(texel.a)) }
-    if (box) return { position, ...result, outputs: { ...result.outputs, ...box.outputs } }
-    return { position, ...result }
+    if (box)
+      return { position, priorPoint: vertex.priorPoint, ...result, outputs: { ...result.outputs, ...box.outputs } }
+    return { position, priorPoint: vertex.priorPoint, ...result }
   },
 }

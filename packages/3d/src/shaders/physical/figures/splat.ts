@@ -42,6 +42,8 @@ export const buildPhysicalSplat: Pick<ShaderSource, 'features' | 'inputs' | 'bui
     return {
       ...result,
       position,
+      centre,
+      priorPoint: vertex.priorPoint,
       colour: Fn(() => {
         return finish()(result.colour)
       })(),

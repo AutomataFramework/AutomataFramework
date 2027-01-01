@@ -1,6 +1,5 @@
 import { cornerOcclusion } from '../../shared/corners.ts'
-import { pixelInput, snap } from '../../grid/snap.ts'
-import { warp } from '../../grid/warp.ts'
+import { pixelInput, warp } from '../../geometry/grid.ts'
 import { mapRows } from '../../shared/layout.ts'
 import { faceViewer } from '../../surface/glass.ts'
 import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
@@ -63,14 +62,13 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const lighting = (normal: Triple) =>
     surfaceLight(settings, world, normal, corners ? light.rgb.mul(corners) : light.rgb, light.w)
   const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
-  const positionOnGrid = snap(position, context)
   if (decal) {
     const colour = Fn(() => {
       const ink = picture.sample(vec2(uv.x, uv.y.oneMinus())).toVar()
       Discard(ink.a.lessThan(0.08).or(back))
       return grade(ink.rgb.mul(lighting(axis)), ink.a.mul(sceneDraw.opacity))
     })()
-    return { position: positionOnGrid, colour, outputs: filmOutputs(context, data, world, axis, colour) }
+    return { position, priorPoint: place, colour, outputs: filmOutputs(context, data, world, axis, colour) }
   }
   // Two records per vertex keep the tangent and material outside the common mesh layout.
   const read = recordAt(input('details') as TextureNode),
@@ -155,7 +153,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const finish = finishSurface(data, lit, world, normal, uv, transmission, wet.w, view).toVar()
     return grade(finish.rgb, finish.a)
   })()
-  return { position: positionOnGrid, colour, outputs: filmOutputs(context, data, world, shaded ?? axis, colour) }
+  return { position, priorPoint: place, colour, outputs: filmOutputs(context, data, world, shaded ?? axis, colour) }
 }
 export const buildRetroScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'CLOUD_SHADOW'],

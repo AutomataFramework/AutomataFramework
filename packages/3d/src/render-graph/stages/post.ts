@@ -51,7 +51,10 @@ function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, imag
   return { ...last, writes: [...last.writes, 'meter'] }
 }
 
-type PostView = Pick<View, 'film' | 'orthographic' | 'edges' | 'dynamic' | 'deband' | 'late' | 'fogShader'> & {
+type PostView = Pick<
+  View,
+  'snapped' | 'film' | 'orthographic' | 'edges' | 'dynamic' | 'deband' | 'late' | 'fogShader'
+> & {
   screen?: ((nodes: RenderNode[], image: string, late: NonNullable<View['late']>) => void) | undefined
   sun: Float32Array
   linear?: boolean
@@ -155,6 +158,7 @@ function resolveImage({ add, settings, view }: Omit<Steps, 'owner'>) {
       {
         name: 'temporal-aa',
         source: filmTemporal,
+        choice: { features: view.snapped ? ['SNAPPED_HISTORY'] : [] },
         output: 'resolved',
         inputs: {
           image,
@@ -162,6 +166,7 @@ function resolveImage({ add, settings, view }: Omit<Steps, 'owner'>) {
           velocity: 'velocity',
           depth: 'depth',
           history: (context) => context.previous('resolved'),
+          ...(view.snapped && { owner: 'owner', priorOwner: (context) => context.previous('owner') }),
         },
       },
       1,

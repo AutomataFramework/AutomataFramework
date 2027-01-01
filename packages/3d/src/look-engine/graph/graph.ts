@@ -9,6 +9,7 @@ import type { Scene } from 'three/webgpu'
 import type { PassSettings } from '../../appearance/types.ts'
 import type { RenderType } from '@automataframework/core'
 import { lookPresets } from '../../look/appearance-settings.ts'
+import { geometryGrid } from '../features/grid.ts'
 import type { LookFeatures } from '../features/features.ts'
 import type { GraphContext } from '../state/state.ts'
 
@@ -30,6 +31,7 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     bloom: features.post === 'film' && !context.passes.hdr ? 0 : features.bloom,
     exposure: features.post === 'film' && !context.passes.hdr ? ('areas' as const) : context.passes.exposure,
   }
+  const grid = geometryGrid(features, appearance, secondary)
   if ('physicalStages' in context.stages)
     return context.stages.physicalStages(
       owner,
@@ -73,11 +75,9 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
             nodes.push(...screen.nodes)
           }
         : undefined,
+      grid,
     )
 
-  const { vertexSnap, affineWarp } = features
-  const pixelGrid =
-    !secondary && (vertexSnap || affineWarp) ? new Float32Array([0, 0, vertexSnap, affineWarp]) : undefined
   return context.stages.retroStages(
     owner,
     context.retro,
@@ -86,12 +86,12 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     orthographic,
     appearance.gridLines === undefined && !secondary ? lookPresets.vintage.gridLines : features.pixelGrid,
     current,
-    pixelGrid,
-    features.post === 'film' ? filmDestination(owner, passes, context) : undefined,
+    grid,
+    features.post === 'film' ? filmDestination(owner, passes, context, grid.snap) : undefined,
   )
 }
 
-function filmDestination(owner: RenderType<'owner'>, passes: PassSettings, context: GraphContext) {
+function filmDestination(owner: RenderType<'owner'>, passes: PassSettings, context: GraphContext, snapped: boolean) {
   const { targets } = owner
   const { current, appearance, orthographic } = context
   const { contactShadows, antiAliasing, ambientOcclusion } = passes
@@ -128,8 +128,9 @@ function filmDestination(owner: RenderType<'owner'>, passes: PassSettings, conte
       const { projection, data } = camera(draws.projection, shot.position3D)
       film.set(data)
       if (temporal && !targets.previous('resolved')) film[filmOffset.hasPreviousFrame] = 0
-      bindings.priorView.set(film[filmOffset.hasPreviousFrame] ? bindings.currentView : draws.projection)
-      bindings.currentView.set(draws.projection)
+      const view = snapped ? projection : draws.projection
+      bindings.priorView.set(film[filmOffset.hasPreviousFrame] ? bindings.currentView : view)
+      bindings.currentView.set(view)
       lights.set(sun)
       return projection
     },
@@ -140,6 +141,7 @@ function filmDestination(owner: RenderType<'owner'>, passes: PassSettings, conte
         {
           film,
           sun: lights,
+          snapped,
           late,
           dynamic: true,
           orthographic,

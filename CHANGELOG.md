@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Grid and palette controls for 3D looks
+
+- Set `vertexSnap` to a virtual height in scanlines and `affineWarp` to a share from zero to one. Each setting overrides its pixel filter control. Retro, painted and physical looks can combine them with `gridLines`, the pixel and palette filters, and `ditherFades` for ordered coverage.
+
+<!-- Public API: 48b129eddb0b0d75c3c05ccedee135c54bbf41c4a51f7dd6f0707e0c4fe756c4 -->
+
 ### Post-processing across shading modes
 
 - Set each quality tier's `post` to `screen` for keyed bloom and grading or `film` for exposure, bloom and tone mapping. Retro and painted looks default to screen. Physical looks default to film. Film falls back to screen when a required floating-point target is unavailable.

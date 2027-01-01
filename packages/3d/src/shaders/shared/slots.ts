@@ -2,6 +2,7 @@ import { figureRows, lens } from './layout.ts'
 import { mat3 } from 'three/tsl'
 import { matrixAt, type Rows } from './records.ts'
 
+export const previousClipTransform = (draw: Rows) => matrixAt(draw, figureRows.previousClip.index)
 export const clipTransform = (draw: Rows) => matrixAt(draw, figureRows.clip.index)
 export const figureNormals = (draw: Rows) =>
   mat3(

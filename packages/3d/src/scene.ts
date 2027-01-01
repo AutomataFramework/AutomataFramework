@@ -8,6 +8,7 @@ export { readModel, readSplats, type Splats } from './models/splats.ts'
 export { twoBone } from './geometry/two-bone.ts'
 export * from './scene/schema-entry.ts'
 export { fogVolume, type FogVolume } from './scene/volumes/fog.ts'
+export { lightVolume, type LightVolume } from './scene/volumes/light.ts'
 export { fracture } from './scene/placed/fracture.ts'
 export { decodeShards, type Shard } from './built-scene/shards.ts'
 export { paintedLightStroke } from './scene/paint/strokes.ts'
@@ -111,8 +112,6 @@ export {
   playAnimation3D,
   setAnimation3D,
   clipMarker3D,
-} from '@automataframework/core'
-export {
   type Effector3D,
   type EffectorShape3D,
   setEffector3D,

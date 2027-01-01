@@ -163,6 +163,7 @@ const drawingParts = new Set([
   'sky',
   'fog/grid',
   'fog-volumes',
+  'light-volumes',
   'fog',
   'clouds',
   'environment',

@@ -151,6 +151,17 @@ async function start() {
       versions: [],
       start(_, simulation) {
         if (background === undefined) Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
+        if (background === undefined && query.get('lightVolumes') === '1') {
+          for (const [id, shape] of [
+            ['mist-box', 'beam'],
+            ['mist-sphere', 'halo'],
+            ['mist-cone', 'cone'],
+          ] as const)
+            studio.changeObject3D(simulation, id, {
+              position3D: { y: shape === 'halo' ? 1.6 : 2.7 },
+              components: { lightVolume3D: { shape, length: 3, radius: 0.72, strength: 0.7, colour: [1, 0.64, 0.28] } },
+            })
+        }
         const world = simulation.entities
         for (const [i, id] of figures.entries()) scene.spawnFigure(world, id, { position3D: feet[i]! })
         scene.stepFigures(world)

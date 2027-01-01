@@ -57,3 +57,10 @@ test('only the worlds entry keeps the spatial suffix on breakPiece3D', () => {
   expect(problems({ [framework + 'worlds']: ['breakPiece3D'] })).toEqual([])
   expect(problems({ [framework + 'worlds/play']: ['breakPiece3D'] })).toEqual(['breakPiece3D should be breakPiece'])
 })
+
+test('only the 3d entry keeps the spatial suffix on setClosedBoxes3D', () => {
+  expect(problems({ [framework + '3d']: ['setClosedBoxes3D'] })).toEqual([])
+  expect(problems({ [framework + '3d/scene']: ['setClosedBoxes3D'] })).toEqual([
+    'setClosedBoxes3D should be setClosedBoxes',
+  ])
+})

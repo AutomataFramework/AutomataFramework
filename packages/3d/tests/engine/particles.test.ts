@@ -35,10 +35,11 @@ const time = { startTick: 1, tick: 16, tickProgress: 0 }
 
 const sequence = (seed: number) => Array.from({ length: 1000 }, (_, index) => particleSeed(seed, index))
 
-test('spawn mixes the full seed with the birth frame and repeats on replay', () => {
+test('spawn repeats on replay and separates births on the same tick', () => {
   const samples = sequence(0x7fffffff)
   expect(sequence(0x7fffffff)).toEqual(samples)
   expect(new Set(samples).size).toBe(1000)
+  expect(particleSeed(123, 7, 1)).not.toBe(particleSeed(123, 7, 0))
   expect(sequence(0x7ffffffe)[32]).not.toBe(samples[32])
 })
 

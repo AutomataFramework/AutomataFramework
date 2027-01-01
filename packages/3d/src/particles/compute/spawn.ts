@@ -4,8 +4,8 @@ import type { Emitter } from '@automataframework/core'
 import { cellNoise } from '../../shaders/shared/hash.ts'
 import type { particleBuffers } from './move.ts'
 
-export function particleSeed(seed: number, frame: number) {
-  return (seed ^ Math.imul(frame, 0x9e3779b9)) >>> 0
+export function particleSeed(seed: number, startTick: number, ordinal = 0) {
+  return (seed ^ Math.imul(startTick, 0x9e3779b9) ^ Math.imul(ordinal, 0x85ebca77)) >>> 0
 }
 
 export function spawn(buffers: ReturnType<typeof particleBuffers>) {
@@ -33,8 +33,8 @@ export function spawn(buffers: ReturnType<typeof particleBuffers>) {
     .setName('particle spawn')
   return {
     step,
-    reset(file: Emitter, frame: number, palette: number[][]) {
-      seed.value = particleSeed(file.seed, frame)
+    reset(file: Emitter, startTick: number, palette: number[][], ordinal: number) {
+      seed.value = particleSeed(file.seed, startTick, ordinal)
       const maximum = Math.max(...file.direction.map(Math.abs))
       const [x, y, z] = file.direction
       direction.value.set(x / maximum, y / maximum, z / maximum).normalize()

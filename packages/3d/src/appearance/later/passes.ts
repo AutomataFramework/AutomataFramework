@@ -54,8 +54,11 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'layer'])
         : z.enum(['off', 'layer', 'volume'])
   return {
-    gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), { label: 'GPU particles', unit: 'count' }),
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
+    gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
+      label: 'Compute particles',
+      unit: 'count',
+    }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),

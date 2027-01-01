@@ -145,7 +145,7 @@ export function graphView(
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
     const activeLook = selection.current() === look.name
-    const particles = settings.passes[level].gpuParticles
+    const particles = secondary ? 0 : settings.passes[level].gpuParticles
     const scene = JSON.stringify([
       look.name,
       lighting,

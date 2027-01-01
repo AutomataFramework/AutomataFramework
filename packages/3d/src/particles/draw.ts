@@ -2,36 +2,51 @@ import { secondsFromTicks, type Emitter, type EmitterTime, type Renderer, type V
 import type { ComputeNode } from 'three/webgpu'
 import type { RenderNode } from '../render-graph/types.ts'
 import { computeGroups } from '../render-graph/building.ts'
+import type { Batch } from '../geometry/batches.ts'
 import { attachment } from '../geometry/attachment.ts'
 import { compose } from '../geometry/matrix.ts'
 import { queue } from '../draw/commands.ts'
 import { figureOffset } from '../shaders/shared/layout.ts'
-import { cpuBoxes, gpuBoxes, type Computed } from './instances.ts'
+import { cpuBoxes, gpuBoxes, type Burst, type Computed } from './instances.ts'
 
 type Request = { file: Emitter; time: EmitterTime; impact: { position3D?: Vector3D | undefined } }
 const computed = attachment<Float32Array, Computed>()
 
+function computedBoxes(burst: Burst, count: number, age: number, births: Map<string, number>) {
+  const key = burst.file.seed + ':' + burst.time.startTick
+  const ordinal = births.get(key) ?? 0
+  births.set(key, ordinal + 1)
+  // Every camera builds a new batch, but only the main graph fills this burst's geometry.
+  const instances = new Float32Array(0)
+  return (batch: Batch) => {
+    if (!computed.get(instances)) {
+      const tint = batch.uniforms.slice(figureOffset.tint, figureOffset.owner)
+      computed.set(instances, { ...burst, count, age, tint, ordinal })
+    }
+    return instances
+  }
+}
+
 export function drawParticles(renderer: Renderer, requests: readonly Request[], budget: number, lessMotion: boolean) {
+  let births: Map<string, number> | undefined
   for (const { file, time: sample, impact } of requests) {
     const origin = impact.position3D
     if (!origin || (lessMotion && file.lessMotion === 'none')) continue
     const time = lessMotion ? { ...sample, tick: sample.startTick, tickProgress: 0 } : sample
     const age = secondsFromTicks(time.tick - time.startTick + time.tickProgress)
-    if (age < 0 || age >= file.life) continue
-    const count = Math.min(budget, file.gpu?.count ?? 0)
+    const count = age >= 0 && age < file.life ? Math.min(budget, file.gpu?.count ?? 0) : 0
     budget -= count
     const burst = { file, time, origin }
-    const cpu = count ? undefined : cpuBoxes(burst)
-    if (!cpu && !count) continue
+    const rows = count ? computedBoxes(burst, count, age, (births ??= new Map())) : cpuBoxes(burst)
+    if (!rows) continue
     queue(
       renderer,
       {
         boxes(batch, projection) {
-          batch.instances = cpu ? cpu(batch) : new Float32Array(0)
-          if (count) computed.set(batch.instances, { ...burst, count, age })
+          batch.instances = rows(batch)
           batch.uniforms.set(projection)
           batch.uniforms.set(compose({ x: 0, y: 0, z: 0 }).subarray(0, 12), figureOffset.normals)
-          if (cpu) batch.uniforms.fill(1, figureOffset.tint, figureOffset.owner)
+          batch.uniforms.fill(1, figureOffset.tint, figureOffset.owner)
         },
       },
       { position3D: origin, material: file.material },
@@ -42,7 +57,6 @@ export function drawParticles(renderer: Renderer, requests: readonly Request[], 
 export function particleNodes(budget: number, physical = false): RenderNode[] {
   if (!budget) return []
   const slots: ReturnType<typeof gpuBoxes>[] = []
-  const births = new WeakMap<Emitter, number>()
   const steps: ComputeNode[] = []
   let device: Parameters<typeof gpuBoxes>[0]
   const node: RenderNode = {
@@ -55,7 +69,7 @@ export function particleNodes(budget: number, physical = false): RenderNode[] {
       computeGroups.set(node, steps)
       return {}
     },
-    update({ draws, tick }) {
+    update({ draws }) {
       steps.length = 0
       let used = 0
       for (const group of [draws.solid, ...draws.faded, ...(draws.late ?? []), { draws: draws.raw ?? [] }]) {
@@ -67,9 +81,7 @@ export function particleNodes(budget: number, physical = false): RenderNode[] {
             slot?.destroy()
             slots[used] = slot = gpuBoxes(device, batch, burst.count)
           }
-          const start = births.get(burst.file) ?? tick
-          births.set(burst.file, start)
-          steps.push(...slot.update(batch, burst, start, physical))
+          steps.push(...slot.update(batch, burst, physical))
           used++
         }
       }

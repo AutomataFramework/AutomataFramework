@@ -23,6 +23,8 @@ For reduced motion, use the file's `lessMotion` choice. Show a still frame for `
 
 For a burst triggered by feedback, add `"gpu": { "count": 2048 }` to the sparks file and set `passes.medium.gpuParticles` to `4096` in the look. Two simultaneous bursts can now draw 2,048 sparks each. Both samplers still return the original 24 sparks at the start of the burst.
 
+A second camera shows the same sparks even at Low quality. Both cameras share the particle buffers. Resizing the view keeps each spark on its path.
+
 The budget starts at zero. Low allows zero, Medium allows 4,096, High allows 16,384 and Ultra allows 65,536. Without compute, or with the budget at zero, the renderer draws the sampled sparks in one instanced batch per burst. A still burst stays at the origin. A burst marked `none` disappears when the player requests less motion.
 
 Only `gpu.count` affects drawing in this version. The file also accepts trail, collision, bounce, child and pull settings for future effects.

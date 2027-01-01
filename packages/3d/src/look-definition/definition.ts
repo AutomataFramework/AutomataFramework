@@ -3,8 +3,7 @@ import { fit as fitPasses } from '../look-engine/fit/fit.ts'
 import type { LookLamp, lampFrame } from '../light/lamps.ts'
 import type { Light } from '../materials/light.ts'
 import { attachment } from '../geometry/attachment.ts'
-import type { QualityLevel, Vector3D } from '@automataframework/core'
-import type { RenderType, ShaderModule } from '@automataframework/core'
+import type { QualityLevel, RenderType, ShaderModule, Vector3D } from '@automataframework/core'
 type RenderOwner = RenderType<'owner'>
 type ShaderChoice = RenderType<'choice'>
 type ShaderSource = ShaderModule<RenderType<'node'>>
@@ -107,7 +106,7 @@ export function defineLook3D(
   start: LookSettings,
   scene: BuiltScene | undefined,
   open: (view: ViewControls, scene: BuiltScene | null, owner: RenderOwner) => Promise<LookState>,
-  fit: Fit = (gpu, passes) => (passes.gpuParticles ? fitLater(gpu, passes) : { passes, lowered: [] }),
+  fit: Fit = fitLater,
 ): LookDefinition {
   const states = new WeakMap<RenderOwner, LookState>()
   let binding: typeof import('../material-draw/bind.ts').materialBinding | undefined

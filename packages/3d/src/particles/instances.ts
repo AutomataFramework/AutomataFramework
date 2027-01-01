@@ -16,12 +16,12 @@ import { move, particleBuffers } from './compute/move.ts'
 import { spawn } from './compute/spawn.ts'
 
 export type Burst = { file: Emitter; origin: Vector3D; time: EmitterTime }
-export type Computed = Burst & { count: number; age: number }
+export type Computed = Burst & { count: number; age: number; tint: Float32Array; ordinal: number }
 
-function tint(batch: Batch, colour: string, owner: number, linear = false) {
+function pigment(tint: Float32Array, colour: string, owner: number, linear = false) {
   const rgb = channels3D(colour)
   for (let channel = 0; channel < 3; channel++) {
-    const value = Math.fround(rgb[channel]!) * batch.uniforms[figureOffset.tint + channel]!
+    const value = Math.fround(rgb[channel]!) * tint[channel]!
     rgb[channel] = linear ? srgbToLinear(value) : value
   }
   rgb[3] = clamp(owner, 1, 65535)
@@ -33,6 +33,7 @@ export function cpuBoxes({ file, origin, time }: Burst) {
   if (!particles.length) return
   return (batch: Batch) => {
     const rows = new Float32Array(particles.length * 16)
+    const tint = batch.uniforms.subarray(figureOffset.tint, figureOffset.owner)
     const first = batch.uniforms[figureOffset.owner]!
     for (const [index, { position3D, size, colour }] of particles.entries()) {
       const offset = index * 16
@@ -40,7 +41,7 @@ export function cpuBoxes({ file, origin, time }: Burst) {
       rows[offset + 3] = origin.x + position3D.x
       rows[offset + 7] = origin.y + position3D.y
       rows[offset + 11] = origin.z + position3D.z
-      rows.set(tint(batch, colour, first + index), offset + 12)
+      rows.set(pigment(tint, colour, first), offset + 12)
     }
     return rows
   }
@@ -58,11 +59,11 @@ export function gpuBoxes(owner: RenderOwner, batch: Batch, count: number) {
   }
   return {
     count,
-    update(draw: Batch, { file, age, origin }: Computed, frame: number, physical: boolean) {
+    update(draw: Batch, { file, age, origin, time, tint, ordinal }: Computed, physical: boolean) {
       instanceGeometry.set(draw.instances!, geometry)
       const linear = physical && draw.shading === 'unlit'
-      const palette = file.colours.map((colour) => tint(draw, colour, draw.uniforms[figureOffset.owner]!, linear))
-      birth.reset(file, frame, palette)
+      const palette = file.colours.map((colour) => pigment(tint, colour, draw.uniforms[figureOffset.owner]!, linear))
+      birth.reset(file, time.startTick, palette, ordinal)
       motion.update(origin, age, file.gravity, file.fade === 'shrink' ? file.size * (1 - age / file.life) : file.size)
       return [birth.step, motion.step]
     },

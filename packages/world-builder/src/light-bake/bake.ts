@@ -106,13 +106,8 @@ export function bakeLight(input: LightInput, options: LightOptions = {}) {
   const positions = grid(input.world, config.spacing)
   const keys = config.sunKeys.map((key) => new TextEncoder().encode(key.name))
   const header = 52 + keys.reduce((sum, key) => sum + 1 + key.length, 0)
-  const bytes = new Uint8Array(
-    header +
-      positions.length * (12 + 108 * keys.length) +
-      sky.length * 3 +
-      (paint?.length ?? 0) +
-      (corners?.length ?? 0),
-  )
+  const probeBytes = positions.length * (12 + 108 * keys.length)
+  const bytes = new Uint8Array(header + probeBytes + sky.length * 3 + (paint?.length ?? 0) + (corners?.length ?? 0))
   bytes.set(lightHash(input, config))
   const view = new DataView(bytes.buffer)
   view.setUint32(32, lightBakeMagic)

@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { readRgba } from '@automataframework/3d/bake'
-import { material, readBuiltScene, readLightField } from '@automataframework/3d/scene'
+import { irradianceAt, material, readBuiltScene, readLightField } from '@automataframework/3d/scene'
 import { contentValue } from '@automataframework/core'
 import { bake } from '../../../scripts/characterization/bakes.ts'
 import {
@@ -70,6 +70,31 @@ test('stock glass without glass.json transmits its default finish once at grazin
   const origin = { x: 1.1, y: 2, z: -0.11999 }
   const ray = { x: Math.sqrt(1 - 1e-10), y: 0, z: -1e-5 }
   expect(transmit!(origin, ray, 3, [1, 1, 1], true)).toEqual([0.39 * 0.78, 0.61 * 0.78, 0.7 * 0.78])
+})
+
+test('ordinary lamps tint probes and bounced light through glass unless directSurfaceOnly is set', () => {
+  const plan = compileSectors(sectorsSchema.parse(gallery))
+  if (!plan.ok) throw Error(plan.problems[0]!.message)
+  const input = {
+    world: buildWorld(plan.value),
+    shell: buildSurfaces(plan.value).shell,
+    materials: { glass: contentValue(material, pane) },
+  }
+  const { position3D, colour } = galleryProfile.lamps[0]!
+  const ordinary = { ...galleryProfile, lamps: [{ position3D, colour }] }
+  expect(lightHash(input, ordinary)).not.toEqual(lightHash(input, galleryProfile))
+
+  const field = readLightField(bakeLight(input, ordinary))
+  const indirect = { ...field, coefficients: field.indirectCoefficients! }
+  const windowProbe = field.positions3D.find((point) => point.z < 0)!
+  const roomProbe = { x: 1.5, y: 2, z: 2 }
+  for (const [red, green, blue] of [
+    irradianceAt(field, windowProbe, { x: 0, y: 1, z: 0 }),
+    irradianceAt(indirect, roomProbe, { x: 0, y: -1, z: 0 }),
+  ]) {
+    expect(red!).toBeGreaterThan(0)
+    expect(red!).toBeGreaterThan(20 * Math.max(green!, blue!))
+  }
 })
 
 test('absent means equal bytes and stamps for all existing example environments', () => {

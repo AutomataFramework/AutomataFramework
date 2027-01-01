@@ -35,6 +35,7 @@ function forward(name: Kind) {
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
   if (name !== 'rain') {
+    features.push('SPOT_CONES')
     features.push('IBL', 'PROBE', 'MANUAL_PROBE', 'PANORAMA')
     inputs.push(
       { name: 'probe', type: 'vec4', feature: 'IBL' },

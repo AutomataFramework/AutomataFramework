@@ -439,6 +439,8 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           : [['SCREEN_NORMAL'], ['HDR', 'CONTACT']]
       for (const flags of samples) builds.push({ ...base, sample: [...flags, 'REFLECTIVE'] })
     }
+    for (const base of Object.values(modules))
+      if (base.source === family.scene && base.mode === 'PHYSICAL') builds.push({ ...base, sample: ['SPOT_CONES'] })
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
     for (const { source, targets, geometry, state, variants, sample, mode, flags } of builds)

@@ -101,9 +101,11 @@ export function physicalStages(
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
   let imageLight: ReturnType<typeof environment>
+  let cones = false
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades)
     const { inputs } = surface
+    if (cones && surface.source.features.includes('SPOT_CONES')) surface.features?.push('SPOT_CONES')
     if (imageLight && surface.source.features.includes('IBL')) {
       surface.features?.push(...imageLight.features)
       Object.assign(inputs, imageLight.inputs)
@@ -177,7 +179,11 @@ export function physicalStages(
     film.set(values)
     const look = current?.()
     const next = environment(look?.air.environment)
-    if (next !== imageLight) {
+    const spots =
+      settings.points?.some(({ axis3D: axis }, index) => index < passes.lights && !!(axis.x || axis.y || axis.z)) ??
+      false
+    if (next !== imageLight || cones !== spots) {
+      cones = spots
       imageLight = next
       built.length = 0
     }

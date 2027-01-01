@@ -1,0 +1,148 @@
+{
+  "frames": {
+    "webgpu-physical-cone": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "785ab9cd81b9a36ac0b5034909a470599e766fd9eac61307962d60c4560995c2"
+    },
+    "webgpu-physical-inner": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "82e3534cca9f45be02749afdb99470abb1bb27e0fc4c0b1846839477e271bfa2"
+    },
+    "webgpu-physical-outer": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "a9c26ea0c8c08ceada1e0bb4f367e3d816a8e19f1f5390f1e810e71bbbbeee83"
+    },
+    "webgpu-retro-cone": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "f00976e85bb8f560ce431ce749d5a7bfa48db6e9898f6a44d8c712ea2fc82c8a"
+    },
+    "webgpu-retro-inner": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "33ff0513edb9e35aba5cf24a632e9eb59b83d79552e6510119c558d871a2a685"
+    },
+    "webgpu-retro-outer": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ae822f1eaf0f6957125e68ec8e6d5aab91e02c46ee45188bffacf0e4217d1874"
+    },
+    "webgpu-painted-cone": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "03511e5e7da669ce345a121d25e45cdccd2c1580866bb1f428cf5a1e4a48503a"
+    },
+    "webgpu-painted-inner": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "af0d1f9ab7e655c77ee9fa294c03461d9e381341dcb012ef86c815ff42309737"
+    },
+    "webgpu-painted-outer": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "cd70d72e3f6b79b528b84b8c38304d4842756d0c607ec4f233d482d232707184"
+    },
+    "webgl2-physical-cone": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e547f2a18a350f915af1cbd6830595691e4876e65c940aa7d07fbfeff2b169f6"
+    },
+    "webgl2-physical-inner": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "37dba03ac6d0c8d0459948604df1fa056be79fec4c71a96c989dead1ac7ed256"
+    },
+    "webgl2-physical-outer": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "13bc2abe689152c72ba812680310b2cc6e5746a1e2bf5765166b5b91f00e7c88"
+    },
+    "webgl2-retro-cone": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "57bf38f38338533930c0fbf8cb04529b324f1ddadcc2d536973ea60106b1649d"
+    },
+    "webgl2-retro-inner": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "ceb6ea51ff75c5487e2172ee4a38989d6ee4b2269265f2f4c159d9a668ef845c"
+    },
+    "webgl2-retro-outer": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "3cf42384dd6239ff1ab23faddb99ff74f1ca8d06d006c03db9d8c76209cde611"
+    },
+    "webgl2-painted-cone": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "85c3ce2cf68db99376e6176cae2b77c0c3501ff9880479ab4cd551c69a242429"
+    },
+    "webgl2-painted-inner": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "3c8b6dfd999f79b92a2babd6b55d99f35eb8a18959c807e32b55fc12518d9fa8"
+    },
+    "webgl2-painted-outer": {
+      "status": "provisional",
+      "unit": "M4B.5a",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "82334b13427b25d6a0cacf4ac4b50fe97f3064451f0dce66f815a519ad80308f"
+    }
+  }
+}

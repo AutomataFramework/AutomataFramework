@@ -2,6 +2,7 @@ import { sunVisibility } from '../../shared/shadows/visibility.ts'
 import { environmentSampler } from '../../shared/probe.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { cloudLight } from '../../shared/cloud.ts'
+import { coneStrength } from '../../spots/cone.ts'
 import { radialLighting } from '../../shared/radial.ts'
 import { lightingMode } from './layout.ts'
 import { contactLimit, contactRows } from '../../shared/layout.ts'
@@ -46,6 +47,7 @@ export function physicalLighting(context: ShaderContext) {
   return {
     ...shadowData(input, choice.features.includes('ORTHOGRAPHIC'), choice.features),
     cloud: cloudLight(context),
+    cones: choice.features.includes('SPOT_CONES'),
     radial: radialLighting(context),
     film: frame(input),
     draw: rows(input, 'draw'),
@@ -251,11 +253,12 @@ export function localLights(data: Lighting, s: MaterialLight | FigureLight) {
           ? mix(base.mul(s.metal.oneMinus()), directLight(draw, s, direction, data.orthographic), 0.72)
           : base.mul(dot(normal, direction).max(0).mul(0.72).add(0.28))
       const gain = falloff.mul(falloff).mul(direction.y.max(0).mul(0.28).add(0.72)).div(radius.mul(radius).add(0.48))
+      const strength = data.cones ? gain.mul(coneStrength(pointLight.cone, direction)) : gain
       sum.addAssign(
         colour.rgb
           .mul(colour.w)
           .mul(brdf)
-          .mul(data.radial ? gain.mul(data.radial(pointLight.reserved, ray)) : gain)
+          .mul(data.radial ? strength.mul(data.radial(pointLight.reserved, ray)) : strength)
           .mul(localShadow(data, ray.negate(), normal, int(pointLight.shadowSlot))),
       )
     })

@@ -1,0 +1,31 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { openRenderPage, renderLaunchOptions, run } from '../../../core/tests/lib/render-page.ts'
+import type * as Checks from './spot-cookies-board.ts'
+
+test.use({
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? renderLaunchOptions() : {}),
+})
+const fixture = new URL('./spot-cookies-board.ts', import.meta.url)
+for (const api of ['webgpu', 'webgl2'] as const)
+  test(api + ' shades spot cones with profiles and projected cookies', async ({ page }, info) => {
+    test.setTimeout(240000)
+    const errors = await openRenderPage(page, fixture)
+    const board = await run<typeof Checks, 'board'>(page, 'board', api)
+    const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
+    mkdirSync(directory, { recursive: true })
+    writeFileSync(join(directory, api + '.json'), JSON.stringify(board.results.map(({ png: _png, ...row }) => row)))
+    for (const row of board.results)
+      writeFileSync(join(directory, [api, row.lighting, row.mode].join('-') + '.png'), Buffer.from(row.png, 'base64'))
+    expect(errors).toEqual([])
+    expect(board.problems).toEqual([])
+    expect(board.api).toBe(api)
+    expect(board.released).toEqual({ buffers: 0, textures: 0 })
+    for (const lighting of ['physical', 'retro', 'painted']) {
+      const [point, cone, inner, outer] = board.results.filter((row) => row.lighting === lighting)
+      expect(cone!.presented).not.toBe(point!.presented)
+      expect(inner!.mean).toBeGreaterThan(cone!.mean)
+      expect(outer!.mean).toBeLessThan(cone!.mean)
+    }
+  })

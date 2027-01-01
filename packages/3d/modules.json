@@ -61,6 +61,7 @@
   "shaders/splat",
   "shaders/screen",
   "shaders/plain",
+  "shaders/spots",
   "shaders/retro/light",
   "shaders/painted",
   "shaders/grid",

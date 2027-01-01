@@ -136,6 +136,24 @@ export type BlueprintNode = InputNode<Node3D>;
 export type CompiledSectors = Omit<ReturnType<typeof buildShell>, 'failures'> & { sectors: ReturnType<typeof meshSector>[]; };
 ```
 
+### `LightBakeJob`
+
+```typescript
+export type LightBakeJob = { readonly scene: string; readonly geometry: string; readonly out: string; readonly threads: number; readonly seed: number; };
+```
+
+### `LightBakeReport`
+
+```typescript
+export type LightBakeReport = { readonly baker: string; readonly version: string; readonly digest: string; readonly seconds: number; readonly rays: number; readonly bounces: number; readonly warnings: readonly string[]; };
+```
+
+### `LightBaker`
+
+```typescript
+export type LightBaker = { readonly name: string; bake(job: LightBakeJob): Promise<LightBakeReport>; };
+```
+
 ### `LightInput`
 
 ```typescript
@@ -542,6 +560,12 @@ export declare function surfaceSpans(plan: CompiledSectors): { owners: Record<st
 
 ```typescript
 export declare function triangulate2D({ loop2D, holes2D }: Polygon2D): Triangle2D[];
+```
+
+### `typescriptBaker`
+
+```typescript
+typescriptBaker: LightBaker
 ```
 
 ### `unwrapLightmaps`

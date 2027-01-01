@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { project } from './bake-example.ts'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { readRgba } from '@automataframework/3d/bake'
@@ -28,16 +29,6 @@ import pane from '../../examples-3d/tinted-glass/public/content/glass.json' with
 import gallery from '../../examples-3d/tinted-glass/public/content/gallery.json' with { type: 'json' }
 
 const root = resolve(import.meta.dirname, '../../..')
-function project(directory: string, name: string) {
-  const source = name === 'starter-3d' ? 'create-automata/template-3d' : 'examples-3d/' + name
-  const cwd = join(directory, name)
-  cpSync(join(root, 'packages', source, 'public'), join(cwd, 'public'), {
-    recursive: true,
-    filter: (path) => !path.endsWith('built'),
-  })
-  return cwd
-}
-
 function windowPane() {
   const plan = compileSectors(sectorsSchema.parse(gallery))
   if (!plan.ok) throw Error(plan.problems[0]!.message)

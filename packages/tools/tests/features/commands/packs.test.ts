@@ -224,6 +224,15 @@ test('RST-2 environment light rebakes built geometry through CLI and MCP', async
   expect(await cli(cwd, ['environment', 'light'])).toEqual({ code: 0, said: 'Baked light for yard.' })
   const path = join(folder, 'light.bin')
   const first = readFileSync(path)
+  expect(readdirSync(folder)).not.toContain('bake')
+  expect(await cli(cwd, ['environment', 'light', 'yard', '--keep'])).toEqual({ code: 0, said: 'Baked light for yard.' })
+  expect(readdirSync(join(folder, 'bake')).toSorted()).toEqual([
+    'geometry.bin',
+    'light.bin',
+    'report.json',
+    'scene.json',
+  ])
+  expect(readFileSync(path)).toEqual(first)
   expect(first.toString('ascii', 32, 36)).toBe('LITE')
   expect(first.readUInt32LE(36)).toBe(2)
   const { readLightField } = await import('../../../../3d/src/scene.ts')

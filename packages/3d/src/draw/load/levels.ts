@@ -1,3 +1,4 @@
+import { length3D } from '@automataframework/core'
 import { z } from 'zod'
 import { attachment } from '../../geometry/attachment.ts'
 import type { Geometry } from '../../geometry/batches.ts'
@@ -12,7 +13,7 @@ export function attachLevels(model: Model, parts: Geometry[]) {
   let radius = 0
   for (const { positions } of model.meshes)
     for (let i = 0; i < positions.length; i += 3)
-      radius = Math.max(radius, Math.hypot(positions[i]!, positions[i + 1]!, positions[i + 2]!))
+      radius = Math.max(radius, length3D({ x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! }))
   for (const [index, mesh] of model.meshes.entries()) {
     const { extras } = mesh
     if (!extras || typeof extras !== 'object' || !('detailLevels' in extras)) continue

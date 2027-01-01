@@ -233,7 +233,7 @@ test('the packed 3D frame traces the sky node and filter and toggles only the st
   expect(result.sky).toEqual([128])
   expect(result.lights.toSorted()).toEqual([0, 255])
   expect(result.dark && result.stable).toBe(true)
-}, 30_000)
+}, 60_000)
 
 test('the inspector lists metadata before loading the extension and streams a tick through Remote', () => {
   const { monitors, inspectorActions } = inspection

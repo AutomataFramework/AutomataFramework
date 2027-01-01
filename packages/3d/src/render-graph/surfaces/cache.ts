@@ -274,18 +274,18 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     }
     if (command.maps) {
       const { parallax, detail, triplanar, broken } = command.maps
-      if (parallax) {
+      if (parallax && source.features.includes('PARALLAX')) {
         features.push('PARALLAX')
         inputs.heightMap = picture(parallax.image, false, true)
         inputs.relief = [parallax.scale, parallax.steps]
       }
-      if (detail) {
+      if (detail && source.features.includes('DETAIL_MAP')) {
         features.push('DETAIL_MAP')
         inputs.detailMap = picture(detail.image, false, true)
         inputs.detailSize = detail.size
       }
-      if (triplanar) features.push('TRIPLANAR')
-      if (broken) features.push('BROKEN_TILING')
+      if (triplanar && source.features.includes('TRIPLANAR')) features.push('TRIPLANAR')
+      if (broken && source.features.includes('BROKEN_TILING')) features.push('BROKEN_TILING')
     }
     if (cards) {
       Object.assign(inputs, spriteInputs(cards, picture))

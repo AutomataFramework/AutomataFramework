@@ -8,7 +8,7 @@ import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { lightingMode } from '../lighting/layout.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 import { mapRows } from '../../shared/layout.ts'
-import { surfaceMapping } from '../../surface/detail/detail.ts'
+import { shellSign, surfaceMapping } from '../../surface/detail/detail.ts'
 import { wornLinearColour } from '../../surface/tint.ts'
 import { physicalSceneSlots } from './slots.ts'
 import {
@@ -65,8 +65,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const blend = context.choice.features.includes('BLEND_FADES')
   const { point, axis, sky, uv } = v
   const sceneDraw = physicalSceneSlots(draw)
-  // Shell floors use +Z for increasing V, opposite cross(+Y, +X).
-  const bitangentSign = step(0.5, sceneDraw.hasLightmapRegion).mul(2).mul(step(0.001, axis.y)).oneMinus()
+  const bitangentSign = shellSign(sceneDraw.hasLightmapRegion, axis)
   const maps = surfaceMapping(context, draw, v, () => eyeDirection(draw, point, data.orthographic), bitangentSign)
   const view = eyeDirection(draw, point, data.orthographic)
   const transmission = draw(mapRows.transmission.index).x

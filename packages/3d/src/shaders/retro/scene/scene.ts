@@ -33,12 +33,12 @@ import {
 import type { Row } from '../../shared/records.ts'
 import type { TextureNode } from 'three/webgpu'
 import { bayerThreshold, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
-import { parallelEye } from '../../shared/view-position.ts'
+import { parallelBack, parallelEye } from '../../shared/view-position.ts'
 import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
 import { skyLight, peak, encodeRetro, filmOutputs } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface } from './finish.ts'
-import { surfaceMapping } from '../../surface/detail/detail.ts'
+import { shellSign, surfaceMapping } from '../../surface/detail/detail.ts'
 import { wornColour } from '../../surface/tint.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 
@@ -90,7 +90,14 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const skyAccess = choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
-    const maps = surfaceMapping(context, draw, { uv, axis, tangent, point: world }, () => (eye ?? air.eye).sub(world))
+    const bitangentSign = shellSign(draw(mapRows.transmission.index).y, axis)
+    const maps = surfaceMapping(
+      context,
+      draw,
+      { uv, axis, tangent, point: world },
+      () => (choice.features.includes('ORTHOGRAPHIC') ? parallelBack(clipTransform(draw)) : air.eye.sub(world)),
+      bitangentSign,
+    )
     const metal = sceneDraw.metallic
     const transmission = draw(mapRows.transmission.index).x
     const ambient = data.lights.sunTintAmbient.w

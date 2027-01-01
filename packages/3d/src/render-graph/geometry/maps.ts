@@ -19,7 +19,7 @@ export function surfaceVertices(mesh: BuiltMesh) {
 
 export function surfaceMaps(file: Material, mesh: BuiltMesh, pictures: Readonly<Record<string, TextureSource>>) {
   const { maps, repeat, tintMask, normalStrength, roughness } = file
-  if (!maps.colour && !maps.normal && !maps.roughness && !maps.detail) return
+  if (!maps.colour && !maps.normal && !maps.roughness && !maps.detail && !maps.height) return
   function find(name?: string) {
     if (!name) return
     const picture = pictures[name]
@@ -41,6 +41,7 @@ export function surfaceMaps(file: Material, mesh: BuiltMesh, pictures: Readonly<
     triplanar: file.projection === 'triplanar',
     broken: file.tiling === 'broken',
     pack(data: Float32Array) {
+      data[mapRows.transmission.y] = Number(!!mesh.lightmapRegion)
       data.set([...repeat, Number(!!tintMask && !!image), wear], mapRows.surface.x)
       data.set([Number(!!normal), period, roughness, strength], mapRows.detail.x)
     },

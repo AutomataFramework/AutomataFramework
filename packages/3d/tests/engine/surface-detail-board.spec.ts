@@ -12,7 +12,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
     test(api + ' ' + lighting + ' shifts, filters and projects surface textures', async ({ page }, info) => {
       test.setTimeout(240000)
       const errors = await openRenderPage(page, new URL('./surface-detail-board.ts', import.meta.url))
-      const { renderer, width, height, results, probes } = await page.evaluate(
+      const { renderer, width, height, results, probes, stripes, seams } = await page.evaluate(
         ({ backend, mode }) => (globalThis as unknown as { checks: typeof Checks }).checks.board(backend, mode),
         { backend: api, mode: lighting },
       )
@@ -24,6 +24,19 @@ for (const api of ['webgpu', 'webgl2'] as const)
         writeFileSync(path + '.json', JSON.stringify({ renderer, width, height, ...sample }))
       }
       expect(errors).toEqual([])
+      for (const [centre, above, below] of stripes)
+        expect(centre!, JSON.stringify(stripes)).toBeGreaterThan(Math.max(above!, below!) + 10)
+      for (const [level, x, y] of seams) {
+        expect(level).toBeCloseTo(1)
+        expect(x).toBeCloseTo(1)
+        expect(y).toBeCloseTo(0)
+      }
+      expect(probes.slice(4).map((row) => row.slice(11, 14))).toEqual([
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+      ])
+      expect(probes[0]![14]).toBe(2)
       expect(renderer).toBe(api)
       for (const [shift, zero, weight] of probes) {
         expect(Number.isFinite(shift)).toBe(true)
@@ -37,7 +50,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
       expect(probes[2]!.slice(3, 5)).toEqual([0.6790432929992676, 0.4062901735305786])
       expect(probes[4]![0]).toBe(0)
       expect(Math.abs(probes[0]![7]!)).toBe(0)
-      expect(probes[0]!.slice(8)).toEqual([2, 1.5, 1])
+      expect(probes[0]!.slice(8, 11)).toEqual([2, 1.5, 1])
       expect(probes.slice(4).map((row) => row.slice(5, 7))).toEqual([
         [4, 3],
         [2, 4],

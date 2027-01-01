@@ -88,3 +88,9 @@ test('only active maps bind their images and settings', () => {
   expect(() => surfaceMaps(file, mesh, { tile: pixel, ridge: pixel })).toThrow('grain')
   expect(surfaceMaps({ ...file, maps: { detail: 'grain' }, parallax: undefined }, mesh, pictures)?.detail).toBeDefined()
 })
+
+test('height alone binds parallax and checks the image reference', () => {
+  const file = material.schema.parse({ ...stone, maps: { height: 'ridge' }, parallax })
+  expect(surfaceMaps(file, mesh, { ridge: pixel })?.parallax).toEqual({ ...parallax, image: pixel })
+  expect(() => surfaceMaps(file, mesh, {})).toThrow('ridge')
+})

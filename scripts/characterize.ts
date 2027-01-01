@@ -10,7 +10,7 @@ import { journeys, publicApi } from './characterization/inventory.ts'
 const unifiedProgram = (line: string) =>
   / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
   line.includes(' | SCATTERING_SKY | ') ||
-  / \| (FILM_LINEAR|SCREEN_NORMAL) \| /.test(line) ||
+  / \| (FILM_LINEAR|SCREEN_NORMAL|SNAPPED_HISTORY|VERTEX_SNAP|AFFINE_WARP|BLEND_FADES|DITHER_FADES) \| /.test(line) ||
   (line.includes(' | modern clear and water | ') && line.includes(' | DISPLAY | ')) ||
   line.includes(' | PAINTED | ') ||
   (line.includes(' | PHYSICAL | ') && line.includes(' | PAINTED_LIGHT | '))

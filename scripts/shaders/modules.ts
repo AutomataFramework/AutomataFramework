@@ -126,7 +126,7 @@ export const modules: Record<string, Module> = {
   'decal RETRO': { ...forward('decal', 'RETRO', 'mesh'), state: { blend: 'over' } },
   'mesh RETRO': forward('mesh', 'RETRO', 'skinned'),
   'splat RETRO': forward('splat', 'RETRO', 'skinnedSplat'),
-  'rain RETRO': { ...forward('rain', 'RETRO', 'splat'), state: { blend: 'over' } },
+  'rain RETRO': { ...forward('rain', 'RETRO', 'splat'), flags: [], state: { blend: 'over' } },
   pixelUpscale: { source: pixelUpscale, ...step },
   defaultRetroScreen: { source: defaultRetroScreen, ...step },
   'scene PHYSICAL': forward('scene', 'PHYSICAL', 'mesh'),
@@ -271,16 +271,27 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       const retro = base.mode === 'RETRO'
       const painted = retro && base.flags?.includes('PAINTED')
       for (const mode of painted ? [[], ['PAINTED']] : [[]]) {
+        const grid = [...mode, 'VERTEX_SNAP', 'AFFINE_WARP']
+        builds.push({ ...base, sample: grid })
+        if (base.mode === 'PHYSICAL') {
+          if (base.source === family.scene) builds.push({ ...base, sample: ['BLEND_FADES'] })
+          if (base.source !== family.pond) builds.push({ ...base, sample: [...grid, 'DITHER_FADES', 'HDR'] })
+        }
         const light = [...mode, 'FILM_LINEAR']
         if (retro) builds.push({ ...base, sample: light, targets: ['rgba16float', 'rgba8unorm', 'depth24plus'] })
         if (base.source === family.rain || base.source === family.decal) continue
-        if (retro)
+        if (retro) {
+          builds.push({
+            ...base,
+            sample: [...grid, 'FILM_LINEAR', 'FILM_VELOCITY'],
+            targets: ['rgba16float', 'rg16float', 'rgba8unorm', 'depth24plus'],
+          })
           builds.push({
             ...base,
             sample: [...light, 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE'],
             targets: ['rgba16float', 'rg16float', 'rgba16float', 'rgba8unorm', 'depth24plus'],
           })
-        else
+        } else
           builds.push({
             ...base,
             sample: ['SCREEN_NORMAL'],
@@ -312,6 +323,18 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           })
         }
       }
+    }
+    for (const [source, mode, geometry] of [
+      [family.pond, 'RETRO', 'mesh'],
+      [family.decal, 'PHYSICAL', 'mesh'],
+      [family.rain, 'PHYSICAL', 'splat'],
+      [family.rain, 'RETRO', 'splat'],
+    ] as const) {
+      const geometryFlags = ['VERTEX_SNAP', 'AFFINE_WARP']
+      if (mode === 'RETRO')
+        builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: [...geometryFlags, 'PAINTED'] })
+      if (source !== family.rain || mode === 'PHYSICAL')
+        builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: geometryFlags })
     }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []

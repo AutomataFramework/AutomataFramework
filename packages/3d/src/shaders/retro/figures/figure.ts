@@ -1,5 +1,4 @@
-import { pixelInput, snap } from '../../grid/snap.ts'
-import { warp } from '../../grid/warp.ts'
+import { pixelInput, warp } from '../../geometry/grid.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'
 import { restNormal } from '../../splat/splat.ts'
@@ -166,10 +165,7 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
       return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
     })()
-    return {
-      position: snap(position, context),
-      colour: fragment,
-      outputs: { ...filmOutputs(context, data, world, axis, fragment), ...box?.outputs },
-    }
+    const outputs = { ...filmOutputs(context, data, world, axis, fragment), ...box?.outputs }
+    return { position, priorPoint: vertexPoint, colour: fragment, outputs }
   },
 }

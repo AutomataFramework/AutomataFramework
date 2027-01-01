@@ -1,4 +1,9 @@
 import type { ShaderSource } from '@automataframework/core/render'
+import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
+import { bayerThreshold } from '@automataframework/core/render'
+import { Discard, Fn, screenCoordinate } from 'three/tsl'
+import { figureOpacity } from '../shared/slots.ts'
+import { rows, type Row, type Triple } from '../shared/records.ts'
 import { lightLimit } from '../shared/lamps.ts'
 
 type Builder = Pick<ShaderSource, 'features' | 'inputs' | 'build'>
@@ -9,12 +14,15 @@ type Kind = 'scene' | 'decal' | 'pond' | 'mesh' | 'splat' | 'sprite' | 'rain'
 function forward(name: Kind) {
   const modes: Modes = {}
   const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION'] : []
-  const inputs: ShaderSource['inputs'][number][] = []
+  features.push(...geometryInputs.map(({ feature }) => feature))
+  const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   const source: ShaderSource = {
     name: 'forward ' + name,
     features,
     parameters: name === 'decal' || name === 'rain' ? [] : lightLimit,
-    inputs,
+    get inputs() {
+      return inputs
+    },
     build(context) {
       const selected = context.choice.features
       const retro = selected.includes('RETRO')
@@ -22,7 +30,32 @@ function forward(name: Kind) {
       const builder = retro ? modes.RETRO : modes.PHYSICAL
       if (retro === physical || !builder || (selected.includes('PAINTED') && !retro))
         throw Error('Expected one supported shading mode for ' + name)
-      return builder.build(context)
+      const built: ReturnType<Builder['build']> & { priorPoint?: Triple; centre?: Row } = builder.build(context)
+      const result = { ...built }
+      if (!selected.includes('DEPTH_ONLY') && (selected.includes('VERTEX_SNAP') || selected.includes('PIXEL_GRID'))) {
+        // Move splats as a unit. Rounding the corners separately can collapse a small footprint.
+        const original = result.position as Row
+        const position = snap(result.centre ?? original, context)
+        result.position = result.centre ? original.add(position.sub(result.centre)) : position
+        if (result.outputs?.velocity && result.priorPoint && !selected.includes('UNLIT')) {
+          const snapped = snappedVelocity(context, position, result.priorPoint)
+          const velocity =
+            selected.includes('PIXEL_GRID') && !selected.includes('VERTEX_SNAP')
+              ? (context.input('pixelGrid') as Row).z.greaterThan(0).select(snapped, result.outputs.velocity as Row)
+              : snapped
+          result.outputs = { ...result.outputs, velocity }
+        }
+      }
+      if (name !== 'scene' && selected.includes('DITHER_FADES')) {
+        const ink = result.colour as Row
+        const opacity = figureOpacity(rows(context.input, 'draw'))
+        result.colour = Fn(() => {
+          const colour = ink.toVar()
+          Discard(opacity.oneMinus().greaterThan(bayerThreshold(screenCoordinate.xy)))
+          return colour
+        })()
+      }
+      return result
     },
   }
   return {
@@ -36,7 +69,11 @@ function forward(name: Kind) {
         features.push('SCATTERING_SKY', 'FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')
         for (const matrix of ['currentView', 'priorView'])
           inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
-      } else features.push('SCREEN_NORMAL')
+      } else {
+        features.push('SCREEN_NORMAL')
+        if (name === 'scene') features.push('BLEND_FADES')
+        if (name !== 'rain' && name !== 'pond' && name !== 'decal') features.push('DITHER_FADES')
+      }
       inputs.push(...builder.inputs.map((input) => ({ ...input, mode })))
     },
   }

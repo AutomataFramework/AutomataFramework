@@ -1,3 +1,4 @@
+import { warp } from '../../geometry/grid.ts'
 import { filmOutputs } from '../light/light.ts'
 import { paintInput, vertexLighting } from '../../painted/light.ts'
 import { radialInputs, radialLighting } from '../../shared/radial.ts'
@@ -13,7 +14,9 @@ export const buildRetroSprite: Pick<ShaderSource, 'features' | 'inputs' | 'build
   inputs: [...litInputs, paintInput, ...spriteInputs, ...radialInputs],
   build(context) {
     const data = { ...lightingInputs(context), radial: radialLighting(context) }
-    const { place, axis, point, normal, texel, outputs } = spriteVertex(context)
+    const { place, axis, point, normal, texel, outputs } = spriteVertex(context, (vertex, uv) =>
+      warp(clipTransform(data.draw).mul(vec4(vertex, 1)), context, uv),
+    )
     const finish = spriteFinish(context, point, normal, texel.rgb, data.lights.sunDirectionStrength.xyz)
     const position = clipTransform(data.draw).mul(vec4(place, 1))
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: texel }
@@ -30,6 +33,7 @@ export const buildRetroSprite: Pick<ShaderSource, 'features' | 'inputs' | 'build
       )
       return vec4(lit.rgb, texel.a)
     })()
-    return { position, outputs: { ...filmOutputs(context, data, point, normal, colour), ...outputs }, colour }
+    const film = filmOutputs(context, data, point, normal, colour)
+    return { position, priorPoint: place, outputs: { ...film, ...outputs }, colour }
   },
 }

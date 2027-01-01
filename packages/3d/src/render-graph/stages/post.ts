@@ -1,13 +1,11 @@
 import type { View } from './lighting/lighting.ts'
 import { filmCards, bloomChain } from '../cards/film.ts'
-
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { nativeScreen } from '../geometry/read.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { physicalBlur, physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
 import { filmCopy, filmPresent, filmTemporal } from '../../shaders/film/screen/resolve.ts'
-
 import {
   filmBloomDown,
   filmBloomUp,
@@ -17,20 +15,17 @@ import {
 } from '../../shaders/film/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/film/meter/histogram.ts'
 import type { RenderNode } from '../types.ts'
-
 import { screenNode, type Screen } from '../passes/screen.ts'
 import { finishScreen } from '../finish.ts'
 import { candidate } from './candidates.ts'
-
 import type { PassSettings } from '../../appearance/types.ts'
+
 function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, image: string) {
   const empty = new Uint32Array(65)
   const bins = owner.buffer('histogram', 'storage', empty)
   const { width, height } = owner.targets.get('bloom-down-1').description
-  const count = first.build,
-    resolve = last.build
-  const update = first.update
-  const destroy = first.destroy
+  const { build: count, update, destroy } = first
+  const resolve = last.build
   first.update = (frame) => {
     bins.write(empty)
     update?.(frame)
@@ -51,7 +46,10 @@ function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, imag
   return { ...last, writes: [...last.writes, 'meter'] }
 }
 
-type PostView = Pick<View, 'film' | 'orthographic' | 'edges' | 'dynamic' | 'deband' | 'late' | 'fogShader'> & {
+type PostView = Pick<
+  View,
+  'snapped' | 'film' | 'orthographic' | 'edges' | 'dynamic' | 'deband' | 'late' | 'fogShader'
+> & {
   screen?: ((nodes: RenderNode[], image: string, late: NonNullable<View['late']>) => void) | undefined
   sun: Float32Array
   linear?: boolean
@@ -155,6 +153,7 @@ function resolveImage({ add, settings, view }: Omit<Steps, 'owner'>) {
       {
         name: 'temporal-aa',
         source: filmTemporal,
+        choice: { features: view.snapped ? ['SNAPPED_HISTORY'] : [] },
         output: 'resolved',
         inputs: {
           image,
@@ -162,6 +161,7 @@ function resolveImage({ add, settings, view }: Omit<Steps, 'owner'>) {
           velocity: 'velocity',
           depth: 'depth',
           history: (context) => context.previous('resolved'),
+          ...(view.snapped && { owner: 'owner', priorOwner: (context) => context.previous('owner') }),
         },
       },
       1,

@@ -142,3 +142,29 @@ for (const lighting of ['retro', 'painted', 'physical'] as const)
     expect(saved.passes.high).toMatchObject(high)
     expect(lookFeatures(saved, saved.passes.high).fog).toBe(lighting === 'physical' ? 'distance' : 'froxel')
   })
+
+test('grid controls stay optional and override the pixel filter independently after reload', () => {
+  for (const file of [files.vintage, files.modern]) {
+    const initial = contentValue(look, file)
+    expect(initial).not.toHaveProperty('vertexSnap')
+    expect(initial).not.toHaveProperty('affineWarp')
+  }
+  const filters = [{ id: 'grid', name: 'pixel', on: true, settings: { fit: 'nearest', snap: true, warp: 0.25 } }]
+  const controls = { vertexSnap: 120, affineWarp: 0.75, ditherFades: true, gridLines: 240 }
+  const saved = writeContent(look, { ...files.modern, filters, ...controls })
+  const loaded = contentValue(look, JSON.parse(saved))
+  expect(loaded).toMatchObject(controls)
+  expect(lookFeatures(loaded, loaded.passes.medium)).toMatchObject({
+    shading: 'physical',
+    vertexSnap: 120,
+    affineWarp: 0.75,
+    ditherFades: true,
+    pixelGrid: 240,
+  })
+  for (const change of [{ vertexSnap: 0 }, { affineWarp: 0 }]) {
+    const custom = contentValue(look, { ...files.modern, filters, ...change })
+    expect(lookFeatures(custom, custom.passes.medium)).toMatchObject({ vertexSnap: 1, affineWarp: 0.25, ...change })
+  }
+  for (const invalid of [{ vertexSnap: -1 }, { vertexSnap: 1.5 }, { affineWarp: -0.1 }, { affineWarp: 1.1 }])
+    expect(look.schema.safeParse({ ...files.modern, ...invalid }).success).toBe(false)
+})

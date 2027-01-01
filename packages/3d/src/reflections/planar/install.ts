@@ -39,7 +39,7 @@ function rectangle(owner: RenderOwner, film: boolean) {
       setInputs(mask, { transform, finish: [...tint, 1] })
       sample.visible = !!picture
       if (picture) {
-        const finish = [4 / picture.width, 4 / picture.height, roughness, strength]
+        const finish = [picture.width, picture.height, roughness, strength]
         setInputs(sample, { transform, picture: picture.texture, finish })
       }
       owner.renderer.render(scene, camera)

@@ -64,6 +64,36 @@ function centre(bytes: Uint8Array, expected: Vector3D | { x: number; y: number }
   return { count, error: Math.hypot(sumX / count - expected.x, sumY / count - expected.y), expected }
 }
 
+function redExcess(bytes: Uint8Array, offset: number) {
+  return bytes[offset]! - 0.5 * (bytes[offset + 1]! + bytes[offset + 2]!)
+}
+
+function roughnessStep(sharp: Uint8Array, rough: Uint8Array, point: { x: number; y: number }) {
+  const left = Math.max(0, Math.floor(point.x) - 24)
+  const top = Math.max(0, Math.floor(point.y) - 24)
+  const right = Math.min(width - 1, Math.floor(point.x) + 24)
+  const bottom = Math.min(height - 1, Math.floor(point.y) + 24)
+  let minimum = Infinity
+  let maximum = -Infinity
+  let roughMaxStep = 0
+  for (let y = top; y <= bottom; y++)
+    for (let x = left; x <= right; x++) {
+      const offset = (y * width + x) * 4
+      const value = redExcess(sharp, offset)
+      minimum = Math.min(minimum, value)
+      maximum = Math.max(maximum, value)
+      if (x === right || y === bottom) continue
+      const current = redExcess(rough, offset)
+      roughMaxStep = Math.max(
+        roughMaxStep,
+        Math.abs(redExcess(rough, offset + 4) - current),
+        Math.abs(redExcess(rough, offset + width * 4) - current),
+      )
+    }
+  const sharpContrast = maximum - minimum
+  return roughMaxStep / sharpContrast + 0
+}
+
 export async function board(api: 'webgpu' | 'webgl2') {
   const canvas = document.createElement('canvas')
   const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
@@ -205,7 +235,10 @@ export async function board(api: 'webgpu' | 'webgl2') {
       const weaker = difference(await capture())
       finish.strength = strength
       finish.roughness = 1
-      const blurred = difference(await capture())
+      const roughBytes = await capture()
+      finish.roughness = 0
+      const blurred = difference(roughBytes)
+      const roughStep = roughnessStep(bytes, roughBytes, reflected.expected)
       stage.looks!.setQuality('ultra')
       draw()
       const presented = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())).toHex()
@@ -216,6 +249,7 @@ export async function board(api: 'webgpu' | 'webgl2') {
         noMirror,
         weaker,
         blurred,
+        roughStep,
         disabled,
         high,
         ultra: views(),

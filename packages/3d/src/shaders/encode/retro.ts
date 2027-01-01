@@ -14,10 +14,7 @@ export function encodeRetro(
   warm: Scalar,
 ) {
   if (data.fog) return vec4(grade(data.linear, data.fog)(input, world, eye, horizon, warm), alpha)
-  if (data.linear) {
-    linearGrade ??= grade(true)
-    return linear(linearGrade(input, world, eye, horizon, warm), alpha)
-  }
+  if (data.linear) return linear(grade(true)(input, world, eye, horizon, warm), alpha)
   return display(input, alpha, (colour) => retroGrade(colour, world, eye, horizon, warm))
 }
 export function shoulder(colour: Triple) {
@@ -56,4 +53,3 @@ const grade = (hdr: boolean, fog?: ReturnType<typeof fogReader>) =>
   })
 
 export const retroGrade = grade(false)
-let linearGrade: ReturnType<typeof grade> | undefined

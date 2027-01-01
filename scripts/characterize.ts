@@ -40,7 +40,7 @@ const changedProgram = (line: string) => {
 }
 const parallelComposite = (line: string) =>
   line.includes(' | modern composite | ') && line.includes(' | ORTHOGRAPHIC | ')
-const lightingProgram = (line: string) => / \| (IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP) \| /.test(line)
+const lightingProgram = (line: string) => / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP) \| /.test(line)
 const cloud = (line: string) => line.includes(' | CLOUD_SHADOW | ')
 const pixel = (line: string) => line.includes(' | vintage pixel | ') || line.includes(' | PIXEL_GRID | ')
 const paletteVariant = (line: string) =>

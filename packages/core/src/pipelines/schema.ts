@@ -38,7 +38,7 @@ const state = z.object({
   cull: field(z.enum(['none', 'back', 'front']).optional(), { label: 'Hidden side' }),
   depth: z
     .object({
-      test: field(z.boolean(), { label: 'Test depth' }),
+      test: field(z.literal([true, false, 'farther', 'always']), { label: 'Test depth' }),
       write: field(z.boolean(), { label: 'Write depth' }),
     })
     .optional(),

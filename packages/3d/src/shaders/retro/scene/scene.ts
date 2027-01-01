@@ -1,4 +1,6 @@
 import { sceneLightmap } from '../../surface/lightmap.ts'
+import { specularFootprint } from '../../surface/specular/widen.ts'
+import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
 import { cornerOcclusion } from '../../shared/corners.ts'
 import { pixelInput, warp } from '../../geometry/grid.ts'
 import { mapRows } from '../../shared/layout.ts'
@@ -79,6 +81,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     info = varying(read(index.add(1))).setInterpolation('flat')
   const baked = choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
+  const skyAccess = choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
     const maps = mappedSurface(input, draw, uv, axis, tangent)
@@ -127,9 +130,16 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     })
     base.assign(wetColour(base, wet.w))
     const stockMaterial = maps.enabled.or(sceneDraw.hasPicture.equal(0))
+    const filtered = choice.features.includes('SPECULAR_AA')
+      ? specularFootprint(wetRoughness(rough, wet.w), normal, axis)
+      : undefined
+    const access =
+      skyAccess && filtered
+        ? bentSpecularVisibility(skyAccess, reflect(view.negate(), filtered.direction), filtered.rough)
+        : undefined
     if (!settings.paint)
       If(stockMaterial, () => {
-        base.addAssign(wetRoughness(rough, wet.w).oneMinus().mul(sheen))
+        base.addAssign((filtered?.rough ?? wetRoughness(rough, wet.w)).oneMinus().mul(sheen))
       })
     const irradiance = lighting(normal, baked).toVar()
     const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
@@ -137,11 +147,15 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const diffuse = irradiance.mul(upwardLight.add(1))
     const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
     const sky =
-      settings.probe?.(reflect(view.negate(), normal), rough) ??
+      settings.probe?.(reflect(view.negate(), filtered?.direction ?? normal), filtered?.rough ?? rough) ??
       sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
     const lowSun = air.lowSun.mul(smoothstep(0.15, 0.45, data.lights.sunDirectionStrength.w))
     const gain = mix(0.72, lift.mul(0.5).add(0.22), lowSun)
-    const reflection = sky.add(energy.div(energy.add(0.3)).mul(gain))
+    const highlight = energy.div(energy.add(0.3)).mul(gain)
+    const environment = sky.add(
+      filtered ? mix(highlight, ambient.div(ambient.add(0.3)).mul(gain), filtered.weight) : highlight,
+    )
+    const reflection = access ? environment.mul(access) : environment
     const reflected = metal.mul(mix(lift.mul(0.85).add(0.15), 1, lowSun))
     const lit = base.mul(settings.paint ? irradiance : mix(diffuse, reflection, reflected)).toVar()
     If(properties.z.greaterThan(0), () => {
@@ -156,7 +170,18 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       lit.assign(data.linear ? emission : emission.div(peak(emission).max(1)))
     })
     Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)).or(back.and(sceneDraw.opacity.equal(1))))
-    const finish = finishSurface(data, lit, world, normal, uv, transmission, wet.w, view).toVar()
+    const finish = finishSurface(
+      data,
+      lit,
+      world,
+      normal,
+      uv,
+      transmission,
+      wet.w,
+      view,
+      filtered?.rough,
+      access,
+    ).toVar()
     return grade(finish.rgb, finish.a)
   })()
   return { position, priorPoint: place, colour, outputs: filmOutputs(context, data, world, shaded ?? axis, colour) }

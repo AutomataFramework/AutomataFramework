@@ -1,8 +1,9 @@
+import { tintDraw } from '../surfaces/finishes.ts'
 import { posedRows } from './figure.ts'
 import { lateDraws } from '../sprites/late.ts'
 import { spriteDraws } from '../sprites/submit.ts'
 import { hasSprites, joinSprites, spriteBatch } from '../sprites/batch.ts'
-import { figureRows, figureOffset, batchFloats } from '../shaders/shared/layout.ts'
+import { figureRows, batchFloats } from '../shaders/shared/layout.ts'
 import { groupBoxes } from '../surfaces/instances.ts'
 import { drawAssets3D } from './load/assets.ts'
 import { length3D, subtract3D, type Renderer } from '@automataframework/core'
@@ -104,9 +105,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           batch.bark = placement.bark ?? false
           surface.draw(batch, placement, projection, light, index + 1)
           if (prepared.program?.pass === 'splat') batch.uniforms[figureRows.surface.w] = drawing.shot.near ?? 0.1
-          if (finish)
-            for (const [channel, value] of finish.tint.entries())
-              batch.uniforms[figureOffset.tint + channel] = batch.uniforms[figureOffset.tint + channel]! * value
+          if (finish) tintDraw(batch.uniforms, finish)
           if (typeof shape !== 'string' && 'world' in shape && shape.world)
             worldUniforms(shape.world, projection, batch.uniforms)
           if (figure) {

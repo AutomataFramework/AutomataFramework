@@ -60,6 +60,8 @@ export function physicalLighting(context: ShaderContext) {
 export type Lighting = ReturnType<typeof physicalLighting>
 type FigureLight = { rough?: Scalar; point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
 type MaterialLight = Surface & {
+  reflectionNormal?: Triple | undefined
+  specularVisibility?: Scalar | undefined
   corners?: Scalar | undefined
   ambient: Triple
   mode: Scalar
@@ -117,10 +119,11 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
   const view = eyeDirection(draw, point, data.orthographic)
   const nv = dot(normal, view).clamp(0, 1)
   const { reflected } = scattering(draw, s, nv)
-  const ray = reflect(view.negate(), normal)
+  const ray = reflect(view.negate(), s.reflectionNormal ?? normal)
   const reflectedSky = data.probe?.(ray, rough) ?? radiance(sky, ray, rough.mul(lights.skyMaxLevel))
   const reflection = reflectedSky.mul(priorVisibility(data, s, nv))
-  const specular = reflection.mul(reflected).toVar()
+  const incoming = s.specularVisibility ? reflection.mul(s.specularVisibility) : reflection
+  const specular = incoming.mul(reflected).toVar()
   const result = vec3(0).toVar()
   If(mode.equal(lightingMode.calibration), () => {
     result.assign(

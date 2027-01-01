@@ -1,4 +1,5 @@
 import { windSway } from '../../surface/wind/wind.ts'
+import { growVertex } from '../../geometry/grow.ts'
 import { warp } from '../../geometry/grid.ts'
 import { modulate, paintedInput } from '../../shared/paint.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
@@ -53,14 +54,22 @@ export function pose(
     point?.order,
     splat ? () => restNormal(point?.axes) : undefined,
   )
-  const rest = box
+  const placed = box
     ? model.mul(place)
     : model.mul((moved ? vec4(moved.position, 1) : matrix.mul(place)).add(vec4(delta, 0)))
-  const previous =
-    !moved && !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : rest
-  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind, previous })
-  const view = projection(context, data)
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(matrix))
+  const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
+  const rest = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
+  let prior = rest
+  if (!moved && !box && choice.features.includes('HDR')) {
+    const previous = previousModel(draw)
+    const joints = skin('priorRows')
+    prior = growVertex(context, previous.mul(joints).mul(place), () =>
+      mat3(previous).inverse().transpose().mul(mat3(joints)).mul(attribute<'vec3'>('normal', 'vec3')),
+    )
+  }
+  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind, previous: prior })
+  const view = projection(context, data)
   return {
     data,
     box,
@@ -70,7 +79,7 @@ export function pose(
     prior: varying(priorPoint),
     position: view.mul(world),
     normals,
-    movedNormal: moved ? figureNormals(draw).mul(moved.normal) : undefined,
+    movedNormal,
     transform: view.mul(model).mul(matrix),
   }
 }

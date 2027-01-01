@@ -1,3 +1,5 @@
+import { ownerDraw } from '../../order/owners.ts'
+import { addSpecularFeatures } from '../../../shaders/forward/family.ts'
 import { forwardOutputs, linearForward } from '../../passes/forward.ts'
 import { scene as sceneShader, mesh as meshShader, splat as splatShader } from '../../../shaders/forward/physical.ts'
 import { sheetBase } from '../../../shaders/shared/cloth.ts'
@@ -35,7 +37,10 @@ function probeRows(draw: Float32Array, reduced: Float32Array) {
 }
 
 type Surface = {
+  linked?: boolean
   shadowOnly?: 'front' | 'both' | undefined
+  passState?: import('@automataframework/core/render').DrawState
+  passOrder?: number | undefined
   castsShadow?: boolean
   stencil?: import('../../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
@@ -100,6 +105,7 @@ export function forwardChoice(settings: PassSettings, source: ShaderSource, shad
     if (linearForward(settings)) features.push('HDR')
     else if (settings.ambientOcclusion !== 'off') features.push('SCREEN_NORMAL')
     if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
+    addSpecularFeatures(features, source, settings)
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
       features.push('OCCLUSION')
   }
@@ -131,6 +137,9 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         prior.shadowGeometry !== next.shadowGeometry ||
         prior.source !== next.source ||
         prior.stencil !== next.stencil ||
+        prior.linked !== next.linked ||
+        prior.passState !== next.passState ||
+        prior.passOrder !== next.passOrder ||
         prior.features?.length !== next.features?.length ||
         prior.features?.some((feature, slot) => feature !== next.features?.[slot])
       )
@@ -162,13 +171,21 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
           choice.features.push(feature)
       if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
       if (layer === undefined) choice.features.push(...shadowFlags(settings, view.shadowViews.length))
+      const shader = shadowSource(
+        layer === undefined && view.fogShader ? view.fogShader(source) : source,
+        choice.features,
+      )
       const program = owner.programs.program(
-        shadowSource(layer === undefined && view.fogShader ? view.fogShader(source) : source, choice.features),
+        shader,
         choice,
-        surface.shadowOnly === 'front' ? { cull: 'back' } : layer === undefined && stencil ? { stencil } : {},
+        surface.shadowOnly === 'front'
+          ? { cull: 'back' }
+          : layer === undefined
+            ? (surface.passState ?? (stencil ? { stencil } : {}))
+            : {},
       )
       const mesh = pool.add(layer === undefined ? geometry : (surface.shadowGeometry ?? geometry), program.material)
-      if (layer === undefined) stencilMesh(mesh, stencil)
+      if (layer === undefined) stencilMesh(mesh, stencil, surface.passOrder)
       setOwner(mesh, id)
       const shared: Record<string, InputValue> = {
         lights: view.lights,
@@ -210,6 +227,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         if (occlusion) bindings.previousAO = targets.previous('ambient') ?? current.inputs.previousAO!
       })
       setInputs(mesh, bindings)
+      if (layer === undefined) ownerDraw(owner, mesh, surface, bindings, shader, choice)
     }
     pool.finish()
   }

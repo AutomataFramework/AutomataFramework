@@ -107,11 +107,11 @@ export function meshPool(scene: Scene) {
 
 export const batchStencil = attachment<Batch, StencilState>()
 export const stencilOrder = attachment<object, number>()
-export function stencilMesh(mesh: Mesh, state?: StencilState) {
+export function stencilMesh(mesh: Mesh, state?: StencilState, order = state && (state.order ?? 0)) {
   stencilOrder.delete(mesh)
   mesh.onBeforeRender = Mesh.prototype.onBeforeRender
+  if (order !== undefined) stencilOrder.set(mesh, order)
   if (!state) return
-  stencilOrder.set(mesh, state.order ?? 0)
   // The program is shared across references. Three reads this value just before issuing the draw.
   mesh.onBeforeRender = (_renderer, _scene, _camera, _geometry, material) => {
     material.stencilRef = state.reference

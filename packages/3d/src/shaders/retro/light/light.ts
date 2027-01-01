@@ -2,7 +2,7 @@ import type { TextureNode } from 'three/webgpu'
 import { peak } from '../../encode/retro.ts'
 import { retroVelocity } from '../../encode/encode.ts'
 import { packLight } from '../../screen/sun.ts'
-import type { ShaderContext } from '@automataframework/core/render'
+import type { ShaderContext as Context } from '@automataframework/core/render'
 import { retroPointLimit } from './layout.ts'
 import { contactLimit } from '../../shared/layout.ts'
 import { atmosphereSlots } from './slots.ts'
@@ -31,14 +31,7 @@ import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 export { peak, encodeRetro, retroGrade } from '../../encode/retro.ts'
 export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
 
-export function filmOutputs(
-  context: ShaderContext,
-  data: Lighting,
-  point: Triple,
-  axis: Triple,
-  colour: Row,
-  prior = point,
-) {
+export function filmOutputs(context: Context, data: Lighting, point: Triple, axis: Triple, colour: Row, prior = point) {
   const motion = context.choice.features.includes('FILM_VELOCITY')
     ? { velocity: retroVelocity(context, point, prior) }
     : {}
@@ -115,7 +108,7 @@ export const pointLights = (
                 .mul(
                   dot(reflection, delta.div(distance.max(0.0001)))
                     .max(0)
-                    .pow(80),
+                    .pow(exponent ?? 80),
                 )
             : curve(delta, lamp.w, point.cone, normal, knee)
           const weight = radial ? factor.mul(radial(point.reserved, delta)) : factor

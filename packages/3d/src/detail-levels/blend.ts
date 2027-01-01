@@ -4,6 +4,7 @@ import { attachment } from '../geometry/attachment.ts'
 import type { Batch, Geometry } from '../geometry/batches.ts'
 import type { DrawList } from '../draw/list.ts'
 import type { CameraView } from '../cameras/camera.ts'
+import { passOf } from '../material-draw/passes/chain.ts'
 import { meshLevels } from '../draw/load/levels.ts'
 import { modelColumn, origin3D } from '../figure-draw/render/shared.ts'
 import { batchStencil } from '../figure-draw/render/geometry.ts'
@@ -65,6 +66,8 @@ export function detailView() {
               ? selected
               : withoutTint(selected, !!paintedVertices.get(geometry.vertices)),
         }
+        const pass = passOf.get(batch)
+        if (pass) passOf.set(copy, pass)
         const stencil = batchStencil.get(batch)
         if (stencil) batchStencil.set(copy, stencil)
         if (mask) detailMask.set(copy, mask)

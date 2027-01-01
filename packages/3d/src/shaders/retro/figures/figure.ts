@@ -1,4 +1,5 @@
 import { windSway } from '../../surface/wind/wind.ts'
+import { growVertex } from '../../geometry/grow.ts'
 import { pixelInput, warp } from '../../geometry/grid.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'
@@ -45,19 +46,15 @@ export function figureVertex(
   const model = box ? box.model : figureModel(draw),
     transform = clipTransform(draw)
   const place = point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3')
-  const moved = movePoint(
-    context,
-    () => place,
-    skin,
-    splat,
-    point?.order,
-    splat ? () => restNormal(point?.axes) : undefined,
-  )
-  const rest = box
+  const normalAtRest = splat ? () => restNormal(point?.axes) : undefined
+  const moved = movePoint(context, () => place, skin, splat, point?.order, normalAtRest)
+  const placed = box
     ? model.mul(vec4(place, 1))
     : model.mul((moved ? vec4(moved.position, 1) : skin.mul(vec4(place, 1))).add(vec4(delta, 0)))
-  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind })
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(skin))
+  const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
+  const rest = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
+  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind })
   return {
     data,
     box,
@@ -66,7 +63,7 @@ export function figureVertex(
     world: varying(world.xyz),
     position: transform.mul(world),
     normals,
-    movedNormal: moved ? figureNormals(draw).mul(moved.normal) : undefined,
+    movedNormal,
     projection: transform.mul(model).mul(skin),
   }
 }

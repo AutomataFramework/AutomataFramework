@@ -2,6 +2,8 @@ import { applyStencil, stencilState } from '../state/stencil.ts'
 import { UnknownShaderName } from './warm.ts'
 import {
   AdditiveBlending,
+  AlwaysDepth,
+  GreaterDepth,
   AddEquation,
   CubeTexture,
   CustomBlending,
@@ -56,20 +58,17 @@ export function completeChoice(source: ShaderSource, { features = [], parameters
   }
 }
 export function completeState({ blend = 'none', cull = 'none', depth, stencil }: DrawState = {}) {
-  return {
-    blend,
-    cull,
-    ...(stencil && { stencil: stencilState(stencil) }),
-    depth: depth ?? { test: true, write: blend === 'none' },
-  }
+  depth ??= { test: true, write: blend === 'none' }
+  return { blend, cull, ...(stencil && { stencil: stencilState(stencil) }), depth }
 }
 export function programKey(
   name: string,
   choice: Required<ShaderChoice>,
-  { blend, cull, depth, stencil }: ReturnType<typeof completeState>,
+  { blend, cull, depth: { test, write }, stencil }: ReturnType<typeof completeState>,
 ) {
-  const parameters = Object.entries(choice.parameters).map(([key, value]) => key + '=' + value)
-  const state = ['blend ' + blend, 'cull ' + cull, depth.test && 'depth test', depth.write && 'depth write']
+  const parameters = Object.entries(choice.parameters).map((entry) => entry.join('='))
+  const depth = test === true ? 'test' : test
+  const state = ['blend ' + blend, 'cull ' + cull, depth && 'depth ' + depth, write && 'depth write']
   if (stencil) state.push('stencil ' + Object.values(stencil).join(' '))
   return [name, ...choice.features, ...parameters, ...state.filter(Boolean)].join(' | ')
 }
@@ -188,8 +187,10 @@ export function makeProgram(
   // Without this the library draws a clear thing with two sides twice.
   material.forceSinglePass = true
   if (state.stencil) applyStencil(material, state.stencil)
-  material.depthTest = state.depth.test
-  material.depthWrite = state.depth.write
+  const { test, write } = state.depth
+  material.depthTest = !!test
+  material.depthWrite = write
+  if (typeof test === 'string') material.depthFunc = test === 'always' ? AlwaysDepth : GreaterDepth
   return { material, inputs, read, outputs: Object.keys(material.outputs) }
 }
 

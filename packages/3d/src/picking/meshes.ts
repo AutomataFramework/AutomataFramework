@@ -1,4 +1,6 @@
-import { Matrix4, Box3 } from 'three/webgpu'
+import { passOf } from '../material-draw/passes/chain.ts'
+import { posedMesh } from './pose.ts'
+import { Matrix4, Box3, type BufferGeometry } from 'three/webgpu'
 import { figureOffset } from '../shaders/shared/layout.ts'
 import { meshHit } from './tree.ts'
 import type { Ray, RayCollision } from '../primitives/rays.ts'
@@ -6,6 +8,8 @@ import type { DrawList } from '../draw/list.ts'
 import { spriteBatch } from '../sprites/batch.ts'
 import { heldGeometry } from '../figure-draw/render/geometry.ts'
 export function meshRays(draws: DrawList, inverse: Matrix4) {
+  const effects = new Set<number>()
+  const figures: { owner: number; model: Matrix4; pose: () => BufferGeometry | undefined }[] = []
   const objects = new Map<number, { vertices: Float32Array; model: Matrix4 }[]>()
   function add(owner: number, vertices: Float32Array, model: Matrix4) {
     const parts = objects.get(owner) ?? []
@@ -13,10 +17,18 @@ export function meshRays(draws: DrawList, inverse: Matrix4) {
     objects.set(owner, parts)
   }
   for (const batch of draws.solid.draws) {
-    const { geometry, uniforms, instances } = batch
-    if (geometry.skin || geometry.program?.pass === 'splat' || spriteBatch.get(batch)) continue
+    const { geometry, uniforms, instances, joints } = batch
+    const pass = passOf.get(batch)
+    if (pass?.linked || geometry.shadowOnly || geometry.program?.pass === 'splat' || spriteBatch.get(batch)) continue
     if (!instances) {
-      add(uniforms[figureOffset.owner]!, geometry.vertices, new Matrix4().fromArray(uniforms).premultiply(inverse))
+      const owner = uniforms[figureOffset.owner]!
+      if (pass) effects.add(owner)
+      const model = new Matrix4().fromArray(uniforms).premultiply(inverse)
+      const { skin } = geometry
+      if (skin && joints) {
+        let posed: BufferGeometry | undefined
+        figures.push({ owner, model, pose: () => (posed ??= posedMesh(batch, skin, joints)) })
+      } else add(owner, geometry.vertices, model)
       continue
     }
     for (let start = 0; start < instances.length; start += 16) {
@@ -27,7 +39,9 @@ export function meshRays(draws: DrawList, inverse: Matrix4) {
         data[axis * 4 + 3] = 0
       }
       data[15] = 1
-      add(instances[start + 15]!, geometry.vertices, matrix)
+      const owner = instances[start + 15]!
+      if (pass) effects.add(owner)
+      add(owner, geometry.vertices, matrix)
     }
   }
   function hitOwner(ray: Ray, owner: number) {
@@ -39,6 +53,21 @@ export function meshRays(draws: DrawList, inverse: Matrix4) {
       if (hit && (!nearest || hit.distance < nearest.distance)) nearest = hit
     }
     return nearest
+  }
+  // The owner attachment includes static surfaces and custom draws that have no ray geometry.
+  function originalHit(ray: Ray, label: number) {
+    let hit = label ? hitOwner(ray, label) : null
+    if (!effects.has(label)) return { id: label, hit, original: false }
+    for (const { owner, model, pose } of figures) {
+      if (owner !== label) continue
+      const geometry = pose()
+      if (!geometry) continue
+      const candidate = meshHit(ray, geometry, model)
+      if (candidate && (!hit || candidate.distance < hit.distance)) {
+        hit = candidate
+      }
+    }
+    return { id: hit ? label : 0, hit, original: true }
   }
   function shapes() {
     return Array.from(objects).flatMap(([owner, parts]) => {
@@ -54,5 +83,5 @@ export function meshRays(draws: DrawList, inverse: Matrix4) {
       return [{ owner, low: point(box.min), high: point(box.max) }]
     })
   }
-  return Object.assign(hitOwner, { shapes })
+  return Object.assign(hitOwner, { shapes, originalHit })
 }

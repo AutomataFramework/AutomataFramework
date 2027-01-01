@@ -8,6 +8,12 @@
 
 <!-- Public API: 1a71216a3832d4c754621bbb573256265145caa2f23f7cc556458a0509f0ef32 -->
 
+### Indirect mesh draws
+
+- Set `gpuCulling` to `true` at Medium or higher to cull rigid meshes on WebGPU. A stable view can skip instances hidden behind opaque surfaces. All presets leave it off. WebGL2 keeps CPU frustum and sector culling with direct draws.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
 ### Instanced particles
 
 - Set `gpu.count` on a 3D emitter and `gpuParticles` on a quality tier to draw larger feedback bursts with compute. All presets start at zero. The CPU path draws each burst in one instanced batch. Game code still reads the same particles.

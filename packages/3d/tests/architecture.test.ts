@@ -75,7 +75,7 @@ function domain(file: string) {
   if (part === 'particles' && nested === 'compute') return 'particles/compute'
   if (part === 'material-draw' && nested === 'passes') return 'material-draw/passes'
   if (part === 'sky' && (nested === 'clock' || nested === 'gradient')) return 'sky/' + nested
-  if (part === 'look-engine' || part === 'reflections') return part + '/' + nested
+  if (part === 'look-engine' || part === 'reflections' || part === 'visibility') return part + '/' + nested
   if (part === 'bake' && (nested === 'stretch' || nested === 'surface')) return 'bake/' + nested
   return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
 }
@@ -173,6 +173,8 @@ const drawingParts = new Set([
   'foliage',
   'foliage/grass',
   'reflections/pyramid',
+  'visibility/cull',
+  'visibility/indirect',
   'reflections/screen',
   'render-graph/stages/atmosphere',
   'render-graph/stages',

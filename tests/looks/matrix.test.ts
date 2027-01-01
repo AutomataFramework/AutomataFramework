@@ -12,8 +12,10 @@ import * as physical from '../../packages/3d/src/look-engine/physical/nodes.ts'
 import { createRenderGraph3D } from '../../packages/3d/src/render-graph/execution/graph.ts'
 
 const switches = {
+  gpuCulling: [false, true],
   detailLevels: [false, true],
   gpuParticles: [0, 4096],
+  grassBlades: [0, 2000],
   lightmapFilter: ['bilinear', 'bicubic'],
   specularAntiAliasing: [false, true],
   materialPasses: [0, 3],
@@ -92,8 +94,14 @@ for (const api of ['webgpu', 'webgl2'] as const)
           } else if (Object.hasOwn(requested, key)) Object.assign(requested, { [key]: value })
           else if (value === undefined) Reflect.deleteProperty(appearance, key)
           else Object.assign(appearance, { [key]: value })
+          if (key === 'grassBlades') {
+            requested.gpuCulling = true
+            requested.gpuParticles = 4096
+          }
           const { passes } = createLook(appearance).fit(owner.gpu, requested)
-          if (key === 'gpuParticles') expect(passes.gpuParticles).toBe(api === 'webgpu' ? requested.gpuParticles : 0)
+          if (key === 'grassBlades') expect(passes.grassBlades).toBe(requested.grassBlades)
+          if (key === 'gpuParticles' || key === 'grassBlades')
+            expect(passes.gpuParticles).toBe(api === 'webgpu' ? requested.gpuParticles : 0)
           const features = lookFeatures(appearance, passes, owner.gpu)
           expect(features.shading).toBe(lighting)
           const frame = adaptLook3D(appearance, 'high', false)
@@ -114,6 +122,8 @@ for (const api of ['webgpu', 'webgl2'] as const)
             const graph = createRenderGraph3D(owner, nodes)
             try {
               expect(graph.names).toHaveLength(nodes.length)
+              if (key === 'gpuCulling' || key === 'grassBlades')
+                expect(graph.names.includes('visibility')).toBe(requested.gpuCulling && api === 'webgpu')
               if (key === 'fogVolumes') expect(graph.names.includes('fog-volumes')).toBe(value !== 0)
               if (key === 'reflections') expect(graph.names.includes('screen-reflections')).toBe(value === 'screen')
               const written = new Set<string>()

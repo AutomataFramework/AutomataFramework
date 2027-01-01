@@ -1,3 +1,4 @@
+import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
 import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
 import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
 import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
@@ -240,6 +241,18 @@ async function buildCompute(owner: RenderOwner) {
     spawn(particles).step,
     move(particles).step,
     visibilityStep(depth, pyramid, true),
+    visibilityKernel(
+      owner.buffer('bounds', 'storage', new Float32Array(header + stride), 4).attribute,
+      owner.buffer('arguments', 'storage', new Uint32Array(words)).attribute,
+      [
+        pyramid.texture,
+        ...[2, 1].map(
+          (size) =>
+            owner.texture('depth level', { width: size, height: size, format: 'rgba16float', use: ['read', 'storage'] })
+              .texture,
+        ),
+      ],
+    ),
     visibilityStep(
       pyramid,
       owner.texture('depth-quarter', { width: 2, height: 2, format: 'rgba16float', use: ['read', 'storage'] }),

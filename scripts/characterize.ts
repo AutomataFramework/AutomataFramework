@@ -12,7 +12,7 @@ const lightingProgram = (line: string) =>
   / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
     line,
   )
-const detail = (line: string) => line.includes(' | DETAIL_MASK | ') || line.includes(' | WIND | ')
+const geometryProgram = (line: string) => / \| (DETAIL_MASK|WIND|visibility cull) \| /.test(line)
 const unifiedProgram = (line: string) =>
   / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
   line.includes(' | SCATTERING_SKY | ') ||
@@ -87,8 +87,8 @@ if (mode === '--times' && output) {
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
       const volumes = effects.filter((line) => line.includes(' | light volume '))
       check('shaders-m4b-7', [...volumes, ...programs.filter(particle)])
-      check('shaders-m4b-3', programs.filter(detail))
-      const existing = programs.filter((line) => !detail(line) && !particle(line))
+      check('shaders-m4b-3', programs.filter(geometryProgram))
+      const existing = programs.filter((line) => !geometryProgram(line) && !particle(line))
       check('shaders-m4b-2', existing.filter(lightingProgram))
       const previousPrograms = existing.filter((line) => !lightingProgram(line))
       check('shaders-unify', previousPrograms.filter(unifiedProgram))

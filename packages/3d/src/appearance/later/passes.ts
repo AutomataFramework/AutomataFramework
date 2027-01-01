@@ -6,6 +6,8 @@ export type LaterPasses = {
   materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
+  /** Use compute to cull rigid meshes and issue indirect draws. */
+  gpuCulling: boolean
   gpuParticles: number
   /** Maximum number of decorative plants across all sectors. */
   grassBlades: number
@@ -31,6 +33,7 @@ export type LaterPasses = {
 
 export const laterDefaults: LaterPasses = {
   detailLevels: false,
+  gpuCulling: false,
   gpuParticles: 0,
   grassBlades: 0,
   post: 'film',
@@ -68,6 +71,9 @@ export function laterFields(tier: QualityLevel) {
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
+    gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Indirect mesh culling',
+    }),
     gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
       label: 'Compute particles',
       unit: 'count',
@@ -106,9 +112,11 @@ export function laterFields(tier: QualityLevel) {
 type Capability = (gpu: RenderType<'gpu'>) => boolean
 export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
+export const canCull: Capability = (gpu) => gpu.api === 'webgpu' && gpu.features.has('indirect-first-instance')
 const supported: Record<keyof LaterPasses, Capability> = {
   grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
+  gpuCulling: canCull,
   gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,
@@ -138,7 +146,12 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
       continue
     }
     Object.assign(passes, { [pass]: to })
-    lowered.push({ pass, from, to, reason: gpu.name + ' cannot draw ' + pass + '.' })
+    const reason =
+      pass === 'gpuCulling'
+        ? gpu.name +
+          ' lacks compute or indirect instance draws. Using CPU frustum and sector culling with direct draws.'
+        : gpu.name + ' cannot draw ' + pass + '.'
+    lowered.push({ pass, from, to, reason })
   }
   return { passes, lowered }
 }

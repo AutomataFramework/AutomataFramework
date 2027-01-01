@@ -112,5 +112,5 @@ export function spriteVertex(context: ShaderContext & { ink?: Node<'vec4'> }) {
       .add(varying(across.mul(axes.x.sign())).mul(delta.x))
       .add(varying(vertical.mul(axes.y.sign().negate())).mul(delta.y)),
   )
-  return { place, point: varying(place), normal, texel, outputs: { owner: packOwner(id) } }
+  return { place, axis, point: varying(place), normal, texel, outputs: { owner: packOwner(id) } }
 }

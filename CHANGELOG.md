@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Painted lighting and pass defaults
+
+- Switch shading with `stage.setLook3D({ lighting: 'painted' })`. Set `painted.base`, `shadow`, `lampGain`, `lampFalloff` and `vertexLamps` to tune the light. Retro and painted looks inherit missing passes from Vintage. Physical looks inherit the quality presets.
+- Replace `vertexLight` in code with the lighting switch or use `painted: { vertexLamps: true }` for vertex lamps under retro lighting. Format 1 files upgrade on load. Imported vertex light now works in all three engine modes.
+
+<!-- Public API: 2a6df00f09035bf93514f47456759f865f60eb5a22d5ce39fc4fc8fb1073878c -->
+
 ### Tinted baked shadows
 
 - Set `bake.tintedShadows` to `true` on a sector plan and rebuild. Sunlight and lamps shine through glass using the material colour and the fraction of light that passes through (`1 - opacity`). Supply material files through the game manifest or pass `materials` to `bakeLight`. Plans that omit the setting keep their existing baked files.

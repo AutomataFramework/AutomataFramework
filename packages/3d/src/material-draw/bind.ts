@@ -90,7 +90,8 @@ export function materialBinder(owner: RenderOwner, sources: readonly ShaderSourc
   }
 }
 
-export function materialBinding(material: Material, physical: boolean, owner?: RenderOwner) {
+export function materialBinding(material: Material, lighting: boolean | string, owner?: RenderOwner) {
+  const physical = lighting === true || lighting === 'physical'
   const custom = material.shader && owner && materialLibrary.get(owner.programs)?.get(material.id)?.custom
   if (custom) {
     const values: number[] = []
@@ -112,7 +113,7 @@ export function materialBinding(material: Material, physical: boolean, owner?: R
   }
   const values = new Float32Array(materialLength * floatsPerRow)
   values.set([...baseColour(material), material.metallic], materialOffset.albedo)
-  const features = physical ? ['PHYSICAL'] : []
+  const features = physical ? ['PHYSICAL'] : lighting === 'painted' ? ['PAINTED'] : []
   if (material.shading === 'unlit') features.push('UNLIT')
   if (material.shading === 'raw') {
     features.push('RAW')

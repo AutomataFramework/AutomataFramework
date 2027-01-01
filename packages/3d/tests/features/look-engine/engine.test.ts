@@ -143,20 +143,38 @@ test('the selected definition keeps a requested lighting it lists, including in 
   const vintage = createLook(vintagePreset),
     modern = createLook(modernPreset)
   const record = definitionOf(vintage)!
-  expect(record.lightings).toEqual(['retro'])
-  expect(definitionOf(modern)!.lightings).toEqual(['physical'])
+  expect(record.lightings).toEqual(['retro', 'physical', 'painted'])
+  expect(definitionOf(modern)!.lightings).toEqual(record.lightings)
   const owner = {} as RenderType<'owner'>
   const state = await record.load(owner, {} as ViewControls, null)
   await definitionOf(modern)!.load(owner, {} as ViewControls, null)
-  record.lightings = ['retro', 'physical']
   const selection = selectLook3D([vintage, modern], new Map([[vintage, state]]), 'vintage')
   selection.setLook3D({ lighting: 'physical' })
   expect(selection.selected()).toBe(vintage)
   expect(selection.lowered()).toEqual([])
   expect(selection.frameLook()?.look.lighting).toBe('physical')
   expect(selection.forView(undefined, 'low', []).frameLook().look.lighting).toBe('physical')
+  selection.setLook3D({ lighting: 'painted' })
+  expect(selection.selected()).toBe(vintage)
+  expect(state.lighting).toBe('painted')
+  expect(vintage.material(stockMaterial('brick'), owner).choice.features).toEqual(['PAINTED'])
+  const named = selectLook3D(
+    [vintage, modern],
+    new Map([
+      [vintage, state],
+      [modern, state],
+    ]),
+    'vintage',
+    { looks: new Map([['modern', modern.start]]), atmospheres: new Map() },
+  )
+  named.setLook3D('modern')
+  expect(named.selected()).toBe(modern)
+  named.setLook3D({ lighting: 'retro' })
+  expect(named.selected()).toBe(modern)
+  expect(state.lighting).toBe('retro')
   const capped = selectLook3D([vintage], new Map([[vintage, state]]), 'vintage', undefined, gpu)
   capped.setLook3D({ lighting: 'physical' })
+  expect(capped.qualities()).toEqual(['low'])
   expect(capped.passes().lights).toBe(qualityPresets.low.lights)
   expect(capped.forView(undefined, 'high', []).passes().lights).toBe(qualityPresets.low.lights)
 })

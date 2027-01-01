@@ -36,7 +36,7 @@ async function start() {
   const lighting = { scene, lightField, bakedMeshes, lamps, sun }
   const looks = [
     createLook(modern, lighting),
-    createLook({ ...vintage, vertexLight: 'painted' }, { ...lighting, lamps: [] }),
+    createLook({ ...vintage, lighting: 'painted', painted: { vertexLamps: false } }, { ...lighting, lamps: [] }),
   ]
   const controls = lookControls()
   const game = defineGame({

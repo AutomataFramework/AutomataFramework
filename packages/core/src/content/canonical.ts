@@ -29,6 +29,7 @@ function canonicalRecord(
   record: Readonly<Record<string, unknown>>,
   first: readonly string[],
   chosen: boolean,
+  readBack?: unknown,
 ): Record<string, unknown> {
   const values = composedKeys(record)
   const order = new Set([...first, ...Object.keys(shape), ...[...values.keys()].toSorted()])
@@ -37,8 +38,11 @@ function canonicalRecord(
       if (!values.has(name)) return []
       const known = Object.hasOwn(shape, name)
       const schema = known ? shape[name] : (catchall ?? valueType)
-      const value = canonical(schema, values.get(name), chosen || (known && name === 'overrides'))
-      return !chosen && !first.includes(name) && isDefault(schema, value) ? [] : [[name, value]]
+      const original = values.get(name)
+      const restored = isObject(readBack) ? readBack[name] : undefined
+      const value = canonical(schema, original, chosen || (known && name === 'overrides'), [], restored)
+      if (chosen || first.includes(name) || !isDefault(schema, value)) return [[name, value]]
+      return readBack !== undefined && JSON.stringify(original) !== JSON.stringify(restored) ? [[name, value]] : []
     }),
   )
 }
@@ -48,12 +52,13 @@ function canonical(
   value: unknown,
   chosen = false,
   first: readonly string[] = [],
+  readBack?: unknown,
 ): unknown {
   if (typeof value === 'string') return value.normalize('NFC')
   if (value === 0) return 0 // also for -0
   if (typeof value !== 'object' || value === null) return value
   const inside: Partial<Definition> = insideOf(schema, value) ?? {}
-  if (!Array.isArray(value)) return canonicalRecord(inside, value as Record<string, unknown>, first, chosen)
+  if (!Array.isArray(value)) return canonicalRecord(inside, value as Record<string, unknown>, first, chosen, readBack)
   return value.map((item, index) => canonical(inside.items?.[index] ?? inside.rest ?? inside.element, item, chosen))
 }
 
@@ -66,7 +71,16 @@ function canonical(
  */
 export function canonicalize(kind: Pick<ContentKind, 'schema'>, value: unknown): Json {
   const first = isObject(value) && typeof value.format === 'number' ? lines : []
-  return canonical(kind.schema, value, false, first) as Json
+  // A preprocessor can supply defaults based on a sibling field. Use the same input for raw and parsed files,
+  // then check what the reader would restore before dropping an explicit choice.
+  const definition = kind.schema.def as unknown as Definition
+  const preprocessor = definition.type === 'pipe' && definition.in?.def.type === 'transform' && definition.in
+  if (!preprocessor) return canonical(kind.schema, value, false, first) as Json
+  const input = preprocessor.safeParse(value)
+  const prepared = input.success ? input.data : value
+  const result = canonical(kind.schema, prepared, false, first) as Json
+  const restored = kind.schema.safeParse(result)
+  return restored.success ? (canonical(kind.schema, prepared, false, first, restored.data) as Json) : result
 }
 
 /** The width and height of a block of tiles. */

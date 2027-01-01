@@ -95,9 +95,13 @@ The command releases the stage. Direct callers should call `release()` when fini
 
 ## Painted light
 
-Open `/looks/?vertexLight=both` to see amber pools on the cobbles and a cool rim above the eaves. Painted modes start at night. Add `&atmosphere=day` to compare all four modes under the same sky. The example fills the stream directly so the normal courtyard bake stays unchanged.
+Open `/looks/?lighting=painted` to see the courtyard at night. Compare `/looks/?vertexLight=both` for vertex lamps. Add `&atmosphere=day` to compare the two under the same sky.
 
-With `painted`, vertex RGB replaces static daylight and lamps add light per pixel. With `both`, lamps add light at vertices instead. The sum multiplies the surface texture. Emission stays additive. Meshes without a stream keep daylight. Use `lamps` for daylight with vertex lamps or `off` for the original lighting.
+Use `stage.setLook3D({ lighting: 'painted' })` to keep the current preset and change its shading. An unpainted vertex starts at linear RGB `[0.16, 0.16, 0.17]`. Stream bytes below 128 darken that base. Values above 128 add light. Lamps use a gain of 1.6 and a falloff exponent of 2.5. A full shadow multiplies light by `[0.46, 0.54, 0.68]`.
+
+Override any of these values in `painted`. Set `vertexLamps: false` for per-pixel lamps on large triangles. With retro lighting, set `painted: { vertexLamps: true }` to keep daylight and sum lamps at vertices. Materials with `vertexColour: 'light'` use the imported stream in retro, physical and painted shading. Plain omits it.
+
+When reading a file, retro and painted lighting fill omitted pass settings from Vintage. Physical lighting uses the quality presets. Explicit pass settings take precedence. Switching the lighting on a loaded look keeps its resolved settings.
 
 Each stroke has a stable id. Append it with `sceneKind3D().ops.addPaintedLight(file, scene.paintedLight, stroke)` and remove it with `removePaintedLight(file, scene.paintedLight, stroke.id)`. Apply the returned operation through the editor like any other content change.
 
@@ -113,9 +117,9 @@ Each stroke has a stable id. Append it with `sceneKind3D().ops.addPaintedLight(f
 }
 ```
 
-The first stroke starts every vertex at dark grey (0.25 per channel, byte 32). Strokes run in file order with linear falloff over the radius in metres. Use `add` for pools of light, `multiply` to darken creases and `replace` to set a colour at full strength. Omit `sector` to paint across boundaries. Byte 128 preserves the texture at full brightness and 255 gives almost twice that light. Scenes without strokes have no stream.
+The first stroke starts every vertex at dark grey (0.25 per channel, byte 32). Strokes run in file order with linear falloff over the radius in metres. Use `add` for pools of light, `multiply` to darken creases and `replace` to set a colour at full strength. Omit `sector` to paint across boundaries. Byte 128 preserves the base light and 255 adds nearly one unit of linear light. Scenes without strokes have no stream.
 
-A single scene and plan pair automatically. For multiple files the build looks for the scene matching the plan id. You can also pass `paintedLight: scene.paintedLight` directly to `bakeLight`. For an imported mesh, set the material's `vertexColour` to `tint` to multiply its base colour by `COLOR_0`, or to `light` to use it as the Vintage stream. Plain and Modern omit that light and record the omission in the trace.
+A single scene and plan pair automatically. For multiple files the build looks for the scene matching the plan id. You can also pass `paintedLight: scene.paintedLight` directly to `bakeLight`. For an imported mesh, set the material's `vertexColour` to `tint` to multiply its base colour by `COLOR_0`, or to `light` to use it as a light stream. Plain records the omission in its trace.
 
 ## Modern
 

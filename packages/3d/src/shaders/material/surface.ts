@@ -8,7 +8,7 @@ import { directLight } from '../surface/brdf.ts'
 /** Direct light without atmosphere. The same draw rows feed the Modern forward pass. */
 export const litSurface: ShaderSource = {
   name: 'lit surface',
-  features: ['PHYSICAL', 'PICTURE', 'UNLIT', 'RAW'],
+  features: ['PHYSICAL', 'PAINTED', 'PICTURE', 'UNLIT', 'RAW'],
   parameters: [],
   inputs: [
     { name: 'draw', type: 'vec4', length: materialLength },

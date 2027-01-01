@@ -1,3 +1,4 @@
+import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
 import { cloudLayer } from '../../clouds/layer.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
@@ -186,6 +187,7 @@ export function physicalStages(
       draws,
       camera: { position3D: eye },
     } = frame
+    vertexLightRequested.delete(draws)
     const { projection, data: values } = camera(draws.projection, eye)
     film.set(values)
     const look = current?.()

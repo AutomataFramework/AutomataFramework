@@ -81,8 +81,10 @@ export function selectLook3D(
     if (typeof change === 'string') {
       const file = files?.looks.get(change)
       const definition = looks.find((item) => item.name === change)
-      if (file) value = lookSettings(file)
-      else if (definition) {
+      if (file) {
+        value = lookSettings(file)
+        next = definition ?? next
+      } else if (definition) {
         next = definition
         value = definition.start
       } else if (Object.hasOwn(lookPresets, change)) value = lookSettings(change as LookPreset)
@@ -114,10 +116,10 @@ export function selectLook3D(
     passes: () => fitted.passes,
     quality: () => level,
     wind: () => adaptLook3D(settings, level, lessMotion, files, weather).air.wind,
-    qualities: () =>
-      (Object.keys(selected.start.passes) as QualityLevel[]).filter(
-        (quality) => fit(selected.start.passes[quality]).lowered.length === 0,
-      ),
+    qualities() {
+      const tiers = (settings.lighting === 'physical' ? lookPresets.modern : selected.start).passes
+      return (Object.keys(tiers) as QualityLevel[]).filter((tier) => !fit(tiers[tier]).lowered.length)
+    },
     current: () => selected.name,
     frameLook: () => adapted,
     lessMotion: () => lessMotion,

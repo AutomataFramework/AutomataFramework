@@ -1,3 +1,4 @@
+import { modulate, paintedInput } from '../../shared/paint.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'
 import { restNormal } from '../../splat/splat.ts'
@@ -112,7 +113,7 @@ export function figureResult(
     point,
     normal,
     base: finish?.pigment ?? base,
-    ambient: probeLight(draw, axis),
+    ambient: modulate(context, probeLight(draw, axis)),
     ...(surface.rough && { rough: surface.rough }),
     sky,
   })
@@ -131,6 +132,7 @@ export function figureResult(
 }
 export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: [
+    paintedInput.feature,
     'ORTHOGRAPHIC',
     'DEBAND',
     'DEPTH_ONLY',
@@ -142,7 +144,7 @@ export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'buil
     'CARD',
     'CLOUD_SHADOW',
   ],
-  inputs: [...figureBindings, ...pictures('picture')],
+  inputs: [...figureBindings, paintedInput, ...pictures('picture')],
   build(context) {
     const vertex = pose(context, false),
       { position, normals, data, box } = vertex

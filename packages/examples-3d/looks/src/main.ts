@@ -25,7 +25,7 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 async function start() {
   const query = new URLSearchParams(location.search)
-  const vertexLight = query.get('vertexLight')
+  const vertexLight = query.get('lighting') ?? query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
   const showcase = painted || vertexLight === 'lamps' || vertexLight === 'off'
   const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
@@ -83,7 +83,7 @@ async function start() {
       controls.active() === 'vintage' &&
       (vertexLight === 'lamps' || vertexLight === 'painted' || vertexLight === 'both')
     )
-      stage.setLook3D({ vertexLight })
+      stage.setLook3D({ lighting: painted ? 'painted' : 'retro', painted: { vertexLamps: vertexLight !== 'painted' } })
     const pixel = query.get('pixel')
     if (controls.active() === 'vintage' && (pixel === 'low' || pixel === 'high')) {
       const { gridLines, filters } = pixel === 'low' ? vintageLowPixel : vintageHighPixel

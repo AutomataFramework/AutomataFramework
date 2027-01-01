@@ -47,6 +47,7 @@ test('rendering modules keep mutable state on owners', () => {
   const paths = /^(look-engine|retro|physical|painted|film|render-graph\/stages|sky|fog|clouds|water|pixel-grid)\//
   const files = sources.filter((file) => paths.test(file))
   expect(files.length).toBeGreaterThan(0)
+  expect(files.some((path) => path.startsWith('painted/'))).toBe(true)
   for (const file of files) expect(ambientState(parse(file).program), file).toEqual([])
 })
 

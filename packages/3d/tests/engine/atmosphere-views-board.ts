@@ -27,6 +27,8 @@ const shot = (x: number) => ({
 const width = 320,
   height = 180
 
+const samplePixel = (bytes: Uint8Array, index: number) => Array.from(bytes.slice(index * 4, index * 4 + 3))
+
 export async function board(api: 'webgpu' | 'webgl2') {
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -155,7 +157,21 @@ export async function board(api: 'webgpu' | 'webgl2') {
         png: picture.toDataURL().split(',')[1]!,
       }
     })
-    return { api: owner.gpu.api, results }
+    fog = false
+    main = { ...shot(0), projection: { type: 'orthographic', height: 4 } }
+    async function sample(position: number, aperture: number) {
+      scene.objects[0]!.world[12] = position
+      main = { ...main, physical: { aperture, shutter: 1 / 125, sensitivity: 100 } }
+      draw()
+      draw()
+      const [room, feed] = await Promise.all([stage.readScreen3D(), monitor.read()])
+      return { room: samplePixel(room, 90 * width + 38), yard: samplePixel(feed, 36 * 128 + 64) }
+    }
+    const outside = await sample(4, 8)
+    const monitorInside = await sample(12, 8)
+    const mainInside = await sample(0, 8)
+    const stoppedDown = await sample(4, 32)
+    return { api: owner.gpu.api, results, outside, monitorInside, mainInside, stoppedDown }
   } finally {
     releaseView(owner, monitor)
   }

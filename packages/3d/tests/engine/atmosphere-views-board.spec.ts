@@ -21,6 +21,13 @@ for (const api of ['webgpu', 'webgl2'] as const)
       writeFileSync(join(directory, [api, row.lighting, row.mode].join('-') + '.png'), Buffer.from(row.png, 'base64'))
     expect(errors).toEqual([])
     expect(board.api).toBe(api)
+    const { outside, monitorInside, mainInside, stoppedDown } = board
+    expect(monitorInside.room).toEqual(outside.room)
+    expect(red(monitorInside.yard)).toBeGreaterThan(red(outside.yard) + 20)
+    expect(mainInside.yard).toEqual(outside.yard)
+    expect(red(mainInside.room)).toBeGreaterThan(red(outside.room) + 20)
+    expect(outside.room[1]!).toBeGreaterThan(stoppedDown.room[1]! + 20)
+    expect(stoppedDown.yard).toEqual(outside.yard)
     for (const lighting of ['physical', 'retro', 'painted']) {
       const find = (mode: string) => board.results.find((row) => row.lighting === lighting && row.mode === mode)!
       const clear = find('clear'),

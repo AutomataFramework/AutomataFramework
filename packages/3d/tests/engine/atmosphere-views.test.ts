@@ -13,7 +13,12 @@ import { cameraFrame3D } from '../../src/look-engine/surface/frame.ts'
 import { filmOffset } from '../../src/shaders/shared/layout.ts'
 import { adaptLook3D } from '../../src/look/adapter.ts'
 import { compose } from '../../src/geometry/matrix.ts'
-import { modern } from '../../src/look.ts'
+import type { RenderType } from '@automataframework/core'
+import { earth } from '../../src/sky/clock/blend.ts'
+import * as physicalStages from '../../src/look-engine/physical/nodes.ts'
+import * as retro from '../../src/look-engine/retro/nodes.ts'
+import { lookState, type GraphContext } from '../../src/look-engine/state/state.ts'
+import { modern, vintage } from '../../src/look.ts'
 import type { SecondView } from '../../src/index.ts'
 
 const point = (x: number) => ({ x, y: 0, z: 0 })
@@ -66,6 +71,63 @@ test('both shapes fade smoothly inside the edge and handle hard edges and empty 
   expect(atmosphereVolume.parse(fields)).toMatchObject({ priority: 0, fade: 2, weight: 1 })
   expect(atmosphereVolume.safeParse({ ...fields, groups: [] }).success).toBe(false)
 })
+
+test('only sky volumes blend scattering and restore a gradient preset at full weight', () => {
+  const base = { ...day, scattering: { ...earth, mie: 0.01 } }
+  const atmosphere = { ...fog, scattering: { ...earth, mie: 0.03 } }
+  const sky = { ...volume, atmosphere, groups: ['sky'] as const }
+  expect(resolveAtmosphere(base, [sky], point(1)).scattering?.mie).toBeCloseTo(0.02, 6)
+  expect(resolveAtmosphere(base, [{ ...volume, atmosphere }], point(0)).scattering).toBe(base.scattering)
+  expect(resolveAtmosphere(base, [{ ...sky, atmosphere: day }], point(0))).not.toHaveProperty('scattering')
+  expect(resolveAtmosphere(day, [{ ...sky, atmosphere: fog }], point(1))).not.toHaveProperty('scattering')
+})
+
+test('invalid extents and camera coordinates have no influence and negative fades are hard edges', () => {
+  for (const axis of ['x', 'y', 'z']) {
+    const size3D = { ...volume.size3D, [axis]: NaN }
+    expect(resolveAtmosphere(day, [{ ...volume, fade: 0, size3D }], point(0))).toBe(day)
+    expect(resolveAtmosphere(day, [{ ...volume, fade: 0 }], { ...point(0), [axis]: NaN })).toBe(day)
+  }
+  expect(resolveAtmosphere(day, [{ ...volume, fade: -1 }], point(2)).fog).toEqual(fog.fog)
+})
+
+test('a zero or non-finite inverse row disables a volume even for a sphere', () => {
+  for (const shape of ['box', 'sphere'] as const)
+    for (const axis of [0, 5, 10])
+      for (const value of [0, Infinity]) {
+        const inverse = compose(point(0))
+        inverse[axis] = value
+        expect(resolveAtmosphere(day, [{ ...volume, shape, inverse, fade: 0 }], point(0))).toBe(day)
+      }
+})
+
+for (const preset of [modern, vintage])
+  test(preset.id + ' keeps the scene sun on a second view when the main camera names an atmosphere', () => {
+    const main = adaptLook3D({ ...preset, atmosphere: 'day' }, 'medium', false)
+    const monitor = adaptLook3D(main.look, 'medium', false)
+    const shot = { position3D: point(0), target3D: point(1) }
+    let view: GraphContext
+    const build: Parameters<typeof lookState>[0]['build'] = (_, __, context) => {
+      view = context
+      return []
+    }
+    const state = lookState(
+      preset === modern ? { stages: physicalStages, physical: {}, build } : { stages: retro, retro: {}, build },
+    )
+    const sun = { ...day.sun!, direction3D: point(-1) }
+    state.configure(main)
+    state.stageLights([sun], [])
+    main.atCamera({ ...shot, atmosphere: 'night' })
+    state.configure(main)
+    state.secondaryNodes!({} as RenderType<'owner'>, () => monitor, false, true)
+    const direction = () => (preset === modern ? view.physical.sun?.direction : view.retro.sun?.direction3D)
+    expect(direction()).toEqual(sun.direction3D)
+    monitor.atCamera({ ...shot, atmosphere: 'day' })
+    expect(direction()).toEqual(day.sun!.direction3D)
+    monitor.atCamera(shot)
+    state.stageLights([], [])
+    expect(direction()).toEqual(day.sun!.direction3D)
+  })
 
 test('each camera starts from its own atmosphere and removing a camera override restores the look', () => {
   const rig = cameras3D({ atmosphere: 'day' })

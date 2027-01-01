@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Lightmap filtering
+
+- Set `lightmapFilter` to `bicubic` at Medium or above to smooth baked shadows in physical, retro and painted lighting. All presets default to `bilinear`. Both filters read the same baked files.
+
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+
 ### Mesh detail levels
 
 - Prepare up to three reduced meshes with `asset prepare --levels 3`. Enable `detailLevels` on a quality tier to select by screen error and blend changes over eight frames. Existing models and looks keep their defaults.

@@ -60,6 +60,7 @@ export function retroStages(
       screen?: RenderNode[],
     ): RenderNode[]
   },
+  lightmap?: (mesh: BuiltScene['meshes'][number]) => Command3D['baked'],
 ): RenderNode[] {
   const weather = surfaceWeather(owner)
   const light = environmentLight(owner)
@@ -70,7 +71,9 @@ export function retroStages(
   const environment = sceneEnvironment(meshes, settings)
   const files = scene?.surfaces
   const prepare = passes3D(
-    meshes.map((mesh) => prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures)),
+    meshes.map((mesh) =>
+      prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures, lightmap?.(mesh)),
+    ),
     settings,
   )
   const solid = new Scene(),

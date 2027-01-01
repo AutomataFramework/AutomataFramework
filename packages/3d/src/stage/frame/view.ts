@@ -1,4 +1,5 @@
 import { particleNodes } from '../../particles/draw.ts'
+import { drawLimits } from '../../appearance/later/passes.ts'
 import { detailFrame } from '../../detail-levels/blend.ts'
 import { maskView } from '../../figure-draw/view-mask/index.ts'
 import { splatView } from './splats.ts'
@@ -71,11 +72,13 @@ export function graphView(
   let graph: ReturnType<typeof buildGraph> | undefined
   let orthographic = false
   let materialStencil = false
+  let droppedPasses = false
   let key = ''
   let sceneKey = ''
   let releaseScene: (() => void) | undefined
   let level: QualityLevel = 'medium'
   let selection: ReturnType<typeof selectLook3D>
+  const activeLighting = () => selection.frameLook()?.look.lighting ?? selection.selected().lighting
   let frameTargets: FrameTargets
   let material: NodeMaterial
   let quad: QuadMesh
@@ -104,7 +107,7 @@ export function graphView(
   const readScreen = () => owner.read(targets.get(output()))
   let phase: 'postSolid' | 'final' = 'final'
   async function read() {
-    const lighting = selection.frameLook()?.look.lighting ?? selection.selected().lighting
+    const lighting = activeLighting()
     const { width, height } = targets
     const [colour, labels, packed] = await Promise.all([
       nativeColour.get(owner)?.(phase) ??
@@ -127,7 +130,7 @@ export function graphView(
     const look = selection.selected()
     const state = selection.state()
     const settings = selection.look3D()
-    const lighting = selection.frameLook()?.look.lighting ?? look.lighting
+    const lighting = activeLighting()
     const passes = selection.passes()
     const film = passes.post === 'film' && ['physical', 'retro', 'painted'].includes(lighting)
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
@@ -246,12 +249,9 @@ export function graphView(
     trace: () => {
       const traces = graph?.trace() ?? []
       if (!traces.length) return traces
-      const { unread, omitted } = passNotes3D(
-        { ...selection.look3D(), lighting: selection.frameLook()?.look.lighting ?? selection.selected().lighting },
-        selection.passes(),
-        qualityPresets[level],
-        takingPhoto,
-      )
+      const look = { ...selection.look3D(), lighting: activeLighting() }
+      const defaults = qualityPresets[level]
+      const { unread, omitted } = passNotes3D(look, selection.passes(), defaults, takingPhoto, droppedPasses)
       const rows = [...traces]
       rows[0] = {
         ...rows[0]!,
@@ -286,15 +286,17 @@ export function graphView(
       camera?: PhotoSettings,
     ) {
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
-      const materials = prepareMaterials(owner, draws)
+      const passes = selection.passes()
+      const materials = prepareMaterials(owner, draws, passes.materialPasses, drawLimits[level], activeLighting())
       materialStencil = !!materials?.stencil
+      droppedPasses = !!materials?.dropped
       try {
         const { width, height } = destination ?? renderer.domElement
         resize(width, height)
         const milliseconds = now()
         if (first) previous = { lines: 0, milliseconds }
         const distance = distance3D(shot.position3D, shot.target3D)
-        const lines = renderLines(grid, selection.passes(), distance, height, previous, milliseconds)
+        const lines = renderLines(grid, passes, distance, height, previous, milliseconds)
         // Carry the unused fraction of a pair across frames faster than 40 Hz.
         previous = { lines, milliseconds: milliseconds - ((milliseconds - previous.milliseconds) % 25) }
         const size = {
@@ -306,12 +308,8 @@ export function graphView(
         photo?.select(camera)
         const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, takingPhoto)
         detail = detailFrame(frame, selection, detail)
-        splats = prepareSplats(
-          frame,
-          selection.passes().translucentSplats,
-          selection.state()?.splatLod?.(),
-          selection.lessMotion(),
-        )
+        const splatLod = selection.state()?.splatLod?.()
+        splats = prepareSplats(frame, passes.translucentSplats, splatLod, selection.lessMotion())
         maskView(draws, shot)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)

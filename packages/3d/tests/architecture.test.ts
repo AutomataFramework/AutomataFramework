@@ -72,6 +72,7 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
+  if (part === 'material-draw' && nested === 'passes') return 'material-draw/passes'
   if (part === 'sky' && (nested === 'clock' || nested === 'gradient')) return 'sky/' + nested
   if (part === 'look-engine') return part + '/' + nested
   if (part === 'bake' && (nested === 'stretch' || nested === 'surface')) return 'bake/' + nested
@@ -128,6 +129,7 @@ const drawingParts = new Set([
   'draw/load',
   'draw',
   'cameras/drawing',
+  'material-draw/passes',
   'material-draw',
   'detail-levels',
   'look-definition',

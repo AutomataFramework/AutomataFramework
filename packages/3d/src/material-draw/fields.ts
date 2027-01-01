@@ -68,5 +68,5 @@ export function instanceShader(file: ShaderFile, source: ShaderSource) {
       data.set(numbers, at + field.offset)
     }
   }
-  return { shader, names, pack, width }
+  return { shader, source, fields, names, pack, width }
 }

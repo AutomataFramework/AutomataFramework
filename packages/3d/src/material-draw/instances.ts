@@ -1,3 +1,4 @@
+import { expandPasses, passOf } from './passes/chain.ts'
 import { withoutTint } from '../geometry/vertex-colour.ts'
 import { spriteBatch } from '../sprites/batch.ts'
 import {
@@ -59,9 +60,10 @@ function makeMesh(owner: RenderOwner, { custom, stencil, draws }: Group) {
   return mesh
 }
 
-export function prepareMaterials(owner: RenderOwner, list: DrawList) {
+export function prepareMaterials(owner: RenderOwner, list: DrawList, limit = 0, budget = Infinity) {
   const entries = materialLibrary.get(owner.programs)
   if (!entries?.size) return
+  const passes = expandPasses(list, entries, limit, budget)
   const groups = new Map<Custom, Map<Batch['geometry'], Group>>()
   const marked: Batch[] = []
   const originals = new Map<Batch, Batch['geometry']>()
@@ -87,7 +89,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList) {
     const entry = materialFor(batch)
     const state = entry?.material.stencil
     const custom = entry?.custom
-    if (!custom || spriteBatch.get(batch)) return true
+    if (!custom || passOf.get(batch) || spriteBatch.get(batch)) return true
     let meshes = groups.get(custom)
     if (!meshes) groups.set(custom, (meshes = new Map()))
     let group = meshes.get(batch.geometry)
@@ -100,6 +102,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList) {
   const meshes: Mesh[] = []
   function release() {
     list.solid = solid
+    passes.release()
     vertexLightRequested.delete(list)
     for (const [batch, geometry] of originals) batch.geometry = geometry
     for (const batch of marked) batchStencil.delete(batch)
@@ -116,7 +119,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList) {
     if (meshes.length) list.solid = { ...solid, draws: remaining }
     const stencil = marked.length > 0
     if (stencil || meshes.length) prepared.set(list, meshes)
-    return { stencil, release }
+    return { stencil, release, dropped: passes.dropped }
   } catch (error) {
     release()
     throw error

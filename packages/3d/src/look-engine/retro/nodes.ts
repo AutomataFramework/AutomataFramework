@@ -171,7 +171,16 @@ export function retroStages(
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
-        const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
+        const {
+          geometry,
+          source,
+          inputs,
+          id,
+          castsShadow,
+          passState,
+          passOrder,
+          features: surfaceFeatures = [],
+        } = cache.bind(command)
         if (
           camera.projection.type === 'orthographic' &&
           source.features.includes('ORTHOGRAPHIC') &&
@@ -221,17 +230,17 @@ export function retroStages(
               ],
             },
             after
-              ? lateState
+              ? { ...lateState, ...passState }
               : surfaceFeatures.includes('SORTED')
                 ? splatBlend
-                : { cull, ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
+                : { cull, ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }), ...passState },
           )
           const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
           const shadowOnly = command.batch?.geometry.shadowOnly
           const visible = viewGeometry(command.batch, geometry)
           if (!shadowOnly && visible) {
             const mesh = (after ? cards : command.blend ? transparent : opaque).add(visible, program.material)
-            stencilMesh(mesh, stencil)
+            stencilMesh(mesh, stencil, passOrder)
             if (!after) setOwner(mesh, id)
             setInputs(mesh, valuesForDraw)
           }

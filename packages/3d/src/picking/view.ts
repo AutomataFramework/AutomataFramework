@@ -40,11 +40,13 @@ export function pickingView(owner: RenderOwner, { draws, camera, width, height }
         ['owner', 'depth'].map((name) => owner.read(owner.targets.get(name), pixel)),
       )
       const ray = line(x, y)
-      let id = unpackOwner(labels!)[0]!
+      const result = mesh.originalHit(ray, unpackOwner(labels!)[0]!)
+      let id = result.id
       let entity = entities.get(id)
       const surface = position(x, y, unpackDepth(depth!)[0]!)
-      const hit = id ? mesh(ray, id) : null
-      let position3D = hit && distance3D(hit.position3D, surface) < 0.001 ? hit.position3D : surface
+      const { hit } = result
+      let position3D =
+        hit && (result.original || distance3D(hit.position3D, surface) < 0.001) ? hit.position3D : surface
       let distance = distance3D(ray.origin3D, position3D)
       for (const group of cards)
         for (const item of group.items) {

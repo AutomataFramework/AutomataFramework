@@ -1,0 +1,73 @@
+import {
+  pipelineEntry,
+  type DrawState,
+  type InputValue,
+  type RenderOwner,
+  type ShaderSource,
+} from '@automataframework/core/render'
+import type { Batch } from '../../geometry/batches.ts'
+import type { Material } from '../../materials/material.ts'
+import { passSource } from '../../shaders/material/pass.ts'
+import { materialChain, passOf, type Library } from './chain.ts'
+
+type PipelineEntry = ReturnType<typeof pipelineEntry>
+
+function stateFor({ faces, depth, stencil }: Material): DrawState {
+  const cull = faces === 'both' ? 'none' : faces === 'back' ? 'front' : 'back'
+  return {
+    cull,
+    ...(stencil && { stencil }),
+    ...(depth && { depth: { test: depth.test === 'nearer' || depth.test, write: depth.write } }),
+  }
+}
+
+export function bindPass(
+  batch: Batch | undefined,
+  source: ShaderSource,
+  features: string[],
+  inputs: Record<string, InputValue>,
+): { source: ShaderSource; passOrder?: number | undefined; passState?: DrawState; castsShadow?: boolean } {
+  const pass = batch && passOf.get(batch)
+  if (!pass) return { source }
+  const { material, custom } = pass.entry
+  Object.assign(inputs, pass.inputs)
+  if (material.grow && source.features.includes('GROW')) {
+    features.push('GROW')
+    inputs.grow = material.grow
+  }
+  return {
+    source: passSource(source, custom?.source),
+    passState: stateFor(material),
+    passOrder: pass.order,
+    ...(pass.linked && { castsShadow: false }),
+  }
+}
+
+export function passPipelines(
+  owner: RenderOwner,
+  library: Library | undefined,
+  sources: readonly ShaderSource[],
+  builtin: readonly PipelineEntry[],
+) {
+  const source = sources.find((item) => item.name === 'forward mesh')
+  if (!library || !source) return []
+  const entries = []
+  for (const first of library.values()) {
+    const { material } = first
+    if (!material.nextPass && !material.grow && !material.depth && material.faces === 'front') continue
+    for (const { material: file, custom } of materialChain(library, first, 3).chain) {
+      const shader = passSource(source, custom?.source)
+      owner.programs.add([shader])
+      for (const entry of builtin) {
+        const flags = entry.choice?.features ?? []
+        if (entry.source !== source.name || flags.includes('DEPTH_ONLY')) continue
+        const features = [...flags]
+        if (file.grow) features.push('GROW')
+        if (file.shading === 'unlit') features.push('UNLIT')
+        const choice = { ...entry.choice, features }
+        entries.push(pipelineEntry(shader, { ...entry, choice, state: stateFor(file) }))
+      }
+    }
+  }
+  return entries
+}

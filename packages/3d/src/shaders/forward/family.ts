@@ -1,3 +1,4 @@
+import { growth } from '../geometry/grow.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
 import { bayerThreshold } from '@automataframework/core/render'
@@ -16,6 +17,10 @@ function forward(name: Kind) {
   const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION'] : []
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
+  if (name === 'mesh') {
+    inputs.push(growth)
+    features.push(growth.feature)
+  }
   const source: ShaderSource = {
     name: 'forward ' + name,
     features,

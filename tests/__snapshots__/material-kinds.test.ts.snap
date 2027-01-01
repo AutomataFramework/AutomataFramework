@@ -52,6 +52,28 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "label": "Colour",
       },
     },
+    "depth": {
+      "additionalProperties": false,
+      "properties": {
+        "test": {
+          "default": "nearer",
+          "enum": [
+            "nearer",
+            "farther",
+            "always",
+          ],
+          "type": "string",
+        },
+        "write": {
+          "default": true,
+          "type": "boolean",
+        },
+      },
+      "type": "object",
+      "x-automata": {
+        "label": "Depth",
+      },
+    },
     "emissive": {
       "pattern": "^#[\\da-fA-F]{6}$",
       "type": "string",
@@ -68,12 +90,34 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "unitless": "Glow multiplier",
       },
     },
+    "faces": {
+      "default": "front",
+      "enum": [
+        "front",
+        "back",
+        "both",
+      ],
+      "type": "string",
+      "x-automata": {
+        "label": "Faces",
+      },
+    },
     "format": {
       "const": 1,
       "type": "number",
       "x-automata": {
         "control": "hidden",
         "label": "Format",
+      },
+    },
+    "grow": {
+      "default": 0,
+      "maximum": 0.25,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Grow",
+        "unit": "metre",
       },
     },
     "id": {
@@ -183,6 +227,15 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
       "x-automata": {
         "label": "Metallic",
         "unit": "share",
+      },
+    },
+    "nextPass": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "control": "reference",
+        "label": "Draw again with",
+        "reference": "material3D",
       },
     },
     "normalStrength": {

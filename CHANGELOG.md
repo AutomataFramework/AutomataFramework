@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Linked 3D materials
+
+- Set `materialPasses` on a quality tier to draw up to three additional materials with `nextPass`. The default is zero. Use `grow` and `faces` for an outline or a `farther` depth test for an occluded silhouette. Linked draws share the same instance values.
+- Content checks report file names and lines for missing materials, cycles and chains longer than three links.
+
+<!-- Public API: 561545b88ff94560df415e43d6aa7ffaf16e9de5b34dabdbdc70f46d8cd7b773 -->
+
 ### Sky, fog and clouds across shading modes
 
 - Choose a scattering sky, distance or height fog, and layer or volume clouds with retro, painted or physical lighting. With height fog, set `volumetricFog` to `froxel` for light shafts on WebGPU. WebGL2 uses analytic height fog and a cloud layer. Every preset still starts with a gradient sky.

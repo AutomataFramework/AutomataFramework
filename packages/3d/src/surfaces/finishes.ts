@@ -1,7 +1,27 @@
+import { attachment } from '../geometry/attachment.ts'
+import { figureOffset } from '../shaders/shared/layout.ts'
 import { contentValue, type OpenStage } from '@automataframework/core'
 import { material, type Material } from '../materials/material.ts'
 import { channels } from '../materials/colour.ts'
 import type { TextureSource } from '../geometry/batches.ts'
+
+const originalTint = attachment<Float32Array, Float32Array>()
+const picturesByMaterial = attachment<Material, TextureSource>()
+export function tintDraw(uniforms: Float32Array, finish: Finish) {
+  if (finish.file.nextPass) originalTint.set(uniforms, uniforms.slice(figureOffset.tint, figureOffset.owner))
+  for (const [channel, value] of finish.tint.entries())
+    uniforms[figureOffset.tint + channel] = uniforms[figureOffset.tint + channel]! * value
+}
+export function linkedSurface(original: Float32Array, file: Material) {
+  const uniforms = original.slice()
+  const tint = originalTint.get(original)
+  uniforms.set(
+    channels(file.colour).map((value, index) => value * (tint?.[index] ?? 1)),
+    figureOffset.tint,
+  )
+  const picture = picturesByMaterial.get(file)
+  return { uniforms, material: file.id, ...(picture && { picture }), ...(file.shading && { shading: file.shading }) }
+}
 
 type Options = Pick<Parameters<OpenStage>[0], 'manifest' | 'read'>
 export type Finish = {
@@ -57,7 +77,7 @@ export async function loadFinishes(
         definitions?.get(entry.id) ?? contentValue(material, JSON.parse(await (await read(entry.path)).text()))
       const finish: Finish = {
         file,
-        custom: !!file.shader,
+        custom: !!(file.shader || file.nextPass),
         shading: file.shading,
         opacity: file.opacity,
         tint: channels(file.colour),
@@ -66,6 +86,7 @@ export async function loadFinishes(
       if (name) {
         if (!pictures.has(name)) pictures.set(name, picture(name))
         finish.picture = await pictures.get(name)!
+        picturesByMaterial.set(file, finish.picture)
       }
       finishes.set(entry.id, finish)
     }),

@@ -1,3 +1,4 @@
+import { applyDepth, depthKey } from '../state/depth.ts'
 import { applyStencil, stencilState } from '../state/stencil.ts'
 import { UnknownShaderName } from './warm.ts'
 import {
@@ -69,7 +70,7 @@ export function programKey(
   { blend, cull, depth, stencil }: ReturnType<typeof completeState>,
 ) {
   const parameters = Object.entries(choice.parameters).map(([key, value]) => key + '=' + value)
-  const state = ['blend ' + blend, 'cull ' + cull, depth.test && 'depth test', depth.write && 'depth write']
+  const state = ['blend ' + blend, 'cull ' + cull, depthKey(depth.test), depth.write && 'depth write']
   if (stencil) state.push('stencil ' + Object.values(stencil).join(' '))
   return [name, ...choice.features, ...parameters, ...state.filter(Boolean)].join(' | ')
 }
@@ -188,8 +189,7 @@ export function makeProgram(
   // Without this the library draws a clear thing with two sides twice.
   material.forceSinglePass = true
   if (state.stencil) applyStencil(material, state.stencil)
-  material.depthTest = state.depth.test
-  material.depthWrite = state.depth.write
+  applyDepth(material, state.depth)
   return { material, inputs, read, outputs: Object.keys(material.outputs) }
 }
 

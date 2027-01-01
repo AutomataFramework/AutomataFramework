@@ -1,3 +1,4 @@
+import { drawLimits } from '../../appearance/later/passes.ts'
 import { maskView } from '../../figure-draw/view-mask/index.ts'
 import { splatView } from './splats.ts'
 import { pickingView } from '../../picking/view.ts'
@@ -69,6 +70,7 @@ export function graphView(
   let graph: ReturnType<typeof buildGraph> | undefined
   let orthographic = false
   let materialStencil = false
+  let droppedPasses = false
   let key = ''
   let sceneKey = ''
   let releaseScene: (() => void) | undefined
@@ -255,6 +257,7 @@ export function graphView(
         selection.passes(),
         qualityPresets[level],
         takingPhoto,
+        droppedPasses,
       )
       const rows = [...traces]
       rows[0] = {
@@ -290,8 +293,9 @@ export function graphView(
       camera?: PhotoSettings,
     ) {
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
-      const materials = prepareMaterials(owner, draws)
+      const materials = prepareMaterials(owner, draws, selection.passes().materialPasses, drawLimits[level])
       materialStencil = !!materials?.stencil
+      droppedPasses = !!materials?.dropped
       try {
         const { width, height } = destination ?? renderer.domElement
         resize(width, height)

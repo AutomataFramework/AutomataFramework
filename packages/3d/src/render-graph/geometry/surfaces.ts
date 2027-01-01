@@ -1,3 +1,4 @@
+import { bindPass } from '../../material-draw/passes/draw.ts'
 import { cardLayer } from '../../figure-draw/parts/cards.ts'
 import { bufferKey, liveBuffers } from '../../figure-draw/parts/buffers.ts'
 import { bindSheet, drawnCloth, figureShaders } from '../../figure-draw/deform/bind.ts'
@@ -37,16 +38,14 @@ type Command = {
   nearest?: boolean
   unlit?: boolean
 }
-export type Surface = {
+export type Surface = ReturnType<typeof bindPass> & {
   shadowOnly?: Batch['geometry']['shadowOnly']
-  castsShadow?: boolean
   stencil?: import('../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
   shadowGeometry?: BufferGeometry
   id: number
   inputs: Record<string, InputValue>
   features?: string[]
-  source: ShaderSource
 }
 export function clearState({ features, stencil }: Surface) {
   return features?.includes('SORTED') ? splatBlend : { blend: 'over' as const, ...(stencil && { stencil }) }
@@ -283,7 +282,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       ...(indexed && { castsShadow: false }),
       ...(cards && { castsShadow: cards.castsShadow }),
       geometry: mesh.geometry,
-      source: bindSheet(bound, rows, cloth),
+      ...bindPass(batch, bindSheet(bound, rows, cloth), features, inputs),
       features,
       inputs,
       stencil: batch && batchStencil.get(batch),

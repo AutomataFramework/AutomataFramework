@@ -94,6 +94,7 @@
   "figure-draw",
   "skinned-cloud",
   "figure-draw/render",
+  "material-draw/passes",
   "material-draw",
   "render-graph/geometry",
   "render-graph",

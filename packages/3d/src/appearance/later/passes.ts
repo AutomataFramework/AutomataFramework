@@ -10,6 +10,8 @@ export type LaterPasses = {
   fogModel: 'distance' | 'height'
   /** Directional shadow projection. */
   sunShadow: 'off' | 'map' | 'cascades'
+  /** Maximum local fog volumes, limited to four with analytic fog. */
+  fogVolumes: number
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
   clouds: 'off' | 'layer' | 'volume'
@@ -21,9 +23,11 @@ export const laterDefaults: LaterPasses = {
   sunShadow: 'cascades',
   views: 0,
   sky: 'gradient',
+  fogVolumes: 0,
   volumetricFog: 'off',
   clouds: 'off',
 }
+const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
@@ -44,6 +48,7 @@ export function laterFields(tier: QualityLevel) {
     sky: field((tier === 'low' ? z.literal('gradient') : z.enum(['gradient', 'scattering'])).default('gradient'), {
       label: 'Sky',
     }),
+    fogVolumes: field(z.int().min(0).max(volumeLimits[tier]).default(0), { label: 'Fog volumes', unit: 'count' }),
     volumetricFog: field((tier === 'low' ? z.literal('off') : z.enum(['off', 'froxel'])).default('off'), {
       label: 'Volumetric fog',
     }),
@@ -58,6 +63,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,
+  fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   volumetricFog: (gpu) => gpu.api === 'webgpu',
   clouds: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,

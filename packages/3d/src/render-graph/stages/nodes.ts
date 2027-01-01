@@ -1,5 +1,5 @@
 import { atmosphere, prepareFog, type FogView } from '../../fog/node.ts'
-import { physicalFogLights } from '../../fog/physical.ts'
+import { physicalFogLights } from '../../fog/grid/physical.ts'
 import { skyNodes, type SkyView } from '../../sky/sky-node.ts'
 import { lightRows } from '../../shaders/physical/frame/layout.ts'
 import { shadowSettings } from '../shadows/atlas.ts'

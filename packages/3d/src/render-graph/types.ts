@@ -13,7 +13,7 @@ export type FrameView3D = FrameView & {
   /** Current render lines, or zero when the look has no grid. */
   readonly lines: number
   readonly camera: CameraView
-  readonly draws: DrawList
+  readonly draws: DrawList & { scene?: import('../scene/resolve.ts').ResolvedScene | undefined }
   readonly quality: QualityLevel
   readonly photo: boolean
   readonly fading: boolean
@@ -21,6 +21,7 @@ export type FrameView3D = FrameView & {
 /** One step of a 3D frame. In `3d`. */
 export type RenderNode = {
   readonly stencil?: import('../materials/material.ts').StencilState
+  droppedVolumes?(): readonly string[]
   readonly name: string
   readonly reads: readonly string[]
   readonly writes: readonly string[]
@@ -78,6 +79,8 @@ export type RenderGraph = {
 export type NodeTrace = {
   /** Number of atmosphere table pairs built in this frame. */
   skyRebuilds?: number
+  /** Local fog volumes omitted by the active camera's budget, farthest first. */
+  droppedVolumes?: readonly string[]
   /** Rest-space splat sorts and index bytes submitted during this frame. */
   splatSorts?: number
   splatOrderBytes?: number

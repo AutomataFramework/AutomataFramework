@@ -19,6 +19,8 @@ floor in both conditions and compares Day lightness between Vintage and Modern. 
 be brightest in Day. At Dusk, compare the left lamp post and centre lantern hood with the paving.
 Both should look like dark iron under the warm light.
 
+Open `/looks/?gpuCulling=1` at Medium or higher to try indirect mesh draws. Pause the camera behind a crate, then walk around it. Objects should appear as soon as the crate clears them. WebGL2 keeps CPU culling and direct draws.
+
 Switch to Modern on WebGPU and look at the foot of a crate in sunlight. High takes eight steps toward
 the sun and Ultra takes sixteen. Set `contactShadows` to zero in the chosen quality level to isolate
 the ambient contribution. Modern on WebGL2 keeps the Low preset.

@@ -1,3 +1,4 @@
+import { screenLight } from '../../global-light/screen/bounce.ts'
 import { reflectionNodes } from '../../reflections/screen/nodes.ts'
 import type { View } from './lighting/lighting.ts'
 import { filmCards, bloomChain } from '../cards/film.ts'
@@ -77,9 +78,10 @@ export function postStages(
     nodes.push(row)
     return row
   }
-  const image = resolveImage({ owner, add, nodes, settings, view })
+  const steps = { owner, add, nodes, settings, view }
+  const image = resolveImage(steps)
   if (view.screen) view.screen(nodes, image, view.late!)
-  else finishFrame({ owner, nodes, settings, view, add }, image)
+  else finishFrame(steps, image)
   return nodes
 }
 
@@ -155,6 +157,7 @@ function resolveImage({ owner, add, nodes, settings, view }: Steps) {
     image = 'copy'
   }
   if (settings.refraction) image = view.water!(add, image)
+  if (!view.screen) image = screenLight(owner, settings, nodes, image, view.orthographic, film)
   if (antiAliasing === 'temporal') {
     add(
       {

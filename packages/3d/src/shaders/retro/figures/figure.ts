@@ -1,4 +1,5 @@
 import { overlayColour } from '../../figure-surface/overlay.ts'
+import { windSway } from '../../surface/wind/wind.ts'
 import { growVertex } from '../../geometry/grow.ts'
 import { pixelInput, warp } from '../../geometry/grid.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
@@ -46,24 +47,20 @@ export function figureVertex(
   const model = box ? box.model : figureModel(draw),
     transform = clipTransform(draw)
   const place = point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3')
-  const moved = movePoint(
-    context,
-    () => place,
-    skin,
-    splat,
-    point?.order,
-    splat ? () => restNormal(point?.axes) : undefined,
-  )
+  const normalAtRest = splat ? () => restNormal(point?.axes) : undefined
+  const moved = movePoint(context, () => place, skin, splat, point?.order, normalAtRest)
   const placed = box
     ? model.mul(vec4(place, 1))
     : model.mul((moved ? vec4(moved.position, 1) : skin.mul(vec4(place, 1))).add(vec4(delta, 0)))
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(skin))
   const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
-  const world = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
+  const rest = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
+  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind })
   return {
     data,
     box,
     vertexPoint: world.xyz,
+    priorPoint,
     world: varying(world.xyz),
     position: transform.mul(world),
     normals,
@@ -136,7 +133,7 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
   ],
   inputs: [...figureInputs, pixelInput, paintedInput, paintInput, { name: 'picture', type: 'texture' }],
   build(context) {
-    const { position, data, world, vertexPoint, normals, movedNormal, box } = figureVertex(context, false)
+    const { position, data, world, vertexPoint, priorPoint, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
     const normal = movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3'))
     const axis = varying(normal)
@@ -147,12 +144,14 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
     const fade = context.choice.features.includes('CARD') ? glancingFade(normal, view(vertexPoint)) : undefined
     const uv = warp(position, context)
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
+    const albedo = context.choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
     const fragment = Fn(() => {
       const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
       const late = context.choice.features.includes('LATE')
       if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
       if (context.choice.features.includes('PASS_COLOUR')) return overlayColour(context, axis, () => view(world))
       const surface = layerOverlays(context, pigment.mul(texel.rgb))
+      albedo?.assign(surface.base)
       const colour = figureColour(
         vertexLighting(data, context.choice.features, vertexPoint, normal),
         world,
@@ -167,7 +166,8 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
       return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
     })()
-    const outputs = { ...filmOutputs(context, data, world, axis, fragment), ...box?.outputs }
-    return { position, priorPoint: vertexPoint, colour: fragment, outputs }
+    const prior = context.choice.features.includes('WIND') ? varying(priorPoint) : world
+    const outputs = { ...filmOutputs(context, data, world, axis, fragment, undefined, prior), ...box?.outputs }
+    return { position, priorPoint, colour: fragment, albedo, outputs }
   },
 }

@@ -192,7 +192,7 @@ export function graphView(
     const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
     const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock)
     output = effects.output
-    const passesInOrder = [...particleNodes(particles, lighting === 'physical'), ...nodes, ...effects.nodes]
+    const passesInOrder = [...particleNodes(particles, lighting === 'physical', nodes), ...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
     const early = head.map((node) => ({ ...node, before: [...passesInOrder, ...extra].map((pass) => pass.name) }))
     graph = buildGraph(owner, [...passesInOrder, ...last], [...early, ...extra], now, materialStencil, effects.warm)
@@ -283,13 +283,15 @@ export function graphView(
       level = quality
     },
     draw(
-      draws: DrawList,
+      draws: FrameView3D['draws'],
       shot: Shot,
       hooks: FrameHooks,
       projection?: Projection,
       compose?: (target: string) => void,
       camera?: PhotoSettings,
     ) {
+      const look = selection.frameLook()
+      if (look?.atCamera(shot, draws.scene) && !secondary) selection.state()?.configure?.(look)
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const passes = selection.passes()
       const materials = prepareMaterials(owner, draws, passes.materialPasses, drawLimits[level], activeLighting())
@@ -318,10 +320,8 @@ export function graphView(
         maskView(draws, shot)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
-        if (first) {
-          targets.forget()
-          first = false
-        }
+        if (first) targets.forget()
+        first = false
         let pick: ReturnType<typeof pickingView> | undefined
         const rendered = meadow ? { ...frame, draws: meadow.append(draws) } : frame
         afterSolid.set(rendered, () => {

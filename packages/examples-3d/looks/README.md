@@ -104,3 +104,24 @@ const look = createLook({ ...vintage, passes: { ...vintage.passes, medium } }, {
   water: { bounds: [-1.85, -1.15, 1.85, 2.7], height: 0.15, depth: 0.4 },
 })
 ```
+
+## Material recipes
+
+Open [the material station](/looks/?station=material-recipes&recipe=outline-hull). The watchman stands
+in front of the wall. The keeper stands behind it. Change `recipe` to compare the same scene.
+
+| Recipe | Look for |
+| --- | --- |
+| `off` | The two figures with the extra pass disabled. |
+| `outline-hull` | A dark line around the visible parts of both figures. |
+| `outline-through-wall` | Orange where the wall hides the keeper. The visible surface writes stencil bit 1. |
+| `hit-flash` | White light added to the visible surfaces. |
+| `rim-highlight` | Cyan light strongest at grazing angles. |
+| `x-ray` | A cyan silhouette behind the wall. |
+
+Append `&lighting=physical`, `&lighting=retro` or `&lighting=painted`. Compare the flash and rim with
+`&strength=0`. To use a recipe, copy its two JSON files into your game, list both as `material3D`
+content and set `materialPasses` to at least 1 on the active tier. Pass the first material's id to
+`drawFigure`. Set `instanceUniforms: { 0: 1 }` for a flash or `instanceUniforms: { 1: 1 }` for a rim.
+A missing strength slot contributes no light. Choose Splat to compare the point clouds without the
+mesh effect. Choose it again to restore the recipe.

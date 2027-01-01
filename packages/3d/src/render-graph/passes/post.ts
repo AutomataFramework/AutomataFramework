@@ -1,3 +1,5 @@
+import { physicalEV100, referenceEV } from '../../camera-physical/exposure.ts'
+import { screenLight } from '../../global-light/screen/bounce.ts'
 import { lateCards } from '../late.ts'
 import { finishScreen } from '../finish.ts'
 import { physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
@@ -41,8 +43,9 @@ export function screenPost(
   const scale = ambient === 'half' ? 0.5 : 1
   const gridSizes = gridLines && (settings.edges || ambient !== 'off') ? new Float32Array(4) : undefined
   const sizes = gridSizes ? { grid: gridSizes } : {}
-  const picture = settings.edges || ambient !== 'off' ? 'finished' : image
   const finish: RenderNode[] = []
+  image = screenLight(owner, passes, finish, image, orthographic)
+  const picture = settings.edges || ambient !== 'off' ? 'finished' : image
   if (ambient !== 'off') {
     targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
     finish.push(
@@ -107,6 +110,7 @@ export function screenPost(
         time,
         [screenSize.width, screenSize.height, ...offset],
         stage || !viewport || passes?.sky === 'scattering' || (!!passes && passes.clouds !== 'off'),
+        viewport && camera.physical ? 2 ** (referenceEV - physicalEV100(camera.physical)) : 1,
       )
       screen.set(data.subarray(0, 36))
       screen[screenOffset.gridWidth] = width

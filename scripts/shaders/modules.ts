@@ -1,4 +1,7 @@
 import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
+import { depthFloor, ground } from '../../packages/3d/src/particles/compute/collide.ts'
+import { heightPicture } from '../../packages/3d/src/built-scene/height.ts'
+import { trail } from '../../packages/3d/src/particles/compute/trail.ts'
 import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
 import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
 import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
@@ -233,6 +236,14 @@ async function buildCompute(owner: RenderOwner) {
   const particles = particleBuffers(owner, 64)
   const pyramid = owner.texture('depth-half', { width: 4, height: 4, format: 'rgba16float', use: ['read', 'storage'] })
   const depth = owner.texture('depth', { width: 8, height: 8, format: 'depth24plus', use: ['read', 'target'] })
+  const ribbon = particleBuffers(owner, 64, 6)
+  const strip = trail(owner, ribbon, { points: 6, width: 0.09 })
+  const gpu = { count: 64, bounce: 0.6, collide: 'none' as const }
+  const field: import('@automataframework/core').Emitter['gpu'] = {
+    ...gpu,
+    pulls: [{ position3D: [0, 1.55, 0], strength: 9, radius: 4 }],
+  }
+  const floor = ground(owner, heightPicture([{ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 1]) }]))
   const steps = [
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit)),
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit, true)),
@@ -240,6 +251,11 @@ async function buildCompute(owner: RenderOwner) {
     resolveLight(bins.attribute),
     spawn(particles).step,
     move(particles).step,
+    move(particles, { gravity: 0, gpu: field }).step,
+    move(particles, { gravity: 0, gpu: { ...gpu, collide: 'depth' } }, depthFloor(depth.texture)).step,
+    move(particles, { gravity: 0, gpu: { ...gpu, collide: 'height' } }, floor).step,
+    move(ribbon, undefined, undefined, particles).step,
+    strip.step,
     visibilityStep(depth, pyramid, true),
     visibilityKernel(
       owner.buffer('bounds', 'storage', new Float32Array(header + stride), 4).attribute,
@@ -270,6 +286,9 @@ async function buildCompute(owner: RenderOwner) {
       return 'webgpu | ' + kernel.name + ' | ' + (await digest(computeShader))
     }),
   )
+  strip.destroy()
+  ribbon.destroy()
+  floor.destroy()
   particles.destroy()
   return result
 }
@@ -321,6 +340,12 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         builds.push({ ...base, sample: grid })
         if (base.source === family.mesh) {
           builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
+          for (const flags of [['GROW'], [], ['FRESNEL']])
+            builds.push({
+              ...base,
+              sample: [...mode, 'UNLIT', 'PASS_COLOUR', ...flags],
+              state: { blend: flags.includes('GROW') ? 'none' : 'add', depth: { test: true, write: false } },
+            })
           const wind = [...mode, 'INSTANCES', 'WIND']
           builds.push({ ...base, sample: wind })
           if (retro)
@@ -424,6 +449,9 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       if (base.source !== family.scene) continue
       const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR', 'OCCLUSION']]
       for (const mode of modes)
+        for (const flags of [[], ['QUADRATIC_PROBES']])
+          builds.push({ ...base, sample: [...mode, 'GLOBAL_PROBES', ...flags] })
+      for (const mode of modes)
         for (const flags of [[], ['BENT_OCCLUSION']])
           builds.push({ ...base, sample: [...mode, 'SPECULAR_AA', ...flags] })
     }
@@ -442,6 +470,20 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       for (const mode of base.mode === 'RETRO' ? [[], ['PAINTED']] : [[]])
         for (const flags of [...options.map((feature) => [feature]), options])
           builds.push({ ...base, sample: [...mode, ...flags] })
+    }
+    if (api === 'webgpu') {
+      for (const base of Object.values(modules)) {
+        if (![family.scene, family.mesh, family.splat, family.sprite].includes(base.source)) continue
+        const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR', 'CONTACT']]
+        for (const mode of modes)
+          builds.push({
+            ...base,
+            sample: [...mode, 'SCREEN_ALBEDO'],
+            targets: mode.includes('HDR')
+              ? ['rgba16float', 'rg16float', 'rgba16float', 'rg16float', 'rgba8unorm', 'depth24plus']
+              : ['rgba8unorm', 'rg16float', 'rgba8unorm', 'depth24plus'],
+          })
+      }
     }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []

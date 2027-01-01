@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "x-ray-pass",
+  "uid": "uid://aj5tub5fia9f5",
+  "kind": "material3D",
+  "depth": {
+    "test": "farther",
+    "write": false
+  },
+  "overlay": {},
+  "shading": "unlit",
+  "colour": "#1acceb",
+  "linearColour": [0.1, 0.8, 0.92],
+  "roughness": 0.65,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {}
+}

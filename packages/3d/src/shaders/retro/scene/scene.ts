@@ -1,3 +1,4 @@
+import { globalProbeLight } from '../../surface/probes.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint } from '../../surface/specular/widen.ts'
@@ -64,10 +65,17 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const grade = (lit: Triple, alpha: Row['a']) =>
     encodeRetro(data, lit, alpha, world, eye ?? air.eye, air.fog, air.lowSun)
   const settings = vertexLighting(data, choice.features, place, rawNormal)
+  const indirect = choice.features.includes('GLOBAL_PROBES')
   const corners = cornerOcclusion(choice.features)
   if (corners && settings.paint) settings.paint = settings.paint.mul(corners)
-  const lighting = (normal: Triple, ambient: Triple = light.rgb) =>
-    surfaceLight(settings, world, normal, corners ? ambient.mul(corners) : ambient, light.w)
+  const lighting = (normal: Triple, ambient: Triple = light.rgb) => {
+    const shade = corners ? ambient.mul(corners) : ambient
+    if (!indirect) return surfaceLight(settings, world, normal, shade, light.w)
+    const { probe: _probe, ...lights } = settings
+    lights.sky = undefined
+    if (lights.paint) lights.paint = shade
+    return surfaceLight(lights, world, normal, shade, light.w)
+  }
   const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
   if (decal) {
     const colour = Fn(() => {
@@ -85,9 +93,12 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const finishData = choice.features.includes('REFLECTIVE')
     ? { rough: float(1).toVar(), metal: sceneDraw.metallic }
     : undefined
-  const baked = choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
+  const baked =
+    !indirect && choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
-  const skyAccess = choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
+  const skyAccess =
+    indirect || choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
+  const receiver = choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
     const bitangentSign = shellSign(draw(mapRows.transmission.index).y, axis)
@@ -143,19 +154,24 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       })
     })
     base.assign(wetColour(base, wet.w))
+    if (receiver) {
+      const diffuse = sceneDraw.hasPicture.equal(0).select(tint, base)
+      receiver.assign(diffuse.mul(metal.oneMinus()))
+    }
     const stockMaterial = maps.enabled.or(sceneDraw.hasPicture.equal(0))
     const filtered = choice.features.includes('SPECULAR_AA')
       ? specularFootprint(wetRoughness(rough, wet.w), normal, axis)
       : undefined
     const access =
-      skyAccess && filtered
+      choice.features.includes('BENT_OCCLUSION') && skyAccess && filtered
         ? bentSpecularVisibility(skyAccess, reflect(view.negate(), filtered.direction), filtered.rough)
         : undefined
     if (!settings.paint)
       If(stockMaterial, () => {
         base.addAssign((filtered?.rough ?? wetRoughness(rough, wet.w)).oneMinus().mul(sheen))
       })
-    const irradiance = lighting(normal, baked).toVar()
+    const bounce = indirect ? globalProbeLight(context, world, axis, skyAccess!.x) : baked
+    const irradiance = lighting(normal, bounce).toVar()
     const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
     const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
     const diffuse = irradiance.mul(upwardLight.add(1))
@@ -210,6 +226,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     position,
     priorPoint: place,
     colour,
+    albedo: receiver,
     outputs: filmOutputs(context, data, world, shaded ?? axis, colour, finishData),
   }
 }

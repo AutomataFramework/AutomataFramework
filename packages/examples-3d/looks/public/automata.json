@@ -16,6 +16,66 @@
   "start": "menu",
   "content": [
     {
+      "id": "outline-hull",
+      "uid": "uid://82bp37mtabpai",
+      "kind": "material3D",
+      "path": "content/outline-hull.json"
+    },
+    {
+      "id": "outline-hull-pass",
+      "uid": "uid://36phpn7jtad60",
+      "kind": "material3D",
+      "path": "content/outline-hull-pass.json"
+    },
+    {
+      "id": "outline-through-wall",
+      "uid": "uid://84rfuoql57o49",
+      "kind": "material3D",
+      "path": "content/outline-through-wall.json"
+    },
+    {
+      "id": "outline-through-wall-pass",
+      "uid": "uid://43mjici9kc955",
+      "kind": "material3D",
+      "path": "content/outline-through-wall-pass.json"
+    },
+    {
+      "id": "hit-flash",
+      "uid": "uid://58cuctl0tvb3q",
+      "kind": "material3D",
+      "path": "content/hit-flash.json"
+    },
+    {
+      "id": "hit-flash-pass",
+      "uid": "uid://5eqftt3q2ojg8",
+      "kind": "material3D",
+      "path": "content/hit-flash-pass.json"
+    },
+    {
+      "id": "rim-highlight",
+      "uid": "uid://56m6236rmlocd",
+      "kind": "material3D",
+      "path": "content/rim-highlight.json"
+    },
+    {
+      "id": "rim-highlight-pass",
+      "uid": "uid://4h9ftm2grv74p",
+      "kind": "material3D",
+      "path": "content/rim-highlight-pass.json"
+    },
+    {
+      "id": "x-ray",
+      "uid": "uid://3p9kkso78gqa9",
+      "kind": "material3D",
+      "path": "content/x-ray.json"
+    },
+    {
+      "id": "x-ray-pass",
+      "uid": "uid://aj5tub5fia9f5",
+      "kind": "material3D",
+      "path": "content/x-ray-pass.json"
+    },
+    {
       "id": "stage",
       "uid": "uid://9n3j57scc0ed1",
       "kind": "scene3D",

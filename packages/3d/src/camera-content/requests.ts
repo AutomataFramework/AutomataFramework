@@ -12,7 +12,11 @@ export type CameraPose = {
   pitch: number
 }
 /** Pairs a named camera mode with its current pose. */
-export type CameraRig = { readonly id: string; mode: CameraMode; readonly pose: DeepReadonly<CameraPose> }
+export type CameraRig = import('../camera-physical/schema.ts').CameraPresentation & {
+  readonly id: string
+  mode: CameraMode
+  readonly pose: DeepReadonly<CameraPose>
+}
 /** Frames a camera shot with explicit coordinates or a named scene object. */
 export type CameraShot =
   | { position3D: Vector3D; target3D: Vector3D; projection?: Projection | undefined }

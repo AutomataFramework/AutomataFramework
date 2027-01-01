@@ -27,4 +27,20 @@ A second camera shows the same sparks even at Low quality. Both cameras share th
 
 The budget starts at zero. Low allows zero, Medium allows 4,096, High allows 16,384 and Ultra allows 65,536. Without compute, or with the budget at zero, the renderer draws the sampled sparks in one instanced batch per burst. A still burst stays at the origin. A burst marked `none` disappears when the player requests less motion.
 
-Only `gpu.count` affects drawing in this version. The file also accepts trail, collision, bounce, child and pull settings for future effects.
+## Bounce sparks and leave a trail
+
+Replace the sparks file's `gpu` block with this one.
+
+```json
+{
+  "count": 256,
+  "trail": { "points": 8, "width": 0.04 },
+  "collide": "height",
+  "bounce": 0.6,
+  "pulls": [{ "position3D": [0, 2, 0], "strength": 4, "radius": 3 }]
+}
+```
+
+Each ribbon joins the last eight positions and spans four centimetres. The sparks bounce off the top surface of the built sector and rebound at 60% of their downward speed. Use `"depth"` for surfaces visible to the camera in the previous frame. Use `"none"` to turn collision off.
+
+The field attracts sparks within three metres of its centre. A negative strength repels them. Add up to four fields. To burst into a different colour, register another emitter named `flash` with a different palette and add `"child": "flash"` to the parent's `gpu` block. Each spark starts a burst where it dies, up to the remaining budget. Children do not start another generation.

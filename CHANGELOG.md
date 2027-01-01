@@ -7,7 +7,27 @@
 - Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.
 - Choose `projection: "triplanar"` for steep or curved surfaces and `tiling: "broken"` for large areas. Physical, retro and painted lighting keep the original UVs and plain tiling by default.
 
-<!-- Public API: 040f454f9d79512dc61b92b28d507d45b139c57b69cc694fa4df6c005fd45c9c -->
+<!-- Public API: c7abd0e3d501dafaedd608702c8f55474709974c04c8d523a341b6bbabbe8ab8 -->
+
+### Camera atmospheres and exposure
+
+- Set `atmosphere` on a camera rig or second view to give it its own sky and fog. Add `atmosphereVolume3D` to a scene object to blend selected groups as the camera enters it. The baker still uses the scene atmosphere.
+- Set `physical` on a rig with aperture (f-number), shutter (seconds) and sensitivity (ISO) to replace automatic exposure. Omit it to keep the current meter.
+
+<!-- Public API: f6d09c56fb552cf6d5222ef04d81af477addfdcff2072a2e312dc830a04c52a0 -->
+
+### Five 3D material recipes
+
+- Try `outline-hull`, `outline-through-wall`, `hit-flash`, `rim-highlight` and `x-ray` at `/looks/?station=material-recipes`. Set `recipe` to choose one.
+- A mesh material can now draw a flat `overlay` with optional additive blending, a Fresnel rim and an instance strength slot. Hit flashes read slot 0 and rim highlights read slot 1. Existing materials keep their shading.
+
+<!-- Public API: 240fe64d1215f1d7ca8ab8b84d82951a27f8a3f531a49410c204afe82d833c26 -->
+
+### Global light
+
+- Set `globalLight` to `probes` on High or Ultra to sample the baked light field per pixel. Ultra also offers `screen` for colour bleed from nearby surfaces. It falls back to probes unless WebGPU can render to `rg11b10ufloat`. All presets keep `baked` by default.
+
+<!-- Public API: 1a71216a3832d4c754621bbb573256265145caa2f23f7cc556458a0509f0ef32 -->
 
 ### Grass and foliage
 
@@ -18,6 +38,12 @@
 ### Indirect mesh draws
 
 - Set `gpuCulling` to `true` at Medium or higher to cull rigid meshes on WebGPU. A stable view can skip instances hidden behind opaque surfaces. All presets leave it off. WebGL2 keeps CPU frustum and sector culling with direct draws.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### GPU particle effects
+
+- Add `trail`, `collide`, `bounce`, `pulls` or `child` inside an emitter's `gpu` block to draw ribbons, bounce off visible or baked surfaces, attract or repel particles and start bursts where sparks die. The [sparks example](docs/examples/emitters.md) shows the settings. CPU sampling stays unchanged.
 
 <!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
 

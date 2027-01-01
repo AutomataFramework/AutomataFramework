@@ -21,6 +21,7 @@ const passNotes = {
   lightmapFilter: engineOnly,
   specularAntiAliasing: engineOnly,
   clouds: engineOnly,
+  globalLight: engineOnly,
   sky: engineOnly,
 } as const satisfies Record<
   keyof LaterPasses,

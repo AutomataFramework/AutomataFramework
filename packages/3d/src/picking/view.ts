@@ -1,3 +1,4 @@
+import { pickingDepth } from '../render-graph/order/owners.ts'
 import { Matrix4, Vector3 } from 'three/webgpu'
 import { distance3D, subtract3D, normalize3D, type Entity } from '@automataframework/core'
 import { unpackDepth, unpackOwner, type RenderOwner } from '@automataframework/core/render'
@@ -9,6 +10,7 @@ import type { MeshView } from './editor.ts'
 
 export function pickingView(owner: RenderOwner, { draws, camera, width, height }: FrameView3D): MeshView {
   const inverse = new Matrix4().fromArray(draws.projection).invert()
+  const originalDepth = pickingDepth.get(draws)
   const mesh = meshRays(draws, inverse)
   const cards = [...(draws.raw ?? []), ...draws.faded.flatMap((group) => group.draws)].flatMap(
     (batch) => spriteBatch.get(batch) ?? [],
@@ -36,9 +38,10 @@ export function pickingView(owner: RenderOwner, { draws, camera, width, height }
     },
     async object(x, y) {
       const pixel = { x: Math.floor(x * width), y: Math.floor(y * height) }
-      const [labels, depth] = await Promise.all(
-        ['owner', 'depth'].map((name) => owner.read(owner.targets.get(name), pixel)),
-      )
+      const [labels, depth] = await Promise.all([
+        owner.read(owner.targets.get('owner'), pixel),
+        owner.read(originalDepth ?? owner.targets.get('depth'), pixel),
+      ])
       const ray = line(x, y)
       const result = mesh.originalHit(ray, unpackOwner(labels!)[0]!)
       let id = result.id

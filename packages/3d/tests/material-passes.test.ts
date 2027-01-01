@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test'
 import type { Renderer } from '@automataframework/core'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
-import { Matrix4 } from 'three/webgpu'
+import { Matrix4, Mesh, Scene, Camera, Vector4 } from 'three/webgpu'
 import { drawing3D } from '../src/draw/draw.ts'
 import { drawBox } from '../src/draw/commands.ts'
 import { geometryFor } from '../src/figure-draw/render/geometry.ts'
 import { batchStore3D } from '../src/geometry/batches.ts'
+import { ownerDraw, solidOwners } from '../src/render-graph/order/owners.ts'
 import { meshRays } from '../src/picking/meshes.ts'
 import { fixtureRenderer } from './lib/renderer.ts'
 import { manifest } from './lib/blockout/game.ts'
@@ -177,4 +178,52 @@ test('warmPipelines receives all three passes for the forward mesh before the fi
   expect(forward.some((id) => id.includes('cull back'))).toBe(true)
   expect(forward.some((id) => id.includes('GROW') && id.includes('cull front'))).toBe(true)
   expect(forward.some((id) => id.includes('depth farther') && !id.includes('depth write'))).toBe(true)
+})
+
+test('linked draws preserve the previous owner, share depth and resume writing for the next solid', () => {
+  const scene = new Scene()
+  const wall = new Mesh()
+  const outline = new Mesh()
+  const next = new Mesh()
+  wall.renderOrder = 1
+  outline.renderOrder = 2
+  next.renderOrder = 3
+  scene.add(next, wall, outline)
+  const live = { name: 'owner' }
+  const depth = { name: 'depth' }
+  const colour = { name: 'colour' }
+  const target = { viewport: new Vector4(), parts: [colour, live], depth }
+  let current = target
+  const labels = new Map([[live, 0]])
+  const writes: number[] = []
+  const renderer = {
+    autoClear: true,
+    getRenderTarget: () => current,
+    setRenderTarget(value: typeof target) {
+      current = value
+    },
+    render() {
+      expect(current.depth).toBe(depth)
+      expect(current.parts[0]).toBe(colour)
+      if (this.autoClear) labels.set(live, 0)
+      for (const child of scene.children) {
+        labels.set(current.parts[1]!, child.renderOrder)
+        writes.push(labels.get(live)!)
+      }
+    },
+  }
+  const owner = {
+    renderer,
+    targets: { get: (name: string) => target.parts.find((part) => part.name === name) ?? depth },
+    target: (parts: typeof target.parts, buffer: typeof depth) => ({ parts, depth: buffer, viewport: new Vector4() }),
+    texture: () => ({ name: 'owner', destroy() {} }),
+  } as unknown as RenderOwner
+  const pass = solidOwners(owner, ['colour', 'owner'], 'depth')
+  ownerDraw(owner, outline, { linked: true }, {}, mesh, {})
+  pass.draw(scene, new Camera(), frame(16, 16).draws)
+  expect(writes).toEqual([1, 1, 3])
+  expect(current).toBe(target)
+  expect(renderer.autoClear).toBe(true)
+  expect(scene.children).toEqual([next, wall, outline])
+  pass.destroy()
 })

@@ -1,3 +1,4 @@
+import { passOf } from '../../material-draw/passes/chain.ts'
 import { bindPass } from '../../material-draw/passes/draw.ts'
 import { cardLayer } from '../../figure-draw/parts/cards.ts'
 import { bufferKey, liveBuffers } from '../../figure-draw/parts/buffers.ts'
@@ -39,6 +40,7 @@ type Command = {
   unlit?: boolean
 }
 export type Surface = ReturnType<typeof bindPass> & {
+  linked: boolean
   shadowOnly?: Batch['geometry']['shadowOnly']
   stencil?: import('../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
@@ -282,6 +284,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       ...(indexed && { castsShadow: false }),
       ...(cards && { castsShadow: cards.castsShadow }),
       geometry: mesh.geometry,
+      linked: !!(batch && passOf.get(batch)?.linked),
       ...bindPass(batch, bindSheet(bound, rows, cloth), features, inputs),
       features,
       inputs,

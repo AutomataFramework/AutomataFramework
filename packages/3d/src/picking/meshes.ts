@@ -54,28 +54,20 @@ export function meshRays(draws: DrawList, inverse: Matrix4) {
     }
     return nearest
   }
-  // The colour pass can cover a wall or extend beyond the original outline.
+  // The owner attachment includes static surfaces and custom draws that have no ray geometry.
   function originalHit(ray: Ray, label: number) {
-    if (!effects.has(label)) return { id: label, hit: label ? hitOwner(ray, label) : null, original: false }
-    let id = 0
-    let hit: RayCollision = null
-    for (const owner of objects.keys()) {
-      const candidate = hitOwner(ray, owner)
-      if (candidate && (!hit || candidate.distance < hit.distance)) {
-        hit = candidate
-        id = owner
-      }
-    }
+    let hit = label ? hitOwner(ray, label) : null
+    if (!effects.has(label)) return { id: label, hit, original: false }
     for (const { owner, model, pose } of figures) {
+      if (owner !== label) continue
       const geometry = pose()
       if (!geometry) continue
       const candidate = meshHit(ray, geometry, model)
       if (candidate && (!hit || candidate.distance < hit.distance)) {
         hit = candidate
-        id = owner
       }
     }
-    return { id, hit, original: true }
+    return { id: hit ? label : 0, hit, original: true }
   }
   function shapes() {
     return Array.from(objects).flatMap(([owner, parts]) => {

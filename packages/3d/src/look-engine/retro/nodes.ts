@@ -30,7 +30,6 @@ import type { Command3D } from '../../retro/scene/scene.ts'
 import { rain3D } from '../../retro/scene/rain.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
-export { openPixelFilter } from '../../pixel-grid/filter.ts'
 export { retroDefaults } from '../grid/settings.ts'
 export const sources = [sprite, sceneShader, decal, meshShader, splat, rain] as const
 
@@ -42,7 +41,7 @@ export function retroStages(
   orthographic = false,
   gridLines = 0,
   current?: () => FrameLook3D | undefined,
-  pixelGrid?: Float32Array,
+  geometryGrid?: import('../features/grid.ts').GeometryGrid,
   destination?: {
     outputs: string[]
     bindings: Record<string, Float32Array>
@@ -83,7 +82,7 @@ export function retroStages(
   const pools = [opaque, transparent, ...shadows.pools, cards]
   targets.add('colour', { format: destination && passes?.hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
-  targets.add('owner', { format: 'rgba8unorm' })
+  targets.add('owner', { format: 'rgba8unorm', history: !!geometryGrid?.snap && passes?.antiAliasing === 'temporal' })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const screen =
     destination && passes?.post === 'film'
@@ -105,7 +104,7 @@ export function retroStages(
     update(frame) {
       const { camera, width, height, photo } = frame
       let { draws } = frame
-      pixelGrid?.set([width, height])
+      geometryGrid?.update(width, height)
       viewport[2] = width
       viewport[3] = height
       vertexLightRequested.delete(draws)
@@ -157,14 +156,14 @@ export function retroStages(
           surfaceFeatures.push('CLOUD_SHADOW')
         const painted = paint(source.features, surfaceFeatures, !!inputs.painted)
         if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
-        if (pixelGrid && source.features.includes('PIXEL_GRID')) surfaceFeatures.push('PIXEL_GRID')
+        if (geometryGrid) surfaceFeatures.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
           ...inputs,
           ...destination?.bindings,
           ...(painted && { paintControls: painted }),
-          ...(pixelGrid && { pixelGrid }),
+          ...geometryGrid?.inputs,
           draw,
           lights,
           environment: grid,

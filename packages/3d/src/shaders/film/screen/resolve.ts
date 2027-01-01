@@ -58,10 +58,15 @@ export const filmPresent: ShaderSource = {
 }
 export const filmTemporal: ShaderSource = {
   name: 'modern temporal aa',
-  features: [],
+  features: ['SNAPPED_HISTORY'],
   parameters: [],
-  inputs: [filmInput, ...pictures('image', 'velocity', 'history')],
-  build: ({ input }) => ({
+  inputs: [
+    filmInput,
+    ...pictures('image', 'velocity', 'history'),
+    { name: 'owner', type: 'texture', feature: 'SNAPPED_HISTORY' },
+    { name: 'priorOwner', type: 'texture', feature: 'SNAPPED_HISTORY' },
+  ],
+  build: ({ input, choice }) => ({
     colour: Fn(() => {
       const image = imageAt(input)
       const centre = pixelAt(image)
@@ -81,9 +86,13 @@ export const filmTemporal: ShaderSource = {
       const last = imageAt(input, 'history').sample(prior).level(float(0)).rgb
       const colour = last.clamp(centre.rgb.min(mean.sub(spread)), centre.rgb.max(mean.add(spread)))
       const weight = exp(length(motion).mul(-12)).mul(0.87)
-      return onScreen(prior)
-        .and(frame(input).hasPreviousFrame.notEqual(0))
-        .select(vec4(mix(centre.rgb, colour, weight), 1), centre)
+      const valid = onScreen(prior).and(frame(input).hasPreviousFrame.notEqual(0))
+      const resolved = vec4(mix(centre.rgb, colour, weight), 1)
+      if (!choice.features.includes('SNAPPED_HISTORY')) return valid.select(resolved, centre)
+      // A grid step exposes background pixels whose own velocity cannot describe the occluder.
+      const owner = pixelAt(imageAt(input, 'owner'))
+      const previous = imageAt(input, 'priorOwner').sample(prior).level(float(0))
+      return valid.and(owner.equal(previous).all()).select(resolved, centre)
     })(),
   }),
 }

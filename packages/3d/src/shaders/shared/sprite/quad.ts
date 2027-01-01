@@ -78,7 +78,10 @@ export function spriteFinish(
   return { pigment, rough, emission: input('emission') as Node<'vec3'> }
 }
 
-export function spriteVertex(context: ShaderContext & { ink?: Node<'vec4'> }) {
+export function spriteVertex(
+  context: ShaderContext & { ink?: Node<'vec4'> },
+  project?: (place: Node<'vec3'>, uv: Node<'vec2'>) => Node<'vec2'>,
+) {
   const { input } = context
   const corner = attribute<'vec3'>('position', 'vec3').xy
   const centre = attribute<'vec3'>('centre', 'vec3')
@@ -87,8 +90,14 @@ export function spriteVertex(context: ShaderContext & { ink?: Node<'vec4'> }) {
   const offset = axes.xy.mul(corner).add(axes.zw)
   const place = centre.add(across.mul(offset.x)).add(vertical.mul(offset.y))
   const threshold = varying(attribute<'float'>('cutout', 'float'))
-  const sample = quadCard.build({ ...context, input: (key) => input(key === 'transform' ? 'spriteView' : key) })
-    .colour as Node<'vec4'>
+  const region = attribute<'vec2'>('region', 'vec2')
+  const local = corner.add(1).mul(0.5)
+  const uv = vec2(region.x.add(local.x.mul(region.y)), local.y)
+  const warped = context.choice.features.includes('AFFINE_WARP') && project?.(place, uv)
+  const sample = warped
+    ? (input('picture') as TextureNode).sample(warped).mul(varying(attribute<'vec4'>('tint', 'vec4')))
+    : (quadCard.build({ ...context, input: (key) => input(key === 'transform' ? 'spriteView' : key) })
+        .colour as Node<'vec4'>)
   const texel = Fn(() => {
     const ink = (context.ink ? sample.mul(context.ink) : sample).toVar()
     const opacity = ink.a.mul(alpha)
@@ -99,10 +108,12 @@ export function spriteVertex(context: ShaderContext & { ink?: Node<'vec4'> }) {
   // The normal uses the same atlas region, without multiplying by the colour tint.
   const map = input('normalMap') as TextureNode
   if (context.choice.features.includes('LINEAR')) map.value.minFilter = map.value.magFilter = LinearFilter
-  const region = attribute<'vec2'>('region', 'vec2')
-  const local = corner.add(1).mul(0.5)
+  if (warped && context.choice.features.includes('LINEAR')) {
+    const image = input('picture') as TextureNode
+    image.value.minFilter = image.value.magFilter = LinearFilter
+  }
   const delta = map
-    .sample(varying(vec2(region.x.add(local.x.mul(region.y)), local.y)))
+    .sample(warped || varying(uv))
     .xy.mul(255)
     .sub(128)
     .div(127)

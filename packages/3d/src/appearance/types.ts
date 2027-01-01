@@ -22,6 +22,10 @@ export type LookSettings = {
   passes: Readonly<Record<QualityLevel, PassSettings>>
   painted?: import('./later/vertex.ts').Painted
   gridLines?: number
+  /** Virtual scanlines for vertex rounding. Zero disables the pixel filter's snap. */
+  vertexSnap?: number
+  /** Share of affine texture interpolation. Zero keeps perspective correction. */
+  affineWarp?: number
   jitter?: boolean
   ditherFades?: boolean
   splatSky?: number

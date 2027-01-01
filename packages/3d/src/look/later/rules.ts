@@ -25,7 +25,9 @@ export const traceTable: Record<Setting, Row> = {
   edges: allLights,
   outlineSeams: allLights,
   bloomKeys: { plain: 'unread', retro: 'read', physical: 'read' },
-  ditherFades: { plain: 'read', retro: 'read', physical: 'unread' },
+  vertexSnap: allLights,
+  affineWarp: allLights,
+  ditherFades: allLights,
   translucentSplats: allLights,
   shadowCascades: lit((passes) =>
     passes.sunShadow === 'cascades' || (passes.sunShadow === 'map' && !passes.shadowCascades) ? 'read' : 'unread',

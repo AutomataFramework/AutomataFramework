@@ -221,6 +221,49 @@ test('U2b records all three new post combinations on each backend', () => {
     })
 })
 
+test('U2c covers the grid on every forward program and records both backends', () => {
+  const { grid } = snapshot('frames-unify-2')
+  const programs: string[] = snapshot('shaders-unify')
+  for (const renderer of ['webgpu', 'webgl2']) {
+    const rows = programs.filter(
+      (line) =>
+        line.startsWith(renderer + ' | forward ') &&
+        line.includes(' | VERTEX_SNAP | ') &&
+        line.includes(' | AFFINE_WARP | '),
+    )
+    for (const kind of ['scene', 'decal', 'pond', 'mesh', 'splat', 'sprite', 'rain']) {
+      const variants = rows.filter((line) => line.includes(' | forward ' + kind + ' | '))
+      const lighting = variants.map((line) =>
+        line.includes(' | PHYSICAL | ') ? 'physical' : line.includes(' | PAINTED | ') ? 'painted' : 'retro',
+      )
+      expect([...new Set(lighting)].toSorted(), renderer + ' ' + kind).toEqual(['painted', 'physical', 'retro'])
+    }
+    for (const picture of [
+      'physical-on',
+      'retro-on',
+      'painted-on',
+      'fade-on',
+      'fade-mesh',
+      'fade-splat',
+      'fade-sprite',
+      'grid-exact',
+      'grid-table',
+      'temporal-pan',
+    ]) {
+      const key = renderer + '/grid-board/' + picture
+      const frame = grid[key]
+      expect(frame, key).toMatchObject({
+        status: 'provisional',
+        unit: 'U2c',
+        renderer,
+        width: 640,
+        height: 360,
+      })
+      expect(frame.presented, key).toMatch(/^[a-f0-9]{64}$/)
+    }
+  }
+})
+
 test('U2d records each shadow and water switch on both backends', () => {
   const { goldens } = snapshot('frames-unify-2')
   expect(Object.keys(goldens)).toHaveLength(52)

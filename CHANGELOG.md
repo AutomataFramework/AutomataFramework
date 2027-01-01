@@ -6,7 +6,13 @@
 
 - Choose a fitted sun map, cascades or no sun shadows with `sunShadow`. Retro and painted lighting now accept shadow-casting lamps and refractive water. Pass a basin to `createLook` and switch on `refraction` for screen or film.
 
-<!-- Public API: 959cd34495d7176a642e76f253a90bc191ec5a3f52b900280a9661805cdb34e3 -->
+<!-- Public API: eac95bdc72b6b0b029fea760bd561042650a60d97da89943d479c33c769e2b2e -->
+
+### Grid and palette controls for 3D looks
+
+- Set `vertexSnap` to a virtual height in scanlines and `affineWarp` to a share from zero to one. Each setting overrides its pixel filter control. Retro, painted and physical looks can combine them with `gridLines`, the pixel and palette filters, and `ditherFades` for ordered coverage.
+
+<!-- Public API: eac95bdc72b6b0b029fea760bd561042650a60d97da89943d479c33c769e2b2e -->
 
 ### Replay a light bake
 

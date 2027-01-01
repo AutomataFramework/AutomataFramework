@@ -10,6 +10,8 @@ link('RETRO', {
   splat: buildRetroSplat,
   sprite: buildRetroSprite,
   scene: buildRetroScene,
+  // Retro water uses the ordinary textured scene mesh.
+  pond: buildRetroScene,
   decal: buildRetroDecal,
   rain: buildRetroRain,
 })

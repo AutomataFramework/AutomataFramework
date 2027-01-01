@@ -111,14 +111,20 @@ test('only changed retro omissions reach the stage and authored notes name each 
 })
 
 test('physical notes keep conditional settings in order and report the missing bloom input', () => {
-  const look = { ...lookPresets.modern, edges: true, ditherFades: false, jitter: true }
+  const look = {
+    ...lookPresets.modern,
+    edges: true,
+    ditherFades: false,
+    vertexSnap: 120,
+    affineWarp: 0.75,
+    jitter: true,
+  }
   const low = { exposure: 'bloom-histogram' as const, resolutionScale: 0.75 }
   expect(passNotes3D(look, { ...qualityPresets.low, ...low })).toEqual({
-    unread: ['ditherFades', 'caustics', 'waves', 'specularOcclusion'],
+    unread: ['caustics', 'waves', 'specularOcclusion'],
     omitted: { exposure: { node: 'histogram', input: 'bloom-down-1' } },
   })
   expect(lookNotes({ ...look, passes: { low } })).toEqual([
-    'ditherFades is unread.',
     'passes.low.exposure: omitted histogram (missing input "bloom-down-1").',
   ])
 })

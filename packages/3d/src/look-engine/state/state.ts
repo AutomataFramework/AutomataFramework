@@ -139,7 +139,7 @@ function createState(entry: Open): Runtime {
     if (toggleWater || 'lightmap' in next || 'bindProbes' in next) version++
   }
   function register(open: Open) {
-    if (open.filter) filters.push(open.filter)
+    if (open.filter && !filters.length) filters.push(open.filter)
     sources.push(...open.stages.sources)
     if ('retro' in open) {
       screen = open.stages

@@ -88,6 +88,11 @@ test('RST-45 single-look games never bundle the other renderer', async () => {
       )
       const code = chunks.map((chunk) => chunk.code).join('\n')
       expect(files.some((file) => file.includes('/3d/dist/'))).toBe(true)
+      for (const folder of rendererFolders.shared)
+        expect(
+          files.some((file) => file.includes('/3d/dist/' + folder + '/')),
+          look + ' includes ' + folder,
+        ).toBe(look !== 'plain')
       for (const name of ['modern', 'vintage'] as const) {
         const folders = [...rendererFolders[name], name === 'vintage' ? 'shaders/retro' : 'shaders/physical']
         const shader = shaders[name]

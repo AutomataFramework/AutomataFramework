@@ -52,6 +52,7 @@ export type View = {
   lights: Float32Array<ArrayBuffer>
   surfaces: readonly Surface[]
   dynamic?: boolean
+  snapped?: boolean
   orthographic?: boolean
   deband?: boolean
   edges?: boolean
@@ -237,6 +238,7 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
   const outputs = forwardOutputs(settings, settings.extra)
   for (const name of outputs)
     targets.add(name, {
+      history: name === 'owner' && !!view.snapped && settings.antiAliasing === 'temporal',
       format:
         name === 'velocity' ? 'rg16float' : name === 'normal' && settings.contactShadows ? 'rgba16float' : 'rgba8unorm',
     })

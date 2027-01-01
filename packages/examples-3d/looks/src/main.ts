@@ -85,10 +85,12 @@ async function start() {
     )
       stage.setLook3D({ lighting: painted ? 'painted' : 'retro', painted: { vertexLamps: vertexLight !== 'painted' } })
     const pixel = query.get('pixel')
-    if (controls.active() === 'vintage' && (pixel === 'low' || pixel === 'high')) {
+    if (controls.active() !== 'plain' && (pixel === 'low' || pixel === 'high')) {
       const { gridLines, filters } = pixel === 'low' ? vintageLowPixel : vintageHighPixel
       stage.setLook3D({ gridLines: gridLines!, filters })
     }
+    if (controls.active() !== 'plain' && query.get('grid') === '1')
+      stage.setLook3D({ vertexSnap: 120, affineWarp: 0.75, ditherFades: true })
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
     if (seams || distance) {

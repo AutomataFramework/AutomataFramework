@@ -1,3 +1,4 @@
+import { warp } from '../../geometry/grid.ts'
 import { cornerOcclusion } from '../../shared/corners.ts'
 import { faceViewer, glassSurface } from '../../surface/glass.ts'
 import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
@@ -57,6 +58,7 @@ export function studioLobe(view: Triple, normal: Triple, rough: Scalar) {
 }
 function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const { draw, film, lights } = data
+  const blend = context.choice.features.includes('BLEND_FADES')
   const { point, axis, tangent, sky, uv } = v
   const sceneDraw = physicalSceneSlots(draw)
   // Shell floors use +Z for increasing V, opposite cross(+Y, +X).
@@ -84,7 +86,10 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     const flat = wornLinearColour(sceneDraw.albedo.mul(pigment.rgb), uv, footprint, draw(mapRows.surface.index).w)
     const base = wetColour(maps.enabled.select(maps.colour(sceneDraw.albedo), flat).max(0), wet.w).toVar()
     const fragmentNormal = surfaceNormal.toVar()
-    Discard(sceneDraw.opacity.lessThan(0.99).and(sceneDraw.opacity.lessThan(bayerThreshold(screenCoordinate.xy))))
+    if (context.choice.features.includes('DITHER_FADES'))
+      Discard(sceneDraw.opacity.oneMinus().greaterThan(bayerThreshold(screenCoordinate.xy)))
+    else if (!blend)
+      Discard(sceneDraw.opacity.lessThan(0.99).and(sceneDraw.opacity.lessThan(bayerThreshold(screenCoordinate.xy))))
     Discard(sceneDraw.hasLightmapRegion.greaterThan(0).and(glass.not()).and(dot(axis, view).lessThan(0)))
     Discard(sceneDraw.decalCutout.greaterThan(0).and(pigment.a.lessThan(0.5)))
     const visibility = float(1).toVar()
@@ -137,7 +142,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     normal: surfaceNormal,
     rough: rough.max(0.004),
     colour: colour.rgb,
-    alpha: colour.a,
+    alpha: blend ? colour.a.mul(sceneDraw.opacity) : colour.a,
   })
 }
 
@@ -159,12 +164,12 @@ export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'bui
     const vertex = {
       point: varying(place),
       axis: varying(attribute<'vec3'>('normal', 'vec3')),
-      uv: varying(attribute<'vec2'>('coordinates', 'vec2')),
+      uv: warp(position, context),
       tangent: varying(details(index).xyz),
       atlas: varying(vec2(details(index).w, details(index.add(1)).w)),
       sky: varying(details(index.add(1))),
     }
-    return { position, ...shade(context, data, vertex) }
+    return { position, priorPoint: place, ...shade(context, data, vertex) }
   },
 }
 export const buildPhysicalPond: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
@@ -177,9 +182,10 @@ export const buildPhysicalPond: Pick<ShaderSource, 'features' | 'inputs' | 'buil
     const position = projection(context, data).mul(vec4(place, 1))
     if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
     const point = varying(place)
-    const colour = pondColour(data, varying(uv), point)
+    const colour = pondColour(data, warp(position, context, uv), point)
     return {
       position,
+      priorPoint: place,
       ...surfaceResult(context, data, {
         point,
         prior: point,

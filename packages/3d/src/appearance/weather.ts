@@ -1,6 +1,7 @@
 import { clamp } from '@automataframework/core'
 import type { GradeControl, GradeSettings } from '@automataframework/core'
 import type { Atmosphere, LookSettings } from './types.ts'
+import { attachment } from '../geometry/attachment.ts'
 import { blendFog, blendWeather, interpolation } from '../sky/clock/blend.ts'
 
 /**
@@ -18,6 +19,9 @@ export function gradeOf(look: LookSettings, air: Atmosphere): GradeSettings {
 export function grow(previous: number, rain: number, seconds: number) {
   return clamp(previous + Math.max(0, seconds) * (rain > 0 ? 1 / 90 : -1 / 240))
 }
+
+type Environment = NonNullable<Atmosphere['environment']>
+export const copyEnvironment = attachment<Environment, (destination: Environment) => void>()
 
 const neutral: GradeSettings = { gamma: 1, gain: 1, sharpness: 0.24 }
 /**
@@ -43,9 +47,24 @@ export function blendAtmosphere(from: Atmosphere, to: Atmosphere, strength: numb
   }
   const gains = { ...from.gains }
   for (const key of Object.keys(gains) as (keyof typeof gains)[]) gains[key] = mix(from.gains[key], to.gains[key])
+  const { environment: first, ...air } = from
+  const second = to.environment
+  let environment = share < 0.5 ? first : second
+  if (first && second && first.map === second.map) {
+    const start = first.turn ?? 0
+    const delta = (((second.turn ?? 0) - start + 540) % 360) - 180
+    environment = {
+      map: first.map,
+      strength: mix(first.strength ?? 1, second.strength ?? 1),
+      turn: (start + mix(0, delta) + 360) % 360,
+    }
+    const copy = copyEnvironment.get(first) ?? copyEnvironment.get(second)
+    copy?.(environment)
+  }
   const sun = blendSun(from.sun, to.sun, mix)
   return {
-    ...from,
+    ...air,
+    ...(environment && { environment }),
     ...blendWeather(from, to, blend),
     sky: {
       top: colour(from.sky.top, to.sky.top),

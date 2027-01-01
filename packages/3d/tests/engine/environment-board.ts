@@ -52,16 +52,18 @@ export const board = (api: Api) =>
   withOwner(api, async (owner) => {
     const atmospheres = new Map<string, Atmosphere>()
     const modes = ['default', 'hdr', 'hdr-turned', 'hdr-strong', 'exr']
-    for (const id of modes) {
+    const baked = ['baked', 'baked-half', 'baked-weak']
+    for (const id of [...modes, ...baked]) {
       const air = structuredClone(atmospherePresets['vintage-day']!)
       air.sun = { ...atmospherePresets.day!.sun!, lux: 2500 }
       air.fog.density = 0
       air.ambientStrength = 1
+      if (id === 'baked-half') air.gains.bounce = 0.5
       if (id !== 'default')
         air.environment = {
           map: id === 'exr' ? 'lime.exr' : 'split.hdr',
           turn: id === 'hdr-turned' ? 180 : 0,
-          strength: id === 'hdr-strong' ? 2.5 : 1,
+          strength: id === 'hdr-strong' ? 2.5 : id === 'baked-weak' ? 0.5 : 1,
         }
       atmospheres.set(id, { ...air, id })
     }
@@ -73,10 +75,11 @@ export const board = (api: Api) =>
       manifest,
       async (path) => new Blob([path.endsWith('.hdr') ? hdr([178, 48, 12, 128, 10, 52, 153, 128]) : exr()]),
     )
-    const { graph, selection, problems, matrix, solid, shot } = await courtyard(
+    const scene = subjects()
+    const { graph, selection, problems, matrix, solid, shot, studioControls } = await courtyard(
       owner,
       { looks: new Map(), atmospheres },
-      subjects(),
+      scene,
     )
     graph.sync(selection, 'medium')
     const results = []
@@ -84,7 +87,14 @@ export const board = (api: Api) =>
       graph.controls.resize(width, height)
       for (const lighting of ['physical', 'retro', 'painted'] as const) {
         const preset = lighting === 'physical' ? modern : vintage
-        for (const mode of [...modes, 'default']) {
+        const cases = [...modes, 'default']
+        if (lighting === 'physical') cases.push(...baked)
+        for (const mode of cases) {
+          if (mode === 'baked') {
+            const atlas = { width: 1, height: 1, bytes: new Uint8Array([16, 16, 16, 255]) }
+            // oxlint-disable-next-line no-await-in-loop -- Switch the matte sphere to baked lighting after the dynamic cases.
+            await studioControls.update({ bakedMeshes: new Map([[scene.built.meshes[1]!, atlas]]) })
+          }
           const medium = {
             ...preset.passes.medium,
             antiAliasing: 'off' as const,

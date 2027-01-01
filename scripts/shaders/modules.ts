@@ -273,7 +273,10 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       const retro = base.mode === 'RETRO'
       const painted = retro && base.flags?.includes('PAINTED')
       for (const mode of painted ? [[], ['PAINTED']] : [[]]) {
-        if (base.source === family.scene) {
+        if (
+          base.source === family.scene ||
+          (base.mode === 'PHYSICAL' && [family.mesh, family.splat, family.sprite].includes(base.source))
+        ) {
           for (const probe of [['PROBE'], ['PROBE', 'MANUAL_PROBE'], ['PANORAMA']])
             builds.push({ ...base, sample: [...mode, 'IBL', ...probe] })
         }

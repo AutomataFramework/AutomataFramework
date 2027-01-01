@@ -136,7 +136,7 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
       const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
       result.assign(shade(bounce.mul(lights.ambientStrength).add(hemi)).mul(diffuse).add(specular.mul(metal).mul(0.65)))
     }).Else(() => {
-      const irradiance = data.probe?.(s.bent) ?? radiance(sky, s.bent, lights.skyMaxLevel)
+      const irradiance = data.probe?.(s.bent).mul(data.film.bounceGain) ?? radiance(sky, s.bent, lights.skyMaxLevel)
       result.assign(
         shade(ambient.add(irradiance.mul(s.sky)))
           .mul(diffuse)
@@ -163,7 +163,7 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
     .mul(base)
     .mul(strength)
     .mul(smoothstep(0.19, 0.54, strength))
-  const sky = data.probe?.(normal) ?? radiance(data.sky, normal, lights.skyMaxLevel).mul(0.12).mul(strength.oneMinus())
+  const sky = data.probe ? vec3(0) : radiance(data.sky, normal, lights.skyMaxLevel).mul(0.12).mul(strength.oneMinus())
   const fill = base.mul(s.sky).mul(normal.y.mul(0.8).add(1)).mul(strength)
   const rim = figureRim(draw).mul(
     smoothstep(
@@ -263,9 +263,9 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
   Fn(() => {
     const { lights, draw, film } = data
     data.direct?.assign(vec3(0))
-    const hemi =
-      data.probe?.(s.normal) ??
-      mix(vec3(0.74, 0.67, 0.61), vec3(0.88, 1, 1.18), s.normal.y.mul(0.5).add(0.5)).mul(film.bounceGain)
+    const hemi = (
+      data.probe?.(s.normal) ?? mix(vec3(0.74, 0.67, 0.61), vec3(0.88, 1, 1.18), s.normal.y.mul(0.5).add(0.5))
+    ).mul(film.bounceGain)
     const common = {
       point: s.point,
       normal: s.normal.toVar(),

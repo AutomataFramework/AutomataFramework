@@ -2,6 +2,7 @@ import type { AssetServer, Loader } from '@automataframework/core'
 import type { DataTexture } from 'three/webgpu'
 import { attachment } from '../geometry/attachment.ts'
 import type { Atmosphere } from '../appearance/types.ts'
+import { copyEnvironment } from '../appearance/weather.ts'
 
 /** A linear, half-float equirectangular picture owned by the asset server. */
 export type EnvironmentMap = { texture: DataTexture; width: number; height: number }
@@ -42,5 +43,12 @@ export function addEnvironmentLoaders(assets: AssetServer): void {
 }
 
 export type Settings = NonNullable<Atmosphere['environment']>
-export const pictures = attachment<Settings, EnvironmentMap>()
+const loaded = attachment<Settings, EnvironmentMap>()
+export const pictures = {
+  get: loaded.get,
+  set(settings: Settings, map: EnvironmentMap) {
+    loaded.set(settings, map)
+    copyEnvironment.set(settings, (destination) => pictures.set(destination, map))
+  },
+}
 export const backends = attachment<EnvironmentMap, typeof import('./gpu.ts')>()

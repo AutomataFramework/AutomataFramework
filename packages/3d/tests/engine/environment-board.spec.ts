@@ -21,6 +21,9 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     expect(backend).toBe(api)
     expect(errors).toEqual([])
     expect(problems).toEqual([])
+    const [full, half, weak] = results.filter((row) => row.mode.startsWith('baked'))
+    expect(half!.matte.sum).toBeCloseTo(weak!.matte.sum, 0)
+    expect(full!.matte.sum).toBeGreaterThan(half!.matte.sum + 5)
     for (const lighting of ['physical', 'retro', 'painted']) {
       const [baseline, map, turned, strong, other, reset] = results.filter((row) => row.lighting === lighting)
       expect(reset!.presented, lighting).toBe(baseline!.presented)

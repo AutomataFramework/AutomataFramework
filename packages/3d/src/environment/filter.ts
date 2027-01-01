@@ -21,12 +21,14 @@ export function filterEnvironment(owner: RenderOwner, map: EnvironmentMap): Filt
   const { compress, prefilter } = backends.get(map)!
   const picture = lowered ? compress(owner, map.texture) : prefilter(owner, map.texture, manual)
   last?.light.destroy()
+  const release = picture.destroy
   function destroy() {
     if (active.get(owner)?.light !== light) return
     active.delete(owner)
     map.texture.removeEventListener('dispose', destroy)
-    picture.destroy()
+    release()
   }
+  picture.destroy = destroy
   const light = { picture, lowered, manual, destroy }
   active.set(owner, { map, light })
   map.texture.addEventListener('dispose', destroy)

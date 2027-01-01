@@ -2,6 +2,7 @@ import { physicalSun } from '../materials/light.ts'
 import type { Vector3D } from '@automataframework/core'
 export type Sun = {
   direction: Vector3D
+  shadowRadius?: number | undefined
   kelvin?: number | undefined
   colour?: string
   linearColour?: readonly [number, number, number] | undefined

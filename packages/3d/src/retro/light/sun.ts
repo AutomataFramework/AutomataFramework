@@ -1,40 +1,27 @@
 import { retroLightLength, retroLightRows } from '../../shaders/retro/light/layout.ts'
 import { floatsPerRow, contactStride } from '../../shaders/shared/layout.ts'
-import { cross, dot, normalize3D, type Vector3D } from '@automataframework/core'
+import { normalize3D, type Vector3D } from '@automataframework/core'
 import { type RetroSettings } from '../../look-engine/grid/settings.ts'
 import { packLamps, type LookLamp } from '../../light/lamps.ts'
 import { retroLamps } from './lights.ts'
-
-export const resolution = 1024
+import { sunMatrix3D } from '../../render-graph/shadows/matrices.ts'
+export { sunMatrix3D } from '../../render-graph/shadows/matrices.ts'
 // The first contact pool uses x and y of its second vector. Reserve z for the scene index.
 export const environmentFlag = retroLightRows.firstStrength.z
-
-// The same signed clip coordinates drive sampling on both devices.
-export function sunMatrix3D(direction: Vector3D, focus: Vector3D, radius: number) {
-  const back = normalize3D(direction)
-  const up = Math.abs(back.y) > 0.99 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 }
-  const right = normalize3D(cross(up, back))
-  const matrix = new Float32Array(16)
-  for (const [row, axis] of [right, cross(back, right), back].entries()) {
-    const scale = (row === 2 ? -0.5 : 1) / radius
-    matrix[row] = axis.x * scale
-    matrix[row + 4] = axis.y * scale
-    matrix[row + 8] = axis.z * scale
-    const offset = -dot(axis, focus) * scale
-    matrix[row + 12] = Math.round(offset * (resolution / 2)) / (resolution / 2)
-  }
-  matrix[15] = 1
-  return matrix
-}
 
 export function lighting3D(
   settings: RetroSettings & { staged?: readonly LookLamp[] },
   focus: Vector3D,
   time = settings.time?.() ?? 0,
+  slots: LookLamp[] = [],
+  limit = 0,
 ) {
   const { sun, pointLights = [], lessMotion, contactPools = [], atmosphere } = settings
   const data = new Float32Array(retroLightLength * floatsPerRow)
-  packLamps(settings.staged ?? retroLamps(pointLights, focus, time, lessMotion), data, (lamp) => lamp.power.retro)
+  const lamps = settings.staged ?? retroLamps(pointLights, focus, time, lessMotion)
+  slots.length = 0
+  for (const lamp of lamps) if (lamp.shadow && slots.length < limit) slots.push(lamp)
+  packLamps(lamps, data, (lamp) => lamp.power.retro, slots)
   const direction = normalize3D(sun?.direction3D ?? { x: -0.58, y: 0.76, z: 0.45 })
   data.set(sunMatrix3D(direction, focus, sun?.shadowRadius ?? 8), retroLightRows.sunProjection.x)
   data.set([direction.x, direction.y, direction.z, sun?.strength ?? 0.43], retroLightRows.sunDirectionStrength.x)

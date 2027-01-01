@@ -148,7 +148,7 @@ function verifyGraph(passes: typeof qualityPresets.low, level: QualityLevel, blo
   const local = Math.ceil(old.localShadows / 4)
   expect(nodes.map((node) => node.name)).toEqual([
     ...(old.clustered ? ['light-clusters'] : []),
-    ...steps('shadow-cascade', old.cascades),
+    ...(retro ? ['shadow'] : steps('shadow-cascade', old.cascades)),
     ...steps('shadow-local', local),
     'forward',
     ...(old.gtao === 'off' ? [] : ['ambient-occlusion', 'blur-x', 'blur-y']),
@@ -160,10 +160,12 @@ function verifyGraph(passes: typeof qualityPresets.low, level: QualityLevel, blo
     ...steps('bloom-up', bloom).toReversed(),
     old.hdr ? 'composite' : 'present',
   ])
-  expect(lights.slice(7, 15)).toEqual(lights3D(qualityPresets[level], {}).data.slice(7, 15))
+  const expected = lights3D(qualityPresets[level], {}).data.slice(7, 15)
+  if (retro) expected.set([8, 0, 0, 0, 1, 1024, 3], 1)
+  expect(lights.slice(7, 15)).toEqual(expected)
   expect(targets.get('shadows')?.size).toEqual({
-    width: old.shadowSize,
-    height: old.shadowSize * (old.cascades + local),
+    width: retro ? 1024 : old.shadowSize,
+    height: retro ? 1024 : old.shadowSize * (old.cascades + local),
   })
   expect(targets.get('colour')?.format).toBe(old.colour)
   expect(targets.get('grid')?.size?.height).toBe(old.clustered ? 32 * Math.ceil(old.lights / 32) : undefined)

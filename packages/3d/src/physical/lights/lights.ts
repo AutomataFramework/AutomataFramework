@@ -21,7 +21,7 @@ export function lights3D(passes: PassSettings, settings: Partial<PhysicalSetting
     ...passes,
     atlases: Math.ceil(passes.localShadows / 4),
     cascades: Math.min(
-      passes.shadowCascades,
+      passes.sunShadow === 'cascades' ? passes.shadowCascades : 0,
       typeof settings.shadowCascades === 'number' ? settings.shadowCascades : 4,
     ),
     cubeSize: passes.skyCubeSize,
@@ -39,7 +39,8 @@ export function lights3D(passes: PassSettings, settings: Partial<PhysicalSetting
   }
   writeSun()
   data.set([Math.log2(caps.cubeSize), ...splits], lightOffset.skyMaxLevel)
-  data.set([caps.cascades, caps.shadowSize, Math.sqrt(caps.pcf), slots.length], lightOffset.cascadeCount)
+  const sunLayers = passes.sunShadow === 'map' ? passes.shadowCascades : caps.cascades
+  data.set([sunLayers, caps.shadowSize, Math.sqrt(caps.pcf), slots.length], lightOffset.cascadeCount)
   function bindPoints() {
     const points = settings.points ?? []
     slots.length = 0

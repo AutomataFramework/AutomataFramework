@@ -100,7 +100,7 @@ export function atmosphere(
   const last = new Vector3()
   const tables = sky?.[0]
   let rebuild = false
-  const shadows = view.retro ? 'shadow' : settings.shadowCascades > 0 ? 'shadows' : undefined
+  const shadows = settings.shadowCascades > 0 ? (view.retro ? 'shadow' : 'shadows') : undefined
   const inputs = new Map<string, TextureNode>()
   const clusters = !view.retro && settings.clusteredLights
   const group: RenderNode = {
@@ -131,6 +131,7 @@ export function atmosphere(
           probes?.attribute,
           shadows ? read(shadows) : undefined,
           clusters ? read('grid') : undefined,
+          settings.sunShadow,
         ),
         blend(grid),
         integrate(grid),

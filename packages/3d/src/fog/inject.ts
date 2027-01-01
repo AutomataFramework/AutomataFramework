@@ -4,12 +4,14 @@ import { recordAt, type Rows, type Scalar, type Triple, type Records } from '../
 import { cellNoise } from '../shaders/shared/hash.ts'
 import { densityAt } from '../shaders/fog/sample.ts'
 import type { lampSlots } from '../shaders/shared/lamps.ts'
+import { sunVisibility } from '../shaders/shared/shadows/visibility.ts'
 import type { Grid } from './grid.ts'
 
 export type FogLighting = (
   read: Rows,
   limit: number,
   orthographic: boolean,
+  mode: 'off' | 'map' | 'cascades',
   shadow?: TextureNode,
   grid?: Records,
 ) => {
@@ -18,7 +20,7 @@ export type FogLighting = (
   ambientStrength: Scalar
   count: Node<'int'>
   pointLight(index: Node<'int'>): ReturnType<typeof lampSlots>
-  visibility(point: Triple): Scalar
+  shadow: Parameters<typeof sunVisibility>[0]
   mask?(point: Triple): ((index: Node<'int'>) => void) | undefined
 }
 
@@ -30,6 +32,7 @@ export function inject(
   probes?: BufferAttribute,
   shadows?: TextureNode,
   clusters?: TextureNode,
+  mode: 'off' | 'map' | 'cascades' = 'cascades',
 ) {
   const buffer = storage(records, 'vec4').toReadOnly()
   const field = probes && storage(probes, 'vec4').toReadOnly()
@@ -38,6 +41,7 @@ export function inject(
     (index) => buffer.element(index),
     limit,
     orthographic,
+    mode,
     shadows,
     clusters && recordAt(clusters),
   )
@@ -55,7 +59,7 @@ export function inject(
         .pow(1.5)
         .mul(4 * Math.PI),
     )
-    const sun = lights.visibility(point)
+    const sun = sunVisibility(lights.shadow, point, lights.direction)
     const illumination = (field ? vec3(0) : ambient).toVar()
     if (field && probes) {
       const sum = float(0).toVar()

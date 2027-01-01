@@ -3,6 +3,8 @@ import { slab3D } from '../../vintage/hall.ts'
 import { expect, test } from 'bun:test'
 import type { RenderType } from '@automataframework/core'
 import { lookPresets, qualityPresets } from '../../../src/scene.ts'
+import { waterChoice } from '../../../src/render-graph/stages/water.ts'
+import { skyCube } from '../../../src/render-graph/sky/cube.ts'
 import { lookFeatures } from '../../../src/look-engine/features/features.ts'
 import { fit } from '../../../src/look-engine/fit/fit.ts'
 import {
@@ -46,9 +48,9 @@ test('feature resolution uses the frame lighting and the enabled pixel filter', 
     fog: 'distance',
     clouds: 'layer',
     sunShadow: 'map',
-    localShadows: 0,
+    localShadows: 4,
     contactShadows: 0,
-    water: false,
+    water: true,
     pixelGrid: 360,
     vertexSnap: 1,
     affineWarp: 0.4,
@@ -177,4 +179,43 @@ test('the selected definition keeps a requested lighting it lists, including in 
   expect(capped.qualities()).toEqual(['low'])
   expect(capped.passes().lights).toBe(qualityPresets.low.lights)
   expect(capped.forView(undefined, 'high', []).passes().lights).toBe(qualityPresets.low.lights)
+})
+
+test('water decodes display colour only when the forward pass writes it', () => {
+  const { low, medium } = qualityPresets
+  expect(waterChoice({ ...medium, post: 'screen' }).features).toContain('DISPLAY')
+  expect(waterChoice({ ...low, post: 'film' }).features).toContain('DISPLAY')
+  expect(waterChoice({ ...medium, post: 'film' }).features).not.toContain('DISPLAY')
+  expect(waterChoice({ ...low, post: 'film', ambientOcclusion: 'half' }).features).not.toContain('DISPLAY')
+})
+
+test('sky consumers share a graph texture until the last stage releases it', () => {
+  let count = 0
+  const owner = {
+    targets: {},
+    texture() {
+      count++
+      return {
+        destroy() {
+          count--
+        },
+      }
+    },
+  } as unknown as RenderType<'owner'>
+  const sky = skyCube(owner, 64)
+  const water = skyCube(owner, 64)
+  const other = skyCube({ ...owner, targets: { ...owner.targets } }, 64)
+  expect(water.sky).toBe(sky.sky)
+  expect(other.sky).not.toBe(sky.sky)
+  expect(count).toBe(2)
+  sky.destroy()
+  sky.destroy()
+  expect(count).toBe(2)
+  other.destroy()
+  water.destroy()
+  expect(count).toBe(0)
+  const next = skyCube(owner, 64)
+  expect(next.sky).not.toBe(sky.sky)
+  next.destroy()
+  expect(count).toBe(0)
 })

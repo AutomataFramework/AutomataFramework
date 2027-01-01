@@ -1,3 +1,6 @@
+import { waterStage } from '../../render-graph/stages/water.ts'
+import { shadowSettings } from '../../render-graph/shadows/atlas.ts'
+import type { receivers } from '../../render-graph/shadows/receivers.ts'
 import { linearForward } from '../../render-graph/passes/forward.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
 import { filmFromLook } from '../surface/grade.ts'
@@ -24,6 +27,7 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     sky: features.sky,
     clouds: features.clouds,
     volumetricFog: features.fog === 'froxel' ? ('froxel' as const) : ('off' as const),
+    sunShadow: features.sunShadow,
     localShadows: features.localShadows,
     contactShadows: features.contactShadows,
     refraction: features.water,
@@ -88,13 +92,17 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     appearance.gridLines === undefined && !secondary ? lookPresets.vintage.gridLines : features.pixelGrid,
     current,
     grid,
-    features.post === 'film' ? filmDestination(owner, passes, context, grid.snap) : undefined,
+    features.post === 'film' || features.water
+      ? retroDestination(owner, shadowSettings(passes, orthographic), context, grid.snap)
+      : undefined,
   )
 }
 
-function filmDestination(owner: RenderType<'owner'>, passes: PassSettings, context: GraphContext, snapped: boolean) {
+function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, context: GraphContext, snapped: boolean) {
   const { targets } = owner
   const { current, appearance, orthographic } = context
+  const screen = passes.post === 'screen'
+  if (screen) passes = { ...passes, ambientOcclusion: 'off' }
   const { contactShadows, antiAliasing, ambientOcclusion } = passes
   const temporal = antiAliasing === 'temporal'
   const normals = contactShadows > 0 || ambientOcclusion !== 'off'
@@ -119,12 +127,14 @@ function filmDestination(owner: RenderType<'owner'>, passes: PassSettings, conte
   const camera = cameraFrame3D(effects, passes, targets.width, targets.height, !!filmMeter(owner, passes))
   const bindings = { currentView: new Float32Array(16), priorView: new Float32Array(16) }
   return {
+    water: passes.refraction,
     outputs,
     features,
     linear,
     bindings,
     update({ draws, camera: shot }: FrameView3D, sun: Float32Array) {
       const frame = current()!
+      effects.water = context.retro.water
       effects.film = { ...filmFromLook(frame), time: context.retro.time?.() ?? frame.seconds }
       const { projection, data } = camera(draws.projection, shot.position3D)
       film.set(data)
@@ -135,15 +145,26 @@ function filmDestination(owner: RenderType<'owner'>, passes: PassSettings, conte
       lights.set(sun)
       return projection
     },
-    finish(nodes: RenderNode[], late: Scene, fogShader: View['fogShader']) {
+    finish(
+      nodes: RenderNode[],
+      late: Scene,
+      transparent: Scene,
+      fogShader: View['fogShader'],
+      shadows: ReturnType<typeof receivers>,
+      presentation?: RenderNode[],
+    ) {
+      const air = fogShader ? { fogShader } : {}
       return postStages(
         owner,
         passes,
         {
           film,
-          ...(fogShader && { fogShader }),
+          ...air,
+          linear: linearForward(passes),
           sun: lights,
           snapped,
+          water: waterStage(nodes, passes, { film, lights: shadows.lights, transparent, sky: shadows.sky, ...air }),
+          ...(presentation && { screen: () => nodes.push(...presentation) }),
           late,
           dynamic: true,
           orthographic,

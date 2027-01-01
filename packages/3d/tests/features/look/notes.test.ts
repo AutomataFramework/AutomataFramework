@@ -37,13 +37,11 @@ const antiAliasing = {
   input: 'velocity',
   reason: 'Temporal anti-aliasing needs the film velocity target.',
 }
-const refraction = { node: 'clear-and-water', input: 'shadows' }
 
 test('each preset and tier keeps its ordered trace, with lights read by retro', () => {
   const retroUnread = [
     'shadowCascades',
     'shadowReach',
-    'localShadows',
     'shadowSize',
     'shadowTaps',
     'clusteredLights',
@@ -51,7 +49,6 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
     'specularOcclusion',
     'antiAliasing',
     'hdr',
-    'refraction',
     'caustics',
     'waves',
     'exposure',
@@ -117,7 +114,6 @@ test('only changed retro omissions reach the stage and authored notes name each 
   expect(passNotes3D(look, { ...look.passes.low, ...low, antiAliasing: 'temporal' }).omitted).toEqual({
     contactShadows,
     antiAliasing,
-    refraction,
   })
   expect(lookNotes({ ...look, passes: { low } })).toEqual([
     'jitter is unread.',
@@ -126,8 +122,6 @@ test('only changed retro omissions reach the stage and authored notes name each 
     'passes.low.contactShadows: omitted contact-shadows. ' + contactShadows.reason,
     'passes.low.antiAliasing: omitted temporal-aa. Temporal anti-aliasing needs the film velocity target.',
     'passes.low.antiAliasing is unread.',
-    'passes.low.refraction: omitted clear-and-water (missing input "shadows").',
-    'passes.low.refraction is unread.',
   ])
   const changed = { ...qualityPresets.medium, ambientOcclusion: 'half' as const }
   expect(passNotes3D(look, changed, qualityPresets.medium).omitted).toEqual({})
@@ -168,7 +162,7 @@ test('retro keeps supplied pass order, while plain and custom lighting accept th
   const reversed = Object.fromEntries(Object.entries(qualityPresets.high).toReversed())
   const mixed = { ...reversed, ...qualityPresets.high }
   const retro = passNotes3D({ ...settings, lighting: 'retro' }, { ...mixed, post: 'screen' })
-  expect(retro.unread.slice(0, 4)).toEqual(['minimumScale', 'exposure', 'waves', 'caustics'])
+  expect(retro.unread.slice(0, 4)).toEqual(['minimumScale', 'exposure', 'hdr', 'antiAliasing'])
   expect(retro.unread.slice(-3)).toEqual(['jitter', 'splatSky', 'toneMap'])
   for (const lighting of ['plain', 'custom'])
     expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({ unread: ['clouds', 'sky'], omitted: {} })

@@ -96,9 +96,11 @@ async function start() {
       stage.setLook3D({ vertexSnap: 120, affineWarp: 0.75, ditherFades: true })
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
-    if (seams || distance) {
+    const volumes = query.get('volumes') === '1'
+    if (seams || distance || volumes) {
       const passes = structuredClone(stage.look3D().passes)
-      for (const level of Object.values(passes)) {
+      for (const [tier, level] of Object.entries(passes)) {
+        if (volumes) level.fogVolumes = tier === 'low' ? 2 : 3
         if (seams) level.outlineSeams = true
         if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
       }

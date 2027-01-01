@@ -79,7 +79,8 @@ function target({ width, height, format, shape = 'flat', mipLevels = 1 }: Textur
   return new RenderTarget(width, height, { depthBuffer: false }).texture
 }
 
-function create(description: TextureDescription) {
+function create(description: TextureDescription & { renderTarget?: RenderTarget }) {
+  if (description.renderTarget) return { texture: description.renderTarget.texture }
   if (description.use.includes('target')) return { texture: target(description) }
   if (description.use.includes('storage')) {
     const { width, height, layers } = description

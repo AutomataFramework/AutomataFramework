@@ -10,6 +10,7 @@ export const laterNotes = {
     plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),
     engine: 'read',
   },
+  fogVolumes: { plain: 'unread', engine: 'read' },
   clouds: { plain: 'unread', engine: 'read' },
   sky: { plain: 'unread', engine: 'read' },
   painted: { plain: 'unread', engine: 'read' },

@@ -1,3 +1,4 @@
+import { environmentSampler } from '../shared/probe.ts'
 import { Fn, dot, mix, vec3, vertexStage } from 'three/tsl'
 import { contactShade, illuminate, pointLights, unitDirection, visibility } from '../retro/light/light.ts'
 import { rows, type Lighting, type Scalar, type Triple, type Rows } from '../retro/light/inputs.ts'
@@ -33,10 +34,14 @@ function paintSlots(read: Rows) {
 }
 
 type PaintSlots = ReturnType<typeof paintSlots>
-export type Settings = Lighting & { paint?: Triple; controls?: PaintSlots }
+export type Settings = Lighting & {
+  probe?: ReturnType<typeof environmentSampler>
+  paint?: Triple
+  controls?: PaintSlots
+}
 export function vertexLighting(data: Lighting, features: readonly string[], point: Triple, axis: Triple): Settings {
-  if (!features.some((feature) => vertexFeatures.includes(feature))) return data
-  const settings: Settings = { ...data }
+  if (!features.includes('IBL') && !features.some((feature) => vertexFeatures.includes(feature))) return data
+  const settings: Settings = { ...data, probe: environmentSampler(data.input, features) }
   const vertex = features.includes('VERTEX_LAMPS')
   if (features.includes('PAINTED')) {
     const read = rows(data.input, paintInput.name)
@@ -56,8 +61,10 @@ export function paintedLight(paint: Triple, lamps: Triple, shade: Scalar, { base
 }
 
 export function surfaceLight(data: Settings, world: Triple, normal: Triple, ambient: Triple, weight: Scalar) {
-  const { paint, controls } = data
-  if (!paint) return illuminate(data, world, normal, ambient, weight)
+  const { controls } = data
+  const light = data.probe?.(unitDirection(normal))
+  const paint = light ? data.paint?.mul(light) : data.paint
+  if (!paint) return illuminate(data, world, normal, light ? ambient.mul(light) : ambient, weight)
   return Fn(() => {
     const axis = unitDirection(normal).toVar()
     const lamps = data.lamps ?? pointLights(data, world, axis, undefined, controls?.lampFalloff)

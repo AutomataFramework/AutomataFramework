@@ -14,6 +14,7 @@ import { createRenderGraph3D } from '../../packages/3d/src/render-graph/executio
 const switches = {
   sky: ['gradient', 'scattering'],
   fogModel: ['distance', 'height'],
+  fogVolumes: [0, 3],
   volumetricFog: ['off', 'froxel'],
   clouds: ['off', 'layer', 'volume'],
   sunShadow: ['off', 'map', 'cascades'],
@@ -106,6 +107,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
             const graph = createRenderGraph3D(owner, nodes)
             try {
               expect(graph.names).toHaveLength(nodes.length)
+              if (key === 'fogVolumes') expect(graph.names.includes('fog-volumes')).toBe(value !== 0)
               const written = new Set<string>()
               for (const name of graph.names) {
                 const node = nodes.find((entry) => entry.name === name)!

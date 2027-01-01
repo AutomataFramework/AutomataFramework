@@ -89,6 +89,7 @@ test('atmosphere overrides are read in every shading mode', () => {
       sky: 'scattering',
       skyCubeSize: 128,
       fogModel: 'height',
+      fogVolumes: 8,
       volumetricFog: 'froxel',
       clouds: 'volume',
     } as const
@@ -165,7 +166,10 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
     expect(notes.unread).toEqual(['minimumScale', 'exposure', 'hdr', 'antiAliasing', 'jitter', 'toneMap'])
     expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({ unread: [], omitted: {} })
   }
-  expect(passNotes3D({ ...settings, lighting: 'plain' }, mixed)).toEqual({ unread: ['clouds', 'sky'], omitted: {} })
+  expect(passNotes3D({ ...settings, lighting: 'plain' }, mixed)).toEqual({
+    unread: ['fogVolumes', 'clouds', 'sky'],
+    omitted: {},
+  })
 })
 
 test('contact steps are discrete and independent of ambient occlusion', () => {

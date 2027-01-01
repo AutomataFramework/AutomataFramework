@@ -8,14 +8,22 @@ import type { RenderNode } from '../render-graph/types.ts'
 import type { View } from '../render-graph/stages/lighting/lighting.ts'
 import { filmOffset } from '../shaders/shared/layout.ts'
 import { probeRows } from '../uniform-layout/probes.ts'
+import { localFog } from '../fog-volumes/node.ts'
+import { volumeRay } from '../fog-volumes/analytic.ts'
 import { fogSample } from '../shaders/fog/sample.ts'
-import { fogGrid } from './grid.ts'
+import { fogGrid } from './grid/grid.ts'
 import { inject } from './inject.ts'
-import { blend, integrate } from './integrate.ts'
+import { blend, integrate } from './grid/integrate.ts'
 
-export function programFog(volume?: import('three/webgpu').Texture, distanceOnly = false) {
-  const { apply, parameters, picture, falloff } = fogSample(volume, distanceOnly)
+export function programFog(volume?: import('three/webgpu').Texture, distanceOnly = false, enabled = false) {
+  const volumes = enabled ? localFog(!!volume) : undefined
+  const { apply, parameters, picture, falloff } = fogSample(
+    volume,
+    distanceOnly,
+    volumes && !volume ? volumeRay(volumes) : undefined,
+  )
   const variants = attachment<ShaderSource, ShaderSource>()
+  const suffix = picture ? ' froxel' : distanceOnly ? ' distance fog' : ' height fog'
   function shader(source: ShaderSource): ShaderSource {
     const held = variants.get(source)
     if (held) return held
@@ -24,7 +32,7 @@ export function programFog(volume?: import('three/webgpu').Texture, distanceOnly
       get inputs() {
         return source.inputs
       },
-      name: source.name + (picture ? ' froxel' : distanceOnly ? ' distance fog' : ' height fog'),
+      name: source.name + (enabled ? ' local' : '') + suffix,
       build(context) {
         const scoped = { ...context, fog: apply }
         return source.build(scoped)
@@ -33,12 +41,12 @@ export function programFog(volume?: import('three/webgpu').Texture, distanceOnly
     variants.set(source, variant)
     return variant
   }
-  return { shader, parameters, picture, falloff }
+  return { shader, parameters, picture, falloff, volumes }
 }
 const fogCache = () => attachment<RenderOwner['programs'], ReturnType<typeof programFog>>()
-const volumeBindings = fogCache()
-const heightBindings = fogCache()
-const distanceBindings = fogCache()
+const caches = () => ({ volume: fogCache(), distance: fogCache(), height: fogCache() })
+const ordinary = caches()
+const localized = caches()
 export type FogView = Pick<View, 'lights' | 'film' | 'orthographic' | 'fogShader'> & {
   retro?: boolean
   samples?: { rows: Float32Array<ArrayBuffer>; update(eye: Vector3D): void } | undefined
@@ -50,14 +58,15 @@ export type FogView = Pick<View, 'lights' | 'film' | 'orthographic' | 'fogShader
 export function prepareFog(owner: RenderOwner, settings: PassSettings, view: FogView) {
   const distanceOnly = settings.fogModel === 'distance'
   const volume = !distanceOnly && settings.volumetricFog === 'froxel'
-  if (!volume && (view.retro ? distanceOnly : !distanceOnly)) {
+  if (!settings.fogVolumes && !volume && (view.retro ? distanceOnly : !distanceOnly)) {
     delete view.fogShader
     return
   }
   const grid =
     volume && owner.gpu.api === 'webgpu' ? fogGrid(owner, view.tier ?? 'medium', !!view.orthographic) : undefined
-  const bindings = grid ? volumeBindings : distanceOnly ? distanceBindings : heightBindings
-  const binding = bindings.get(owner.programs) ?? programFog(grid?.integrated, distanceOnly)
+  const cache = settings.fogVolumes ? localized : ordinary
+  const bindings = grid ? cache.volume : distanceOnly ? cache.distance : cache.height
+  const binding = bindings.get(owner.programs) ?? programFog(grid?.integrated, distanceOnly, !!settings.fogVolumes)
   bindings.set(owner.programs, binding)
   view.fogShader = binding.shader
   return { grid, binding }
@@ -77,6 +86,7 @@ export function atmosphere(
     return
   }
   const { grid, binding } = prepared
+  if (binding.volumes) nodes.unshift(binding.volumes.node(settings.fogVolumes))
   if (!grid) {
     const forward = nodes.find((node) => node.name === 'forward')!
     const update = forward.update
@@ -132,6 +142,7 @@ export function atmosphere(
           shadows ? read(shadows) : undefined,
           clusters ? read('grid') : undefined,
           settings.sunShadow,
+          binding.volumes,
         ),
         blend(grid),
         integrate(grid),
@@ -162,6 +173,7 @@ export function atmosphere(
       const row = view.orthographic ? 2 : 3
       direction.set(matrix[row]!, matrix[row + 4]!, matrix[row + 8]!).normalize()
       const stable =
+        !binding.volumes?.changed() &&
         view.film[filmOffset.hasPreviousFrame] !== 0 &&
         direction.dot(last) > 0.94 &&
         previous.eye.value.distanceTo(lens.eye.value) < reach * 0.1 &&

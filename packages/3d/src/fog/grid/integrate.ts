@@ -15,8 +15,8 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { sliceAt, sliceDepth } from '../shaders/fog/sample.ts'
-import { parallelEye } from '../shaders/shared/view-position.ts'
+import { sliceAt, sliceDepth } from '../../shaders/fog/sample.ts'
+import { parallelEye } from '../../shaders/shared/view-position.ts'
 import type { Grid } from './grid.ts'
 
 export function blend(grid: Grid) {

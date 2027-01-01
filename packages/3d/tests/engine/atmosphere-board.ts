@@ -141,6 +141,10 @@ export const board = (api: Api) =>
               ...picture(bytes),
               ramp: skyRamp(bytes),
               sky: sample(bytes, 0, 85),
+              // Two gaps shared by the layer and volume in this fixed courtyard view.
+              gaps: [38 * width + 240, 40 * width + 230].flatMap((pixel) =>
+                Array.from(bytes.subarray(pixel * 4, pixel * 4 + 3)),
+              ),
               floor: sample(bytes, 260, 350),
               nodes: [...nodes],
               orphaned: orphaned(),

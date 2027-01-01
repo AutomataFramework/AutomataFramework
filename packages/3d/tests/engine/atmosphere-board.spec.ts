@@ -77,8 +77,12 @@ for (const api of ['webgpu', 'webgl2'] as const)
         }
       }
       if (mode === 'volume' || mode === 'layer') {
-        expect(Math.abs(sky.mean - find('gradient').sky.mean), name).toBeGreaterThan(1)
+        const gradient = find('gradient')
+        for (const [index, value] of row.gaps.entries())
+          expect(Math.abs(value - gradient.gaps[index]!), name).toBeLessThanOrEqual(4)
+        expect(sky.mean - gradient.sky.mean, name).toBeGreaterThan(1)
         if (mode === 'volume') {
+          if (api === 'webgpu') expect(Math.abs(sky.mean - find('layer').sky.mean), name).toBeGreaterThan(2)
           if (api === 'webgl2')
             expect(row.lowered, name).toContainEqual(expect.objectContaining({ pass: 'clouds', to: 'layer' }))
           expect(row.png === find('layer').png, name).toBe(api === 'webgl2')

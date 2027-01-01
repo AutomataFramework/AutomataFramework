@@ -1,6 +1,6 @@
 import type { RenderOwner } from '@automataframework/core/render'
 import type { PassSettings } from '../appearance/types.ts'
-import type { FrameLook3D } from '../look/adapter.ts'
+import type { SkyLook } from '../sky/tables.ts'
 import { cloudLayer } from './layer.ts'
 import { scatteringSky } from '../sky/sky-node.ts'
 import { skyCubes3D } from '../sky/gradient.ts'
@@ -12,7 +12,7 @@ export function environmentSky(
   linearSky: boolean,
   outputs: string[],
   readSun: () => ReturnType<typeof sunlight3D>,
-  current?: () => FrameLook3D | undefined,
+  current?: () => SkyLook | undefined,
 ) {
   const { skyCubeSize } = passes
   const cube = skyCubes3D({})

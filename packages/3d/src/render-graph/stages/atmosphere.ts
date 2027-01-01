@@ -1,10 +1,11 @@
 import { retroFogLights } from '../../fog/retro.ts'
 import { skyNodes } from '../../sky/sky-node.ts'
+import { cloudLayer, cloudNode } from '../../clouds/layer.ts'
 import { environmentSky } from '../../clouds/environment.ts'
 import { sunlight3D, type Sun } from '../../sky/sun.ts'
 import { atmosphere, prepareFog, type FogView } from '../../fog/node.ts'
 import type { RenderOwner } from '@automataframework/core/render'
-import type { FrameLook3D } from '../../look/adapter.ts'
+import type { SkyLook } from '../../sky/tables.ts'
 import type { PassSettings, Atmosphere } from '../../appearance/types.ts'
 import type { RenderNode } from '../types.ts'
 import { retroLightLength } from '../../shaders/retro/light/layout.ts'
@@ -16,20 +17,19 @@ export function retroAtmosphere(
   linear: boolean,
   outputs: string[],
   orthographic: boolean,
-  current: (() => FrameLook3D | undefined) | undefined,
+  current: () => SkyLook,
   sun: () => Sun | undefined,
   readFog: () => Atmosphere['fog'],
 ) {
+  const readSun = () => sunlight3D(sun())
   const sky =
-    passes && (passes.sky === 'scattering' || passes.clouds !== 'off')
-      ? environmentSky(owner, passes, linear, outputs, () => sunlight3D(sun()), current)
-      : undefined
-  const clouds = sky?.scattering?.clouds
+    passes?.sky === 'scattering' ? environmentSky(owner, passes, linear, outputs, readSun, current) : undefined
+  const layer = !sky && passes && passes.clouds !== 'off' ? cloudLayer(owner, passes.clouds) : undefined
   const fog: FogView | undefined =
     passes?.fogModel === 'height'
       ? {
           retro: true,
-          tier: current?.()?.level ?? 'medium',
+          tier: current().level,
           orthographic,
           fog: readFog,
           film: new Float32Array(filmLength * floatsPerRow),
@@ -40,11 +40,11 @@ export function retroAtmosphere(
 
   return {
     sky,
-    clouds,
+    clouds: layer ?? sky?.scattering?.clouds,
     fog,
     grid: prepared?.grid,
     insert(nodes: RenderNode[]) {
-      const skies = sky?.scattering && skyNodes(owner, sky.scattering)
+      const skies = sky?.scattering ? skyNodes(owner, sky.scattering) : layer && [cloudNode(layer, current, readSun)]
       if (passes && fog) atmosphere(owner, passes, fog, nodes, prepared, retroFogLights, skies)
       else if (skies) nodes.unshift(...skies)
     },

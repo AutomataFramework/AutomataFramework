@@ -15,7 +15,7 @@ import { figureOffset, mapRows, filmOffset } from '../../shaders/shared/layout.t
 import { retroLightRows } from '../../shaders/retro/light/layout.ts'
 import { nativeColour } from '../../render-graph/geometry/read.ts'
 import { Scene } from 'three/webgpu'
-import { filmSky } from '../../render-graph/passes/backdrop.ts'
+import { gradientBackdrop } from '../../render-graph/passes/backdrop.ts'
 import { setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment as sceneEnvironment } from '../grid/grid.ts'
 import type { BuiltScene } from '../../draw/list.ts'
@@ -85,9 +85,16 @@ export function retroStages(
     linearSky,
     outputs,
     orthographic,
-    current,
+    () =>
+      current?.() ?? {
+        air: settings.atmosphere,
+        seconds: settings.time?.() ?? 0,
+        lessMotion: !!settings.lessMotion,
+        level: 'medium',
+      },
     () => {
-      const { sun } = settings
+      const sun = settings.sun ?? settings.atmosphere.sun
+      if (sun && 'type' in sun) return { ...sun, direction: sun.direction3D }
       return (
         sun && {
           direction: sun.direction3D,
@@ -101,7 +108,10 @@ export function retroStages(
   )
   const { sky, clouds, fog } = airPass
   let hadFrame = false
-  const backdrop = !sky && destination && !orthographic ? filmSky(outputs, linearSky) : undefined
+  const backdrop =
+    !sky && (destination || clouds) && !orthographic
+      ? gradientBackdrop(outputs, destination ? (linearSky ? 'linear' : 'display') : 'screen', clouds?.shade)
+      : undefined
   const shadow: RenderNode = {
     name: 'shadow',
     reads: [],

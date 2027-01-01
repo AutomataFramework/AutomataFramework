@@ -1,7 +1,7 @@
 import { Vector3, type Node, type CubeTexture, type StorageTextureNode } from 'three/webgpu'
 import { cubeTexture, float, mix, texture, vec3, vec4 } from 'three/tsl'
 import type { RenderOwner, GpuTexture } from '@automataframework/core/render'
-import type { FrameView3D } from '../render-graph/types.ts'
+import type { FrameView3D, RenderNode } from '../render-graph/types.ts'
 import type { SkyInput } from '../sky/tables.ts'
 import { dispatch } from '../shaders/sky/dispatch.ts'
 import { faces } from '../shaders/sky/projection.ts'
@@ -54,4 +54,28 @@ export function cloudLayer(owner: RenderOwner, mode: 'layer' | 'volume') {
     )
   }
   return { update, shade, gradient, project, step: march?.step, destroy: field.destroy }
+}
+
+export function cloudNode(
+  clouds: ReturnType<typeof cloudLayer>,
+  current: () => SkyInput['look'],
+  readSun: () => SkyInput['sun'],
+): RenderNode {
+  const { step } = clouds
+  return {
+    name: 'atmosphere',
+    before: ['forward'],
+    reads: [],
+    writes: [],
+    ...(step && { compute: 'optional' }),
+    when: (frame) => clouds.update(frame, { look: current(), sun: readSun(), scattering: undefined }),
+    build(context) {
+      if (step) context.compute(step)
+      return {}
+    },
+    destroy() {
+      step?.dispose()
+      clouds.destroy()
+    },
+  }
 }

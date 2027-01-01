@@ -5,6 +5,9 @@ High uses a half-resolution depth search. Ultra samples at full resolution. Both
 ambient darkening before the palette and screen effects. The marks under the watchmen are contact pools
 placed by the game and stay visible at every level.
 
+At Medium or above, compare `/looks/?look=vintage` with `/looks/?look=vintage&clouds=layer`.
+The blue gradient should stay the same through gaps in the clouds.
+
 Open `/looks/?look=vintage&sky=scattering&fog=height&clouds=layer` at Medium or above.
 Add `&lighting=painted` to compare the same sky over painted surfaces. Try `fog=distance` or
 `fog=froxel`. High and Ultra also accept `clouds=volume`. WebGL2 falls back to analytic height

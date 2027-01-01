@@ -40,7 +40,8 @@ export function expandPasses(list: DrawList, entries: Library, limit: number, bu
   const originals = groups.map((group) => group.draws)
   function expand(batch: Batch) {
     const first = batch.material && entries.get(batch.material)
-    if (!first || spriteBatch.get(batch) || batch.geometry.shadowOnly) return batch
+    if (!first || spriteBatch.get(batch) || batch.geometry.shadowOnly || batch.geometry.program?.pass === 'splat')
+      return batch
     const { material } = first
     const result = materialChain(entries, first, Math.min(remaining, limit))
     dropped ||= result.dropped

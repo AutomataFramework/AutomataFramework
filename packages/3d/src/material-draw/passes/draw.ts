@@ -39,7 +39,8 @@ export function bindPass(
   if (!pass) return { source }
   const { material, custom } = pass.entry
   Object.assign(inputs, pass.inputs)
-  if (material.overlay) bindOverlay(material, features, inputs, batch?.instanceUniforms)
+  if (material.overlay && source.features.includes('PASS_COLOUR'))
+    bindOverlay(material, features, inputs, batch?.instanceUniforms)
   if (material.grow && source.features.includes('GROW')) {
     features.push('GROW')
     inputs.grow = material.grow

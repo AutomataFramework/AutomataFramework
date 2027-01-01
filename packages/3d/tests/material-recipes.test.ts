@@ -7,7 +7,7 @@ import { material } from '../src/materials/material.ts'
 import { recipes, stockMaterial } from '../src/look/stock.ts'
 import { expandPasses, materialChain } from '../src/material-draw/passes/chain.ts'
 import { bindPass } from '../src/material-draw/passes/draw.ts'
-import { mesh } from '../src/shaders/forward/programs.ts'
+import { mesh, splat } from '../src/shaders/forward/programs.ts'
 import { frame } from './features/render-graph/frame.ts'
 import { drawBox } from '../src/draw/commands.ts'
 import { drawing3D } from '../src/draw/draw.ts'
@@ -65,6 +65,40 @@ test('only visible pixels write the low stencil bit and hidden pixels test just 
   })
   expect(stockMaterial('outline-hull-pass')).toMatchObject({ grow: 0.02, faces: 'back' })
   expect(stockMaterial('x-ray-pass').depth).toEqual({ test: 'farther', write: false })
+})
+
+test('splat batches keep their original draw without a linked recipe pass', () => {
+  for (const id of ['hit-flash', 'rim-highlight']) {
+    const list = frame(16, 16).draws
+    const batch = {
+      material: id,
+      geometry: { vertices: new Float32Array(33), program: { pass: 'splat' as const } },
+      uniforms: new Float32Array(48),
+    }
+    list.solid.draws = [batch]
+    const expanded = expandPasses(list, library, 1, 2)
+    expect(list.solid.draws).toHaveLength(1)
+    expect(list.solid.draws[0]).toBe(batch)
+    expect(expanded.dropped).toBe(false)
+    const features: string[] = []
+    bindPass(batch, splat, features, {})
+    expect(features).not.toContain('PASS_COLOUR')
+    expanded.release()
+  }
+})
+
+test('a linked overlay only binds colour on shaders that support it', () => {
+  const list = frame(16, 16).draws
+  list.solid.draws = [
+    { material: 'rim-highlight', geometry: { vertices: new Float32Array(33) }, uniforms: new Float32Array(48) },
+  ]
+  const expanded = expandPasses(list, library, 1, 2)
+  const features: string[] = []
+  const inputs: Record<string, InputValue> = {}
+  bindPass(list.solid.draws[1], splat, features, inputs)
+  expect(features).toEqual([])
+  expect(inputs.passColour).toBeUndefined()
+  expanded.release()
 })
 
 test('flash and rim read independent scalar slots and default to no contribution', () => {

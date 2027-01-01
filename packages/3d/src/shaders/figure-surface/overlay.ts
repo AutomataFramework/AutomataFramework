@@ -1,13 +1,13 @@
-import { Discard, Fn, normalize, vec4 } from 'three/tsl'
+import { Discard, Fn, vec4 } from 'three/tsl'
 import type { ShaderContext } from '@automataframework/core/render'
 import { unitNormal } from '../shared/light.ts'
 import type { Row, Triple } from '../shared/records.ts'
 
 export function overlayColour(context: ShaderContext, normal: Triple, view: () => Triple) {
   const colour = context.input('passColour') as Row
-  const strength = context.choice.features.includes('FRESNEL')
-    ? unitNormal(normal).dot(normalize(view())).abs().saturate().oneMinus().pow(5).mul(colour.a)
-    : colour.a
+  const rim = unitNormal(normal).dot(unitNormal(view())).abs().saturate().oneMinus()
+  const rim2 = rim.mul(rim)
+  const strength = context.choice.features.includes('FRESNEL') ? rim2.mul(rim2).mul(rim).mul(colour.a) : colour.a
   return Fn(() => {
     Discard(strength.lessThanEqual(0))
     return vec4(colour.rgb.mul(strength), 1)

@@ -30,7 +30,6 @@ import {
 import type { Targets } from '../geometry/batches.ts'
 import { openView } from './open.ts'
 import { batchStore3D } from '../geometry/batches.ts'
-
 import { liveFigures3D } from '../figure-draw/prepare.ts'
 import { draws } from '../figure-draw/submit.ts'
 import { loadFigureDraws3D } from '../figure-draw/figures.ts'
@@ -45,7 +44,7 @@ import { loadLooks } from './look/load.ts'
 import { plainLook, type LookDefinition, type LookState } from '../look-definition/definition.ts'
 import { stageInspection } from './inspect/inspect.ts'
 import { stageLook } from './look/look.ts'
-import type { RenderNode, NodeTrace } from '../render-graph/types.ts'
+import type { FrameView3D, RenderNode, NodeTrace } from '../render-graph/types.ts'
 import { look as lookKind, type LookSettings, type LookPreset, type LookChanges } from '../look/appearance-settings.ts'
 type ManifestLook = LookChanges & { preset: LookPreset }
 type Options = Parameters<OpenStage>[0]
@@ -88,7 +87,7 @@ export type Surface = Stage3D & {
   views: {
     owner: import('@automataframework/core').RenderType<'owner'>
     pipelines: ReturnType<typeof selectLook3D>
-    list(matrix: CameraMatrices['toPicture'], count: (name: string) => void): import('../draw/list.ts').DrawList
+    list(matrix: CameraMatrices['toPicture'], count: (name: string) => void): FrameView3D['draws']
     tail: RenderNode[]
     filters: readonly import('@automataframework/core').ScreenFilter[]
     now: () => number
@@ -154,7 +153,7 @@ export async function openSurface3D(
   const states = new Map<LookDefinition, LookState>()
   const backend = batchStore3D()
   const { begin, drawing, list: batches, load } = drawing3D(renderer, backend)
-  const list = figureList(batches)
+  const figures = figureList(batches)
   try {
     for (const [name, type] of Object.entries(globalUniforms)) owner.globalUniforms.declare(name, type)
     await loadLooks(states, available, owner, graph.controls, light, scene, options.read, assets)
@@ -247,6 +246,7 @@ export async function openSurface3D(
   let start = 0
   let released = false
   const cards = stageView(renderer, pipelines)
+  const list: Surface['views']['list'] = (...args) => Object.assign(figures(...args), { scene: cards.scene() })
   Object.assign(stage, {
     ...inspection,
     ...controls,

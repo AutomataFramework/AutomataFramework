@@ -1,5 +1,5 @@
 import { programFog } from '../../packages/3d/src/fog/node.ts'
-import { fogGrid } from '../../packages/3d/src/fog/grid.ts'
+import { fogGrid } from '../../packages/3d/src/fog/grid/grid.ts'
 import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
 import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
@@ -273,6 +273,13 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       const retro = base.mode === 'RETRO'
       const painted = retro && base.flags?.includes('PAINTED')
       for (const mode of painted ? [[], ['PAINTED']] : [[]]) {
+        if (
+          base.source === family.scene ||
+          (base.mode === 'PHYSICAL' && [family.mesh, family.splat, family.sprite].includes(base.source))
+        ) {
+          for (const probe of [['PROBE'], ['PROBE', 'MANUAL_PROBE'], ['PANORAMA']])
+            builds.push({ ...base, sample: [...mode, 'IBL', ...probe] })
+        }
         const grid = [...mode, 'VERTEX_SNAP', 'AFFINE_WARP']
         builds.push({ ...base, sample: grid })
         if (base.source === family.mesh) builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })

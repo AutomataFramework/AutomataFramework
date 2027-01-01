@@ -65,6 +65,7 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         sunShadow: id === 'vintage' ? 'map' : 'cascades',
         views: 0,
         sky: 'gradient',
+        fogVolumes: 0,
         volumetricFog: 'off',
         clouds: 'off',
         detailLevels: false,

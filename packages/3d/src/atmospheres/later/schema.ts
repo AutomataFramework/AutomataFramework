@@ -34,7 +34,18 @@ const clouds = z.strictObject({
   density: fraction('Cloud density'),
   shadow: fraction('Cloud shadow'),
 })
+const assetPath = sceneFields.id.or(z.string().regex(/^(?:[\w-]+\/)*[\w-][\w.-]*\.(hdr|exr)$/i))
 export const atmosphereFields = {
+  environment: field(
+    z
+      .strictObject({
+        map: field(assetPath, { label: 'Panorama' }),
+        strength: field(z.number().min(0).max(16).default(1), { label: 'Strength', unitless: 'Light multiplier' }),
+        turn: field(z.number().min(0).max(360).default(0), { label: 'Turn', unit: 'degree' }),
+      })
+      .optional(),
+    { label: 'Environment map' },
+  ),
   scattering: field(scattering.optional(), { label: 'Atmospheric scattering' }),
   clock: field(clock.optional(), { label: 'Solar clock' }),
   clouds: field(clouds.optional(), { label: 'Clouds' }),

@@ -81,8 +81,13 @@ if (mode === '--times' && output) {
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
       check('shaders-m4b-3', programs.filter(detail))
       const existing = programs.filter((line) => !detail(line))
-      check('shaders-unify', existing.filter(unifiedProgram))
-      const priorPrograms = existing.filter((line) => !unifiedProgram(line))
+      check(
+        'shaders-m4b-2',
+        existing.filter((line) => line.includes(' | IBL | ')),
+      )
+      const previousPrograms = existing.filter((line) => !line.includes(' | IBL | '))
+      check('shaders-unify', previousPrograms.filter(unifiedProgram))
+      const priorPrograms = previousPrograms.filter((line) => !unifiedProgram(line))
       const shaders = priorPrograms.filter((line) => !paintedProgram(line))
       check('states', states)
       check('plain-data', findings)

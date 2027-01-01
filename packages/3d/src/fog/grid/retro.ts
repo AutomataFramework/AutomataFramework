@@ -1,8 +1,8 @@
 import { int } from 'three/tsl'
-import { retroLightSlots } from '../shaders/retro/light/slots.ts'
-import { retroLightLength, retroPointLimit } from '../shaders/retro/light/layout.ts'
-import { physicalLightSlots } from '../shaders/shared/shadows/slots.ts'
-import type { FogLighting } from './inject.ts'
+import { retroLightSlots } from '../../shaders/retro/light/slots.ts'
+import { retroLightLength, retroPointLimit } from '../../shaders/retro/light/layout.ts'
+import { physicalLightSlots } from '../../shaders/shared/shadows/slots.ts'
+import type { FogLighting } from './lighting.ts'
 export const retroFogLights: FogLighting = (read, limit, orthographic, mode, shadows) => {
   const lights = retroLightSlots(read)
   const sun = lights.sunDirectionStrength

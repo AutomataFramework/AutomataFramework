@@ -1,3 +1,4 @@
+import { fogPrograms } from '../engine/fog-programs.ts'
 import { scene as sceneShader } from '../../src/shaders/forward/programs.ts'
 import { depthPicture, picture } from '../features/shaders/modern-fixture.ts'
 import { fogComposite } from '../../src/shaders/film/meter/bloom.ts'
@@ -308,23 +309,7 @@ const render = (api: Api, roof?: boolean) =>
       owner,
       physicalStages(owner, passes, settings, { meshes }, false, undefined, false, false, () => look),
     )
-    const shaders = new Map<string, string[]>()
-    const { _nodes, _objects } = owner.renderer as unknown as {
-      _nodes: { getForCompute(step: unknown): { computeShader: string } }
-      _objects: {
-        _renderObjects: Set<{
-          material: { name: string }
-          getNodeBuilderState(): { vertexShader: string; fragmentShader: string }
-        }>
-      }
-    }
-    const compute = owner.renderer.compute.bind(owner.renderer)
-    owner.renderer.compute = (step, ...args) => {
-      const result = compute(step, ...args)
-      if (!Array.isArray(step)) shaders.set(step.name, [_nodes.getForCompute(step).computeShader])
-      return result
-    }
-
+    const programs = fogPrograms(owner, api)
     const results = []
     const sizes = [
       [90, 160],
@@ -347,13 +332,7 @@ const render = (api: Api, roof?: boolean) =>
       graph.run({ ...view, camera, width, height })
       // oxlint-disable-next-line no-await-in-loop -- one history per view
       const bytes = await owner.read(owner.targets.get('screen'))
-      for (const rendered of _objects['_renderObjects']) {
-        const { name } = rendered.material
-        if (name.includes('froxel') || name.includes('height fog') || name === 'screen') {
-          const { vertexShader, fragmentShader } = rendered.getNodeBuilderState()
-          shaders.set('fog ' + name, [vertexShader, fragmentShader])
-        }
-      }
+      programs.collect()
       const screen = owner.targets.get('screen').description
       const centre = 4 * (Math.floor(screen.height / 2) * screen.width + Math.floor(screen.width / 2))
       const dispatches = graph.trace().find((row) => row.node === 'atmosphere')?.passes ?? 0
@@ -368,16 +347,5 @@ const render = (api: Api, roof?: boolean) =>
       })
     }
     graph.destroy()
-    const lines = await Promise.all(
-      [...shaders].map(async ([name, texts]) => {
-        const hashes = await Promise.all(
-          texts.map(async (text) =>
-            new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).toHex(),
-          ),
-        )
-        return [api, name, hashes.join(' ')].join(' | ')
-      }),
-    )
-
-    return { results, lines: lines.filter((line) => line.includes('fog')) }
+    return { results, lines: await programs.lines() }
   })

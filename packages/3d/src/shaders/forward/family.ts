@@ -20,6 +20,14 @@ function forward(name: Kind) {
     features.push('DETAIL_MASK')
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
+  if (name !== 'rain') {
+    features.push('IBL', 'PROBE', 'MANUAL_PROBE', 'PANORAMA')
+    inputs.push(
+      { name: 'probe', type: 'vec4', feature: 'IBL' },
+      { name: 'irradiance', type: 'cube', feature: 'PROBE' },
+      { name: 'panorama', type: 'texture', feature: 'PANORAMA' },
+    )
+  }
   const source: ShaderSource = {
     name: 'forward ' + name,
     features,

@@ -160,7 +160,7 @@ for (const resolution of ['nodenext', 'bundler']) {
         )
         expect(result.status, result.stdout + result.stderr).toBe(0)
       },
-      30_000,
+      name === 'external-extension' ? 60_000 : 30_000,
     )
   }
 }

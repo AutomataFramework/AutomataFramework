@@ -1,28 +1,12 @@
 import { Fn, If, Loop, dot, float, instanceIndex, mix, storage, storageTexture3D, vec3, vec4 } from 'three/tsl'
-import type { BufferAttribute, Node, TextureNode } from 'three/webgpu'
-import { recordAt, type Rows, type Scalar, type Triple, type Records } from '../shaders/shared/records.ts'
+import type { BufferAttribute, TextureNode } from 'three/webgpu'
+import { recordAt } from '../shaders/shared/records.ts'
 import { cellNoise } from '../shaders/shared/hash.ts'
-import { densityAt } from '../shaders/fog/sample.ts'
-import type { lampSlots } from '../shaders/shared/lamps.ts'
+import type { LocalFog } from '../fog-volumes/node.ts'
+import { densityAt, blendFog, volumeAt, volumeMask } from '../shaders/fog/sample.ts'
+import type { FogLighting } from './grid/lighting.ts'
 import { sunVisibility } from '../shaders/shared/shadows/visibility.ts'
-import type { Grid } from './grid.ts'
-
-export type FogLighting = (
-  read: Rows,
-  limit: number,
-  orthographic: boolean,
-  mode: 'off' | 'map' | 'cascades',
-  shadow?: TextureNode,
-  grid?: Records,
-) => {
-  direction: Triple
-  radiance: Triple
-  ambientStrength: Scalar
-  count: Node<'int'>
-  pointLight(index: Node<'int'>): ReturnType<typeof lampSlots>
-  shadow: Parameters<typeof sunVisibility>[0]
-  mask?(point: Triple): ((index: Node<'int'>) => void) | undefined
-}
+import type { Grid } from './grid/grid.ts'
 
 export function inject(
   grid: Grid,
@@ -33,6 +17,7 @@ export function inject(
   shadows?: TextureNode,
   clusters?: TextureNode,
   mode: 'off' | 'map' | 'cascades' = 'cascades',
+  volumes?: LocalFog,
 ) {
   const buffer = storage(records, 'vec4').toReadOnly()
   const field = probes && storage(probes, 'vec4').toReadOnly()
@@ -49,6 +34,15 @@ export function inject(
     const noise = cellNoise(float(instanceIndex), grid.frame)
     const { ray, point, pixel } = grid.cell(noise.mul(0.5).add(0.25))
     const density = densityAt(medium.x, medium.y, medium.z, point.y).min(65000)
+    const local = volumes && vec4(light.rgb, density).toVar()
+    if (volumes && local) {
+      const { count, read } = volumes
+      Loop(count, ({ i }) => {
+        const { transform, material, shape } = volumeAt(read, i)
+        const mask = volumeMask(transform(point, 1), shape)
+        local.assign(blendFog(local, light.rgb, material, shape, mask))
+      })
+    }
     const cosine = dot(ray, lights.direction).clamp(-1, 1)
     const square = forward.pow2()
     const phase = square.oneMinus().div(
@@ -87,8 +81,8 @@ export function inject(
         illumination.addAssign(colour.rgb.mul(colour.w).mul(gain))
       })
     })
-    const colour = light.rgb.mul(mix(vec3(1), illumination, light.w))
-    storageTexture3D(grid.injected).store(pixel, vec4(colour.min(65000), density))
+    const colour = (local?.rgb ?? light.rgb).mul(mix(vec3(1), illumination, light.w))
+    storageTexture3D(grid.injected).store(pixel, vec4(colour.min(65000), local?.w ?? density))
   })()
     .compute(grid.count)
     .setName('fog inject')

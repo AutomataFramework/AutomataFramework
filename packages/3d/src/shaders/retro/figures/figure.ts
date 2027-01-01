@@ -15,14 +15,8 @@ import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
-import {
-  type Settings,
-  paintInput,
-  paintedInput,
-  surfaceLight,
-  vertexFeatures,
-  vertexLighting,
-} from '../../painted/light.ts'
+import type { Settings } from '../../painted/light.ts'
+import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
 import { unitDirection, retroGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, type Rows, type Scalar, type Triple } from '../light/inputs.ts'
 

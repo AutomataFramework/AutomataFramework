@@ -85,7 +85,8 @@ function retroOptions({ lamps, ...options }: LookOptions) {
  */
 export function createLook(preset: LookSettings = modern, options: LookOptions = {}): LookDefinition {
   const { scene, ready, ...settings } = options
-  return definePreset(preset, scene, async (view, built, owner) => {
+  const lightings = ['retro', 'physical', 'painted'] as const
+  return definePreset(preset, scene, lightings, async (view, built, owner) => {
     const { lookState } = await import('./look-engine/state/state.ts')
     const { lookNodes: build } = await import('./look-engine/graph/graph.ts')
     const physical = preset.lighting === 'physical'
@@ -112,7 +113,7 @@ export function createLook(preset: LookSettings = modern, options: LookOptions =
               : { retro: retroOptions(changes) },
         ),
       frameTime: (milliseconds) => {
-        if (physical) state.frameTime?.(milliseconds)
+        if (state.lighting === 'physical') state.frameTime?.(milliseconds)
       },
     })
     return state

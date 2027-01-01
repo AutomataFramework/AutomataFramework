@@ -15,19 +15,24 @@ const source: ShaderSource = {
   inputs: litInputs,
   build({ input }) {
     const data = lightingInputs(input)
-    const base = vec4(...paintDefaults.base, paintDefaults.lampGain)
-    const shadow = vec4(...paintDefaults.shadow, paintDefaults.lampFalloff)
+    const controls = {
+      base: vec3(...paintDefaults.base),
+      lampGain: float(paintDefaults.lampGain),
+      shadow: vec3(...paintDefaults.shadow),
+      lampFalloff: float(paintDefaults.lampFalloff),
+    }
     const normal = vec3(0, 0, 1)
-    const lamps = (distance: number) => pointLights(data, vec3(0, 0, -distance), normal, undefined, shadow.w)
-    const sample = (distance: number) => paintedLight(vec3(1), lamps(distance), float(1), base, shadow)
+    const lamps = (distance: number) =>
+      pointLights(data, vec3(0, 0, -distance), normal, undefined, controls.lampFalloff)
+    const sample = (distance: number) => paintedLight(vec3(1), lamps(distance), float(1), controls)
     const swatches = [
       sample(2),
-      paintedLight(vec3(1), vec3(0), float(0), vec4(1), shadow),
+      paintedLight(vec3(1), vec3(0), float(0), { ...controls, base: vec3(1) }),
       sample(0.001),
       sample(0.44),
-      paintedLight(vec3(1), vertexStage(lamps(0.25)), float(1), base, shadow),
+      paintedLight(vec3(1), vertexStage(lamps(0.25)), float(1), controls),
       sample(0.25),
-      paintedLight(vec3(0.5, 1, 1.5), vec3(0), float(1), base, shadow),
+      paintedLight(vec3(0.5, 1, 1.5), vec3(0), float(1), controls),
     ]
     const rgb = swatches.reduceRight((next, colour, index) =>
       screenCoordinate.x.lessThan(index + 1).select(colour, next),

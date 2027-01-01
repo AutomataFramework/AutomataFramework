@@ -91,12 +91,13 @@ export const definitionOf = (look: LookDefinition) => definitions.get(look)
 export function definePreset(
   preset: LookSettings,
   scene: BuiltScene | undefined,
+  lightings: readonly Lighting[],
   open: Parameters<typeof defineLook3D>[3],
 ) {
   const definition = defineLook3D(preset.id, preset, scene, open, (gpu, passes, lighting) =>
     fitPasses(gpu, passes, lighting === 'physical' ? 'physical' : lighting === 'painted' ? 'painted' : 'retro'),
   )
-  definitions.get(definition)!.lightings = ['retro', 'physical', 'painted']
+  definitions.get(definition)!.lightings = lightings
   return definition
 }
 

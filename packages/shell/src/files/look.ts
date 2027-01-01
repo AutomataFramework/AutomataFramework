@@ -58,7 +58,9 @@ export function singleLook() {
       const variant = resolved.get(id)
       if (!variant) return
       const code = readFileSync(variant.file, 'utf8')
+      const lightings = variant.physical ? ['physical'] : ['retro', 'painted']
       return code
+        .replace(/const lightings = \[[^\]]+\]/, 'const lightings = ' + JSON.stringify(lightings))
         .replace(/const alternate = physical \? screen : studio/, 'const alternate = undefined')
         .replace(/preset\.lighting === ['"]physical['"]/g, String(variant.physical))
     },

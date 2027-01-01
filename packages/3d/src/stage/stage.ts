@@ -1,5 +1,5 @@
 import { loadShards } from './shards/shards.ts'
-import { surfaceWeather } from '../look/weather/uniforms.ts'
+import { surfaceWeather } from '../weather/uniforms.ts'
 import { pickViews } from '@automataframework/core'
 import { drawnShotFor } from '../cameras/shake.ts'
 import { stageView } from './cards/stage.ts'

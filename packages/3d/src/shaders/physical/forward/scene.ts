@@ -1,3 +1,5 @@
+import { snowCover } from '../../surface/snow/ground.ts'
+import { sheltered } from '../../shared/shelter/roof.ts'
 import { sampleLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint, widenSpecular } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -75,9 +77,20 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     return glass.select(faceViewer(dry, view), dry)
   })()
   const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => glass.select(0, 1)).toVar()
-  const surfaceNormal = wet.xyz
+  const snow = context.choice.features.includes('SNOW')
+    ? snowCover(
+        context,
+        point,
+        wet.xyz,
+        glass.or(sheltered(recordAt(imageAt(context.input, 'snowRoofs')), float(1), point)).select(0, 1),
+        view,
+        lights.sunDirection,
+      )
+    : undefined
+  const surfaceNormal = snow?.normal ?? wet.xyz
   const filter = context.choice.features.includes('SPECULAR_AA')
-  const materialRoughness = wetRoughness(maps.enabled.select(maps.rough, sceneDraw.roughness), wet.w)
+  const damp = wetRoughness(maps.enabled.select(maps.rough, sceneDraw.roughness), wet.w)
+  const materialRoughness = snow?.roughness(damp) ?? damp
   const specular = filter ? specularFootprint(materialRoughness, surfaceNormal, axis) : undefined
   const rough = specular?.rough ?? materialRoughness
   const baked = sampleLightmap(imageAt(context.input, 'atlas'), v.atlas, context.choice.features)
@@ -91,6 +104,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     const footprint = footprintOf(uv).toVar()
     const flat = wornLinearColour(sceneDraw.albedo.mul(pigment.rgb), uv, footprint, draw(mapRows.surface.index).w)
     const base = wetColour(maps.enabled.select(maps.colour(sceneDraw.albedo), flat).max(0), wet.w).toVar()
+    if (snow) base.assign(snow.colour(base))
     const fragmentNormal = surfaceNormal.toVar()
     const reflectionNormal = specular?.direction.toVar()
     const glassRoughness = filter ? widenSpecular(float(0.05), fragmentNormal).toVar() : undefined
@@ -130,6 +144,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     }
     const lit = illuminateModern(data, surface)
     const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
+    if (snow) result.addAssign(snow.shine.mul(lights.sunRadiance.y.min(1)))
     data.direct?.mulAssign(visibility.mul(0.28).add(0.72))
     If(mode.equal(lightingMode.calibration), () => {
       result.addAssign(studioLobe(view, fragmentNormal, rough).mul(lights.ambientStrength))
@@ -175,6 +190,7 @@ export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'bui
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT', 'CLOUD_SHADOW'],
   inputs: [
     ...forwardInputs,
+    { name: 'snowRoofs', type: 'texture', feature: 'SNOW' },
     ...pictures('details', 'picture', 'atlas', 'bumps', 'roughnessMap'),
     { name: 'previousAO', type: 'texture', feature: 'OCCLUSION' },
   ],

@@ -1079,6 +1079,1206 @@
       "width": 640,
       "height": 360,
       "presented": "3e0ea8aaf86a3660a21e1a130d3840c77a437a88b1807ca6e4f465f68864da8e"
+    },
+    "webgpu-weather-physical-off": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ea972f1162a31b1a944c654bb25849d2f46083057acad7d7adbc6b59b501c996"
+    },
+    "webgpu-weather-physical-zero": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ea972f1162a31b1a944c654bb25849d2f46083057acad7d7adbc6b59b501c996"
+    },
+    "webgpu-weather-physical-rain": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "f0943d8ba0bb6214c3686451673dc6e85a2a6813f4c52cd88d4a11034e1dc120"
+    },
+    "webgpu-weather-physical-wet": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "f0943d8ba0bb6214c3686451673dc6e85a2a6813f4c52cd88d4a11034e1dc120"
+    },
+    "webgpu-weather-physical-explicit": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "f0943d8ba0bb6214c3686451673dc6e85a2a6813f4c52cd88d4a11034e1dc120"
+    },
+    "webgpu-weather-physical-dry": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ea972f1162a31b1a944c654bb25849d2f46083057acad7d7adbc6b59b501c996"
+    },
+    "webgpu-weather-physical-drops": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "287eb3d083d3d579e1874c228a2b0a0e86ff92e1742e649cbc90f9effe25a2cc"
+    },
+    "webgpu-weather-physical-buildup": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "fed0177ad223c57160d9b87f252ca0255188ff8f744595e94f71b6245b037f1e"
+    },
+    "webgpu-weather-physical-crystals": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "09e206ec7b503efe906360a4b1157d9a7fa9a055d5bac91dec2b658373168dd7"
+    },
+    "webgpu-weather-physical-bare": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ea972f1162a31b1a944c654bb25849d2f46083057acad7d7adbc6b59b501c996"
+    },
+    "webgpu-weather-physical-drift": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ff70f6e019f0b25af5647e8f0946e81eecb5b7cddd7f28ba66c4be497ef8248c"
+    },
+    "webgpu-weather-physical-flakes": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b0ed2128b4ef26eb1cc164f16a33e197d0dccebac16bad5c82f1578988b99fa2"
+    },
+    "webgpu-weather-physical-storm": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b0b1929250f2e1004b825d7f47136c0fcc3f9dc75773d147447a7894eafe9c64"
+    },
+    "webgpu-weather-physical-later": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "cb542a2bfe9481b24e03889cca6cf487ff9c1596e2508fef9736a79c16fdc032"
+    },
+    "webgpu-weather-physical-still": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b0b1929250f2e1004b825d7f47136c0fcc3f9dc75773d147447a7894eafe9c64"
+    },
+    "webgpu-weather-physical-frozen": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b0b1929250f2e1004b825d7f47136c0fcc3f9dc75773d147447a7894eafe9c64"
+    },
+    "webgpu-weather-physical-clear": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ea972f1162a31b1a944c654bb25849d2f46083057acad7d7adbc6b59b501c996"
+    },
+    "webgpu-weather-retro-off": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5b1f033e0f8a54ff5805ed000fe57d9ad73d0bc7085a2eb2085e5a9b9d944dc6"
+    },
+    "webgpu-weather-retro-zero": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5b1f033e0f8a54ff5805ed000fe57d9ad73d0bc7085a2eb2085e5a9b9d944dc6"
+    },
+    "webgpu-weather-retro-rain": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "768884505a8711c19e114b4aa60c59b618b13a13dbd8f2b641fea597b45e4bf6"
+    },
+    "webgpu-weather-retro-wet": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "768884505a8711c19e114b4aa60c59b618b13a13dbd8f2b641fea597b45e4bf6"
+    },
+    "webgpu-weather-retro-explicit": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "768884505a8711c19e114b4aa60c59b618b13a13dbd8f2b641fea597b45e4bf6"
+    },
+    "webgpu-weather-retro-dry": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5b1f033e0f8a54ff5805ed000fe57d9ad73d0bc7085a2eb2085e5a9b9d944dc6"
+    },
+    "webgpu-weather-retro-drops": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4c51f3d3dc27bd9f02a54f33b36845ff6eda23384e10b2c3e56b649af48cf73b"
+    },
+    "webgpu-weather-retro-buildup": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "d5ae2cf6b7ec9127bc80adf7b1f1d93b5bacc415578bfb2eb4470fbc3238a4bf"
+    },
+    "webgpu-weather-retro-crystals": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "dd815ee3e0c35b971fd96f693ea9dd205cecdc48dfcec22575fd6b1ad1f3b61b"
+    },
+    "webgpu-weather-retro-bare": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5b1f033e0f8a54ff5805ed000fe57d9ad73d0bc7085a2eb2085e5a9b9d944dc6"
+    },
+    "webgpu-weather-retro-drift": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4605d4af6b324bc2e857dfa0634756dcc7d21597d672d8aff3b211e6cdc6cb22"
+    },
+    "webgpu-weather-retro-flakes": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5df76a09bc855810fa139e7b7da7f58ef83ed47050cec7e174d229ac4b6b23e7"
+    },
+    "webgpu-weather-retro-storm": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "9c52c844331b36e56ee412535805e6bf61b4ea09e2226f9aa793a2efe914605f"
+    },
+    "webgpu-weather-retro-later": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "277f5e86ade61d12d4e9716bfcdf8b1f40a203519221d4ab4c5bc448923c5c4c"
+    },
+    "webgpu-weather-retro-still": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "9c52c844331b36e56ee412535805e6bf61b4ea09e2226f9aa793a2efe914605f"
+    },
+    "webgpu-weather-retro-frozen": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "9c52c844331b36e56ee412535805e6bf61b4ea09e2226f9aa793a2efe914605f"
+    },
+    "webgpu-weather-retro-clear": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5b1f033e0f8a54ff5805ed000fe57d9ad73d0bc7085a2eb2085e5a9b9d944dc6"
+    },
+    "webgpu-weather-painted-off": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "2bafb96e1007cec87a2afc3f9c0dce5ac26924abcb692e9bd29894c7352e522a"
+    },
+    "webgpu-weather-painted-zero": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "2bafb96e1007cec87a2afc3f9c0dce5ac26924abcb692e9bd29894c7352e522a"
+    },
+    "webgpu-weather-painted-rain": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "bbe6586c7d687f869bb85890c453c745920ccc9135a96747e195c5b859eb26e2"
+    },
+    "webgpu-weather-painted-wet": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "bbe6586c7d687f869bb85890c453c745920ccc9135a96747e195c5b859eb26e2"
+    },
+    "webgpu-weather-painted-explicit": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "bbe6586c7d687f869bb85890c453c745920ccc9135a96747e195c5b859eb26e2"
+    },
+    "webgpu-weather-painted-dry": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "2bafb96e1007cec87a2afc3f9c0dce5ac26924abcb692e9bd29894c7352e522a"
+    },
+    "webgpu-weather-painted-drops": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "513ff7f93ab7ff1bfe2ce977068c658e74d3b9813cbd73a42f1c294bdb4fe6c6"
+    },
+    "webgpu-weather-painted-buildup": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c50b85d8eb2772c85b9be8d1b81563f178d093e8d9d696fccbfbf5bb7342aede"
+    },
+    "webgpu-weather-painted-crystals": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4b17e82a7e6cbdc7e9827e69aa2857e4c1caf55ec20dc673eebe27ef2b4dd9ee"
+    },
+    "webgpu-weather-painted-bare": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "2bafb96e1007cec87a2afc3f9c0dce5ac26924abcb692e9bd29894c7352e522a"
+    },
+    "webgpu-weather-painted-drift": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c9577ba7ecb88c5a0c7779cda9752771bf45b304ace7c5793a14734dcb0d465d"
+    },
+    "webgpu-weather-painted-flakes": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "e1b7545e18cff1430e350147bfcb27677db6972fe17f042b77734a17aab27958"
+    },
+    "webgpu-weather-painted-storm": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "1eed9380a634198ee5302d9e21f7c173fec325f51522fa8502e1ddedfbcdb024"
+    },
+    "webgpu-weather-painted-later": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6f6bbf16d8583424cf5c0eae3296af9e407f71ce73de56db96ecba2f5226d8c5"
+    },
+    "webgpu-weather-painted-still": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "1eed9380a634198ee5302d9e21f7c173fec325f51522fa8502e1ddedfbcdb024"
+    },
+    "webgpu-weather-painted-frozen": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "1eed9380a634198ee5302d9e21f7c173fec325f51522fa8502e1ddedfbcdb024"
+    },
+    "webgpu-weather-painted-clear": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "2bafb96e1007cec87a2afc3f9c0dce5ac26924abcb692e9bd29894c7352e522a"
+    },
+    "webgl2-weather-physical-off": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "512ffd0fed8c908bbbc5c8076cee8100619db88103d5e1789d0a702077f89489"
+    },
+    "webgl2-weather-physical-zero": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "512ffd0fed8c908bbbc5c8076cee8100619db88103d5e1789d0a702077f89489"
+    },
+    "webgl2-weather-physical-rain": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "0167ce8b78bc4579937eb34f97da93c719b4bad131ddc2694b51800281a7ac65"
+    },
+    "webgl2-weather-physical-wet": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "0167ce8b78bc4579937eb34f97da93c719b4bad131ddc2694b51800281a7ac65"
+    },
+    "webgl2-weather-physical-explicit": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "0167ce8b78bc4579937eb34f97da93c719b4bad131ddc2694b51800281a7ac65"
+    },
+    "webgl2-weather-physical-dry": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "512ffd0fed8c908bbbc5c8076cee8100619db88103d5e1789d0a702077f89489"
+    },
+    "webgl2-weather-physical-drops": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b88e7ca235bf8a57e1743803172b1f32e7fbc72a3a022903b2341855c4277f69"
+    },
+    "webgl2-weather-physical-buildup": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "7026e7fac3c007601755655706038c3d6eb51b29e55c75d2b4f7db19729df171"
+    },
+    "webgl2-weather-physical-crystals": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "221b4eaea7e60a2743a2201db30d8ba4cd35be9be0207e5eeea426b09dd8b1ae"
+    },
+    "webgl2-weather-physical-bare": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "512ffd0fed8c908bbbc5c8076cee8100619db88103d5e1789d0a702077f89489"
+    },
+    "webgl2-weather-physical-drift": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "004bb2d781147fc08eb9c741c7c95b91c07e76ee0313e173dfacc87a11cd7db7"
+    },
+    "webgl2-weather-physical-flakes": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e9c6a30807d35dba5877ca8900d5a454b9c253af9b43b6222537f2d622344755"
+    },
+    "webgl2-weather-physical-storm": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "1425863bd4ce53612d01a4ff3c5b50b8635aba7b768e88c434e7ff98159c6c9c"
+    },
+    "webgl2-weather-physical-later": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "d2675c083a26d8c4bf86e3167f2187531e268641f2560d3d863bb521fee8ac18"
+    },
+    "webgl2-weather-physical-still": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "1425863bd4ce53612d01a4ff3c5b50b8635aba7b768e88c434e7ff98159c6c9c"
+    },
+    "webgl2-weather-physical-frozen": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "1425863bd4ce53612d01a4ff3c5b50b8635aba7b768e88c434e7ff98159c6c9c"
+    },
+    "webgl2-weather-physical-clear": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "512ffd0fed8c908bbbc5c8076cee8100619db88103d5e1789d0a702077f89489"
+    },
+    "webgl2-weather-retro-off": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e8e581a254fa071aa86aa09026a2ed54dc1613961476ac149fc393c821245455"
+    },
+    "webgl2-weather-retro-zero": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e8e581a254fa071aa86aa09026a2ed54dc1613961476ac149fc393c821245455"
+    },
+    "webgl2-weather-retro-rain": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "217942cfe2142758d16dfac4eda4cf6630cd845a4275c86d5751e66562725d1b"
+    },
+    "webgl2-weather-retro-wet": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "217942cfe2142758d16dfac4eda4cf6630cd845a4275c86d5751e66562725d1b"
+    },
+    "webgl2-weather-retro-explicit": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "217942cfe2142758d16dfac4eda4cf6630cd845a4275c86d5751e66562725d1b"
+    },
+    "webgl2-weather-retro-dry": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e8e581a254fa071aa86aa09026a2ed54dc1613961476ac149fc393c821245455"
+    },
+    "webgl2-weather-retro-drops": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "a57f04f454cbe043066b4412831deb88395cbd72ae8ce0a169303ec78dc4326a"
+    },
+    "webgl2-weather-retro-buildup": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "fdefb47ba4dced932d90e23a312fb9aa51f1a0e78aa54ae517501c8a013a8234"
+    },
+    "webgl2-weather-retro-crystals": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "82b9d968aa6a568ce75c48aab3a86b9e3f0114e807aecb57d151bdf98dcd8c12"
+    },
+    "webgl2-weather-retro-bare": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e8e581a254fa071aa86aa09026a2ed54dc1613961476ac149fc393c821245455"
+    },
+    "webgl2-weather-retro-drift": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e165717a5a85018d85468651bae9b7d2699857721f046f22b3c6f50be4f884a2"
+    },
+    "webgl2-weather-retro-flakes": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "011459bbdc09f4ac4acfed22b21db4e46eebaca37a2896d6978f68c6c5e577e9"
+    },
+    "webgl2-weather-retro-storm": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c906539f2f709d31ed1e693af81b9cc478705ee22168349fcf24a7f4a477fac1"
+    },
+    "webgl2-weather-retro-later": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9dd2793a891192cfd0989ed61918d9b2562ce8141f87dde5c77a288b591163c9"
+    },
+    "webgl2-weather-retro-still": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c906539f2f709d31ed1e693af81b9cc478705ee22168349fcf24a7f4a477fac1"
+    },
+    "webgl2-weather-retro-frozen": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c906539f2f709d31ed1e693af81b9cc478705ee22168349fcf24a7f4a477fac1"
+    },
+    "webgl2-weather-retro-clear": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e8e581a254fa071aa86aa09026a2ed54dc1613961476ac149fc393c821245455"
+    },
+    "webgl2-weather-painted-off": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b93ca719f377fde95cdd29870905e579a1bfd650779b735bd6238f9c8a783f08"
+    },
+    "webgl2-weather-painted-zero": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b93ca719f377fde95cdd29870905e579a1bfd650779b735bd6238f9c8a783f08"
+    },
+    "webgl2-weather-painted-rain": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "d7d00cf7aa40f113a03d043d9af8b21e34c9430921fb2c150e74e6a258d10e5e"
+    },
+    "webgl2-weather-painted-wet": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "d7d00cf7aa40f113a03d043d9af8b21e34c9430921fb2c150e74e6a258d10e5e"
+    },
+    "webgl2-weather-painted-explicit": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "d7d00cf7aa40f113a03d043d9af8b21e34c9430921fb2c150e74e6a258d10e5e"
+    },
+    "webgl2-weather-painted-dry": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b93ca719f377fde95cdd29870905e579a1bfd650779b735bd6238f9c8a783f08"
+    },
+    "webgl2-weather-painted-drops": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "2e24e749e9d34781161e23b89ff1c6f909969dff09e6a93a808ef902c6835785"
+    },
+    "webgl2-weather-painted-buildup": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e12128277473d8bbe213bc2b0bb25e6a5c590cd7d98b9761a2a138fafe4a9027"
+    },
+    "webgl2-weather-painted-crystals": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "8cb2620f45047af4a44d73667cb50881bfd797fbd845a75fe2ebee2a8a8a47ec"
+    },
+    "webgl2-weather-painted-bare": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b93ca719f377fde95cdd29870905e579a1bfd650779b735bd6238f9c8a783f08"
+    },
+    "webgl2-weather-painted-drift": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e486e4cb3fa3a6b0aaba134db356fbcb9bf11de4a16880493a7d7e19ac81d148"
+    },
+    "webgl2-weather-painted-flakes": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "d60ba74020795f89e244a5731952c732b5520ca20c3f46725ea1d76a249a35ac"
+    },
+    "webgl2-weather-painted-storm": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "fce7c4cb35875f9c1e421d180d7b1f14a9d5e28868fc559885ab298be404bd37"
+    },
+    "webgl2-weather-painted-later": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "fbd122d244cfc02416675960ba3303618d641d6f407aa6e025845aa413a71dad"
+    },
+    "webgl2-weather-painted-still": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "fce7c4cb35875f9c1e421d180d7b1f14a9d5e28868fc559885ab298be404bd37"
+    },
+    "webgl2-weather-painted-frozen": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "fce7c4cb35875f9c1e421d180d7b1f14a9d5e28868fc559885ab298be404bd37"
+    },
+    "webgl2-weather-painted-clear": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b93ca719f377fde95cdd29870905e579a1bfd650779b735bd6238f9c8a783f08"
+    },
+    "webgpu-weather-physical-gradient": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c53cd1f7d958cc0766299a7e8603a3ea9916fc25c18ad07ac8e500c0381b8ad7"
+    },
+    "webgpu-weather-physical-sky": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "891855c682e0a8e8f7ee1335c362b7fd0d40a3ee2f2512bd5dc5fa50b22aeace"
+    },
+    "webgpu-weather-physical-fog": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "edf69e1c649155fb8d9bb4514a1a88ed6373489e13507a0911d80a6446ce8c72"
+    },
+    "webgpu-weather-physical-clouds": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "61a2acd1ec6122185f47df2296138335f34b1167e767009f39ee7c57eb2a3cac"
+    },
+    "webgpu-weather-physical-rain-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ea972f1162a31b1a944c654bb25849d2f46083057acad7d7adbc6b59b501c996"
+    },
+    "webgpu-weather-physical-wetness-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ea972f1162a31b1a944c654bb25849d2f46083057acad7d7adbc6b59b501c996"
+    },
+    "webgpu-weather-retro-gradient": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "1ea97a614a6e67875757d4e38f7d16a1909ee7d06093dc10d9e7c372393e2683"
+    },
+    "webgpu-weather-retro-sky": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "0df078f40254c700d0bc92c0b1723c6a26c9cb922e0320fb91ad8d582e5da307"
+    },
+    "webgpu-weather-retro-fog": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "341413a819e1960d7436087784f4fc383a38cc4d8cfec5d97a2ab07098c7d458"
+    },
+    "webgpu-weather-retro-clouds": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "90a8b44ee551c16f936dafb25e8058d8709c68352ea61077ebd834715bc8f0dd"
+    },
+    "webgpu-weather-retro-rain-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5b1f033e0f8a54ff5805ed000fe57d9ad73d0bc7085a2eb2085e5a9b9d944dc6"
+    },
+    "webgpu-weather-retro-wetness-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5b1f033e0f8a54ff5805ed000fe57d9ad73d0bc7085a2eb2085e5a9b9d944dc6"
+    },
+    "webgpu-weather-painted-gradient": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "8013ad4309bb413b01a391c32ab086f2995e9acc11df3e310eccd14eb421b2d4"
+    },
+    "webgpu-weather-painted-sky": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "0e9ae91b396010cd19909e19233d3cdc350e58744494b3f91a429a33779f7961"
+    },
+    "webgpu-weather-painted-fog": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "819d0fed9c50e6023243aaf9b19bf53a14e6e925bea1f248ed581802b9586d71"
+    },
+    "webgpu-weather-painted-clouds": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "3d34a14164677cba19e7ff8f9090840ed891ae8968eca80b438cbc5821527355"
+    },
+    "webgpu-weather-painted-rain-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "2bafb96e1007cec87a2afc3f9c0dce5ac26924abcb692e9bd29894c7352e522a"
+    },
+    "webgpu-weather-painted-wetness-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "2bafb96e1007cec87a2afc3f9c0dce5ac26924abcb692e9bd29894c7352e522a"
+    },
+    "webgl2-weather-physical-gradient": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "28550a52df9d87be1a94a06221de0b14580fc93d0a70f11fc581fb85da1a63e8"
+    },
+    "webgl2-weather-physical-sky": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "383111db578f9702e2fde3f740467a2e7271e96e844c619760e5731adbdeb063"
+    },
+    "webgl2-weather-physical-fog": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "db9f8479be15797a8d097ac9623d137af0429e929bfc34c6afba4ae4b6868b2d"
+    },
+    "webgl2-weather-physical-clouds": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "603197baf50307f2cee707262ef241a5fd7aab422b9bd10c5ebb774c18494287"
+    },
+    "webgl2-weather-physical-rain-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "512ffd0fed8c908bbbc5c8076cee8100619db88103d5e1789d0a702077f89489"
+    },
+    "webgl2-weather-physical-wetness-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "512ffd0fed8c908bbbc5c8076cee8100619db88103d5e1789d0a702077f89489"
+    },
+    "webgl2-weather-retro-gradient": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "6576152f274df2fe65e1bb4a558d06dc402459fcd765e97fed48e6ccd5407638"
+    },
+    "webgl2-weather-retro-sky": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "dd9ed5b692cd9826c2c40f097a115691d08e18623a426e60052aa031a762b283"
+    },
+    "webgl2-weather-retro-fog": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "aa03846faec47cfd2a41273ce498238358f4da62e2557cb2e29fa05b9976537c"
+    },
+    "webgl2-weather-retro-clouds": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9cd3f58e2d7a1260703fba90d73403a14775ce7586e711ec82e9c8e5e18762eb"
+    },
+    "webgl2-weather-retro-rain-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e8e581a254fa071aa86aa09026a2ed54dc1613961476ac149fc393c821245455"
+    },
+    "webgl2-weather-retro-wetness-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e8e581a254fa071aa86aa09026a2ed54dc1613961476ac149fc393c821245455"
+    },
+    "webgl2-weather-painted-gradient": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9d9602e7bb80092dd74a3423e3aec6986637a0501f6ec9371540136f492f2f87"
+    },
+    "webgl2-weather-painted-sky": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "fcccf7e1fa1aa43e77bc47d1ee6efeffa07f70ce44e78ba518c53ce601164824"
+    },
+    "webgl2-weather-painted-fog": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "664fbbfb608f86f2dfa741ae9eb7ef6937101fefb22b1f1dba6f49c0060e38c5"
+    },
+    "webgl2-weather-painted-clouds": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "8e23904f7151226dde60183e09ef805a88501f0921fb973bee4e2c013c13039f"
+    },
+    "webgl2-weather-painted-rain-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b93ca719f377fde95cdd29870905e579a1bfd650779b735bd6238f9c8a783f08"
+    },
+    "webgl2-weather-painted-wetness-disabled": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b93ca719f377fde95cdd29870905e579a1bfd650779b735bd6238f9c8a783f08"
+    },
+    "webgpu-weather-physical-overhead": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "572b6a2c8a38780dcac3fdb85fd17d5909502106f6461051429c5e465a5b1e56"
+    },
+    "webgpu-weather-physical-glints": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "e476e0a6d63c1640c24d8588ea1cc96040220286aca27076bb78622f1273d8f5"
+    },
+    "webgpu-weather-retro-overhead": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "7283ce4f22222a4e1d1978e4f108d2cd11b8d8917340e948cf913d2827622f89"
+    },
+    "webgpu-weather-retro-glints": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6fbdb9eeca1cdbb4bcfd3356935a9256bb368091334eb29c10765ea8c073127c"
+    },
+    "webgpu-weather-painted-overhead": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "f28de41110b95908298126aadd069bd5259e4daeb8c4cb9e9f18fd8bf5cf941e"
+    },
+    "webgpu-weather-painted-glints": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c2d7afbbd015d5f94a026da51c04e1032fae3e798a4eb228aef0435b73483c73"
+    },
+    "webgl2-weather-physical-overhead": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e1dcdedd4c3d61303b55384a020c5c9f2dfe60d859db8615688111ab18c3055b"
+    },
+    "webgl2-weather-physical-glints": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "fec4041b005b8f461a408deff56dcbaeb8051f434fa2b3a99850895eedb41e8f"
+    },
+    "webgl2-weather-retro-overhead": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "10a5111219fc973fa6af5acc73a5f8b9d9513a6148c3799f55b9c4c43a86152b"
+    },
+    "webgl2-weather-retro-glints": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "7b74341f736b680ba1cca1e24ea0a0b9a1d3d66f343800b25af87315e3996604"
+    },
+    "webgl2-weather-painted-overhead": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e34e6e17fecc311b832b18e87b5c805f4f10b34fc233bc4073ce0aa50b96517d"
+    },
+    "webgl2-weather-painted-glints": {
+      "status": "provisional",
+      "unit": "M4B.1f",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "09fe661f77625efd92c5861317a17ade8ad8d30d37caee2f4f9645fece632bbf"
     }
   }
 }

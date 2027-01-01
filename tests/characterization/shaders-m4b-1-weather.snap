@@ -1,0 +1,16 @@
+[
+  "webgpu | forward scene | PAINTED | PAINTED_LIGHT | RETRO | SNOW | VERTEX_LAMPS | lights=4 | blend none | cull none | depth test | depth write | 6143be98b3fc018d5b3c9306a4e30b56deadc14538e2d82a64c62f22bcd00e40 2955afe9a4ef66ceb24ab2e9ff1efd6f55ef5b01801513c641484be5de29b1ca",
+  "webgpu | forward scene | PAINTED | RETRO | SNOW | VERTEX_LAMPS | lights=4 | blend none | cull none | depth test | depth write | 6b1b6ba1c7c2f096cc30c578f6cd459c83c57eb1ea485ee0388b2e8a971e28a7 7fdca91183ed1e4cab298c912b467f29d7192266b6b4c0562db8c453fa6b001f",
+  "webgpu | forward scene | PHYSICAL | SNOW | lights=4 | blend none | cull none | depth test | depth write | b19eece420f5b4143437ffa5ff3f7ab312f621edabe95c99a8fbb0190a01c60b e8ce0720382853f7fa244d579e3cf33eb000020c2dd887941d513baf0d3cd662",
+  "webgpu | forward scene | RETRO | SNOW | lights=4 | blend none | cull none | depth test | depth write | 0e674510ecc4f206d720eb0b1e79bb34adcfe3d81ecdd8c0d93377a72b96d705 da082bec84b008dd60975aeead6e3039cbcccc89d6875e77924a2e2f03815e29",
+  "webgpu | weather sheets | RAIN | blend over | cull none | depth test | 56d07811163d5fb551b02c1ddfe3c71c88330800b97096c59a44f5d1a117861e 3db0a64340515b30b008dfe0a81e96d779df26c0787a28bee429cbc86625e9b1",
+  "webgpu | weather sheets | SPINDRIFT | blend over | cull none | depth test | e2523106648c441b96b345cc8471b610774007a908113a95cfa2bcfa25680861 4d242899c8d6e15c127fc2e5e0fa1611ad4dafd6b983e253d813d3ee4ed40047",
+  "webgpu | weather sheets | blend over | cull none | depth test | b9c5d50df86a52878c0b610f73250fd30e61a7619ef158cda436e250617bda53 4d242899c8d6e15c127fc2e5e0fa1611ad4dafd6b983e253d813d3ee4ed40047",
+  "webgl2 | forward scene | PAINTED | PAINTED_LIGHT | RETRO | SNOW | VERTEX_LAMPS | lights=4 | blend none | cull none | depth test | depth write | 5fd8b9a8f9d04969181590d5890018cfd1b4ba2c328fb0d7f2cde0a890383809 89920b1feb9e147d2fb6b87d8bdd28cd89300f48d12ad446a1e0a7665de940f0",
+  "webgl2 | forward scene | PAINTED | RETRO | SNOW | VERTEX_LAMPS | lights=4 | blend none | cull none | depth test | depth write | ee800f770867ee12ecac50f55b4303eaf18fabfe34dc78a1668e6982c6ac7c5e 35661f986847c4967ca29ac26dbd5ff7ee759f997ef132acccdb1c3c1032ec42",
+  "webgl2 | forward scene | PHYSICAL | SNOW | lights=4 | blend none | cull none | depth test | depth write | f79ee90e7df3cfe9ff6ab60b828d715aeab84a3e91acaef27b11f69f32d54459 8b3d1824d074e0bb9ead7b39da5a26710b814361a507b0df8a906ac8559f17e0",
+  "webgl2 | forward scene | RETRO | SNOW | lights=4 | blend none | cull none | depth test | depth write | 5675f3d7bb3433241d12c704dfe44f039bad5b884bc1d148d9f0de90072db676 3cded84a6bc04e31d64c8f16ed91008dd8b52c70b4902a41e0f3d115f477fdec",
+  "webgl2 | weather sheets | RAIN | blend over | cull none | depth test | a9e68456a4bef8b5c12b371b13fd499fb898cf2932ee23276dd484dd88a42252 1de28a9d576ed0c9c8f12c7a9a87bf490cd6bb9cd287d354e73dbbce0fd55fc8",
+  "webgl2 | weather sheets | SPINDRIFT | blend over | cull none | depth test | b2c146c2120ff8d5803d26eb5637e77464eb6f5baab51511e39d36d2951bb10f a30f618f7a34c6492953934e67555751f72a89e884c46bd0d86ca654069e6253",
+  "webgl2 | weather sheets | blend over | cull none | depth test | cb4bfe3963477e25f3b4ccc07aaf321565ffed9e9508fa36cbfcfc3434017ed9 a30f618f7a34c6492953934e67555751f72a89e884c46bd0d86ca654069e6253"
+]

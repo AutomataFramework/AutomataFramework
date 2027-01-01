@@ -15,6 +15,8 @@ export type PointLight = import('../../light/lamps.ts').LookLamp
 /** Combines materials and lighting options for modern rendering. */
 export type PhysicalSettings = FrameEffects3D &
   Partial<Pick<LookSettings, 'textureFilter' | 'gridLines' | 'passes'>> & {
+    sectors?: import('../../look/weather/layers.ts').Sectors
+    weatherLayers?: import('../../look/weather/layers.ts').WeatherLayers
     resolutionScale?: number | 'dynamic'
     shadowCascades?: number | 'tier'
     contactPools?: readonly ContactPool[]

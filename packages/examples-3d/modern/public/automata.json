@@ -22,6 +22,18 @@
       "path": "content/sunmist.json"
     },
     {
+      "id": "snowclear",
+      "uid": "uid://6lpb3j784u0h9",
+      "kind": "atmosphere3D",
+      "path": "content/snowclear.json"
+    },
+    {
+      "id": "snowfall",
+      "uid": "uid://3qdvfa1n25nsl",
+      "kind": "atmosphere3D",
+      "path": "content/snowfall.json"
+    },
+    {
       "id": "stage",
       "uid": "uid://9n3j57scc0ed1",
       "kind": "scene3D",

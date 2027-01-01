@@ -43,7 +43,7 @@ export function adaptLook3D(
   const key = weather
     ? { from: from.lightKey ?? '', to: to.lightKey ?? '', mix: weather.strength }
     : (from.lightKey ?? '')
-  const sample = clock.sample(air.rain)
+  const sample = clock.sample(air.wetness ?? air.rain)
   return {
     look,
     level,

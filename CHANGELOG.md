@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Weather and snow
+
+- Set `atmosphere3D.snow` to cover exposed surfaces. Set `wetness` to control puddles independently of rain. Existing atmospheres keep their rain response.
+- Use `createLook` with `weatherLayers` to isolate rain, wetness, snow buildup, crystals, spindrift and falling sheets. Try the controls at `/modern/?station=weather`.
+
+<!-- Public API: b82cbd6ab12239efab5e9218f57ddb166172672d9e259136f0b479ee5a8af1c5 -->
+
 ### U2f unified 3D engine gate
 
 - Try lighting, post, atmosphere, shadows and pixel controls on either preset at the One engine station in `/modern/` or `/looks/`. Look notes now report the same pass requirements for retro, physical and painted shading.

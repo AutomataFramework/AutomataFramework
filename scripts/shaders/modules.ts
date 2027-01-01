@@ -3,7 +3,7 @@ import { fogGrid } from '../../packages/3d/src/fog/grid/grid.ts'
 import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
 import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
-import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
+import { surfaceWeather } from '../../packages/3d/src/weather/uniforms.ts'
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/physical/frame/layout.ts'
 import {
   groundShadowShader2D,

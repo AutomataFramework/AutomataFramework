@@ -44,6 +44,8 @@ export type LookOptions = {
   time?: () => number
   opacity?: (owner: number) => number
   doors?: NonNullable<RetroSettings['doors']>
+  /** Switch individual precipitation effects off without replacing the atmosphere. */
+  weatherLayers?: import('./look/weather/layers.ts').WeatherLayers
   sectors?: NonNullable<RetroSettings['sectors']>
   splatLod?: RetroSettings['splatLod']
   adaptive?: boolean

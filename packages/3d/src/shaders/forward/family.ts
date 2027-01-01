@@ -25,7 +25,9 @@ export function addSpecularFeatures(
 function forward(name: Kind) {
   const modes: Modes = {}
   const features: string[] =
-    name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
+    name === 'scene'
+      ? ['SNOW', 'CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION']
+      : []
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   if (name === 'mesh') {

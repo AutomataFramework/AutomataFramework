@@ -1,3 +1,4 @@
+import { roofBounds } from '../../weather/roofs.ts'
 import { environmentHeader } from '../../shaders/retro/light/layout.ts'
 import { clamp } from '@automataframework/core'
 import { type BuiltMesh, type Lifetime, own, dispose } from '../../index.ts'
@@ -36,29 +37,9 @@ function shellWalls3D(meshes: readonly BuiltMesh[]) {
   return walls
 }
 
-// A compiled ceiling faces down. Use its bounds when the caller only has the shell.
-function shellRoofs3D(meshes: readonly BuiltMesh[]) {
-  const roofs: number[][] = []
-  for (const { lightmapRegion, positions, normals } of meshes) {
-    if (!lightmapRegion || !(normals[1]! < -0.7)) continue
-    const x = positions.filter((_, index) => index % 3 === 0)
-    const z = positions.filter((_, index) => index % 3 === 2)
-    const y = positions.filter((_, index) => index % 3 === 1)
-    roofs.push([Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z), Math.max(...y), 0, 0, 0])
-  }
-  return roofs
-}
-
 export function environment(meshes: readonly BuiltMesh[], settings: RetroSettings) {
   const walls = shellWalls3D(meshes)
-  const roofs =
-    settings.sectors
-      ?.filter((sector) => sector.use !== 'outside')
-      .map(({ loop2D, ceiling }) => {
-        const x = loop2D.map((point) => point[0]),
-          z = loop2D.map((point) => point[1])
-        return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z), ceiling, 0, 0, 0]
-      }) ?? shellRoofs3D(meshes)
+  const roofs = roofBounds(meshes, settings.sectors)
   const xs = walls.flatMap((wall) => [wall[0], wall[2]]),
     zs = walls.flatMap((wall) => [wall[1], wall[3]])
   const left = Math.min(...xs, 0),

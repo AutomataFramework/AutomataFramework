@@ -5,10 +5,10 @@ import { environmentSky } from '../../clouds/environment.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
-import { surfaceWeather } from '../../look/weather/uniforms.ts'
+import { weatherSheets } from '../../weather/sheets.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
-import { drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
+import { cascadeOffset, drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
 import { materialOffset } from '../../shaders/physical/lighting/layout.ts'
 import { sceneOffset } from '../../shaders/physical/forward/layout.ts'
 import { Scene } from 'three/webgpu'
@@ -25,7 +25,6 @@ import { cameraFrame3D } from '../surface/frame.ts'
 import { lights3D } from '../../physical/lights/lights.ts'
 import { shadowFlags, shadowSettings, shadowSource } from '../../render-graph/shadows/atlas.ts'
 import { depthView, sunMatrix3D } from '../../render-graph/shadows/matrices.ts'
-import { cascadeOffset } from '../../shaders/physical/frame/layout.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
 import { poseHistory3D, surfaceKindsChanged } from '../../physical/vertices/history.ts'
 import { intersects3D } from '../../physical/lights/bounds.ts'
@@ -73,7 +72,6 @@ export function physicalStages(
   screen?: Parameters<typeof filmStages>[2]['screen'],
   geometryGrid?: import('../features/grid.ts').GeometryGrid,
 ) {
-  const weather = surfaceWeather(owner)
   const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
   const linearSky = passes.hdr || (!screen && passes.volumetricFog === 'froxel')
   passes = shadowSettings(passes, orthographic)
@@ -100,10 +98,12 @@ export function physicalStages(
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
+  let snow = false
   let imageLight: ReturnType<typeof environment>
   function bind(command: Command3D) {
     const surface = cache.bind(command)
     const { inputs } = surface
+    if (snow) weather.bindSnow(surface)
     if (imageLight && surface.source.features.includes('IBL')) {
       surface.features?.push(...imageLight.features)
       Object.assign(inputs, imageLight.inputs)
@@ -129,6 +129,7 @@ export function physicalStages(
   const pool = meshPool(transparent)
   const late = new Scene()
   const cards = meshPool(late)
+  const weather = weatherSheets(owner, scene?.meshes ?? [], settings, cache, cards)
   const clear: [number, number, number, number] = [0, 0, 0, 1]
   const view: Parameters<typeof filmStages>[2] = {
     probe,
@@ -177,16 +178,15 @@ export function physicalStages(
     film.set(values)
     const look = current?.()
     const next = environment(look?.air.environment)
-    if (next !== imageLight) {
+    cards.begin()
+    const seconds = settings.film?.time ?? (frame.photo ? 0 : look?.seconds)
+    const growth = frame.photo ? look?.still : look?.grown
+    const active = weather.update(frame, look?.air, seconds, growth, look?.lessMotion).snow
+    if (next !== imageLight || active !== snow) {
+      snow = active
       imageLight = next
       built.length = 0
     }
-    weather(
-      look?.air,
-      settings.film?.time ?? (frame.photo ? 0 : look?.seconds),
-      frame.photo ? look?.still : look?.grown,
-      look?.lessMotion,
-    )
     // A new run can reuse the graph after the owner has discarded its previous pictures.
     if (accumulated && !owner.targets.previous(accumulated)) {
       film[filmOffset.hasPreviousFrame] = 0
@@ -212,7 +212,6 @@ export function physicalStages(
     const remember = history()
     cache.begin()
     pool.begin()
-    cards.begin()
     surfaces.length = 0
     const transform = clipTransform(projection, owner.renderer.coordinateSystem)
     function submit(command: Command3D, prepared?: Surface, after = false, faded = false) {
@@ -300,6 +299,7 @@ export function physicalStages(
   first.destroy = () => {
     previousSurfaces.clear()
     currentSurfaces?.clear()
+    weather.destroy()
     cards.destroy()
     pool.destroy()
     close?.()

@@ -165,6 +165,7 @@ const drawingParts = new Set([
   'fog-volumes',
   'fog',
   'clouds',
+  'weather',
   'environment',
   'render-graph/stages/atmosphere',
   'render-graph/stages',
@@ -316,9 +317,10 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'materials',
               'draw',
               'render-graph',
+              ...(file === join(source, 'look-engine/grid/grid.ts') ? ['weather'] : []),
               ...(file === join(source, 'sky/gradient/cube.ts') ? ['sky', 'geometry/attachment.ts'] : []),
               ...(file === join(source, part, 'nodes.ts') && part.startsWith('look-engine/')
-                ? ['clouds', 'environment', 'look-engine/features']
+                ? ['clouds', 'weather', 'environment', 'look-engine/features']
                 : []),
               'shaders',
               'look',

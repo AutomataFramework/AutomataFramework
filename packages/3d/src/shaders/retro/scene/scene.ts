@@ -1,3 +1,4 @@
+import { snowCover } from '../../surface/snow/ground.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -129,6 +130,25 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       })
     })
     base.assign(wetColour(base, wet.w))
+    const snow = choice.features.includes('SNOW')
+      ? snowCover(
+          context,
+          world,
+          normal,
+          transmission
+            .greaterThan(0)
+            .or(sheltered(data.record, data.lights.hasEnvironment, world))
+            .select(0, 1),
+          view,
+          data.lights.sunDirectionStrength.xyz,
+        )
+      : undefined
+    if (snow) {
+      normal.assign(snow.normal)
+      base.assign(snow.colour(base))
+      rough.assign(snow.roughness(rough))
+      shaded?.assign(normal)
+    }
     const stockMaterial = maps.enabled.or(sceneDraw.hasPicture.equal(0))
     const filtered = choice.features.includes('SPECULAR_AA')
       ? specularFootprint(wetRoughness(rough, wet.w), normal, axis)
@@ -158,6 +178,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const reflection = access ? environment.mul(access) : environment
     const reflected = metal.mul(mix(lift.mul(0.85).add(0.15), 1, lowSun))
     const lit = base.mul(settings.paint ? irradiance : mix(diffuse, reflection, reflected)).toVar()
+    if (snow) lit.addAssign(snow.shine.mul(data.lights.sunDirectionStrength.w.min(1)))
     If(properties.z.greaterThan(0), () => {
       // Keep the hue of the light when its brightest channel exceeds the display range.
       const emission = sceneDraw.colour.mul(properties.z).add(base.mul(irradiance).mul(properties.y)).toVar()

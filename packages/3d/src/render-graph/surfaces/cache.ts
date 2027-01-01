@@ -20,7 +20,7 @@ import {
 } from '@automataframework/core/render'
 import { srgbToLinear } from '@automataframework/core'
 import { paintedVertices } from '../../geometry/vertex-colour.ts'
-import { cornerVertices } from '../geometry/maps.ts'
+import { cornerVertices, type BakedSurface } from '../geometry/maps.ts'
 import { BufferAttribute, type BufferGeometry } from 'three/webgpu'
 import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
@@ -28,6 +28,7 @@ import { poseUniforms } from '../../figure-draw/render/poses.ts'
 import { textureWrap } from '../../draw/load/wrapping.ts'
 
 type Command = {
+  baked?: BakedSurface | undefined
   shader: ShaderSource
   vertices: Float32Array
   batch?: Batch
@@ -61,6 +62,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const lifetime = keeper3D(() => {})
   const shader = figureShaders(owner.programs ?? owner, owner, lifetime)
   const pictures = new Map<object, GpuTexture>()
+  const atlases = new Map<object, GpuTexture>()
   const nearestMips = new Map<object, GpuTexture>()
   const points = new Map<object, GpuTexture>()
   const meshes = new Map<object, { geometry: BufferGeometry; details?: GpuTexture }>()
@@ -69,6 +71,12 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const zero = new Float32Array(4)
   function picture(value = white as TextureSource, nearest = false, mipmapped = false) {
     const cache = nearest ? (mipmapped ? nearestMips : points) : pictures
+    return upload(value, cache, nearest, mipmapped)
+  }
+  function lightmap(atlas?: TextureSource) {
+    return atlas ? upload(atlas, atlases, false, true) : picture()
+  }
+  function upload(value: TextureSource, cache: Map<object, GpuTexture>, nearest: boolean, mipmapped: boolean) {
     let found = cache.get(value)
     if (!found) {
       const { width, height, bytes, wrapS, wrapT } = value
@@ -79,8 +87,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         mipLevels,
         format: 'rgba8unorm',
         filter: nearest ? 'nearest' : 'linear',
-        wrapS: textureWrap(wrapS),
-        wrapT: textureWrap(wrapT),
+        wrapS: cache === atlases ? 'clamp' : textureWrap(wrapS),
+        wrapT: cache === atlases ? 'clamp' : textureWrap(wrapT),
         use: ['read'],
       })
       found.write(bytes)
@@ -146,7 +154,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     return records(rows.values, true)
   }
   const buffers = splatBuffers(records, physical)
-  function build({ batch, vertices, unlit }: Command) {
+  function build({ batch, vertices, unlit, baked }: Command) {
     if (batch) {
       const splat = batch.geometry.program?.pass === 'splat'
       const geometry = geometryFor(batch.geometry, splat, true)
@@ -187,7 +195,14 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     for (let i = 0; i < count; i++) {
       const v = vertices.subarray(i * 17, i * 17 + 17)
       extra.set(v.subarray(6, 9), i * 8)
-      extra.set(physical ? [v[11]!, v[13]!, v[14]!, v[15]!, v[12]!] : [0, v[14]!, v[15]!, v[16]!, 0], i * 8 + 3)
+      if (physical) extra.set([v[11]!, v[13]!, v[14]!, v[15]!, v[12]!], i * 8 + 3)
+      else {
+        extra.set(v.subarray(14, 17), i * 8 + 4)
+        if (baked) {
+          extra[i * 8 + 3] = baked.coordinates[i * 2]!
+          extra[i * 8 + 7] = baked.coordinates[i * 2 + 1]!
+        }
+      }
     }
     return { geometry, details: records(extra) }
   }
@@ -277,6 +292,11 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     }
     if (mesh.geometry.hasAttribute('cornerOcclusion') && source.features.includes('CORNER_OCCLUSION'))
       features.push('CORNER_OCCLUSION')
+    if (command.baked) {
+      features.push('BAKED_LIGHTMAP')
+      if (command.baked.bicubic) features.push('BICUBIC_LIGHTMAP')
+      inputs.bakedAtlas = lightmap(command.baked.atlas)
+    }
     if (mesh.details) inputs.details = mesh.details
     const paint = paintedVertices.get(vertices)
     if (paint && batch && source.features.includes('PAINTED_LIGHT') && !features.includes('UNLIT'))
@@ -307,6 +327,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   }
   return {
     bind,
+    lightmap,
     picture,
     records,
     begin() {
@@ -320,6 +341,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       lifetime.close()
       meshes.clear()
       pictures.clear()
+      atlases.clear()
       points.clear()
       nearestMips.clear()
     },

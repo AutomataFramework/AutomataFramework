@@ -40,6 +40,7 @@ const changedProgram = (line: string) => {
 }
 const parallelComposite = (line: string) =>
   line.includes(' | modern composite | ') && line.includes(' | ORTHOGRAPHIC | ')
+const lightingProgram = (line: string) => / \| (IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP) \| /.test(line)
 const cloud = (line: string) => line.includes(' | CLOUD_SHADOW | ')
 const pixel = (line: string) => line.includes(' | vintage pixel | ') || line.includes(' | PIXEL_GRID | ')
 const paletteVariant = (line: string) =>
@@ -81,11 +82,8 @@ if (mode === '--times' && output) {
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
       check('shaders-m4b-3', programs.filter(detail))
       const existing = programs.filter((line) => !detail(line))
-      check(
-        'shaders-m4b-2',
-        existing.filter((line) => line.includes(' | IBL | ')),
-      )
-      const previousPrograms = existing.filter((line) => !line.includes(' | IBL | '))
+      check('shaders-m4b-2', existing.filter(lightingProgram))
+      const previousPrograms = existing.filter((line) => !lightingProgram(line))
       check('shaders-unify', previousPrograms.filter(unifiedProgram))
       const priorPrograms = previousPrograms.filter((line) => !unifiedProgram(line))
       const shaders = priorPrograms.filter((line) => !paintedProgram(line))

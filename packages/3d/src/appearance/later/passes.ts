@@ -18,6 +18,7 @@ export type LaterPasses = {
   fogVolumes: number
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
+  lightmapFilter: 'bilinear' | 'bicubic'
   clouds: 'off' | 'layer' | 'volume'
 }
 
@@ -31,6 +32,7 @@ export const laterDefaults: LaterPasses = {
   sky: 'gradient',
   fogVolumes: 0,
   volumetricFog: 'off',
+  lightmapFilter: 'bilinear',
   clouds: 'off',
 }
 export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
@@ -61,6 +63,10 @@ export function laterFields(tier: QualityLevel) {
     volumetricFog: field((tier === 'low' ? z.literal('off') : z.enum(['off', 'froxel'])).default('off'), {
       label: 'Volumetric fog',
     }),
+    lightmapFilter: field(
+      (tier === 'low' ? z.literal('bilinear') : z.enum(['bilinear', 'bicubic'])).default('bilinear'),
+      { label: 'Lightmap filter' },
+    ),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
   }
 }
@@ -76,6 +82,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   sunShadow: () => true,
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   volumetricFog: (gpu) => gpu.api === 'webgpu',
+  lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   clouds: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

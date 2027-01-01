@@ -1,3 +1,4 @@
+import { sampleLightmap } from '../../surface/lightmap.ts'
 import { warp } from '../../geometry/grid.ts'
 import { cornerOcclusion } from '../../shared/corners.ts'
 import { faceViewer, glassSurface } from '../../surface/glass.ts'
@@ -74,11 +75,11 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => glass.select(0, 1)).toVar()
   const surfaceNormal = wet.xyz
   const rough = wetRoughness(maps.enabled.select(maps.rough, sceneDraw.roughness), wet.w)
-  const atlas = imageAt(context.input, 'atlas').sample(v.atlas).level(float(0))
+  const baked = sampleLightmap(imageAt(context.input, 'atlas'), v.atlas, context.choice.features)
   const mode = sceneDraw.lightingMode
   const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
   const texel = imageAt(context.input, 'picture').sample(uv)
-  const ambient = mode.equal(lightingMode.probes).select(sky.xyz, atlas.rgb.mul(atlas.a).mul(8).mul(ao))
+  const ambient = mode.equal(lightingMode.probes).select(sky.xyz, baked.mul(ao))
   const colour = Fn(() => {
     // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
     const pigment = texel.toVar()

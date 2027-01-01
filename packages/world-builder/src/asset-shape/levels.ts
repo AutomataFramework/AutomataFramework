@@ -1,12 +1,12 @@
 import type { Model } from '@automataframework/3d/scene'
 import { MeshoptSimplifier } from 'meshoptimizer'
-import { triangles } from './budget.ts'
+export const triangles = (meshes: Model['meshes']) => meshes.reduce((sum, mesh) => sum + mesh.indices.length / 3, 0)
 
 // Preparation and validation are synchronous once the baker is loaded.
 await MeshoptSimplifier.ready
 type Mesh = Model['meshes'][number]
 
-function reduce(mesh: Mesh, target: number) {
+function reduce(mesh: Mesh, target: number, record?: (indices: number[], error: number) => void) {
   // Skin bindings live in separate accessors. Keep their original vertex order and indices.
   if (mesh.attributes.JOINTS_0 !== undefined || mesh.indices.length <= target) return mesh
   const { positions, coordinates, normals, colours } = mesh
@@ -46,9 +46,10 @@ function reduce(mesh: Mesh, target: number) {
       const at = (slot: number) => sign * points[slot * 3 + axis]!
       locked[indices.reduce((best, slot) => (at(slot) > at(best) ? slot : best))] = 1
     }
-  const [result] = MeshoptSimplifier.simplifyWithAttributes(
+  const vertices = new Float32Array(points)
+  const [result, error] = MeshoptSimplifier.simplifyWithAttributes(
     indices,
-    new Float32Array(points),
+    vertices,
     3,
     new Float32Array(attributes),
     weights.length,
@@ -59,6 +60,13 @@ function reduce(mesh: Mesh, target: number) {
     ['LockBorder'],
   )
   if (!result.length) return mesh
+  if (record) {
+    record(
+      Array.from(result, (slot) => original[slot]!),
+      error * MeshoptSimplifier.getScale(vertices, 3),
+    )
+    return mesh
+  }
   const kept = [...new Set(result)]
   const offsets = new Map(kept.map((slot, index) => [slot, index]))
   const copy = (values: number[], stride: number) =>
@@ -77,4 +85,27 @@ export function simplify(meshes: Mesh[], limit: number) {
   const total = triangles(meshes)
   if (total <= limit) return meshes
   return meshes.map((mesh) => reduce(mesh, 3 * Math.max(1, Math.floor((mesh.indices.length * limit) / (3 * total)))))
+}
+
+export function levelChain(meshes: Mesh[], count: number) {
+  const chain: { indices: number[][]; error: number }[] = []
+  let total = triangles(meshes)
+  let error = 0
+  for (let level = 1; level <= count; level++) {
+    const indices = meshes.map((mesh) => {
+      let reduced = mesh.indices
+      const target = 3 * Math.max(1, Math.floor(mesh.indices.length / (3 * 2 ** level)))
+      reduce(mesh, target, (result, deviation) => {
+        reduced = result
+        error = Math.max(error, deviation)
+      })
+      return reduced
+    })
+    const size = indices.reduce((sum, part) => sum + part.length / 3, 0)
+    if (size >= total) continue
+    total = size
+    error = Math.max(error, (chain.at(-1)?.error ?? 0) + 1e-7)
+    chain.push({ indices, error })
+  }
+  return chain
 }

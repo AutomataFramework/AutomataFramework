@@ -1,7 +1,7 @@
 import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { bicubicLightmap } from '../../src/look-engine/baked-light/filter.ts'
-import { surfaceCache } from '../../src/render-graph/surfaces/surfaces.ts'
+import { surfaceCache } from '../../src/render-graph/surfaces/cache.ts'
 import { sampleLightmap } from '../../src/shaders/surface/lightmap.ts'
 import { evaluate, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { projection } from '../../src/cameras/camera.ts'

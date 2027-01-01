@@ -129,6 +129,7 @@ const drawingParts = new Set([
   'draw',
   'cameras/drawing',
   'material-draw',
+  'detail-levels',
   'look-definition',
   'uniform-layout',
   'look-engine/presets',

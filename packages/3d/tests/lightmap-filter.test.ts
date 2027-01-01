@@ -4,7 +4,7 @@ import { passes } from '../src/appearance/passes.ts'
 import { traceTable } from '../src/look/notes.ts'
 import { lightmap, modern, vintage, vintageLowPixel, vintageHighPixel } from '../src/look.ts'
 import { retroLightmaps } from '../src/look-engine/baked-light/filter.ts'
-import { surfaceCache } from '../src/render-graph/surfaces/surfaces.ts'
+import { surfaceCache } from '../src/render-graph/surfaces/cache.ts'
 import { scene } from '../src/shaders/forward/retro.ts'
 import { shop3D } from './vintage/hall.ts'
 

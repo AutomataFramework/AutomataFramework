@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test'
 import type { RenderOwner } from '@automataframework/core/render'
 import { StorageBufferAttribute } from 'three/webgpu'
 import { sheetRows } from '../../../src/draw/figure.ts'
-import { surfaceCache } from '../../../src/render-graph/surfaces/surfaces.ts'
+import { surfaceCache } from '../../../src/render-graph/surfaces/cache.ts'
 import { sheetBase, withSheet } from '../../../src/shaders/shared/cloth.ts'
 import { offlineShader } from '../../lib/offline-shader.ts'
 

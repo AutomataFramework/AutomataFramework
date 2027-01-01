@@ -32,6 +32,7 @@ export const input = z.object({
   longest: positive,
   scale: positive,
   pivot3D: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional(),
+  detailLevels: z.int().min(1).max(3).optional(),
   levels: z.object({ near: positive, middle: positive }).optional(),
 })
 type Options = z.infer<typeof input>
@@ -46,12 +47,20 @@ const fields = new Set(
     .join(' ')
     .split(' '),
 )
-function checkFields(value: unknown) {
-  if (Array.isArray(value)) value.forEach(checkFields)
+function checkFields(value: unknown, detail: boolean) {
+  if (Array.isArray(value)) value.forEach((item) => checkFields(item, detail))
   else if (value && typeof value === 'object')
     for (const [key, child] of Object.entries(value)) {
+      if (detail && key === 'extras') {
+        z.strictObject({
+          detailLevels: z
+            .array(z.strictObject({ error: z.number().positive(), indices: z.int().nonnegative() }))
+            .max(3),
+        }).parse(child)
+        continue
+      }
       if (!fields.has(key)) throw Error('Remove embedded metadata by preparing the model again.')
-      checkFields(child)
+      checkFields(child, detail)
     }
 }
 function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
@@ -61,7 +70,7 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
   const model = result.value
   const buffer = Buffer.from(bytes)
   const json = buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12))
-  checkFields(JSON.parse(json))
+  checkFields(JSON.parse(json), !!settings.detailLevels)
   for (const image of model.source.images) {
     const png = Buffer.from(model.views[image.bufferView!]!)
     if (image.mimeType !== 'image/png' || png.toString('hex', 0, 8) !== '89504e470d0a1a0a')
@@ -94,7 +103,8 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     files['lod0.glb'] = near === model.meshes ? bytes : encode({ ...model, meshes: near }, max.side)
     files['lod1.glb'] = middle === near ? files['lod0.glb'] : encode({ ...model, meshes: middle }, max.side)
     Object.assign(files, atlases)
-    return { budget, impostor }
+    const chain = model.meshes.map(({ extras }) => extras)
+    return { budget, impostor, ...(settings.detailLevels && { chain }) }
   }
   const detail = levels()
   const manifest = {

@@ -1,3 +1,4 @@
+import { detailMask } from '../../detail-levels/blend.ts'
 import { cardLayer } from '../../figure-draw/parts/cards.ts'
 import { bufferKey, liveBuffers } from '../../figure-draw/parts/buffers.ts'
 import { bindSheet, drawnCloth, figureShaders } from '../../figure-draw/deform/bind.ts'
@@ -260,6 +261,11 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         picture(command.image, cards?.nearest ?? command.nearest, !!command.maps),
     }
     if (batch?.geometry.program?.pass === 'splat') inputs.splatTransition = splatTransition(batch)
+    const mask = batch && detailMask.get(batch)
+    if (mask) {
+      inputs.detailMask = mask
+      features.push('DETAIL_MASK')
+    }
     if (command.maps || source.inputs.some(({ name }) => name === 'roughnessMap')) {
       inputs.roughnessMap = picture(command.maps?.roughnessMap, command.nearest, true)
       inputs.bumps = picture(command.maps?.normal, command.nearest, true)

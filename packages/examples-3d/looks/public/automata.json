@@ -6,7 +6,12 @@
   "size": [640, 360],
   "look3D": "vintage",
   "languages": [
-    "en"
+    "en",
+    "es",
+    "pt",
+    "ja",
+    "zh",
+    "ko"
   ],
   "start": "menu",
   "content": [

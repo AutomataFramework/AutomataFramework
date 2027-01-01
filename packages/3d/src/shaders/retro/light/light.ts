@@ -1,8 +1,8 @@
 import type { TextureNode } from 'three/webgpu'
 import { peak } from '../../encode/retro.ts'
 import { retroVelocity } from '../../encode/encode.ts'
-import { packLight } from '../../screen/sun.ts'
-import type { ShaderContext as Context } from '@automataframework/core/render'
+import { retroNormal, unitDirection, type Finish } from '../../screen/sun.ts'
+import type { ShaderContext } from '@automataframework/core/render'
 import { retroPointLimit } from './layout.ts'
 import { contactLimit } from '../../shared/layout.ts'
 import { atmosphereSlots } from './slots.ts'
@@ -29,21 +29,21 @@ import { blocked } from './environment.ts'
 import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 
 export { peak, encodeRetro, retroGrade } from '../../encode/retro.ts'
-export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
+export { unitDirection }
 
-export function filmOutputs(context: Context, data: Lighting, point: Triple, axis: Triple, colour: Row, prior = point) {
-  const motion = context.choice.features.includes('FILM_VELOCITY')
-    ? { velocity: retroVelocity(context, point, prior) }
-    : {}
-  if (!context.choice.features.includes('FILM_NORMAL')) return motion
-  const normal = Fn(() => {
-    // The MRT can read this attachment first. Evaluate lighting before reading its normal and sun share.
-    colour.toVar()
-    const direction = unitDirection(axis)
-    const rough = float(context.choice.features.includes('UNLIT') ? 0 : 1)
-    return data.share ? packLight(direction, rough, data.share, vec3(1)) : vec4(direction.mul(0.5).add(0.5), rough)
-  })()
-  return { ...motion, normal }
+export function filmOutputs(
+  context: ShaderContext,
+  data: Lighting,
+  point: Triple,
+  axis: Triple,
+  colour: Row,
+  finish?: Finish,
+  prior = point,
+) {
+  const { features } = context.choice
+  const motion = features.includes('FILM_VELOCITY') ? { velocity: retroVelocity(context, point, prior) } : {}
+  if (!features.includes('FILM_NORMAL')) return motion
+  return { ...motion, normal: retroNormal(features, axis, colour, data.share, finish) }
 }
 
 const lampCurve = (hardCones: boolean, exponent?: Scalar) =>

@@ -166,7 +166,7 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
     })()
     const prior = context.choice.features.includes('WIND') ? varying(priorPoint) : world
-    const outputs = { ...filmOutputs(context, data, world, axis, fragment, prior), ...box?.outputs }
+    const outputs = { ...filmOutputs(context, data, world, axis, fragment, undefined, prior), ...box?.outputs }
     return { position, priorPoint, colour: fragment, outputs }
   },
 }

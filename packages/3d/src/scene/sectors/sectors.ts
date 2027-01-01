@@ -145,6 +145,7 @@ export const sectorsSchema = z
       .strictObject({
         tintedShadows: field(z.boolean().optional(), { label: 'Glass tints baked shadows' }),
         cornerOcclusion: field(z.boolean().optional(), { label: 'Bake corner occlusion' }),
+        coplanarCull: field(z.boolean().optional(), { label: 'Remove hidden coplanar faces' }),
       })
       .optional(),
     navigationMesh: field(z.boolean().optional(), { label: 'Bake a navigation mesh' }),

@@ -257,5 +257,12 @@
   "tinted-glass/built/gallery/manifest.json": "ed4b8bbb730d659334cf1c4d9b7f3d3d6ba1ca2e60b1274a36b3d0bd784915c4",
   "tinted-glass/built/gallery/opaque.bin": "622e7127860391b4846998f2a91104e2014758bc4f7c781933b8d15e13828e27",
   "tinted-glass/built/gallery/shell.glb": "39458de5b3224a85dd539a41bbd313f68bf9d9127072d370a18e28955b353e9e",
-  "tinted-glass/built/gallery/world.json": "6616db359ad2ba3707a3fd4e9b776720fca35cbae85d0daf365c38a316d30dca"
+  "tinted-glass/built/gallery/world.json": "6616db359ad2ba3707a3fd4e9b776720fca35cbae85d0daf365c38a316d30dca",
+  "coplanar/built/unculled.bin": "4074cb4da06be1a81cee65b5442855f6c567d1b71d94952563644768cdcd1817",
+  "coplanar/built/unculled.glb": "daf3d635b0dd7a0e741b63494ec630094c2164cbdffa9bc03003852e0a3434ea",
+  "coplanar/built/inlay/colliders.json": "cbd5bf8f4b0a6e69bc4a0018c5217080fe83befea7db3f8b4592cb2c651a6beb",
+  "coplanar/built/inlay/light.bin": "273a834f4547a03be09dfd7d436a2adc095f4d96c9e16bd10b45dc4975d404c7",
+  "coplanar/built/inlay/manifest.json": "0a4bb97f139979d60fcdf7c5c87d385a6618098e3ced6c8418d1f421c3016b9b",
+  "coplanar/built/inlay/shell.glb": "8937c4e8d8cbf3cb0743c64c7aee41ed3b30fb6d80a654b23ac233f3fde446ce",
+  "coplanar/built/inlay/world.json": "9145e8373afcfa7858abfdb6e2f38cac9b84a3cc2b1aa62cf69c65428614eee7"
 }

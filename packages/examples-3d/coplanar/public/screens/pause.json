@@ -1,0 +1,30 @@
+{
+  "format": 2,
+  "id": "pause",
+  "uid": "uid://4jpt0jatv75lc",
+  "kind": "screen",
+  "title": "paused",
+  "above": "gameName",
+  "items": [
+    {
+      "type": "button",
+      "id": "resume",
+      "label": "resume",
+      "does": "resume",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "settings",
+      "label": "settings",
+      "does": "settings",
+      "opens": true
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
+  ]
+}

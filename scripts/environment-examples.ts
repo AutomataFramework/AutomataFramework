@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
 const { quayCrate } = await import('./quay-crate.ts')
-const { prepareAsset, bakeLight, buildWorld, compileSectors, sectorsSchema } =
+const { prepareAsset, bakeLight, buildSurfaces, buildWorld, compileSectors, sectorsSchema } =
   await import('../packages/world-builder/src/index.ts')
 const { buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/environment/build.ts')
 hook?.deregister()
@@ -14,6 +14,20 @@ export const galleryProfile = {
   lamps: [{ position3D: { x: 2, y: 7.3, z: -3 }, colour: [9700, 9700, 9700], directSurfaceOnly: true }],
   sunKeys: [{ name: 'day', direction: { x: 0, y: 1, z: 0 }, colour: [0, 0, 0], sky: [0, 0, 0] }],
 } satisfies Parameters<typeof bakeLight>[1]
+export function prepareInlay(source: string) {
+  const result = buildEnvironment(source, 'inlay', coarseBakeProfile)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  const root = join(source, 'public')
+  const plan = sectorsSchema.parse(JSON.parse(readFileSync(join(root, 'content/inlay.json'), 'utf8')))
+  delete plan.bake
+  const compiled = compileSectors(plan)
+  if (!compiled.ok) throw Error(compiled.problems[0]!.message)
+  const { shell } = buildSurfaces(compiled.value)
+  const light = bakeLight({ world: buildWorld(compiled.value), shell }, coarseBakeProfile)
+  writeFileSync(join(root, 'built/unculled.glb'), shell)
+  writeFileSync(join(root, 'built/unculled.bin'), light)
+  return result
+}
 export function prepareGallery(source: string) {
   const profile = galleryProfile
   const result = buildEnvironment(source, 'gallery', profile)
@@ -155,9 +169,11 @@ export function buildExamples({
     const before = now()
     const source = name === 'starter-3d' ? starterRoom(packages) : cwd
     const result =
-      name === 'tinted-glass'
-        ? prepareGallery(source)
-        : buildEnvironment(source, undefined, tests || preview ? coarseBakeProfile : undefined)
+      name === 'coplanar'
+        ? prepareInlay(source)
+        : name === 'tinted-glass'
+          ? prepareGallery(source)
+          : buildEnvironment(source, undefined, tests || preview ? coarseBakeProfile : undefined)
     if (!result.ok) throw Error(name + ': ' + result.problems[0]!.message + ' ' + result.problems[0]!.fix)
     if (result.value.length) built++
     const duration = now() - before

@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { Targets } from '@automataframework/3d'
+import { buildCoplanar } from '../../../../scripts/preview.ts'
+import { chromium3DLaunchOptions, limitExtensions } from '../../../../scripts/chromium-3d.ts'
+
+test.use({
+  deviceScaleFactor: 1,
+  hasTouch: true,
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
+})
+let folder: string
+test.beforeAll(async () => {
+  folder = mkdtempSync(join(tmpdir(), 'coplanar-'))
+  await buildCoplanar(folder)
+})
+test.afterAll(() => {
+  if (folder) rmSync(folder, { recursive: true, force: true })
+})
+
+const range = (values: number[]) => Math.max(...values) - Math.min(...values)
+
+async function sweep() {
+  const { read, moveTo } = (
+    globalThis as typeof globalThis & {
+      __automata3D: { read(): Promise<Targets>; moveTo(x: number): void }
+    }
+  )['__automata3D']
+  const samples = []
+  for (const x of [-2, -1.45, -0.9, -0.35, 0.2, 0.75, 1.3, 1.85]) {
+    moveTo(x)
+    // oxlint-disable-next-line no-await-in-loop -- read the frame at each camera stop.
+    const { owner, colour, width, height } = await read()
+    let panel = 0,
+      wall = 0,
+      light = 0
+    for (let y = -20; y < 20; y++)
+      for (let column = -40; column < 40; column++) {
+        const index = (Math.floor(height / 2) + y) * width + Math.floor(width / 2) + column
+        if (owner[index] === 10) panel++
+        if (owner[index] === 4) wall++
+        light += colour[4 * index]! + colour[4 * index + 1]! + colour[4 * index + 2]!
+      }
+    samples.push({ panel, wall, mean: light / (3 * 3200) })
+  }
+  return samples
+}
+
+test('the inlay stays steady in Modern and Vintage during a camera sweep', async ({ page }) => {
+  test.setTimeout(120000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 640, height: 360 })
+  await limitExtensions(page)
+  await page.route('http://localhost/coplanar/**', (route) =>
+    route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(10) || 'index.html') }),
+  )
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+  async function compare(cull: string) {
+    await page.goto('http://localhost/coplanar/?cull=' + cull)
+    await button(/^(Tap|Click) to try$/).tap()
+    await button('Start').tap()
+    async function capture(look: string) {
+      await expect(page.getByRole('group', { name: 'Style: ' + look })).toBeVisible()
+      const result = await page.evaluate(sweep)
+      const directory = process.env.COPLANAR_SCREENSHOTS
+      if (directory) {
+        await page.screenshot({ path: join(directory, cull + look + '.png') })
+        await page.setViewportSize({ width: 360, height: 640 })
+        await page.evaluate(sweep)
+        await page.screenshot({ path: join(directory, cull + look + '-portrait.png') })
+        await page.setViewportSize({ width: 640, height: 360 })
+      }
+      return result
+    }
+    const modern = await capture('Modern')
+    await button('Look').tap()
+    return { modern, vintage: await capture('Vintage') }
+  }
+  const on = await compare('on')
+  const off = await compare('off')
+  expect(errors).toEqual([])
+  for (const look of ['modern', 'vintage'] as const) {
+    expect(on[look].every(({ panel }) => panel === 3200)).toBe(true)
+    expect(range(on[look].map(({ mean }) => mean))).toBeLessThan(5)
+    expect(range(off[look].map(({ wall }) => wall))).toBeGreaterThan(800)
+    expect(range(off[look].map(({ mean }) => mean))).toBeGreaterThan(10)
+  }
+})

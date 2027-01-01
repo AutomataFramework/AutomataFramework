@@ -536,5 +536,23 @@
   },
   "tinted-glass/built/gallery/world.json": {
     "revision": "9deffa573d1ab9e91d0019a309e7d92bbc8d023d44c16262be7799e3db8a4a80"
+  },
+  "coplanar/built/inlay/colliders.json": {
+    "revision": "5128feeb6760318ff8cec00cdd7c094530717a2f3cef7ec05bb6c06af1016bc4"
+  },
+  "coplanar/built/inlay/light.bin": {
+    "lightHash3D": "498c610ccd7cee9598754dcf2447c19207f5bb3e2fdcc4e67d055bab5997d70c"
+  },
+  "coplanar/built/inlay/manifest.json": {
+    "revision": "5128feeb6760318ff8cec00cdd7c094530717a2f3cef7ec05bb6c06af1016bc4",
+    "sources.0.sha256": "9f267a644fa960ef390b18aabcdff1afe6ab2eb9ba029eb0c91a945098ea226c",
+    "outputs.0.sha256": "ca23b895e375394089cb5c2010d16fc625e6a407495a47f8b6b5c2dbebba2012",
+    "outputs.1.sha256": "8937c4e8d8cbf3cb0743c64c7aee41ed3b30fb6d80a654b23ac233f3fde446ce",
+    "outputs.2.sha256": "caf705da93fb7cebd4e44168e175125b2a248b4e42c4ffc55b72ea8f12c1ed35",
+    "outputs.3.sha256": "45d110808b16add448d2f92ac7beffbba59ca4d7079ee19b6a5a101f90545da5",
+    "sha256": "6559eb09c3c2b34c7ef865cdcfd49ee40668a7e111390d6d0a43be96a5bbcb8c"
+  },
+  "coplanar/built/inlay/world.json": {
+    "revision": "5128feeb6760318ff8cec00cdd7c094530717a2f3cef7ec05bb6c06af1016bc4"
   }
 }

@@ -2,6 +2,7 @@ import type { SurfaceSpan3D } from './types.ts'
 import { normalize3D, cross, dot, subtract3D, type Vector3D } from '@automataframework/core'
 import { point3D, type CompiledSectors } from '../plan-compile/compile.ts'
 import type { Sector } from '@automataframework/3d/scene'
+import { resolveCoplanar } from '../coplanar/resolve.ts'
 import { unwrapLightmaps } from './pack.ts'
 import { subdivide } from './subdivide.ts'
 import { writeShell } from './write.ts'
@@ -88,7 +89,8 @@ export function surfaceSpans(plan: CompiledSectors) {
  * @param far - Regions treated as distant.
  */
 export function buildSurfaces(plan: CompiledSectors, far: readonly string[] = []) {
-  const { owners, spans } = surfaceSpans(plan)
+  const { owners, spans: source } = surfaceSpans(plan)
+  const spans = plan.bake?.coplanarCull === true ? resolveCoplanar(source) : source
   if (plan.bake?.cornerOcclusion) {
     for (const span of spans) {
       span.points = subdivide(span.points)

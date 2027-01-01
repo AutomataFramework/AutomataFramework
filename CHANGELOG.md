@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Coplanar faces
+
+- Set `bake.coplanarCull` to `true` on a sector plan and rebuild. Where static faces share a plane, the lower ID wins. The builder removes fully covered triangles and recesses partially covered ones by one millimetre. Collision and navigation geometry stay unchanged. Leave the setting out or use `false` to keep the previous rendering.
+
+<!-- Public API: 9429b0141c0d3cbff19297de05b676418109054a58f03a7b3458c17cb41cc4da -->
+
 ### Tinted baked shadows
 
 - Set `bake.tintedShadows` to `true` on a sector plan and rebuild. Sunlight and lamps shine through glass using the material colour and the fraction of light that passes through (`1 - opacity`). Supply material files through the game manifest or pass `materials` to `bakeLight`. Plans that omit the setting keep their existing baked files.

@@ -51,6 +51,7 @@ const routes = Object.entries({
   'packages/3d/examples/hd2d/': '/hd2d/',
   'packages/3d/src/sprites/': '/hd2d/',
   'packages/examples-3d/tinted-glass/': '/tinted-glass/',
+  'packages/examples-3d/coplanar/': '/coplanar/',
   'packages/examples-3d/corners/': '/corners/',
   'packages/examples-3d/seams/': '/seams/',
   'packages/3d/tests/features/figure-live/': '/seams/',
@@ -215,6 +216,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     `[Inspect the quay crate](${base}/props/)`,
     `[Watch the troupe](${base}/troupe/)`,
     `[Compare light through tinted glass](${base}/tinted-glass/)`,
+    `[Compare coplanar faces](${base}/coplanar/)`,
     `[Compare baked corner light](${base}/corners/)`,
     `[Explore Modern materials](${base}/modern/)`,
     `[Explore Vintage looks](${base}/looks/)`,
@@ -404,6 +406,12 @@ export async function buildTintedGlass(to: string) {
   prepareGallery(join(import.meta.dirname, '..', name))
   await buildSmallExample(name, to)
 }
+export async function buildCoplanar(to: string) {
+  const { prepareInlay } = await import('./environment-examples.ts')
+  const name = 'packages/examples-3d/coplanar'
+  prepareInlay(join(import.meta.dirname, '..', name))
+  await buildSmallExample(name, to)
+}
 export async function buildCorners(to: string) {
   const { prepareStudio } = await import('./environment-examples.ts')
   prepareStudio(join(import.meta.dirname, '../packages/examples-3d/corners'), 'corners')
@@ -415,6 +423,7 @@ export const buildHarbour = (to: string) => buildSmallExample('examples/lit2d', 
 async function buildSmallExample(
   name:
     | 'packages/examples-3d/tinted-glass'
+    | 'packages/examples-3d/coplanar'
     | 'packages/examples-3d/corners'
     | 'examples/lit2d'
     | 'packages/examples-3d/seams'
@@ -469,6 +478,7 @@ async function buildStudio(
 export async function build3D(to: string) {
   await buildLibrary(join(to, 'hd2d'))
   await buildHarbour(join(to, 'lit2d'))
+  await buildCoplanar(join(to, 'coplanar'))
   await buildCorners(join(to, 'corners'))
   await buildTintedGlass(join(to, 'tinted-glass'))
   await buildSeams(join(to, 'seams'))

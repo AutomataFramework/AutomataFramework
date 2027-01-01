@@ -25,9 +25,11 @@ async function record(url: string) {
     frames: {} as Record<string, unknown>,
     graphs: {} as Record<string, unknown>,
   })
+  const coplanar = supplement()
   const corners = supplement()
   const glass = supplement()
   const additions = new Map([
+    ['coplanar', { unit: 'M4B.3e', target: coplanar }],
     ['corners', { unit: 'M4B.7g', target: corners }],
     ['tinted-glass', { unit: 'M4B.2f', target: glass }],
   ])
@@ -45,7 +47,13 @@ async function record(url: string) {
         }
       }
     }
-    return { frames: { chromium: browser.version(), frames }, graphs: { graphs }, corners, 'tinted-glass': glass }
+    return {
+      frames: { chromium: browser.version(), frames },
+      graphs: { graphs },
+      coplanar,
+      corners,
+      'tinted-glass': glass,
+    }
   } finally {
     await browser.close()
   }

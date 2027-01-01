@@ -12,10 +12,20 @@ for (const api of ['webgpu', 'webgl2'] as const)
     test(api + ' ' + lighting + ' shifts, filters and projects surface textures', async ({ page }, info) => {
       test.setTimeout(240000)
       const errors = await openRenderPage(page, new URL('./surface-detail-board.ts', import.meta.url))
-      const { renderer, width, height, results, probes, stripes, seams } = await page.evaluate(
+      const {
+        renderer,
+        width,
+        height,
+        results,
+        probes: readbacks,
+        stripes,
+        seams,
+        detailDifference,
+      } = await page.evaluate(
         ({ backend, mode }) => (globalThis as unknown as { checks: typeof Checks }).checks.board(backend, mode),
         { backend: api, mode: lighting },
       )
+      const probes = readbacks.map((row) => row.map((value) => value + 0))
       const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
       mkdirSync(directory, { recursive: true })
       for (const { name, png, ...sample } of results) {
@@ -60,6 +70,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
       expect(frame('defaults').presented).toBe(frame('off').presented)
       expect(frame('parallax').difference).toBeGreaterThan(1)
       expect(frame('detail').difference).toBeGreaterThan(3)
+      if (api === 'webgl2' && lighting === 'physical') expect(detailDifference).toBeLessThan(3)
       expect(frame('faded').presented).toBe(frame('far').presented)
       expect(frame('triplanar').difference).toBeGreaterThan(3)
       expect(frame('triplanar').presented).toBe(frame('restored').presented)

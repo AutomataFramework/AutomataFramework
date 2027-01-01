@@ -409,7 +409,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
-| Shift a texture with height, fade fine detail and break up repeated tiles on curved walls | `packages/3d/tests/engine/surface-detail-board.spec.ts` | "shifts, filters and projects surface textures" |
+| Shift a texture with height, compare fine detail across renderers with anti-aliasing off, and break up repeated tiles on curved walls | `packages/3d/tests/engine/surface-detail-board.spec.ts` | "shifts, filters and projects surface textures" |
 | Outline a mesh, show it behind a wall and flash one instance | `packages/3d/tests/engine/material-passes-board.spec.ts` | "draws a hull, occluded silhouette and shared flash" |
 | Locate a broken material chain | `packages/tools/tests/features/check/material-passes.test.ts` | "three links fit, a fourth names every file and line" |
 | Draw through a stencil mask on either backend | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c masks the same square on WebGPU and WebGL2" |

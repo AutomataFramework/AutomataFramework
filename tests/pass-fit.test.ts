@@ -59,6 +59,15 @@ test('screen reflections need float targets, while the other choices remain dist
   }
 })
 
+test('physical WebGL2 preserves disabled anti-aliasing and only lowers temporal filtering', () => {
+  const look = createLook(modern)
+  for (const antiAliasing of ['off', 'fast', 'temporal'] as const) {
+    const fitted = look.fit(webgl2, { ...qualityPresets.low, antiAliasing })
+    expect(fitted.passes.antiAliasing).toBe(antiAliasing === 'temporal' ? 'fast' : antiAliasing)
+    expect(fitted.lowered.some(({ pass }) => pass === 'antiAliasing')).toBe(antiAliasing === 'temporal')
+  }
+})
+
 test('a fitted physical sun map keeps local shadows within the WebGL2 light budget', () => {
   const look = createLook(modern)
   const mapped = { ...qualityPresets.medium, sunShadow: 'map' as const }

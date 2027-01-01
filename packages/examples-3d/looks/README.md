@@ -5,6 +5,8 @@ Look down and turn to see the mortar shift with the view. The example uses the r
 of the cobble picture as height. Try `paving=detail` for fine grain, `paving=triplanar` for
 world projection or `paving=broken` to vary the repeating pattern. Each option changes only
 the cobbles. Use `&look=modern` or `&lighting=painted` to compare lighting.
+For a close look at the grain, set `antiAliasing` to `'off'` on the active quality tier.
+Physical lighting keeps it off on both WebGPU and WebGL2.
 
 Open the courtyard at `/looks/?look=vintage`. Compare the shaded ground beside the walls at Medium and High.
 High uses a half-resolution depth search. Ultra samples at full resolution. Both apply 60% of the

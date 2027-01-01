@@ -1,3 +1,4 @@
+import type { RenderOwner } from '@automataframework/core/render'
 import { float, screenCoordinate, texture as textureNode, vec2, vec3, vec4 } from 'three/tsl'
 import { evaluate, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { focalLength3D, projection } from '../../src/cameras/camera.ts'
@@ -84,6 +85,51 @@ const grain = (footprint: number) =>
 
 export type Lighting = 'physical' | 'retro' | 'painted'
 
+function surfaceDrawer(owner: RenderOwner, lighting: Lighting) {
+  const preset = lighting === 'physical' ? modern : vintage
+  return async function draw(
+    material: Material,
+    pixels = 32,
+    curved = false,
+    collapse = false,
+    floorView?: 'perspective' | 'orthographic',
+  ) {
+    const graph = graphView(owner, [], () => 0)
+    const look = createLook(preset, { time: () => 0 })
+    const built = {
+      meshes: floorView ? floor() : wall(curved, collapse),
+      surfaces: { materials: { stone: material }, pictures },
+    }
+    const state = await definitionOf(look)!.load(owner, graph.controls, built)
+    const selection = selectLook3D([look], new Map([[look, state]]), preset.id, undefined, owner.gpu)
+    const medium = { ...preset.passes.low, resolutionScale: 1, antiAliasing: 'off' as const, bloom: 0 }
+    selection.setLook3D({
+      lighting,
+      gridLines: 0,
+      filters: [],
+      ...(floorView && { affineWarp: 0, vertexSnap: 0 }),
+      passes: { ...preset.passes, medium },
+    })
+    graph.sync(selection, 'medium')
+    try {
+      graph.controls.resize(width, height)
+      const shot = floorView
+        ? {
+            position3D: { x: 0, y: 4, z: 4 },
+            target3D: centre,
+            ...(floorView === 'orthographic' && { projection: { type: 'orthographic' as const, height: 5 } }),
+          }
+        : { position3D: { ...centre, z: focalLength3D(height) / pixels }, target3D: centre }
+      const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
+      const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
+      graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
+      return new Uint8Array(await graph.readScreen())
+    } finally {
+      graph.controls.close()
+    }
+  }
+}
+
 export const board = (api: Api, lighting: Lighting) =>
   withOwner(api, async (owner) => {
     const levels = owner.texture('mip boundary', {
@@ -149,48 +195,7 @@ export const board = (api: Api, lighting: Lighting) =>
         ]
       },
     )
-    const preset = lighting === 'physical' ? modern : vintage
-    async function draw(
-      material: Material,
-      pixels = 32,
-      curved = false,
-      collapse = false,
-      floorView?: 'perspective' | 'orthographic',
-    ) {
-      const graph = graphView(owner, [], () => 0)
-      const look = createLook(preset, { time: () => 0 })
-      const built = {
-        meshes: floorView ? floor() : wall(curved, collapse),
-        surfaces: { materials: { stone: material }, pictures },
-      }
-      const state = await definitionOf(look)!.load(owner, graph.controls, built)
-      const selection = selectLook3D([look], new Map([[look, state]]), preset.id, undefined, owner.gpu)
-      const medium = { ...preset.passes.low, resolutionScale: 1, antiAliasing: 'off' as const, bloom: 0 }
-      selection.setLook3D({
-        lighting,
-        gridLines: 0,
-        filters: [],
-        ...(floorView && { affineWarp: 0, vertexSnap: 0 }),
-        passes: { ...preset.passes, medium },
-      })
-      graph.sync(selection, 'medium')
-      try {
-        graph.controls.resize(width, height)
-        const shot = floorView
-          ? {
-              position3D: { x: 0, y: 4, z: 4 },
-              target3D: centre,
-              ...(floorView === 'orthographic' && { projection: { type: 'orthographic' as const, height: 5 } }),
-            }
-          : { position3D: { ...centre, z: focalLength3D(height) / pixels }, target3D: centre }
-        const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
-        const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
-        graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
-        return new Uint8Array(await graph.readScreen())
-      } finally {
-        graph.controls.close()
-      }
-    }
+    const draw = surfaceDrawer(owner, lighting)
     // At the origin the recessed floor samples V = -0.25, inside the bright half of the repeat.
     async function floorStripe(mapping: 'uv' | 'triplanar', lens: 'perspective' | 'orthographic') {
       const bytes = await draw(
@@ -258,5 +263,16 @@ export const board = (api: Api, lighting: Lighting) =>
         }
       }),
     )
-    return { renderer: owner.gpu.api, width, height, results, probes, stripes, seams }
+    let detailDifference: number | undefined
+    if (api === 'webgl2' && lighting === 'physical') {
+      const reference = await withOwner('webgpu', (referenceOwner) => {
+        if (referenceOwner.gpu.api !== 'webgpu') throw Error('The physical detail reference requires WebGPU')
+        return surfaceDrawer(referenceOwner, lighting)(fine)
+      })
+      let difference = 0
+      for (let i = 0; i < reference.length; i++)
+        if (i % 4 !== 3) difference += Math.abs(frames.detail[i]! - reference[i]!)
+      detailDifference = difference / (width * height * 3)
+    }
+    return { renderer: owner.gpu.api, width, height, results, probes, stripes, seams, detailDifference }
   })

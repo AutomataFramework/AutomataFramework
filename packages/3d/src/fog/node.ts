@@ -94,7 +94,7 @@ export function atmosphere(
       update?.(frame)
       const fog = view.fog?.()
       binding.parameters.value.x = fog?.height ?? 0
-      binding.falloff.value = fog?.falloff ?? 0
+      if (binding.falloff) binding.falloff.value = fog?.falloff ?? 0
     }
     if (sky) nodes.unshift(...sky)
     return

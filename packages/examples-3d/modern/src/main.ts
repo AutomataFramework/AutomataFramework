@@ -1,3 +1,4 @@
+import { engineControls } from '../../shared/src/engine.ts'
 import { pointLight } from '../../shared/src/room.ts'
 import { bulb, block } from '../../shared/src/props.ts'
 import { securityMonitor } from './monitor.ts'
@@ -93,17 +94,20 @@ async function start() {
   const { owners } = await (await readAsset('built/hall/world.json')).json()
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
   const preview = new URLSearchParams(globalThis.location?.search)
-  const previewFog = preview.get('fog') === 'froxel'
+  const direct = preview.get('station') === 'one-engine'
+  const engine = engineControls(preview)
+  let comparing = direct
+  const previewFog = !direct && preview.get('fog') === 'froxel'
   const solar = preview.get('time') === 'day' ? solarDay(previewFog ? 'sunmist' : 'day') : undefined
   const clouds = preview.get('clouds')
-  const previewClouds = clouds === 'layer' || clouds === 'volume'
+  const previewClouds = !direct && (clouds === 'layer' || clouds === 'volume')
   const position = previewFog ? at(5.86, 1.86, 0.38) : at(7.76, 1.45, 3.45)
   const points = [{ ...pointLight(position, 'interior', 2300, 4.2, [1, 0.36, 0.09]), shadow: true }]
   const film: looks.Film = {}
   const contactPools = [looks.contactPool(at(4.5, 0, -0.62)), looks.contactPool(at(8.6, 0, -2.5), 1)]
   const water: looks.Water = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
-  const lamp = { ...pointLight(position, 'none', 900, 4.2, [1, 0.5, 0.24]) }
-  const vintage = looks.createLook(looks.vintage, { lightField, lamps: [lamp] })
+  const lamp = { ...pointLight(position, 'none', 900, 4.2, [1, 0.5, 0.24]), shadow: true }
+  const vintage = looks.createLook(looks.vintage, { lightField, lamps: [lamp], water })
   materials.glow = { ...materials.glow, emissive: 1.35 }
   const controls = lookControls()
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
@@ -143,7 +147,7 @@ async function start() {
     stage.setLook({ passes, ...(fog && { atmosphere: atmosphere('fog') }) })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
-  const initial = () => ({ ...view, station: 'Bay', walking: false, speed: { x: 0, y: 0 } })
+  const initial = () => ({ ...view, station: direct ? 'oneEngine' : 'Bay', walking: false, speed: { x: 0, y: 0 } })
   const game = core.defineGame<[], ReturnType<typeof initial>>({
     traits: [],
     kinds: [],
@@ -152,6 +156,7 @@ async function start() {
       const world = simulation.entities
       scene.spawnFigure(world, 'watchman-figure', { position3D: stagePlace3D(simulation, 'watchman') })
       scene.stepFigures(world)
+      comparing = direct
       return initial()
     },
     systems: {
@@ -161,10 +166,12 @@ async function start() {
           const previous = currentSky()
           const switched = controls.toggle(simulation)
           if (switched) sizeLook()
+          if (comparing) engine.tick(stage, simulation, 'mood', 'splat')
           const world = simulation.entities
-          const mood = core.wasPressed(simulation, 'mood')
-            ? moods[(moods.indexOf(previous) + 1) % moods.length]!
-            : previous
+          const mood =
+            !comparing && core.wasPressed(simulation, 'mood')
+              ? moods[(moods.indexOf(previous) + 1) % moods.length]!
+              : previous
           const next = ([2, 3, 1] as const)[stage.quality3D() - 1]!
           if (core.wasPressed(simulation, 'tier')) stage.quality((path.quality = next))
           lamp.power = { ...lamp.power, retro: studio.atmospherePresets[mood]!.gains.interior }
@@ -174,7 +181,16 @@ async function start() {
             player.sun = player.progress === 1
             player.walking = !player.walking && player.station === 'Bay'
             if (player.station === 'Box') player.station = 'Monitor'
-            else if (player.station === 'Monitor') player.station = 'Bay'
+            else if (player.station === 'Monitor') {
+              player.station = 'oneEngine'
+              comparing = true
+              engine.apply(stage)
+            } else if (comparing) {
+              player.station = 'Bay'
+              comparing = false
+              stage.setLook(controls.active())
+              sizeLook()
+            }
           }
           if (switched || mood !== previous || (mood === 'night' && outside !== player.sun)) {
             if (controls.active() === 'modern') solar?.reset()
@@ -186,7 +202,8 @@ async function start() {
               filters: [{ id: 'grade', name: 'grade', on: true, settings: grade }],
             })
           }
-          if (core.wasPressed(simulation, 'splat')) player.splat = !player.splat
+          if (switched && comparing) engine.apply(stage)
+          if (!comparing && core.wasPressed(simulation, 'splat')) player.splat = !player.splat
           if (core.wasPressed(simulation, 'recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
           const turns = scene.lookTurns(
             player.speed,
@@ -208,7 +225,7 @@ async function start() {
           contactPools[0]!.position3D = at(origin.x + player.x + 2.5 * progress ** 2, origin.y, z)
           scene.placeFigure(world.queryFirst(scene.pose)!, { position3D: contactPools[0]!.position3D })
           scene.stepFigures(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer(3 * progress)] : []))
-          if (player.station !== 'Monitor')
+          if (!comparing && player.station !== 'Monitor')
             player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
         },
       ],
@@ -289,6 +306,7 @@ async function start() {
         stage = surface
         controls.connect(stage)
         sizeLook()
+        if (direct) engine.apply(stage)
         if (controls.active() === 'modern') solar?.update(stage, film)
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
         if (previewClouds && path.quality === undefined) {
@@ -303,7 +321,8 @@ async function start() {
           if (previewFog) stage.quality(stage.quality3D())
         }
         const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })
-        stage.hudValues = () => ({ mood: currentSky(), ...style() })
+        stage.hudValues = () =>
+          comparing ? { ...engine.status(stage), look: controls.active() } : { mood: currentSky(), ...style() }
         Object.assign(tools, { look: controls.modern, points, read, renderer, film, path, stage, tier })
       }),
     ],

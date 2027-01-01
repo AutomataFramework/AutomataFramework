@@ -1,4 +1,4 @@
-import { particleNodes } from '../../particles/draw.ts'
+import { particleNodes } from '../../particles/nodes.ts'
 import { drawLimits } from '../../appearance/later/passes.ts'
 import { detailFrame } from '../../detail-levels/blend.ts'
 import { maskView } from '../../figure-draw/view-mask/index.ts'

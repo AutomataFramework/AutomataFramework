@@ -11,7 +11,8 @@
         "Hall",
         "Pool",
         "Box",
-        "Monitor"
+        "Monitor",
+        "oneEngine"
       ],
       "shows": "game.station",
       "label": "station",
@@ -38,7 +39,8 @@
       "id": "text-3",
       "choices": [
         "plain",
-        "vintage"
+        "vintage",
+        "modern"
       ],
       "shows": "stage.look",
       "label": "style",
@@ -57,6 +59,73 @@
       "shows": "stage.tier",
       "label": "tier",
       "where": "top",
+      "type": "text",
+      "as": "words"
+    },
+    {
+      "id": "engine-option",
+      "choices": [
+        "option_lighting",
+        "option_post",
+        "option_sky",
+        "option_fog",
+        "option_clouds",
+        "option_sunShadow",
+        "option_localShadows",
+        "option_refraction",
+        "option_vertexSnap",
+        "option_affineWarp",
+        "option_ditherFades",
+        "option_palette",
+        "option_gridLines",
+        "option_contactShadows",
+        "option_antiAliasing",
+        "option_ambientOcclusion",
+        "option_edges",
+        "option_bloom"
+      ],
+      "shows": "stage.option",
+      "label": "mood",
+      "where": "top-left",
+      "type": "text",
+      "as": "words"
+    },
+    {
+      "id": "engine-setting",
+      "choices": [
+        "value_retro",
+        "value_physical",
+        "value_painted",
+        "value_screen",
+        "value_film",
+        "value_gradient",
+        "value_scattering",
+        "value_distance",
+        "value_height",
+        "value_froxel",
+        "value_off",
+        "value_layer",
+        "value_volume",
+        "value_map",
+        "value_cascades",
+        "value_false",
+        "value_true",
+        "value_fast",
+        "value_temporal",
+        "value_half",
+        "value_0",
+        "value_0_5",
+        "value_1",
+        "value_2",
+        "value_4",
+        "value_8",
+        "value_120",
+        "value_240",
+        "value_360"
+      ],
+      "shows": "stage.setting",
+      "label": "splat",
+      "where": "top-left",
       "type": "text",
       "as": "words"
     }

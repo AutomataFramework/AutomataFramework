@@ -1,16 +1,11 @@
 import { secondsFromTicks, type Emitter, type EmitterTime, type Renderer, type Vector3D } from '@automataframework/core'
-import type { ComputeNode } from 'three/webgpu'
-import type { RenderNode } from '../render-graph/types.ts'
-import { computeGroups } from '../render-graph/building.ts'
 import type { Batch } from '../geometry/batches.ts'
-import { attachment } from '../geometry/attachment.ts'
 import { compose } from '../geometry/matrix.ts'
 import { queue } from '../draw/commands.ts'
 import { figureOffset } from '../shaders/shared/layout.ts'
-import { cpuBoxes, gpuBoxes, type Burst, type Computed } from './instances.ts'
+import { computed, cpuBoxes, type Burst } from './instances.ts'
 
 type Request = { file: Emitter; time: EmitterTime; impact: { position3D?: Vector3D | undefined } }
-const computed = attachment<Float32Array, Computed>()
 
 function computedBoxes(burst: Burst, count: number, age: number, births: Map<string, number>) {
   const key = burst.file.seed + ':' + burst.time.startTick
@@ -52,45 +47,4 @@ export function drawParticles(renderer: Renderer, requests: readonly Request[], 
       { position3D: origin, material: file.material },
     )
   }
-}
-
-export function particleNodes(budget: number, physical = false): RenderNode[] {
-  if (!budget) return []
-  const slots: ReturnType<typeof gpuBoxes>[] = []
-  const steps: ComputeNode[] = []
-  let device: Parameters<typeof gpuBoxes>[0]
-  const node: RenderNode = {
-    name: 'particles',
-    compute: 'optional',
-    reads: [],
-    writes: [],
-    build({ owner }) {
-      device = owner
-      computeGroups.set(node, steps)
-      return {}
-    },
-    update({ draws }) {
-      steps.length = 0
-      let used = 0
-      for (const group of [draws.solid, ...draws.faded, ...(draws.late ?? []), { draws: draws.raw ?? [] }]) {
-        for (const batch of group.draws) {
-          const burst = batch.instances && computed.get(batch.instances)
-          if (!burst) continue
-          let slot = slots[used]
-          if (slot?.count !== burst.count) {
-            slot?.destroy()
-            slots[used] = slot = gpuBoxes(device, batch, burst.count)
-          }
-          steps.push(...slot.update(batch, burst, physical))
-          used++
-        }
-      }
-      while (slots.length > used) slots.pop()!.destroy()
-    },
-    destroy() {
-      for (const slot of slots.splice(0)) slot.destroy()
-      steps.length = 0
-    },
-  }
-  return [node]
 }

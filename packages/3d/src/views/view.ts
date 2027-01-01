@@ -1,4 +1,5 @@
-import { clamp, type Renderer } from '@automataframework/core'
+import { setClosedBoxes3D } from '../light-volumes/closed.ts'
+import { clamp, rendererHost, type Renderer } from '@automataframework/core'
 import { targetSet, type RenderTexture } from '@automataframework/core/render'
 import { Matrix4, Vector4 } from 'three/webgpu'
 import { projection, type Shot } from '../cameras/camera.ts'
@@ -17,9 +18,11 @@ export function viewRecord(stage: Surface, renderer: Renderer, into?: RenderText
   const { owner, list, filters, now } = stage.views
   let tick = 0
   const targets = targetSet(owner.texture, () => tick)
-  const graph = graphView({ ...owner, targets }, [], now, filters, renderer, true, false, into)
+  const viewOwner = { ...owner, targets }
+  const graph = graphView(viewOwner, [], now, filters, renderer, true, false, into)
   const hooks = frameHooks3D()
   return {
+    owner: viewOwner,
     close: graph.controls.close,
     read: graph.read,
     trace: graph.trace,
@@ -62,8 +65,16 @@ export function installViews(stage: Surface, renderer: Renderer) {
   if (!stage.views?.owner) return
   const { owner, pipelines, filters } = stage.views
   renderOwners.set(renderer, owner)
+  const boxes = Symbol.for('@automataframework/3d/closed-boxes')
+  const parts = rendererHost(renderer)?.parts
   const { begin, present, trace3D, release, shutdown } = stage
   const records = new Map<RenderTexture, ReturnType<typeof viewRecord>>()
+  let closedBoxes: string[] = []
+  parts?.set(boxes, (ids: Iterable<string>) => {
+    closedBoxes = [...ids]
+    setClosedBoxes3D(owner, closedBoxes)
+    for (const record of records.values()) setClosedBoxes3D(record.owner, closedBoxes)
+  })
   const requests = new Map<RenderTexture, SecondView>()
   let requested = 0
   const rows: NodeTrace[] = []
@@ -102,8 +113,12 @@ export function installViews(stage: Surface, renderer: Renderer) {
   stage.present = () => {
     present()
     for (const [into, view] of requests) {
-      const record = records.get(into) ?? viewRecord(stage, renderer, into)
-      records.set(into, record)
+      let record = records.get(into)
+      if (!record) {
+        record = viewRecord(stage, renderer, into)
+        setClosedBoxes3D(record.owner, closedBoxes)
+        records.set(into, record)
+      }
       draw(record, into, view, pipelines)
       for (const row of record.trace()) rows.push({ ...row, node: into.name + '/' + row.node })
     }
@@ -118,6 +133,7 @@ export function installViews(stage: Surface, renderer: Renderer) {
   }
   stage.release = () => {
     for (const into of records.keys()) into.destroy()
+    parts?.delete(boxes)
     renderOwners.delete(renderer)
     sessions.delete(owner)
     release()

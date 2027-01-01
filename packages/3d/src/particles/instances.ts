@@ -6,19 +6,17 @@ import {
   type EmitterTime,
   type Vector3D,
 } from '@automataframework/core'
-import type { RenderOwner } from '@automataframework/core/render'
-import type { InstancedBufferGeometry } from 'three/webgpu'
+import { attachment } from '../geometry/attachment.ts'
 import type { Batch } from '../geometry/batches.ts'
 import { channels3D } from '../geometry/colour.ts'
 import { figureOffset } from '../shaders/shared/layout.ts'
-import { geometryFor, instanceGeometry } from '../figure-draw/render/geometry.ts'
-import { move, particleBuffers } from './compute/move.ts'
-import { spawn } from './compute/spawn.ts'
 
 export type Burst = { file: Emitter; origin: Vector3D; time: EmitterTime }
 export type Computed = Burst & { count: number; age: number; tint: Float32Array; ordinal: number }
 
-function pigment(tint: Float32Array, colour: string, owner: number, linear = false) {
+export const computed = attachment<Float32Array, Computed>()
+
+export function pigment(tint: Float32Array, colour: string, owner: number, linear = false) {
   const rgb = channels3D(colour)
   for (let channel = 0; channel < 3; channel++) {
     const value = Math.fround(rgb[channel]!) * tint[channel]!
@@ -44,34 +42,5 @@ export function cpuBoxes({ file, origin, time }: Burst) {
       rows.set(pigment(tint, colour, first), offset + 12)
     }
     return rows
-  }
-}
-
-export function gpuBoxes(owner: RenderOwner, batch: Batch, count: number) {
-  const buffers = particleBuffers(owner, count)
-  const birth = spawn(buffers)
-  const motion = move(buffers)
-  const geometry = geometryFor(batch.geometry, false, false, new Float32Array(0)) as InstancedBufferGeometry
-  geometry.instanceCount = count
-  for (const [name, { attribute }] of Object.entries(buffers.columns)) {
-    Object.assign(attribute, { isInstancedBufferAttribute: true, meshPerAttribute: 1 })
-    geometry.setAttribute(name, attribute)
-  }
-  return {
-    count,
-    update(draw: Batch, { file, age, origin, time, tint, ordinal }: Computed, physical: boolean) {
-      instanceGeometry.set(draw.instances!, geometry)
-      const linear = physical && draw.shading === 'unlit'
-      const palette = file.colours.map((colour) => pigment(tint, colour, draw.uniforms[figureOffset.owner]!, linear))
-      birth.reset(file, time.startTick, palette, ordinal)
-      motion.update(origin, age, file.gravity, file.fade === 'shrink' ? file.size * (1 - age / file.life) : file.size)
-      return [birth.step, motion.step]
-    },
-    destroy() {
-      geometry.dispose()
-      birth.step.dispose()
-      motion.step.dispose()
-      buffers.destroy()
-    },
   }
 }

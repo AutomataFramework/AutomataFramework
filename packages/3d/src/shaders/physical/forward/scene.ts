@@ -131,7 +131,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       const region = draw(mapRows.pane.index)
       const pane = uv.sub(region.xy).mul(region.zw)
       const ray = reflect(view.negate(), fragmentNormal)
-      const reflection = radiance(data.sky, ray, float(0))
+      const reflection = data.probe?.(ray, float(0)) ?? radiance(data.sky, ray, float(0))
       const glint = localLights(data, { ...surface, base: vec3(0), metal: float(0), rough: float(0.05) })
       output.assign(glassSurface(result, reflection, glint, pane, dot(view, fragmentNormal), transmission.oneMinus()))
     })

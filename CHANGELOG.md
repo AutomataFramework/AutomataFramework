@@ -6,7 +6,13 @@
 
 - Set `lightmapFilter` to `bicubic` at Medium or above to smooth baked shadows in physical, retro and painted lighting. All presets default to `bilinear`. Both filters read the same baked files.
 
-<!-- Public API: c93c3b7c01bc3820e6758d48d0eec9d9f5465166178e0c65f6c06199a54df44e -->
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+
+### Image-based lighting from float panoramas
+
+- Set `atmosphere3D.environment.map` to an HDR or EXR panorama. Use `strength` to adjust the light and `turn` to rotate it about the vertical axis in degrees. Physical, retro and painted lighting share the map. The visible sky and baked lighting stay unchanged.
+
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
 
 ### Local fog in 3D scenes
 

@@ -1,5 +1,6 @@
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
+import { environmentLight } from '../../environment/filter.ts'
 import { environmentSky } from '../../clouds/environment.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
@@ -97,9 +98,15 @@ export function physicalStages(
   let currentSurfaces = passes.antiAliasing === 'temporal' ? new Map<number, number>() : undefined
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
+  const environment = environmentLight(owner)
+  let imageLight: ReturnType<typeof environment>
   function bind(command: Command3D) {
     const surface = cache.bind(command)
     const { inputs } = surface
+    if (imageLight && surface.source.features.includes('IBL')) {
+      surface.features?.push(...imageLight.features)
+      Object.assign(inputs, imageLight.inputs)
+    }
     if (geometryGrid) surface.features?.push(...geometryGrid.flags(surface.source.features))
     if (command.shader === forward.scene && passes.lightmapFilter === 'bicubic' && command.atlas !== neutral3D)
       surface.features?.push('BICUBIC_LIGHTMAP')
@@ -168,6 +175,11 @@ export function physicalStages(
     geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()
+    const next = environment(look?.air.environment)
+    if (next !== imageLight) {
+      imageLight = next
+      built.length = 0
+    }
     weather(
       look?.air,
       settings.film?.time ?? (frame.photo ? 0 : look?.seconds),

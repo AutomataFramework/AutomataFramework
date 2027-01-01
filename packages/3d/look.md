@@ -2,7 +2,7 @@
 
 Use `createLook()` for Modern, or pass a frozen preset and optional scene resources. `createLook(vintageLowPixel)` uses 240 lines and snaps vertices. `createLook(vintageHighPixel)` uses 480 lines without snapping. Both use the automata56 palette.
 
-For a custom look, pass a complete `LookSettings` value. Its `id` names the look and its `lighting` selects the shading model. Await `controls.update(changes)` before the next draw. `controls.frameTime(milliseconds)` feeds physical resolution scaling and has no effect on retro looks.
+For a custom look, pass a complete `LookSettings` value. Its `id` names the look and its `lighting` selects the shading model. Await `controls.update(changes)` before the next draw. `controls.frameTime(milliseconds)` feeds resolution scaling for film and physical looks and has no effect on screen-only retro looks.
 
 For a single-renderer build, use the starter's `automata()` Vite plugins and pass a named preset directly to `createLook`. The build can then omit the unused shaders. A game that chooses lighting at runtime keeps both stage chunks and loads the selected one when the look opens.
 

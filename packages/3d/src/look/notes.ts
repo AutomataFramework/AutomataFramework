@@ -3,9 +3,17 @@ import { traceTable, type Setting, type MissingInput } from './later/rules.ts'
 import type { LookSettings, PassSettings } from '../appearance/types.ts'
 import { look as lookKind, removedScreen } from '../appearance/schema.ts'
 export { traceTable }
-export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?: PassSettings, photo = false) {
+export function passNotes3D(
+  look: LookSettings,
+  passes: PassSettings,
+  defaults?: PassSettings,
+  photo = false,
+  droppedPasses = false,
+) {
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
+  if (droppedPasses)
+    omitted.materialPasses = { node: 'materialPasses', reason: 'Material link exceeds the pass or draw limit.' }
   if (photo) omitted.focus = { node: 'focus', reason: 'Depth of field arrives in M4B.6.' }
   for (const key of Object.keys(traceTable) as Setting[]) {
     if (!Object.hasOwn(passes, key) && !Object.hasOwn(look, key)) continue

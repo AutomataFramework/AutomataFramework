@@ -12,6 +12,10 @@ import * as physical from '../../packages/3d/src/look-engine/physical/nodes.ts'
 import { createRenderGraph3D } from '../../packages/3d/src/render-graph/execution/graph.ts'
 
 const switches = {
+  detailLevels: [false, true],
+  lightmapFilter: ['bilinear', 'bicubic'],
+  specularAntiAliasing: [false, true],
+  materialPasses: [0, 3],
   sky: ['gradient', 'scattering'],
   fogModel: ['distance', 'height'],
   fogVolumes: [0, 3],

@@ -65,7 +65,9 @@ export const traceTable: Record<Setting, Row> = {
   refraction: allLights,
   caustics: lit(water),
   waves: lit(water),
-  specularOcclusion: lit((passes) => (passes.ambientOcclusion === 'off' ? 'unread' : 'read')),
+  specularOcclusion: lit((passes) =>
+    passes.specularAntiAliasing || passes.ambientOcclusion !== 'off' ? 'read' : 'unread',
+  ),
   exposure: lit((passes) =>
     passes.post === 'screen'
       ? 'unread'

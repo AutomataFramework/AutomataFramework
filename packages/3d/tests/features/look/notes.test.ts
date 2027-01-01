@@ -167,7 +167,7 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
     expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({ unread: [], omitted: {} })
   }
   expect(passNotes3D({ ...settings, lighting: 'plain' }, mixed)).toEqual({
-    unread: ['fogVolumes', 'clouds', 'sky'],
+    unread: ['detailLevels', 'materialPasses', 'fogVolumes', 'lightmapFilter', 'specularAntiAliasing', 'clouds', 'sky'],
     omitted: {},
   })
 })

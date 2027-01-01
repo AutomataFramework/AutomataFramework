@@ -94,12 +94,17 @@ async function start() {
     }
     if (controls.active() !== 'plain' && query.get('grid') === '1')
       stage.setLook3D({ vertexSnap: 120, affineWarp: 0.75, ditherFades: true })
+    const specular = query.get('specular')
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
     const volumes = query.get('volumes') === '1'
-    if (seams || distance || volumes) {
+    if (seams || distance || volumes || specular) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
+        if (tier !== 'low' && (specular === 'aa' || specular === 'bent')) {
+          level.specularAntiAliasing = true
+          level.specularOcclusion = specular === 'bent'
+        }
         if (volumes) level.fogVolumes = tier === 'low' ? 2 : 3
         if (seams) level.outlineSeams = true
         if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }

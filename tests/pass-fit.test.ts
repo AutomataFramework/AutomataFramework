@@ -3,7 +3,7 @@ import type { GpuInfo } from '../packages/core/src/render.ts'
 import { passes, qualityPresets } from '../packages/3d/src/appearance/passes.ts'
 import { passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
 import { plainLook } from '../packages/3d/src/look-definition/definition.ts'
-import { createLook, modern, vintage } from '../packages/3d/src/look.ts'
+import { createLook, modern, vintage, vintageHighPixel, vintageLowPixel } from '../packages/3d/src/look.ts'
 
 const webgpu: GpuInfo = {
   api: 'webgpu',
@@ -34,10 +34,14 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'fogModel',
     'sunShadow',
     'views',
+    'materialPasses',
     'sky',
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'lightmapFilter',
+    'detailLevels',
+    'specularAntiAliasing',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',
@@ -69,6 +73,8 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
   ] as const
   for (const [tier, schema] of Object.entries(passes.unwrap().shape))
     expect(Object.keys(schema.unwrap().shape).toSorted(), tier).toEqual(baseline.toSorted())
+  for (const key of ['detailLevels', 'lightmapFilter', 'specularAntiAliasing', 'materialPasses'] as const)
+    expect(traceTable[key], key).toEqual({ plain: 'unread', engine: 'read' })
   for (const key of baseline) expect(Object.keys(traceTable[key]).toSorted(), key).toEqual(['engine', 'plain'])
 })
 
@@ -93,6 +99,15 @@ for (const look of [plainLook(), createLook(vintage), createLook(modern)])
       }
     })
 
+test('both renderers keep the requested material links for every lighting tier', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const materialPasses = { low: 1, medium: 2, high: 3, ultra: 3 }[tier]
+    const requested = { ...qualityPresets[tier], materialPasses }
+    for (const look of [createLook(vintage), createLook(modern)])
+      for (const gpu of [webgpu, webgl2]) expect(look.fit(gpu, requested).passes.materialPasses).toBe(materialPasses)
+  }
+})
+
 for (const [tier, ceiling] of Object.entries({ low: 1, medium: 1, high: 2, ultra: 4 })) {
   test(tier + ' leaves second views off and admits the full budget on both backends', () => {
     const schema = passes.unwrap().shape[tier as keyof typeof qualityPresets]
@@ -116,6 +131,16 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
     expect(schema.safeParse({ sky: 'scattering' }).success).toBe(tier !== 'low')
     expect(schema.safeParse({ sky: 'unknown' }).success).toBe(false)
   })
+
+test('both backends keep the requested filter in all lit modes', () => {
+  for (const lighting of ['retro', 'painted', 'physical'] as const) {
+    const look = createLook({ ...(lighting === 'physical' ? modern : vintage), lighting })
+    for (const gpu of [webgpu, webgl2])
+      expect(look.fit(gpu, { ...look.start.passes.medium, lightmapFilter: 'bicubic' }).passes.lightmapFilter).toBe(
+        'bicubic',
+      )
+  }
+})
 
 test('only missing float targets lower scattering to the gradient', () => {
   const requested = { ...qualityPresets.medium, sky: 'scattering' } as const
@@ -209,3 +234,17 @@ for (const lighting of ['retro', 'painted', 'physical'] as const)
     )
     expect(passNotes3D(look, { ...medium, sunShadow: 'map', shadowCascades: 0 }).unread).not.toContain('shadowCascades')
   })
+
+test('mesh levels are optional on every tier of both renderers', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).detailLevels).toBe(false)
+    const { detailLevels } = schema.parse({ detailLevels: true })
+    for (const preset of [vintageLowPixel, vintageHighPixel]) expect(preset.passes[tier].detailLevels).toBe(false)
+    for (const look of [createLook(modern), createLook(vintage)]) {
+      expect(look.start.passes[tier].detailLevels).toBe(false)
+      for (const gpu of [webgpu, webgl2])
+        expect(look.fit(gpu, { ...qualityPresets[tier], detailLevels }).passes.detailLevels).toBe(true)
+    }
+  }
+})

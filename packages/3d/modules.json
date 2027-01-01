@@ -121,6 +121,8 @@
   "reflections/pyramid",
   "reflections/screen",
   "render-graph/stages/atmosphere",
+  "particles/compute",
+  "particles",
   "light-volumes",
   "render-graph/stages",
   "look-definition",

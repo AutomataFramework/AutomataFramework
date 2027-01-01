@@ -9,6 +9,7 @@
   "colour",
   "kinds",
   "scene-fields",
+  "emitters/inspector",
   "emitters",
   "edits",
   "files",

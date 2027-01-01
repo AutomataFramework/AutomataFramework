@@ -52,6 +52,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'gpuParticles',
     'reflections',
     'lightmapFilter',
     'detailLevels',
@@ -90,6 +91,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     expect(Object.keys(schema.unwrap().shape).toSorted(), tier).toEqual(baseline.toSorted())
   for (const key of [
     'detailLevels',
+    'gpuParticles',
     'grassBlades',
     'lightmapFilter',
     'specularAntiAliasing',
@@ -275,4 +277,34 @@ test('both backends retain the foliage budget for both looks', () => {
   for (const look of [createLook(modern), createLook(vintage)])
     for (const gpu of [webgpu, webgl2])
       expect(look.fit(gpu, { ...qualityPresets.low, grassBlades: 2000 }).passes.grassBlades).toBe(2000)
+})
+
+test('particle budgets are opt-in and require compute', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const ceiling = { low: 0, medium: 4096, high: 16384, ultra: 65536 }[tier]
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].gpuParticles).toBe(0)
+    expect(schema.parse({}).gpuParticles).toBe(0)
+    for (const gpuParticles of [-1, 0.5, ceiling + 1]) expect(schema.safeParse({ gpuParticles }).success).toBe(false)
+    const { gpuParticles } = schema.parse({ gpuParticles: ceiling })
+    const requested = { ...qualityPresets[tier], gpuParticles }
+    for (const look of [plainLook(), createLook(vintage), createLook(modern)]) {
+      expect(look.fit(webgpu, requested).passes.gpuParticles).toBe(ceiling)
+      const fitted = look.fit(webgl2, requested)
+      expect(fitted.passes.gpuParticles).toBe(0)
+      if (ceiling)
+        expect(fitted.lowered.find((row) => row.pass === 'gpuParticles')).toMatchObject({ from: ceiling, to: 0 })
+    }
+  }
+})
+
+test('plain lighting fits other passes independently of the particle budget', () => {
+  const look = plainLook()
+  for (const gpuParticles of [0, 128]) {
+    const request = { ...qualityPresets.medium, gpuParticles, sky: 'scattering' as const }
+    const fitted = look.fit(webgl2, request)
+    expect(fitted.passes.sky).toBe('gradient')
+    expect(fitted.lowered).toContainEqual(expect.objectContaining({ pass: 'sky', from: 'scattering', to: 'gradient' }))
+    expect(look.fit(webgpu, request)).toEqual({ passes: request, lowered: [] })
+  }
 })

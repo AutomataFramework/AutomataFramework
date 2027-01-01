@@ -3,6 +3,7 @@ import type { LaterPasses } from '../../appearance/later/passes.ts'
 export const allLights = { plain: 'read', engine: 'read' } as const
 const passNotes = {
   detailLevels: { plain: 'unread', engine: 'read' },
+  gpuParticles: { plain: 'unread', engine: 'read' },
   grassBlades: { plain: 'unread', engine: 'read' },
   post: allLights,
   fogModel: allLights,

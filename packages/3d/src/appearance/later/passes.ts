@@ -6,6 +6,7 @@ export type LaterPasses = {
   materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
+  gpuParticles: number
   /** Maximum number of decorative plants across all sectors. */
   grassBlades: number
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
@@ -30,6 +31,7 @@ export type LaterPasses = {
 
 export const laterDefaults: LaterPasses = {
   detailLevels: false,
+  gpuParticles: 0,
   grassBlades: 0,
   post: 'film',
   fogModel: 'height',
@@ -44,6 +46,7 @@ export const laterDefaults: LaterPasses = {
   clouds: 'off',
   reflections: 'off',
 }
+const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
 export const drawLimits = { low: 150, medium: 300, high: 600, ultra: 2000 } as const
 const links = { low: 1, medium: 2, high: 3, ultra: 3 }
@@ -65,6 +68,10 @@ export function laterFields(tier: QualityLevel) {
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
+    gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
+      label: 'Compute particles',
+      unit: 'count',
+    }),
     grassBlades: field(z.int().min(0).max(bladeLimits[tier]).default(0), { label: 'Grass blades', unit: 'count' }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
@@ -102,6 +109,7 @@ export const floatTargets: Capability = (gpu) =>
 const supported: Record<keyof LaterPasses, Capability> = {
   grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
+  gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,

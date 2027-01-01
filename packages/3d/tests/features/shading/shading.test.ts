@@ -24,13 +24,14 @@ const projection = compose(position3D)
 
 test('S30 materials and scene overrides round-trip without adding a mode to old files', () => {
   expect(effectComponents.material3D.shape.shading.meta()?.['x-automata']).toEqual({ label: 'Shading' })
+  const defaults = { grow: 0, faces: 'front', projection: 'uv', tiling: 'plain' }
   for (const shading of modes) {
     const file = { ...brick, shading }
-    expect<unknown>(material.schema.parse(file)).toEqual({ ...file, grow: 0, faces: 'front' })
+    expect<unknown>(material.schema.parse(file)).toEqual({ ...file, ...defaults })
     const component = { material: 'brick', shading }
     expect(effectComponents.material3D.parse(component)).toEqual(component)
   }
-  expect<unknown>(material.schema.parse(brick)).toEqual({ ...brick, grow: 0, faces: 'front' })
+  expect<unknown>(material.schema.parse(brick)).toEqual({ ...brick, ...defaults })
   expect(material.schema.safeParse({ ...brick, shading: 'dark' }).success).toBe(false)
   expect(effectComponents.material3D.safeParse({ material: 'brick', shading: 'dark' }).success).toBe(false)
 })

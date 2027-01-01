@@ -15,20 +15,21 @@ export type AtmosphereOverride = Omit<AtmosphereVolume, 'atmosphere' | 'groups'>
 
 function influence(volume: AtmosphereOverride, eye3D: Vector3D) {
   const { inverse, shape, size3D: size, fade, weight } = volume
+  if (!(size.x > 0) || (shape === 'box' && (!(size.y > 0) || !(size.z > 0)))) return 0
+  if (!(weight > 0) || Number.isNaN(fade)) return 0
+  const scale = (axis: number) =>
+    inverse ? length3D({ x: inverse[axis]!, y: inverse[axis + 4]!, z: inverse[axis + 8]! }) : 1
+  const x = scale(0),
+    y = scale(1),
+    z = scale(2)
+  if (!x || !y || !z || !Number.isFinite(x + y + z)) return 0
   const local = inverse ? transform(inverse, eye3D) : subtract3D(eye3D, volume.position3D)
-  if (size.x <= 0 || (shape === 'box' && (size.y <= 0 || size.z <= 0))) return 0
-  const metres = (axis: number) =>
-    inverse ? 1 / length3D({ x: inverse[axis]!, y: inverse[axis + 4]!, z: inverse[axis + 8]! }) : 1
   const depth =
     shape === 'sphere'
-      ? (size.x - length3D(local)) * metres(0)
-      : Math.min(
-          (size.x - Math.abs(local.x)) * metres(0),
-          (size.y - Math.abs(local.y)) * metres(1),
-          (size.z - Math.abs(local.z)) * metres(2),
-        )
-  if (depth < 0) return 0
-  return clamp(weight) * (fade === 0 ? 1 : smoothStep(clamp(depth / fade)))
+      ? (size.x - length3D(local)) / x
+      : Math.min((size.x - Math.abs(local.x)) / x, (size.y - Math.abs(local.y)) / y, (size.z - Math.abs(local.z)) / z)
+  if (!(depth >= 0) || !Number.isFinite(depth)) return 0
+  return clamp(weight) * (fade <= 0 ? 1 : smoothStep(clamp(depth / fade)))
 }
 
 /**
@@ -51,6 +52,10 @@ export function resolveAtmosphere(
     const mixed = blendAtmosphere(air, volume.atmosphere, share)
     if (air === base) air = { ...base }
     for (const group of volume.groups) {
+      if (group === 'sky') {
+        if (mixed.scattering === undefined) delete air.scattering
+        else air.scattering = mixed.scattering
+      }
       if (mixed[group] === undefined) delete air[group]
       else Object.assign(air, { [group]: mixed[group] })
     }

@@ -18,7 +18,7 @@ import {
 } from '@automataframework/core/render'
 import { srgbToLinear } from '@automataframework/core'
 import { paintedVertices } from '../../geometry/vertex-colour.ts'
-import { cornerVertices } from './maps.ts'
+import { cornerVertices } from '../geometry/maps.ts'
 import { BufferAttribute, type BufferGeometry } from 'three/webgpu'
 import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
@@ -31,7 +31,7 @@ type Command = {
   batch?: Batch
   data: Float32Array
   image?: TextureSource | undefined
-  maps?: ReturnType<typeof import('./maps.ts').surfaceMaps>
+  maps?: ReturnType<typeof import('../geometry/maps.ts').surfaceMaps>
   rows?: Float32Array
   prior?: Float32Array
   nearest?: boolean

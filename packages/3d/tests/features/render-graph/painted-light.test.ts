@@ -4,7 +4,7 @@ import type { RenderOwner } from '@automataframework/core/render'
 import { bufferKey } from '../../../src/figure-draw/parts/buffers.ts'
 import { dispose, own, type Lifetime } from '../../../src/geometry/lifetime.ts'
 import { paintedVertices, rememberColours, withoutTint } from '../../../src/geometry/vertex-colour.ts'
-import { surfaceCache } from '../../../src/render-graph/geometry/surfaces.ts'
+import { surfaceCache } from '../../../src/render-graph/surfaces/surfaces.ts'
 
 function textures() {
   const uploads: number[][] = []

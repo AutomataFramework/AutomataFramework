@@ -97,6 +97,7 @@
   "figure-draw/render",
   "material-draw",
   "render-graph/geometry",
+  "render-graph/surfaces",
   "render-graph",
   "render-graph/order",
   "render-graph/passes",

@@ -134,6 +134,7 @@ const drawingParts = new Set([
   'figure-draw/splats/order',
   'figure-draw/splats',
   'render-graph/geometry',
+  'render-graph/surfaces',
   'render-graph/order',
   'render-graph',
   'render-graph/passes',

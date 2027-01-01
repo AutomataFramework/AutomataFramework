@@ -18,7 +18,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
       if (!seconds || !height || !speed) expect(prior).toEqual([x, y, z])
       else if (height === 0.43 && seconds === 1) expect(prior[0]).not.toBeCloseTo(x, 5)
       if (!height || !speed) {
-        expect([x, y, z]).toEqual([0, Math.fround(height), 0])
+        expect([x, y, z].map((value) => value + 0)).toEqual([0, Math.fround(height), 0])
         continue
       }
       const bend = x * Math.cos(2) + z * Math.sin(2)

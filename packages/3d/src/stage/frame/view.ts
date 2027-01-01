@@ -1,4 +1,5 @@
 import { drawLimits } from '../../appearance/later/passes.ts'
+import { detailFrame } from '../../detail-levels/blend.ts'
 import { maskView } from '../../figure-draw/view-mask/index.ts'
 import { splatView } from './splats.ts'
 import { pickingView } from '../../picking/view.ts'
@@ -50,7 +51,6 @@ export function frameView(
     },
   }
 }
-
 export function graphView(
   owner: RenderOwner,
   extra: readonly RenderNode[],
@@ -64,6 +64,7 @@ export function graphView(
   const { targets, renderer } = owner
   const head: RenderNode[] = []
   const tail: RenderNode[] = []
+  let detail: ReturnType<typeof detailFrame>
   let prepareSplats = splatView()
   let splats: ReturnType<typeof prepareSplats> | undefined
   let fade: ReturnType<typeof fadedObjects> | undefined
@@ -91,6 +92,7 @@ export function graphView(
     material?.dispose()
     graph = undefined
     if (!keepScene) {
+      detail = undefined
       prepareSplats = splatView()
       releaseScene?.()
       releaseScene = undefined
@@ -290,8 +292,8 @@ export function graphView(
       camera?: PhotoSettings,
     ) {
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
-      const limit = selection.passes().materialPasses
-      const materials = prepareMaterials(owner, draws, limit, drawLimits[level], activeLighting())
+      const passes = selection.passes()
+      const materials = prepareMaterials(owner, draws, passes.materialPasses, drawLimits[level], activeLighting())
       materialStencil = !!materials?.stencil
       droppedPasses = !!materials?.dropped
       try {
@@ -300,7 +302,7 @@ export function graphView(
         const milliseconds = now()
         if (first) previous = { lines: 0, milliseconds }
         const distance = distance3D(shot.position3D, shot.target3D)
-        const lines = renderLines(grid, selection.passes(), distance, height, previous, milliseconds)
+        const lines = renderLines(grid, passes, distance, height, previous, milliseconds)
         // Carry the unused fraction of a pair across frames faster than 40 Hz.
         previous = { lines, milliseconds: milliseconds - ((milliseconds - previous.milliseconds) % 25) }
         const size = {
@@ -311,12 +313,9 @@ export function graphView(
         takingPhoto = !!camera
         photo?.select(camera)
         const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, takingPhoto)
-        splats = prepareSplats(
-          frame,
-          selection.passes().translucentSplats,
-          selection.state()?.splatLod?.(),
-          selection.lessMotion(),
-        )
+        detail = detailFrame(frame, selection, detail)
+        const splatLod = selection.state()?.splatLod?.()
+        splats = prepareSplats(frame, passes.translucentSplats, splatLod, selection.lessMotion())
         maskView(draws, shot)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
@@ -346,6 +345,7 @@ export function graphView(
         if (!secondary) selection.state()?.end?.()
         return pick
       } finally {
+        detail?.release()
         materials?.release()
       }
     },

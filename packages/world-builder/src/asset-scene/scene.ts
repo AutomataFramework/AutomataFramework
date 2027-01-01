@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { resolveScene, type Prefab, type Scene3D } from '@automataframework/3d/scene'
 import { z } from 'zod'
-import { local } from './local.ts'
+import { local } from '../asset-settings/local.ts'
 
 const listing = z.object({
   content: z.array(z.object({ id: z.string(), kind: z.string(), path: z.string().optional() })),

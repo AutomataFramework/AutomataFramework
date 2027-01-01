@@ -1,4 +1,5 @@
 import { ownerDraw } from '../../order/owners.ts'
+import { addSpecularFeatures } from '../../../shaders/forward/family.ts'
 import { forwardOutputs, linearForward } from '../../passes/forward.ts'
 import { scene as sceneShader, mesh as meshShader, splat as splatShader } from '../../../shaders/forward/physical.ts'
 import { sheetBase } from '../../../shaders/shared/cloth.ts'
@@ -104,6 +105,7 @@ export function forwardChoice(settings: PassSettings, source: ShaderSource, shad
     if (linearForward(settings)) features.push('HDR')
     else if (settings.ambientOcclusion !== 'off') features.push('SCREEN_NORMAL')
     if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
+    addSpecularFeatures(features, source, settings)
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
       features.push('OCCLUSION')
   }

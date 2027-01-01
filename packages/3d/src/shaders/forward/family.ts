@@ -4,7 +4,7 @@ import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
 import { bayerThreshold } from '@automataframework/core/render'
 import { Discard, Fn, screenCoordinate } from 'three/tsl'
 import { figureOpacity } from '../shared/slots.ts'
-import { rows, type Row, type Triple } from '../shared/records.ts'
+import { rows, type Row, type Triple, type Scalar } from '../shared/records.ts'
 import { lightLimit } from '../shared/lamps.ts'
 
 type Builder = Pick<ShaderSource, 'features' | 'inputs' | 'build'>
@@ -12,14 +12,27 @@ type Mode = 'RETRO' | 'PHYSICAL'
 type Modes = Partial<Record<Mode, Builder>>
 type Kind = 'scene' | 'decal' | 'pond' | 'mesh' | 'splat' | 'sprite' | 'rain'
 
+export function addSpecularFeatures(
+  selected: string[],
+  source: ShaderSource,
+  passes?: { specularAntiAliasing: boolean; specularOcclusion: boolean },
+) {
+  if (!passes?.specularAntiAliasing || !source.features.includes('SPECULAR_AA')) return
+  selected.push('SPECULAR_AA')
+  if (passes.specularOcclusion) selected.push('BENT_OCCLUSION')
+}
+
 function forward(name: Kind) {
   const modes: Modes = {}
-  const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION'] : []
+  const features: string[] =
+    name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   if (name === 'mesh') {
     inputs.push(growth)
     features.push(growth.feature)
+    features.push('DETAIL_MASK')
+    inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
   if (name !== 'rain') {
     features.push('IBL', 'PROBE', 'MANUAL_PROBE', 'PANORAMA')
@@ -67,6 +80,16 @@ function forward(name: Kind) {
         result.colour = Fn(() => {
           const colour = ink.toVar()
           Discard(opacity.oneMinus().greaterThan(bayerThreshold(screenCoordinate.xy)))
+          return colour
+        })()
+      }
+      if (selected.includes('DETAIL_MASK')) {
+        const ink = result.colour as Row
+        const mask = context.input('detailMask') as Scalar
+        result.colour = Fn(() => {
+          const colour = ink.toVar()
+          const threshold = bayerThreshold(screenCoordinate.xy)
+          Discard(mask.greaterThan(0).select(threshold.greaterThanEqual(mask), threshold.lessThan(mask.negate())))
           return colour
         })()
       }

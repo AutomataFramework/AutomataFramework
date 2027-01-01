@@ -1,7 +1,7 @@
 import { paintedLightStroke } from '@automataframework/3d/scene'
 import { uniqueIds } from '@automataframework/core'
 import { z } from 'zod'
-import { projectScene } from '../../asset-settings/scene.ts'
+import { projectScene } from '../../asset-scene/scene.ts'
 
 const scenePaint = z.object({ paintedLight: paintedLightStroke.array().max(4096).superRefine(uniqueIds).optional() })
 

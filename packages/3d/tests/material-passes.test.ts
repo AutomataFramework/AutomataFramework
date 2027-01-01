@@ -1,3 +1,5 @@
+import { detailView } from '../src/detail-levels/blend.ts'
+import { meshLevels } from '../src/draw/load/levels.ts'
 import { expect, test } from 'bun:test'
 import type { Renderer } from '@automataframework/core'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
@@ -51,6 +53,34 @@ const base = entry('base', { nextPass: 'rim' })
 const rim = entry('rim', { grow: 0.03, faces: 'back', nextPass: 'wash' })
 const wash = entry('wash', { faces: 'both', depth: { test: 'farther', write: false } })
 const library = new Map([base, rim, wash].map((item) => [item.material.id, item]))
+
+test('a reduced mesh keeps its linked material and shadow policy', () => {
+  const view = frame(16, 16)
+  view.draws.projection.set(new Matrix4().elements)
+  const geometry = { vertices: new Float32Array(33) }
+  const reduced = { vertices: new Float32Array(11) }
+  meshLevels.set(geometry, {
+    radius: 1,
+    levels: [
+      { geometry, error: 0 },
+      { geometry: reduced, error: 0.01 },
+    ],
+  })
+  const uniforms = new Float32Array(48)
+  uniforms.set(new Matrix4().elements)
+  view.draws.solid.draws = [{ geometry, material: 'base', uniforms }]
+  const expanded = expandPasses(view.draws, library, 2, 3)
+  const detail = detailView()
+  detail.apply(view, false)
+  const [, outline, silhouette] = view.draws.solid.draws
+  expect(outline!.geometry).toBe(reduced)
+  const features: string[] = []
+  expect(bindPass(outline, mesh, features, {})).toMatchObject({ castsShadow: false, passState: { cull: 'front' } })
+  expect(features).toContain('GROW')
+  expect(bindPass(silhouette, mesh, [], {}).passState?.depth).toEqual({ test: 'farther', write: false })
+  detail.release()
+  expanded.release()
+})
 
 test('link order is stable and a cycle cannot draw the same material twice', () => {
   expect(materialChain(library, base, 3)).toEqual({ chain: [base, rim, wash], dropped: false })

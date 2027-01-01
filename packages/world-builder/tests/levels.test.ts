@@ -4,8 +4,8 @@ import { expect, test } from 'bun:test'
 import { readGlb } from '@automataframework/3d/scene'
 import { bounds } from '@automataframework/3d/bake'
 import { quayCrate } from '../../../scripts/quay-crate.ts'
-import { simplify } from '../src/asset-shape/levels.ts'
-import { limits, measure, totals, triangles } from '../src/asset-shape/budget.ts'
+import { simplify, triangles } from '../src/asset-shape/levels.ts'
+import { limits, measure, totals } from '../src/asset-shape/budget.ts'
 import { selectDetail, cardVertices3D } from '../../3d/src/built-scene/card.ts'
 function crate() {
   const model = readGlb('crate', quayCrate())

@@ -4,6 +4,8 @@ import { z } from 'zod'
 export type LaterPasses = {
   /** Maximum additional material draws per thing. */
   materialPasses: number
+  /** Select mesh detail by projected error and blend changes over eight frames. */
+  detailLevels: boolean
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
   /** Selects keyed screen grading or the film post-processing chain. */
@@ -16,10 +18,14 @@ export type LaterPasses = {
   fogVolumes: number
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
+  lightmapFilter: 'bilinear' | 'bicubic'
+  /** Widen highlights from screen-space normal variation. Available from medium quality. */
+  specularAntiAliasing: boolean
   clouds: 'off' | 'layer' | 'volume'
 }
 
 export const laterDefaults: LaterPasses = {
+  detailLevels: false,
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
@@ -28,6 +34,8 @@ export const laterDefaults: LaterPasses = {
   sky: 'gradient',
   fogVolumes: 0,
   volumetricFog: 'off',
+  lightmapFilter: 'bilinear',
+  specularAntiAliasing: false,
   clouds: 'off',
 }
 export const drawLimits = { low: 150, medium: 300, high: 600, ultra: 2000 } as const
@@ -43,6 +51,7 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'layer'])
         : z.enum(['off', 'layer', 'volume'])
   return {
+    detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
@@ -61,6 +70,13 @@ export function laterFields(tier: QualityLevel) {
     volumetricFog: field((tier === 'low' ? z.literal('off') : z.enum(['off', 'froxel'])).default('off'), {
       label: 'Volumetric fog',
     }),
+    lightmapFilter: field(
+      (tier === 'low' ? z.literal('bilinear') : z.enum(['bilinear', 'bicubic'])).default('bilinear'),
+      { label: 'Lightmap filter' },
+    ),
+    specularAntiAliasing: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Specular anti-aliasing',
+    }),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
   }
 }
@@ -69,11 +85,14 @@ type Capability = (gpu: RenderType<'gpu'>) => boolean
 export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
 const supported: Record<keyof LaterPasses, Capability> = {
+  detailLevels: () => true,
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   volumetricFog: (gpu) => gpu.api === 'webgpu',
+  lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
+  specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

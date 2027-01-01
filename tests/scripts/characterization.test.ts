@@ -168,6 +168,7 @@ function expectProvisional(picture: { status: string }, name: string) {
 test('every M4B picture names its provisional status and recording unit', () => {
   const files = readdirSync('tests/characterization').filter((file) => /^frames-m4b-\d+\.snap$/.test(file))
   expect(files).toContain('frames-m4b-0.snap')
+  expect(files).toContain('frames-m4b-3.snap')
   for (const file of files) {
     const record = snapshot(file.slice(0, -5))
     expect(record.frames, file).toBeObject()

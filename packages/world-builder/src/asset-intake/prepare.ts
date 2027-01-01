@@ -7,7 +7,10 @@ import { pictureInput } from '../picture-classes/input.ts'
 import { preparePicture, input as visualInput } from './prepare-picture.ts'
 import type { OpenBrowser } from '../picture-classes/decode.ts'
 import { soundInput, prepareSoundFile } from './prepare-sound.ts'
+import { z } from 'zod'
+const levels = z.int().min(0).max(3).optional()
 export const input = visualInput.omit({ pivot3D: true, levels: true }).extend({
+  levels: z.preprocess((value) => (typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value), levels),
   ...soundInput.pick({ loop: true, crossfade: true }).shape,
   file: visualInput.shape.file.or(soundInput.shape.file),
   class: visualInput.shape.class.or(soundInput.shape.class).optional(),
@@ -32,10 +35,16 @@ export function prepare(cwd: string, value: unknown, browser?: OpenBrowser, say?
     const made = prepareSoundFile(cwd, sound.data, browser)
     return typeof made === 'string' ? finish(made) : made.then(finish)
   }
-  const parsed = visualInput.parse(raw)
+  const { levels: requested, ...visual } = raw
+  const parsed = visualInput.parse(visual)
   if (pictureInput.shape.class.safeParse(parsed.class).success)
     return preparePicture(cwd, parsed, browser, prior?.pixelArt).then(finish)
-  const options = modelInput.parse({ ...raw, pivot3D: prior?.pivot3D, levels: prior?.levels })
+  const options = modelInput.parse({
+    ...visual,
+    pivot3D: prior?.pivot3D,
+    levels: prior?.levels,
+    ...(levels.parse(requested) && { detailLevels: requested }),
+  })
   if ([options.height, options.longest, options.scale].filter(Boolean).length > 1)
     throw Error('Choose just one of --height, --longest or --scale.')
   const source = readFileSync(local(cwd, options.file))

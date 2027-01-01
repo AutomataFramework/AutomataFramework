@@ -1,7 +1,7 @@
 import { bakeDigest } from '@automataframework/3d/bake'
 import { fracture } from '@automataframework/3d/scene'
 import type { Vector3D } from '@automataframework/core'
-import { projectScene } from '../asset-settings/scene.ts'
+import { projectScene } from '../asset-scene/scene.ts'
 import { sceneStrokes } from '../light/paint/scene.ts'
 import { sceneTriangles } from '../asset-place/convex.ts'
 import type { preparePlacements } from '../asset-place/place.ts'

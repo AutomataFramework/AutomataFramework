@@ -1,5 +1,6 @@
 import { gameTick } from '../../../src/index.ts'
 import { expect, test } from 'bun:test'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import {
@@ -25,6 +26,7 @@ import {
   writeContent,
 } from '../../../src/index.ts'
 import { registrationOf } from '../../../src/content-set/registry.ts'
+import { replay } from './replay.ts'
 import { sample as sampleBits } from './sample.ts'
 
 const source = readFileSync(new URL('../../../../../docs/examples/sparks.json', import.meta.url), 'utf8')
@@ -199,4 +201,49 @@ test('drawing uses gameTick and renderer progress without advancing the game dic
   const time = { startTick: 0, tick: 1, tickProgress: 0.5 }
   expect(frames).toEqual([[particlesAt2D(sparks, time), particlesAt3D(sparks, time)]])
   renderer.destroy()
+})
+
+test('the original 1000 samples keep every bit in both dimensions', () => {
+  const baseline = '5df81e27d0a3d77d5ec75d8267b7476144f402d459515e55d168b94c0995ef05'
+  expect(replay()).toBe(baseline)
+  expect(execFileSync('node', [import.meta.dir + '/replay.ts'], { encoding: 'utf8' }).trim()).toBe(baseline)
+}, 30000)
+
+test('only bounded presentation settings enter the optional particle block', () => {
+  const pull = { position3D: [0, 1, 0], strength: -100, radius: 64 }
+  const trail = { points: 16, width: 1 }
+  const parse = (gpu: object) => readContent(emitter, { ...sparks, gpu: { count: 1, ...gpu } })
+  expect(contentValue(emitter, { ...sparks, gpu: { count: 1 } }).gpu).toEqual({
+    count: 1,
+    collide: 'none',
+    bounce: 0.3,
+  })
+  expect(
+    parse({
+      count: 65536,
+      trail,
+      pulls: Array.from({ length: 4 }, () => ({ ...pull })),
+      child: 'embers',
+      collide: 'height',
+      bounce: 1,
+    }).ok,
+  ).toBe(true)
+  for (const change of [
+    { count: 0 },
+    { count: 1.5 },
+    { count: 65537 },
+    { extra: true },
+    { child: 'Bad id' },
+    { collide: 'wall' },
+    { bounce: -0.1 },
+    { bounce: 1.1 },
+    { pulls: Array.from({ length: 5 }, () => ({ ...pull })) },
+    ...[{ points: 1 }, { points: 17 }, { width: 0 }, { width: 2 }, { extra: 0 }].map((value) => ({
+      trail: { ...trail, ...value },
+    })),
+    ...[{ strength: -101 }, { strength: 101 }, { radius: 0 }, { radius: 65 }, { position3D: [0] }, { extra: true }].map(
+      (value) => ({ pulls: [{ ...pull, ...value }] }),
+    ),
+  ])
+    expect(parse(change).ok).toBe(false)
 })

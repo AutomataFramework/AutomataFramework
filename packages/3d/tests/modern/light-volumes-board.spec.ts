@@ -50,5 +50,5 @@ for (const api of ['webgpu', 'webgl2'] as const)
       expect(find('beam-hard').mean).toBeGreaterThan(find('beam').mean)
     }
     const shaders: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-7.snap', 'utf8'))
-    expect(board.lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | ')))
+    expect(board.lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | light volume ')))
   })

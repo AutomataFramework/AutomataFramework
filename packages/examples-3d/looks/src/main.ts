@@ -26,12 +26,12 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function start() {
   const query = new URLSearchParams(location.search)
   const cameraSky = query.get('cameraSky')
-  const physical = query.get('exposure') === 'fixed' ? { aperture: 8, shutter: 1 / 250, sensitivity: 100 } : undefined
+  const physical = query.get('exposure') === 'fixed' ? { aperture: 16, shutter: 1 / 250, sensitivity: 100 } : undefined
   const vertexLight = query.get('lighting') ?? query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
   const showcase = painted || vertexLight === 'lamps' || vertexLight === 'off'
   const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
-  const initialSky = query.get('atmosphere') ?? (painted ? 'night' : 'day')
+  const initialSky = cameraSky ?? query.get('atmosphere') ?? (painted ? 'night' : 'day')
   let sky = core.clamp(skies.indexOf(initialSky as (typeof skies)[number]), 0, skies.length - 1)
   let edges = query.get('edges') === '1'
   let splat = query.get('surface') === 'splat'
@@ -70,7 +70,7 @@ async function start() {
     if (action === 'atmosphere') sky = (sky + 1) % skies.length
     if (action === 'edges') edges = !edges
     if (action === 'surface') splat = !splat
-    if ((action === 'style' || action === 'atmosphere') && controls.active() !== 'plain')
+    if (!cameraSky && (action === 'style' || action === 'atmosphere') && controls.active() !== 'plain')
       stage.setLook3D({
         atmosphere:
           controls.active() === 'vintage'
@@ -189,7 +189,7 @@ async function start() {
               target3D,
               near: 0.1,
               far: 35,
-              ...(cameraSky && skies.some((id) => id === cameraSky) && { atmosphere: cameraSky }),
+              ...(cameraSky && { atmosphere: skies[sky]! }),
               ...(physical && { physical }),
             })
             const poses = [...simulation.query(scene.pose)]

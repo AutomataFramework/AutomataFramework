@@ -40,6 +40,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'clouds',
     'lightmapFilter',
     'detailLevels',
+    'specularAntiAliasing',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',

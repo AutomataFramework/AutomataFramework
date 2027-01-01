@@ -1,4 +1,6 @@
 import { sampleLightmap } from '../../surface/lightmap.ts'
+import { specularFootprint, widenSpecular } from '../../surface/specular/widen.ts'
+import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
 import { warp } from '../../geometry/grid.ts'
 import { cornerOcclusion } from '../../shared/corners.ts'
 import { faceViewer, glassSurface } from '../../surface/glass.ts'
@@ -74,7 +76,10 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   })()
   const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => glass.select(0, 1)).toVar()
   const surfaceNormal = wet.xyz
-  const rough = wetRoughness(maps.enabled.select(maps.rough, sceneDraw.roughness), wet.w)
+  const filter = context.choice.features.includes('SPECULAR_AA')
+  const materialRoughness = wetRoughness(maps.enabled.select(maps.rough, sceneDraw.roughness), wet.w)
+  const specular = filter ? specularFootprint(materialRoughness, surfaceNormal, axis) : undefined
+  const rough = specular?.rough ?? materialRoughness
   const baked = sampleLightmap(imageAt(context.input, 'atlas'), v.atlas, context.choice.features)
   const mode = sceneDraw.lightingMode
   const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
@@ -87,6 +92,8 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     const flat = wornLinearColour(sceneDraw.albedo.mul(pigment.rgb), uv, footprint, draw(mapRows.surface.index).w)
     const base = wetColour(maps.enabled.select(maps.colour(sceneDraw.albedo), flat).max(0), wet.w).toVar()
     const fragmentNormal = surfaceNormal.toVar()
+    const reflectionNormal = specular?.direction.toVar()
+    const glassRoughness = filter ? widenSpecular(float(0.05), fragmentNormal).toVar() : undefined
     if (context.choice.features.includes('DITHER_FADES'))
       Discard(sceneDraw.opacity.oneMinus().greaterThan(bayerThreshold(screenCoordinate.xy)))
     else if (!blend)
@@ -102,6 +109,15 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       base,
       metal: sceneDraw.metallic,
       rough,
+      reflectionNormal,
+      specularVisibility: context.choice.features.includes('BENT_OCCLUSION')
+        ? mode
+            .equal(lightingMode.probes)
+            .select(
+              1,
+              bentSpecularVisibility(sky.xyz, reflect(view.negate(), reflectionNormal ?? fragmentNormal), rough),
+            )
+        : undefined,
       normal: fragmentNormal,
       point,
       ambient,
@@ -130,9 +146,17 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     If(glass, () => {
       const region = draw(mapRows.pane.index)
       const pane = uv.sub(region.xy).mul(region.zw)
-      const ray = reflect(view.negate(), fragmentNormal)
-      const reflection = data.probe?.(ray, float(0)) ?? radiance(data.sky, ray, float(0))
-      const glint = localLights(data, { ...surface, base: vec3(0), metal: float(0), rough: float(0.05) })
+      const ray = reflect(view.negate(), reflectionNormal ?? fragmentNormal)
+      const environment =
+        data.probe?.(ray, glassRoughness ?? float(0)) ??
+        radiance(data.sky, ray, glassRoughness ? glassRoughness.mul(lights.skyMaxLevel) : float(0))
+      const reflection = surface.specularVisibility ? environment.mul(surface.specularVisibility) : environment
+      const glint = localLights(data, {
+        ...surface,
+        base: vec3(0),
+        metal: float(0),
+        rough: glassRoughness ?? float(0.05),
+      })
       output.assign(glassSurface(result, reflection, glint, pane, dot(view, fragmentNormal), transmission.oneMinus()))
     })
     return output

@@ -17,6 +17,8 @@ export type LaterPasses = {
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
   lightmapFilter: 'bilinear' | 'bicubic'
+  /** Widen highlights from screen-space normal variation. Available from medium quality. */
+  specularAntiAliasing: boolean
   clouds: 'off' | 'layer' | 'volume'
 }
 
@@ -30,6 +32,7 @@ export const laterDefaults: LaterPasses = {
   fogVolumes: 0,
   volumetricFog: 'off',
   lightmapFilter: 'bilinear',
+  specularAntiAliasing: false,
   clouds: 'off',
 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
@@ -62,6 +65,9 @@ export function laterFields(tier: QualityLevel) {
       (tier === 'low' ? z.literal('bilinear') : z.enum(['bilinear', 'bicubic'])).default('bilinear'),
       { label: 'Lightmap filter' },
     ),
+    specularAntiAliasing: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Specular anti-aliasing',
+    }),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
   }
 }
@@ -77,6 +83,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   volumetricFog: (gpu) => gpu.api === 'webgpu',
   lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
+  specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

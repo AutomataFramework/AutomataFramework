@@ -48,15 +48,6 @@ const quad = [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0] as const
 /** One triangle covers the screen with no seam. */
 const cover = [-1, -1, 0, 3, -1, 0, -1, 3, 0] as const
 
-function attribute([name, itemSize]: Attribute, count: number, values: readonly number[]) {
-  const length = count * itemSize
-  if (values.length && values.length !== length)
-    throw Error(`"${name}" takes ${length} numbers and got ${values.length}.`)
-  const list = name === 'joints' || name === 'order' ? new Uint32Array(length) : new Float32Array(length)
-  list.set(values)
-  return { name, list, itemSize }
-}
-
 /**
  * Makes a geometry of one kind from its numbers. What is left out is zero.
  * @param kind - Geometry layout to build.
@@ -66,22 +57,29 @@ export function programGeometry(kind: GeometryKind, numbers: Readonly<Record<str
   const { vertex, instance } = kinds[kind]
   const geometry = instance ? new InstancedBufferGeometry() : new BufferGeometry()
   const positions = numbers.position ?? (instance && kind !== 'instances' ? quad : cover)
-  const vertices = positions.length / 3
-  // Tells the program manager which kind a draw used.
   geometry.name = kind
-  for (const entry of vertex) {
-    const { name, list, itemSize } = attribute(entry, vertices, entry === place ? positions : (numbers[entry[0]] ?? []))
-    geometry.setAttribute(name, new BufferAttribute(list, itemSize))
+  function attach(
+    attributes: readonly Attribute[],
+    count: number,
+    AttributeClass: typeof BufferAttribute | typeof InstancedBufferAttribute,
+  ) {
+    for (const [name, size] of attributes) {
+      const values = name === 'position' ? positions : (numbers[name] ?? [])
+      const length = count * size
+      if (values.length && values.length !== length)
+        throw Error(`"${name}" takes ${length} numbers and got ${values.length}.`)
+      const data = name === 'joints' || name === 'order' ? new Uint32Array(length) : new Float32Array(length)
+      data.set(values)
+      geometry.setAttribute(name, new AttributeClass(data, size))
+    }
   }
+  attach(vertex, positions.length / 3, BufferAttribute)
   if (instance) {
     const count = Math.max(
       1,
       kind === 'instances' ? (numbers.pigment?.length ?? 0) / 4 : (numbers.centre?.length ?? 0) / 3,
     )
-    for (const entry of instance) {
-      const { name, list, itemSize } = attribute(entry, count, numbers[entry[0]] ?? [])
-      geometry.setAttribute(name, new InstancedBufferAttribute(list, itemSize))
-    }
+    attach(instance, count, InstancedBufferAttribute)
     if (kind !== 'instances') geometry.setIndex([0, 1, 2, 2, 1, 3])
     ;(geometry as InstancedBufferGeometry).instanceCount = count
   }

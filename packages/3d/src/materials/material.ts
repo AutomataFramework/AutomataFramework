@@ -34,8 +34,8 @@ const schema = z.strictObject({
   depth: field(
     z
       .strictObject({
-        test: z.enum(['nearer', 'farther', 'always']).default('nearer'),
-        write: z.boolean().default(true),
+        test: field(z.enum(['nearer', 'farther', 'always']).default('nearer'), { label: 'Depth test' }),
+        write: field(z.boolean().default(true), { label: 'Write depth' }),
       })
       .optional(),
     { label: 'Depth' },

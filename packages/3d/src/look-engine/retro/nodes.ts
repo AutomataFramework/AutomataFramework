@@ -171,16 +171,9 @@ export function retroStages(
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
-        const {
-          geometry,
-          source,
-          inputs,
-          id,
-          castsShadow,
-          passState,
-          passOrder,
-          features: surfaceFeatures = [],
-        } = cache.bind(command)
+        const surface = cache.bind(command)
+        const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = surface
+        const { passState, passOrder } = surface
         if (
           camera.projection.type === 'orthographic' &&
           source.features.includes('ORTHOGRAPHIC') &&

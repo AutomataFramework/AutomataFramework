@@ -63,10 +63,16 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
             "always",
           ],
           "type": "string",
+          "x-automata": {
+            "label": "Depth test",
+          },
         },
         "write": {
           "default": true,
           "type": "boolean",
+          "x-automata": {
+            "label": "Write depth",
+          },
         },
       },
       "type": "object",

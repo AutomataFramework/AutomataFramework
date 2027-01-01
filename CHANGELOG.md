@@ -7,7 +7,26 @@
 - Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.
 - Choose `projection: "triplanar"` for steep or curved surfaces and `tiling: "broken"` for large areas. Physical, retro and painted lighting keep the original UVs and plain tiling by default.
 
-<!-- Public API: ab26cc001a3e69c5cb9896025e5cd56d290a0ccc88e1a1142ed9c0f289078d0c -->
+<!-- Public API: 50d7b8bf98789a868e62da9356db47cd437ba796a59e26f3234e61b8c5d5d611 -->
+
+### Instanced particles
+
+- Set `gpu.count` on a 3D emitter and `gpuParticles` on a quality tier to draw larger feedback bursts with compute. All presets start at zero. The CPU path draws each burst in one instanced batch. Game code still reads the same particles.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### Volumes of light
+
+- Add `lightVolume3D` to a scene object for a beam or cone along local -Y or a camera-facing halo. Set `door` to hide it when a door or partition closes. Sector presentation updates closed boxes automatically. Custom renderers can call `setClosedBoxes3D`.
+- Use `light3D` to illuminate surfaces. The content check warns when a light volume overlaps fog without a lamp.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### Screen reflections on smooth surfaces
+
+- Set `passes.high.reflections` or `passes.ultra.reflections` to `screen` to reflect visible objects in polished surfaces. Misses keep environment lighting. All presets default to `off`. The `probes` and `planar` choices reserve their passes and report the fallback in the trace.
+
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
 
 ### U2f unified 3D engine gate
 

@@ -167,6 +167,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     prior: point,
     normal: surfaceNormal,
     rough: rough.max(0.004),
+    ...(context.choice.features.includes('REFLECTIVE') && { metal: sceneDraw.metallic }),
     colour: colour.rgb,
     alpha: blend ? colour.a.mul(sceneDraw.opacity) : colour.a,
   })

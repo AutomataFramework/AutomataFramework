@@ -5,9 +5,9 @@ import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner, ShaderNode } from '@automataframework/core/render'
-import { building, computeEnabled, skyRebuilt } from '../building.ts'
+import { building, computeGroups, computeEnabled, skyRebuilt } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
-import { hasLate, noLateDraw, type CardLayer } from '../late.ts'
+import { lateLayers, hasLate, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
 import { scenePass } from '../passes/scene.ts'
 import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
@@ -101,9 +101,14 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
           // Cards blend in place. Keep the existing picture for filters and allocate the pass on its first draw.
           const output = picture(build, pass.colour)
           scenes.add(output)
-          let cards: ReturnType<typeof scenePass> | undefined
-          steps.push((frame) => (cards ??= scenePass(owner, pass, node.stencil)).run(frame))
-          build.release.push(() => (cards ? cards.destroy() : pass.layer?.destroy()))
+          function schedule(draw: typeof pass, active: (frame: FrameView3D) => boolean) {
+            let cards: ReturnType<typeof scenePass> | undefined
+            steps.push((frame) => active(frame) && (cards ??= scenePass(owner, draw, node.stencil)).run(frame))
+            build.release.push(() => (cards ? cards.destroy() : draw.layer?.destroy()))
+          }
+          const layer = lateLayers.get(node)
+          if (layer) schedule({ ...pass, layer }, (frame) => !hasLate(frame) || layer.active(frame))
+          schedule(pass, hasLate)
           return { [pass.colour]: output }
         }
         const scene = scenePass(owner, pass, node.stencil)
@@ -119,6 +124,12 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
       },
     }),
   )
+  const group = computeGroups.get(node)
+  if (group)
+    steps.push(() => {
+      if (group.length) owner.renderer.compute(group)
+      return group.length
+    })
   for (const name of node.writes) {
     const value = result[name]
     if (!value) throw Error(`"${node.name}" did not build "${name}".`)
@@ -161,7 +172,7 @@ function measured(
       gpuMilliseconds: undefined,
       skipped: true,
     }
-    const skip = !steps || node.when?.(frame) === false
+    const skip = !steps || (node.when?.(frame) === false && !lateLayers.get(node)?.active(frame))
     if (node.name === 'atmosphere') trace.skyRebuilds = skip ? 0 : 1
     if (skip) {
       if (node.when === hasLate) trace.reason = noLateDraw

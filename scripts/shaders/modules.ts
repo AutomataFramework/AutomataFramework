@@ -1,3 +1,7 @@
+import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
+import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
+import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
+import { screenReflections, reflectionBlend } from '../../packages/3d/src/reflections/screen/trace.ts'
 import { programFog } from '../../packages/3d/src/fog/node.ts'
 import { fogGrid } from '../../packages/3d/src/fog/grid/grid.ts'
 import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
@@ -141,6 +145,7 @@ export const modules: Record<string, Module> = {
   screenFinish: { source: screenFinish, ...step },
   physicalOcclusion: {
     source: physicalOcclusion,
+    flags: physicalOcclusion.features.filter((flag) => flag !== 'REFLECTIVE'),
     ...step,
     variants: (features) => (features.includes('CONTACT') ? [4, 8, 16].map((steps) => ({ steps })) : [{}]),
   },
@@ -224,23 +229,36 @@ async function buildCompute(owner: RenderOwner) {
   const grid = owner.buffer('grid', 'storage', new Uint32Array(4096 * 8))
   const bins = owner.buffer('histogram', 'storage', new Uint32Array(65))
   const scene = owner.texture('scene', { width: 8, height: 8, format: 'rgba8unorm', use: ['read'], filter: 'linear' })
+  const particles = particleBuffers(owner, 64)
+  const pyramid = owner.texture('depth-half', { width: 4, height: 4, format: 'rgba16float', use: ['read', 'storage'] })
+  const depth = owner.texture('depth', { width: 8, height: 8, format: 'depth24plus', use: ['read', 'target'] })
   const steps = [
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit)),
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit, true)),
     countLight(scene.texture, bins.attribute, 4, 4),
     resolveLight(bins.attribute),
+    spawn(particles).step,
+    move(particles).step,
+    visibilityStep(depth, pyramid, true),
+    visibilityStep(
+      pyramid,
+      owner.texture('depth-quarter', { width: 2, height: 2, format: 'rgba16float', use: ['read', 'storage'] }),
+      false,
+    ),
   ]
   const { _nodes } = owner.renderer as unknown as {
     _nodes: { getForCompute(step: (typeof steps)[number]): { computeShader: string } }
   }
   await owner.renderer.compileComputeAsync(steps)
-  return Promise.all(
+  const result = await Promise.all(
     steps.map(async (kernel) => {
       const { computeShader } = _nodes.getForCompute(kernel)
       if (!computeShader) throw Error('No compute shader for ' + kernel.name)
       return 'webgpu | ' + kernel.name + ' | ' + (await digest(computeShader))
     }),
   )
+  particles.destroy()
+  return result
 }
 
 /** Builds every module with every choice, and gives one line for each program with the hashes of its two texts. */
@@ -384,8 +402,17 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         for (const flags of [[], ['BENT_OCCLUSION']])
           builds.push({ ...base, sample: [...mode, 'SPECULAR_AA', ...flags] })
     }
+    for (const flags of choices(['ORTHOGRAPHIC', 'CONTACT']))
+      builds.push({ ...modules.physicalOcclusion!, sample: ['NORMALS', 'REFLECTIVE', ...flags] })
+    for (const source of [screenReflections, reflectionBlend, depthReduction(true), depthReduction(false)])
+      builds.push({ ...step, source, targets: ['rgba16float'] })
     for (const base of Object.values(modules)) {
       if (base.source !== family.scene) continue
+      const samples =
+        base.mode === 'RETRO'
+          ? [['FILM_NORMAL'], ['FILM_NORMAL', 'PAINTED'], ['FILM_NORMAL', 'SUN_SHARE']]
+          : [['SCREEN_NORMAL'], ['HDR', 'CONTACT']]
+      for (const flags of samples) builds.push({ ...base, sample: [...flags, 'REFLECTIVE'] })
       const options = ['PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING']
       for (const mode of base.mode === 'RETRO' ? [[], ['PAINTED']] : [[]])
         for (const flags of [...options.map((feature) => [feature]), options])

@@ -26,7 +26,7 @@ function forward(name: Kind) {
   const modes: Modes = {}
   const features: string[] =
     name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
-  features.push(...geometryInputs.map(({ feature }) => feature))
+  features.push('REFLECTIVE', ...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   if (name === 'scene') {
     features.push('PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING')

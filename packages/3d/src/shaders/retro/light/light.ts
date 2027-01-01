@@ -1,5 +1,5 @@
 import { peak } from '../../encode/retro.ts'
-import { velocity } from '../../encode/encode.ts'
+import { retroVelocity } from '../../encode/encode.ts'
 import { packLight } from '../../screen/sun.ts'
 import type { ShaderContext } from '@automataframework/core/render'
 import { retroPointLimit } from './layout.ts'
@@ -32,15 +32,17 @@ import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 export { peak, encodeRetro, retroGrade } from '../../encode/retro.ts'
 export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
 
-export function filmOutputs(context: ShaderContext, data: Lighting, point: Triple, axis: Triple) {
-  const motion = context.choice.features.includes('FILM_VELOCITY') ? { velocity: velocity(context, point) } : {}
+export function filmOutputs(context: ShaderContext, data: Lighting, point: Triple, axis: Triple, colour: Row) {
+  const motion = context.choice.features.includes('FILM_VELOCITY') ? { velocity: retroVelocity(context, point) } : {}
   if (!context.choice.features.includes('FILM_NORMAL')) return motion
-  const normal = unitDirection(axis)
-  const rough = float(context.choice.features.includes('UNLIT') ? 0 : 1)
-  return {
-    ...motion,
-    normal: data.share ? packLight(normal, rough, data.share, vec3(1)) : vec4(normal.mul(0.5).add(0.5), rough),
-  }
+  const normal = Fn(() => {
+    // The MRT can read this attachment first. Evaluate lighting before reading its normal and sun share.
+    colour.toVar()
+    const direction = unitDirection(axis)
+    const rough = float(context.choice.features.includes('UNLIT') ? 0 : 1)
+    return data.share ? packLight(direction, rough, data.share, vec3(1)) : vec4(direction.mul(0.5).add(0.5), rough)
+  })()
+  return { ...motion, normal }
 }
 
 const lampCurve = (hardCones: boolean, exponent?: Scalar) =>

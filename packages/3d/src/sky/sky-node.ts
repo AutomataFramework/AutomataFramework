@@ -1,8 +1,9 @@
-import { NodeMaterial, QuadMesh, RepeatWrapping, type Node, type StorageTexture, type TextureNode } from 'three/webgpu'
+import { RepeatWrapping, type Node, type StorageTexture, type TextureNode } from 'three/webgpu'
 import { Fn, screenUV, storageTexture, vec2 } from 'three/tsl'
 import type { GpuTexture, RenderOwner } from '@automataframework/core/render'
 import type { RenderNode, FrameView3D } from '../render-graph/types.ts'
 import { skyView, transmittance } from '../shaders/sky/scattering.ts'
+import { skyMesh } from '../render-graph/passes/backdrop.ts'
 import { backdrop } from '../shaders/sky/backdrop.ts'
 import { dispatch } from '../shaders/sky/dispatch.ts'
 import { faces, sampleView, viewDirection } from '../shaders/sky/projection.ts'
@@ -20,19 +21,12 @@ type Clouds = {
 export function scatteringSky(
   cube: GpuTexture,
   hdr: boolean,
-  extra: boolean,
+  outputs: string[],
   input: () => SkyInput,
   clouds?: Clouds,
   gradient?: (target: GpuTexture, sample?: Clouds['gradient']) => void,
 ) {
-  const material = Object.assign(new NodeMaterial(), backdrop(cube.texture, hdr, extra), {
-    depthWrite: false,
-    name: 'sky-backdrop',
-  })
-  const mesh = new QuadMesh(material)
-  mesh.frustumCulled = false
-  mesh.renderOrder = -1
-  return { cube, input, mesh, material, clouds, gradient }
+  return { cube, input, ...skyMesh(backdrop(cube.texture, hdr, outputs)), clouds, gradient }
 }
 
 export type SkyView = { scattering?: ReturnType<typeof scatteringSky> | undefined }

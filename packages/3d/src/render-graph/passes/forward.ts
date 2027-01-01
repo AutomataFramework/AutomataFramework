@@ -7,3 +7,10 @@ export function linearForward(settings: PassSettings) {
     settings.post === 'film' && (hdr || contactShadows > 0 || antiAliasing === 'temporal' || ambientOcclusion !== 'off')
   )
 }
+
+export function forwardOutputs(settings: PassSettings, extra: boolean) {
+  const outputs = ['owner']
+  if (settings.hdr || extra) outputs.unshift('velocity', 'normal')
+  else if (settings.ambientOcclusion !== 'off') outputs.unshift('normal')
+  return outputs
+}

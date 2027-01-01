@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { openRenderPage, renderLaunchOptions, run } from '../../../core/tests/lib/render-page.ts'
+import { screenWaterReference } from '../features/shaders/modern-water.ts'
 import type * as Checks from './post-board.ts'
 
 test.use({
@@ -13,7 +14,15 @@ for (const api of ['webgpu', 'webgl2'] as const)
     test.setTimeout(180000)
     const errors = await openRenderPage(page, fixture)
     const board = await run<typeof Checks, 'board'>(page, 'board', api)
+    const effects = await run<typeof Checks, 'effects'>(page, 'effects', api)
     expect(errors).toEqual([])
+    expect(effects.errors).toEqual([])
+    expect(effects.nodes).toEqual(expect.arrayContaining(['atmosphere', 'forward', 'ambient-occlusion']))
+    expect(effects.sky).toEqual([0, 0, 0, 0])
+    expect(effects.lit).toBe(true)
+    const expected = screenWaterReference(0.5)
+    expect(effects.water).toHaveLength(expected.length)
+    expect(Math.max(...expected.map((value, i) => Math.abs(value - effects.water[i]!)))).toBeLessThanOrEqual(1)
     expect(board.api).toBe(api)
     expect(board.problems).toEqual([])
     const directory = process.env.U2B_BOARD_DIR ?? info.outputPath('board')
@@ -44,6 +53,11 @@ for (const api of ['webgpu', 'webgl2'] as const)
       expect(nodes, name).toEqual([...start, 'forward', ...middle, ...end])
       expect(orphaned, name).toEqual([])
       expect(format, name).toBe(hdr ? 'rgba16float' : 'rgba8unorm')
+      if (!physical && post === 'film') {
+        expect(result.skyColours, name).toBeGreaterThan(20)
+        expect(result.sunlit, name).toBeGreaterThan(0)
+        expect(result.darkened, name).toBeGreaterThan(0)
+      }
       if (hdr) expect(highlights, name).toBeGreaterThan(10)
       expect(alpha, name).toBe(255)
       expect(mean, name).toBeGreaterThan(18)

@@ -1,3 +1,4 @@
+import { DataUtils } from 'three/webgpu'
 import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { projection } from '../../src/cameras/camera.ts'
 import { createLook, vintage, modern } from '../../src/look.ts'
@@ -5,6 +6,8 @@ import { definitionOf } from '../../src/look-definition/definition.ts'
 import { graphView } from '../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../src/stage/pipeline-select/select.ts'
 import { room } from './painted-board.ts'
+
+export { effects } from './post-effects.ts'
 
 const width = 640,
   height = 360
@@ -15,6 +18,12 @@ function picture(bytes: Uint8Array) {
   canvas.width = width
   canvas.height = height
   canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(bytes), width, height), 0, 0)
+  const sky = new Set<number>()
+  for (let y = 0; y < 110; y++)
+    for (let x = 180; x < 460; x++) {
+      const offset = 4 * (y * width + x)
+      sky.add(bytes[offset]! * 65536 + bytes[offset + 1]! * 256 + bytes[offset + 2]!)
+    }
   const levels = new Set<number>()
   let sum = 0,
     alpha = 255
@@ -24,7 +33,13 @@ function picture(bytes: Uint8Array) {
     sum += light
     alpha = Math.min(alpha, bytes[i + 3]!)
   }
-  return { png: canvas.toDataURL().split(',')[1]!, levels: levels.size, mean: sum / (width * height), alpha }
+  return {
+    skyColours: sky.size,
+    png: canvas.toDataURL().split(',')[1]!,
+    levels: levels.size,
+    mean: sum / (width * height),
+    alpha,
+  }
 }
 
 export const board = (api: Api) =>
@@ -51,6 +66,10 @@ export const board = (api: Api) =>
     owner.renderer.domElement.addEventListener('automata-device-lost', () => problems.push('device lost'))
     const device = (owner.renderer.backend as unknown as { device?: GPUDevice }).device
     device?.addEventListener('uncapturederror', (event) => problems.push(event.error.message))
+    const readHalf = async (name: string) => {
+      const bytes = await owner.read(owner.targets.get(name))
+      return new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2)
+    }
     const allocated = new Set<string>()
     const { add, destroy } = owner.targets
     owner.targets.add = (name, description) => {
@@ -103,14 +122,27 @@ export const board = (api: Api) =>
           const colour = owner.targets.get('colour')
           // oxlint-disable-next-line no-await-in-loop -- read before changing the graph on this owner.
           const pixels = await graph.readScreen()
-          let highlights = 0
+          let highlights = 0,
+            sunlit = 0,
+            darkened = 0
           if (colour.description.format === 'rgba16float') {
             // oxlint-disable-next-line no-await-in-loop -- inspect the live float target before the next switch.
-            const data = await owner.read(colour)
-            const half = new Uint16Array(data.buffer, data.byteOffset, data.byteLength / 2)
+            const half = await readHalf('colour')
             for (const word of half) {
               if ((word & 0x7c00) === 0x7c00) throw Error('Non-finite HDR sample')
               if (word > 0x3c00 && word < 0x7c00) highlights++
+            }
+            if (film) {
+              // oxlint-disable-next-line no-await-in-loop -- inspect the same frame before and after contact shadows.
+              const [normal, copy] = await Promise.all([readHalf('normal'), readHalf('copy')])
+              for (let i = 0; i < normal.length; i += 4) {
+                // packLight stores the low bits of sun share in alpha and the high bits above each normal byte.
+                const alpha = DataUtils.fromHalfFloat(normal[i + 3]!)
+                const high = DataUtils.fromHalfFloat(Math.max(normal[i]!, normal[i + 1]!, normal[i + 2]!))
+                if (alpha === 0 || (alpha === 1 && high < 256)) continue
+                sunlit++
+                if (copy[i]! < half[i]!) darkened++
+              }
             }
           }
           if (api === 'webgl2') {
@@ -122,6 +154,8 @@ export const board = (api: Api) =>
             post,
             format: colour.description.format,
             highlights,
+            sunlit,
+            darkened,
             ...picture(pixels),
             nodes: graph
               .trace()

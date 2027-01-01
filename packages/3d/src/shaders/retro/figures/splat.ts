@@ -29,27 +29,24 @@ export const buildRetroSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'
       movedNormal,
     )
     const tint = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
-    return {
-      position,
-      outputs: filmOutputs(context, data, world, axis),
-      colour: Fn(() => {
-        const finish = splatColour(local, tint.a, filter, mask, point?.sorted)
-        if (depthOnly) return vec4(0)
-        const surface = layerOverlays(context, tint.rgb.mul(figureTint(data.draw)))
-        return finish(
-          figureColour(
-            vertexLighting(data, context.choice.features, vertexPoint, axis),
-            world,
-            axis,
-            surface.base,
-            false,
-            context.choice.features.includes('UNLIT'),
-            undefined,
-            context.choice.features.includes('ORTHOGRAPHIC'),
-            surface.rough,
-          ),
-        )
-      })(),
-    }
+    const colour = Fn(() => {
+      const finish = splatColour(local, tint.a, filter, mask, point?.sorted)
+      if (depthOnly) return vec4(0)
+      const surface = layerOverlays(context, tint.rgb.mul(figureTint(data.draw)))
+      return finish(
+        figureColour(
+          vertexLighting(data, context.choice.features, vertexPoint, axis),
+          world,
+          axis,
+          surface.base,
+          false,
+          context.choice.features.includes('UNLIT'),
+          undefined,
+          context.choice.features.includes('ORTHOGRAPHIC'),
+          surface.rough,
+        ),
+      )
+    })()
+    return { position, colour, outputs: filmOutputs(context, data, world, axis, colour) }
   },
 }

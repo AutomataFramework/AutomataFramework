@@ -18,10 +18,12 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
+import { decodeDisplay, display } from '../encode/encode.ts'
+import { gradeFilter, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Triple, Scalar } from '../shared/records.ts'
 import {
   filmInput,
+  filmRows,
   frame,
   heightFog,
   fogReader,
@@ -84,7 +86,8 @@ function bottomColour({ input, choice }: ShaderContext, { normal, thickness, fil
   const size = sizeOf(depth)
   const pixel = ivec2(uv.mul(size).min(size.sub(1)))
   const behind = worldPosition(film, uv, textureLoad(depth, pixel).r)
-  const bottom = imageAt(input).sample(behind.y.lessThan(point.y).select(uv, screenUV)).level(float(0)).rgb
+  const sample = imageAt(input).sample(behind.y.lessThan(point.y).select(uv, screenUV)).level(float(0)).rgb
+  const bottom = choice.features.includes('DISPLAY') ? decodeDisplay(sample, film.exposure) : sample
   if (!choice.features.includes('CAUSTICS')) return bottom
   const cell = behind.xz.mul(17).add(wave.xz.mul(28)).add(film.time)
   const focus = sin(cell.x.add(sin(cell.y)))
@@ -114,14 +117,17 @@ function shadeWater(context: ShaderContext, hit: Hit) {
 }
 export const physicalWater: ShaderSource = {
   name: 'modern clear and water',
-  features: ['ORTHOGRAPHIC', 'CAUSTICS'],
+  features: ['ORTHOGRAPHIC', 'CAUSTICS', 'DISPLAY'],
   parameters: [...lightLimit, { name: 'waves', type: 'u32', default: 4 }],
   inputs: [filmInput, ...shadowInputs, ...pictures('image'), { name: 'depth', type: 'depth' }],
   build: (context) => ({
     colour: Fn(() => {
       const original = pixelAt(imageAt(context.input)).toVar()
       intersection(context, (colour) => {
-        original.assign(vec4(colour, 1))
+        if (context.choice.features.includes('DISPLAY')) {
+          const grade = filmRows(context.input)
+          original.assign(display(colour, float(1), (light) => gradeFilter.tone(grade, light, screenUV)))
+        } else original.assign(vec4(colour, 1))
       })
       return original
     })(),

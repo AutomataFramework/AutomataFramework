@@ -4,9 +4,13 @@ import type { Node, TextureNode } from 'three/webgpu'
 import { unpackOwnerNode } from '@automataframework/core/render'
 import type { Pair, Row, Scalar, Triple } from '../shared/records.ts'
 
-const weather = Fn(([colour, row, height, id, sky, horizon]: [Row, Scalar, Scalar, Scalar, Row, Triple]) => {
+export const skyRamp = (sky: Row, horizon: Triple, y: Scalar) => {
   const top = sky.w.lessThan(0).select(0.165, 0.42)
-  const background = mix(sky.rgb, horizon, smoothstep(-0.025, top, row.add(0.5).div(height)))
+  return mix(sky.rgb, horizon, smoothstep(-0.025, top, y))
+}
+
+const weather = Fn(([colour, row, height, id, sky, horizon]: [Row, Scalar, Scalar, Scalar, Row, Triple]) => {
+  const background = skyRamp(sky, horizon, row.add(0.5).div(height))
   return colour.rgb.add(id.equal(0).select(background.mul(colour.a), vec3(0)))
 })
 

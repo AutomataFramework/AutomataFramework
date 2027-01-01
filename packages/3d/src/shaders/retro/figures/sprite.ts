@@ -30,6 +30,6 @@ export const buildRetroSprite: Pick<ShaderSource, 'features' | 'inputs' | 'build
       )
       return vec4(lit.rgb, texel.a)
     })()
-    return { position, outputs: { ...filmOutputs(context, data, point, normal), ...outputs }, colour }
+    return { position, outputs: { ...filmOutputs(context, data, point, normal, colour), ...outputs }, colour }
   },
 }

@@ -1,4 +1,4 @@
-import { linearForward } from '../../passes/forward.ts'
+import { forwardOutputs, linearForward } from '../../passes/forward.ts'
 import { scene as sceneShader, mesh as meshShader, splat as splatShader } from '../../../shaders/forward/physical.ts'
 import { sheetBase } from '../../../shaders/shared/cloth.ts'
 import { lightOffset } from '../../../shaders/physical/frame/layout.ts'
@@ -281,9 +281,7 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
   }
   targets.add('colour', { format: hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
-  const outputs = ['owner']
-  if (hdr || settings.extra) outputs.unshift('velocity', 'normal')
-  else if (settings.ambientOcclusion !== 'off') outputs.unshift('normal')
+  const outputs = forwardOutputs(settings, settings.extra)
   for (const name of outputs)
     targets.add(name, {
       format:

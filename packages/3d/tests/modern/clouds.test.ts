@@ -34,7 +34,7 @@ for (const api of ['webgpu', 'webgl2'])
       const owner = { texture, targets, gpu: { api }, globalUniforms: { node: () => {} } } as unknown as RenderOwner
       const cube = texture('sky', { width: 64, height: 64, shape: 'cube', format: 'rgba8unorm', use: ['read'] })
       const clouds = mode === 'off' ? undefined : cloudLayer(owner, mode)
-      const [group] = skyNodes(owner, scatteringSky(cube, false, false, input, clouds))
+      const [group] = skyNodes(owner, scatteringSky(cube, false, ['owner'], input, clouds))
       let passes = 0,
         disposed = 0
       const outputs = group!.build({

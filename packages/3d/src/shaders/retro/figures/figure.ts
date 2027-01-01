@@ -147,28 +147,29 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       : undefined
     const uv = warp(position, context)
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
+    const fragment = Fn(() => {
+      const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
+      const late = context.choice.features.includes('LATE')
+      if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
+      const surface = layerOverlays(context, pigment.mul(texel.rgb))
+      const colour = figureColour(
+        vertexLighting(data, context.choice.features, vertexPoint, normal),
+        world,
+        axis,
+        surface.base,
+        true,
+        context.choice.features.includes('UNLIT'),
+        undefined,
+        context.choice.features.includes('ORTHOGRAPHIC'),
+        surface.rough,
+      )
+      if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
+      return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
+    })()
     return {
       position: snap(position, context),
-      outputs: { ...filmOutputs(context, data, world, axis), ...box?.outputs },
-      colour: Fn(() => {
-        const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
-        const late = context.choice.features.includes('LATE')
-        if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
-        const surface = layerOverlays(context, pigment.mul(texel.rgb))
-        const colour = figureColour(
-          vertexLighting(data, context.choice.features, vertexPoint, normal),
-          world,
-          axis,
-          surface.base,
-          true,
-          context.choice.features.includes('UNLIT'),
-          undefined,
-          context.choice.features.includes('ORTHOGRAPHIC'),
-          surface.rough,
-        )
-        if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
-        return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
-      })(),
+      colour: fragment,
+      outputs: { ...filmOutputs(context, data, world, axis, fragment), ...box?.outputs },
     }
   },
 }

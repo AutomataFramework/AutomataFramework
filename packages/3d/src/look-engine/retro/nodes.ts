@@ -14,6 +14,7 @@ import { figureOffset, mapRows } from '../../shaders/shared/layout.ts'
 import { retroLightRows } from '../../shaders/retro/light/layout.ts'
 import { nativeColour } from '../../render-graph/geometry/read.ts'
 import { Scene } from 'three/webgpu'
+import { filmSky } from '../../render-graph/passes/backdrop.ts'
 import { setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment as sceneEnvironment } from '../grid/grid.ts'
 import type { BuiltScene } from '../../draw/list.ts'
@@ -77,6 +78,7 @@ export function retroStages(
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const screen = destination ? undefined : screenPost(owner, settings, passes, orthographic, gridLines, late, viewport)
   const outputs = destination?.outputs ?? ['owner']
+  const sky = destination && !orthographic ? filmSky(outputs, !!passes?.hdr) : undefined
   const shadow: RenderNode = {
     name: 'shadow',
     reads: [],
@@ -211,12 +213,13 @@ export function retroStages(
       pass.finish(submit)
       pass.late((command) => submit(command, true))
       for (const pool of pools) pool.finish()
-      const background = orthographic
-        ? draws.solid.background
-        : destination
-          ? settings.atmosphere.sky.horizon
-          : [0, 0, 0]
-      for (let channel = 0; channel < 3; channel++) clearColour[channel] = background[channel]!
+      if (orthographic) {
+        for (let channel = 0; channel < 3; channel++) clearColour[channel] = draws.solid.background[channel]!
+      }
+      if (sky) {
+        sky.update(settings.atmosphere)
+        solid.add(sky.mesh)
+      }
       screen?.update(frame, time)
     },
     build: (context) =>
@@ -230,6 +233,7 @@ export function retroStages(
       }),
     destroy() {
       for (const pool of pools) pool.destroy()
+      sky?.material.dispose()
       clouds?.destroy()
       nativeColour.delete(owner)
       cache.destroy()

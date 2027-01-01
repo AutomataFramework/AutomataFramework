@@ -55,8 +55,10 @@ export function filmStages(owner: RenderOwner, settings: PassSettings, view: Vie
 }
 
 export function waterChoice(settings: PassSettings) {
+  const features = settings.caustics ? ['CAUSTICS'] : []
+  if (settings.post === 'screen') features.push('DISPLAY')
   return {
-    features: settings.caustics ? ['CAUSTICS'] : [],
+    features,
     parameters: { lights: settings.lights, waves: settings.waves },
   }
 }

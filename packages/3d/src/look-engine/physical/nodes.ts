@@ -13,7 +13,7 @@ import { sceneOffset } from '../../shaders/physical/forward/layout.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, clearState, type Surface } from '../../render-graph/geometry/surfaces.ts'
-import { linearForward } from '../../render-graph/passes/forward.ts'
+import { forwardOutputs, linearForward } from '../../render-graph/passes/forward.ts'
 import { filmStages } from '../../render-graph/stages/nodes.ts'
 import type { BuiltScene, PassSettings } from '../../index.ts'
 import type { PhysicalSettings } from '../surface/settings.ts'
@@ -119,7 +119,10 @@ export function physicalStages(
     passes.sky === 'gradient'
       ? (target: typeof sky, sample?: Parameters<typeof cube>[2]) => upload(sunlight3D(settings.sun), target, sample)
       : undefined
-  const scattering = clouds || !gradient ? scatteringSky(sky, linearSky, extra, input, clouds, gradient) : undefined
+  const scattering =
+    clouds || !gradient
+      ? scatteringSky(sky, linearSky, forwardOutputs(passes, extra), input, clouds, gradient)
+      : undefined
   const refreshSky = scattering ? undefined : upload
   refreshSky?.(lighting.sun)
   const camera = cameraFrame3D(settings, passes, width, height)

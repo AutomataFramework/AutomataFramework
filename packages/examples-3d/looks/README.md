@@ -18,7 +18,20 @@ the ambient contribution. Modern on WebGL2 keeps the Low preset.
 The [room test](../../3d/tests/features/render-graph/occlusion.spec.ts) measures the two effects separately.
 On the shadowed strip beside the box, the 60% setting lowered the average displayed channel by 12.97
 out of 255. The test checks the colour before grading against the ambient multiplier to within one byte.
-Changing the retro contact step count from zero to sixteen left every pixel unchanged.
+With Vintage's default screen pass, changing the contact step count from zero to sixteen left every pixel unchanged.
+
+To see contact shadows with retro or painted lighting, apply this change in the courtyard's
+`select` function after choosing the lighting, then view the scene at Medium.
+
+```ts
+const passes = structuredClone(stage.look3D().passes)
+passes.medium = { ...passes.medium, post: 'film', hdr: true, exposure: 'reduction', contactShadows: 4 }
+stage.setLook3D({ passes, toneMap: 'ACES' })
+```
+
+Compare the paving at the base of a sunlit wall with `contactShadows: 0`. The
+[render test](../../3d/tests/engine/post-board.spec.ts) also checks that the sky fades toward the horizon
+and that the physical screen pass grades refracted water after mixing it with the light from the bottom.
 
 ## Outlines
 

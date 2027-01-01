@@ -9,6 +9,7 @@ import { journeys, publicApi } from './characterization/inventory.ts'
 
 const unifiedProgram = (line: string) =>
   / \| (FILM_LINEAR|SCREEN_NORMAL) \| /.test(line) ||
+  (line.includes(' | modern clear and water | ') && line.includes(' | DISPLAY | ')) ||
   line.includes(' | PAINTED | ') ||
   (line.includes(' | PHYSICAL | ') && line.includes(' | PAINTED_LIGHT | '))
 const paintedProgram = (line: string) => /\b(PAINTED_LIGHT|VERTEX_LAMPS)\b/.test(line)

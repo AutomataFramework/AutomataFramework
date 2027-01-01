@@ -20,7 +20,7 @@ export function setup(
   owner: RenderOwner,
   atmosphere: string,
   sky: 'gradient' | 'scattering' | 'original',
-  extra = false,
+  extra: boolean | 'screen' = false,
   clouds: 'off' | 'layer' | 'volume' = 'off',
   quality: 'high' | 'ultra' = 'high',
   vintage = false,
@@ -52,7 +52,11 @@ export function setup(
   if (sky === 'scattering') {
     passes.sky = fitted.passes.sky
     passes.hdr = !extra && fitted.passes.hdr
-    if (extra) {
+    if (extra === 'screen') {
+      passes.post = 'screen'
+      passes.ambientOcclusion = 'half'
+      passes.antiAliasing = 'off'
+    } else if (extra) {
       passes.antiAliasing = 'temporal'
       passes.ambientOcclusion = 'half'
       passes.contactShadows = 8

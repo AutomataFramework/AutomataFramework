@@ -181,6 +181,7 @@ test('material and scene draws agree on the shared finish and use distinct fourt
 test('film and pond layouts agree across the two packed water rows', () => {
   const film = filmSlots(addresses)
   columns((rows) => filmSlots(rows).projection, filmOffset.projection)
+  channels(film.exposure, 0)
   channels(film.time, filmOffset.time)
   channels(film.sharpness, 18)
   channels(film.hasFixedExposure, filmOffset.hasFixedExposure)

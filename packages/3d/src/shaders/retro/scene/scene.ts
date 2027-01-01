@@ -1,3 +1,4 @@
+import { cornerOcclusion } from '../../shared/corners.ts'
 import { pixelInput, snap } from '../../grid/snap.ts'
 import { warp } from '../../grid/warp.ts'
 import { mapRows } from '../../shared/layout.ts'
@@ -56,7 +57,10 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     : undefined
   const grade = (lit: Triple) => retroGrade(lit, world, eye ?? air.eye, air.fog, air.lowSun)
   const settings = vertexLighting(data, choice.features, place, rawNormal)
-  const lighting = (normal: Triple) => surfaceLight(settings, world, normal, light.rgb, light.w)
+  const corners = cornerOcclusion(choice.features)
+  if (corners && settings.paint) settings.paint = settings.paint.mul(corners)
+  const lighting = (normal: Triple) =>
+    surfaceLight(settings, world, normal, corners ? light.rgb.mul(corners) : light.rgb, light.w)
   const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
   if (decal)
     return {

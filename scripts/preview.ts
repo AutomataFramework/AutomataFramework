@@ -50,6 +50,7 @@ const routes = Object.entries({
   'examples/lit2d/': '/lit2d/',
   'packages/3d/examples/hd2d/': '/hd2d/',
   'packages/3d/src/sprites/': '/hd2d/',
+  'packages/examples-3d/corners/': '/corners/',
   'packages/examples-3d/seams/': '/seams/',
   'packages/3d/tests/features/figure-live/': '/seams/',
   'packages/3d/src/figure-draw/figures.ts': '/figure/',
@@ -212,6 +213,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     `[Change a live figure](${base}/seams/)`,
     `[Inspect the quay crate](${base}/props/)`,
     `[Watch the troupe](${base}/troupe/)`,
+    `[Compare baked corner light](${base}/corners/)`,
     `[Explore Modern materials](${base}/modern/)`,
     `[Explore Vintage looks](${base}/looks/)`,
     `[Explore the hall and terrace](${base}/sectors/)`,
@@ -394,11 +396,16 @@ export async function buildPhysics(to: string) {
 export const buildCamera = (to: string) => buildStudio(to, 'camera')
 export const buildOrbit = (to: string) => buildStudio(to, 'orbit')
 export const buildWorld = (to: string) => buildStudio(to, 'world')
+export async function buildCorners(to: string) {
+  const { prepareStudio } = await import('./environment-examples.ts')
+  prepareStudio(join(import.meta.dirname, '../packages/examples-3d/corners'), 'corners')
+  await buildSmallExample('packages/examples-3d/corners', to)
+}
 export const buildSeams = (to: string) => buildSmallExample('packages/examples-3d/seams', to)
 export const buildLibrary = (to: string) => buildSmallExample('packages/3d/examples/hd2d', to)
 export const buildHarbour = (to: string) => buildSmallExample('examples/lit2d', to)
 async function buildSmallExample(
-  name: 'examples/lit2d' | 'packages/examples-3d/seams' | 'packages/3d/examples/hd2d',
+  name: 'packages/examples-3d/corners' | 'examples/lit2d' | 'packages/examples-3d/seams' | 'packages/3d/examples/hd2d',
   to: string,
 ) {
   const { buildGame } = await import('../packages/shell/tests/lib/test-game.ts')
@@ -449,6 +456,7 @@ async function buildStudio(
 export async function build3D(to: string) {
   await buildLibrary(join(to, 'hd2d'))
   await buildHarbour(join(to, 'lit2d'))
+  await buildCorners(join(to, 'corners'))
   await buildSeams(join(to, 'seams'))
   await buildFigure(join(to, 'figure'))
   await buildModern(join(to, 'modern'))

@@ -8,6 +8,7 @@ export type LightField = {
   sunKeys: string[]
   positions3D: Vector3D[]
   coefficients: Float32Array
+  cornerOcclusion?: Uint8Array
   paintedLight?: Uint8Array
   sky: Uint8Array
   bentNormals: Int8Array
@@ -36,7 +37,7 @@ const invalid = () => new Error('Invalid baked light data.')
  */
 export function readLightField(bytes: Uint8Array, expectedHash?: Uint8Array): LightField {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
-  if (bytes.length < 52 || view.getUint32(32) !== 0x4c495445 || ![1, 2, 3].includes(view.getUint32(36, true)))
+  if (bytes.length < 52 || view.getUint32(32) !== 0x4c495445 || ![1, 2, 3, 4, 5].includes(view.getUint32(36, true)))
     throw invalid()
   const hash = new Uint8Array(bytes.subarray(0, 32))
   if (expectedHash && (expectedHash.length !== 32 || hash.some((value, index) => value !== expectedHash[index])))
@@ -69,11 +70,16 @@ export function readLightField(bytes: Uint8Array, expectedHash?: Uint8Array): Li
   const sky = bytes.subarray(offset, offset + vertices)
   const bentNormals = new Int8Array(bytes.buffer, bytes.byteOffset + offset + vertices, vertices * 2)
   const field: LightField = { hash, sunKeys, positions3D, coefficients, sky, bentNormals }
-  if (view.getUint32(36, true) === 1) return field
+  const version = view.getUint32(36, true)
+  if (version === 1) return field
   offset += vertices * 3
-  if (view.getUint32(36, true) === 3) {
+  if (version === 3 || version === 5) {
     field.paintedLight = bytes.subarray(offset, offset + vertices * 3)
     offset += vertices * 3
+  }
+  if (version >= 4) {
+    field.cornerOcclusion = bytes.subarray(offset, offset + vertices)
+    offset += vertices
   }
   if (offset + count * 4 > bytes.length) throw invalid()
   const indirectCoefficients = Float32Array.from({ length: count }, number)

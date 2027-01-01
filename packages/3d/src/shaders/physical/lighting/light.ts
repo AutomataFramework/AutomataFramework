@@ -56,6 +56,7 @@ export function physicalLighting(context: ShaderContext) {
 export type Lighting = ReturnType<typeof physicalLighting>
 type FigureLight = { rough?: Scalar; point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
 type MaterialLight = Surface & {
+  corners?: Scalar | undefined
   ambient: Triple
   mode: Scalar
   sky: Scalar
@@ -129,15 +130,15 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
         .add(specular.mul(0.4)),
     )
   }).Else(() => {
+    const shade = (light: Triple) => (s.corners ? light.mul(s.corners) : light)
     const diffuse = reflected.oneMinus().mul(base).mul(metal.oneMinus())
     If(mode.equal(lightingMode.baked).or(mode.equal(lightingMode.probes)), () => {
       const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
-      result.assign(bounce.mul(lights.ambientStrength).add(hemi).mul(diffuse).add(specular.mul(metal).mul(0.65)))
+      result.assign(shade(bounce.mul(lights.ambientStrength).add(hemi)).mul(diffuse).add(specular.mul(metal).mul(0.65)))
     }).Else(() => {
       const irradiance = radiance(sky, s.bent, lights.skyMaxLevel)
       result.assign(
-        ambient
-          .add(irradiance.mul(s.sky))
+        shade(ambient.add(irradiance.mul(s.sky)))
           .mul(diffuse)
           .add(specular.mul(s.sky).mul(s.ao.add(rough).clamp(0, 1))),
       )

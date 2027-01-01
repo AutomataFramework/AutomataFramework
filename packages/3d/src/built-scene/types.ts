@@ -7,6 +7,7 @@ export type BuiltMesh = {
   probePivot3D?: import('@automataframework/core').Vector3D | 'vertices'
   lightmapRegion?: string
   lightmapUV: Float32Array
+  cornerOcclusion?: Uint8Array
   paintedLight?: Uint8Array
   sky: Uint8Array
   bentNormals: Int8Array

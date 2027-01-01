@@ -196,11 +196,11 @@ export function buildShell(plan: SectorsPlan) {
       if (next && !routes.has(next)) routes.set(next, [...path, next])
     }
   }
-  // The optional mesh has its own manifest entry. It does not change the shell or light.
   const { navigationMesh, ...geometry } = plan
   const revision = bakeDigest(JSON.stringify(canonical(geometry)))
   return {
     id: plan.id,
+    ...(plan.bake?.cornerOcclusion && { bake: plan.bake }),
     ...(navigationMesh && { navigationMesh }),
     ...(plan.palette && { palette: plan.palette }),
     start: plan.start,

@@ -6,6 +6,7 @@ The source links show where the game connects the stage, controls and content.
 | Route | What to try |
 | --- | --- |
 | [`/hd2d/`](../3d/examples/hd2d/src/play.ts) | Drag or press the arrow keys to move around the night library. Tap or press Space to switch between Vintage and Modern. |
+| [`/corners/`](corners/src/main.ts) | Tap Look or press Space to switch between Modern and Vintage. Compare the [recess](corners/public/content/cove.json) with the same view without corner shading at `/corners/?corners=off`. |
 | [`/seams/`](seams/src/main.ts) | Press M to morph Paper Wings between Sun and Moon. H hides or shows both markings. S swaps spots and bands. T recolours the visible regions. |
 | [`/looks/`](looks/src/main.ts) | Press L to switch between Vintage and Modern, P to compare source and palette textures, and A to cycle the sky. Try `/looks/?look=modern&textures=palette` to start with both changes. |
 | [`/modern/`](modern/src/main.ts) | Press Space to start the walk through the bay, hall and pool. Switch Tier with T and Mood with M. Look for changes in water, shadows and lantern light. |

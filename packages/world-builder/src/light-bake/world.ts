@@ -122,6 +122,7 @@ export function buildWorld(plan: CompiledSectors, closedDoors: readonly string[]
     regions,
     routes,
     revision,
+    ...(plan.bake && { bake: plan.bake }),
     stations,
     sectors,
     walls,

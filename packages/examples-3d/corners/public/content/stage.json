@@ -1,0 +1,16 @@
+{
+  "format": 2,
+  "id": "stage",
+  "uid": "uid://9n3j57scc0ed1",
+  "kind": "scene3D",
+  "objects": [
+    {
+      "id": "viewpoint",
+      "position3D": {
+        "x": 4.6,
+        "y": 1.65,
+        "z": 4.8
+      }
+    }
+  ]
+}

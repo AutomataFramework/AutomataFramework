@@ -1,3 +1,4 @@
+import { attachment } from '../../geometry/attachment.ts'
 import { paintedVertices } from '../../geometry/vertex-colour.ts'
 import type { BuiltMesh } from '../../built-scene/types.ts'
 import type { Material } from '../../materials/material.ts'
@@ -5,8 +6,11 @@ import type { TextureSource } from '../../geometry/batches.ts'
 import { wearLevels } from '../../materials/stock.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
 
+export const cornerVertices = attachment<Float32Array, Uint8Array>()
+
 export function surfaceVertices(mesh: BuiltMesh) {
   const vertices = new Float32Array(mesh.sky.length * 17)
+  if (mesh.cornerOcclusion) cornerVertices.set(vertices, mesh.cornerOcclusion)
   if (mesh.paintedLight) paintedVertices.set(vertices, mesh.paintedLight)
   return vertices
 }

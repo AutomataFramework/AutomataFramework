@@ -1,4 +1,5 @@
 import { vec2, vec3, vec4 } from 'three/tsl'
+import type { Pair } from '../../src/shaders/shared/records.ts'
 import { windSway } from '../../src/shaders/surface/wind/wind.ts'
 import { evaluate, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { createLook, vintage, modern } from '../../src/look.ts'
@@ -76,28 +77,28 @@ function picture(bytes: Uint8Array) {
 
 export const sampleWind = (api: Api) =>
   withOwner(api, async (owner) => {
-    const cases = [0, 0.26, 0.43, 0.7].flatMap((height) =>
+    const cases = [0, 0.26, 0.43, 0.7].flatMap((rise) =>
       [0, 9].flatMap((speed) =>
-        [0, 1, 2, 3, 4, 5].flatMap((phase) => [0, 1, 2].map((seconds) => [height, speed, phase, seconds] as const)),
+        [0, 1, 2, 3, 4, 5].flatMap((phase) => [0, 1, 2].map((seconds) => [rise, speed, phase, seconds] as const)),
       ),
     )
     const positions = await evaluate(owner, 'blade positions', cases, 6, (given, input) => {
-      const { x: height, y: speed, z: phase, w: time } = given(0)
-      const wind = new Map([
+      const { x: rise, y: speed, z: phase, w: time } = given(0)
+      const wind = new Map<string, Pair>([
         ['windDirection', vec2(2, 2)],
         ['windSpeed', vec2(speed, speed)],
         ['windTime', vec2(time, 0)],
       ])
-      const { world, priorPoint } = windSway(vec4(0, height, 0, 1), {
+      const { world, priorPoint } = windSway(vec4(0, rise, 0, 1), {
         context: { choice: { features: ['WIND'], parameters: {} }, globals: (name) => wind.get(name)!, input },
-        height,
+        height: rise,
         plant: vec3(phase, 0.92, 0),
       })
       return [world.x, world.y, world.z, priorPoint.x, priorPoint.y, priorPoint.z]
     })
-    return cases.map(([height, speed, , seconds], index) => {
+    return cases.map(([rise, speed, , seconds], index) => {
       const [x, y, z, ...prior] = positions[index]!
-      return { height, speed, seconds, x: x!, y: y!, z: z!, prior }
+      return { height: rise, speed, seconds, x: x!, y: y!, z: z!, prior }
     })
   })
 

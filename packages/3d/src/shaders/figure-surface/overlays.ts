@@ -23,9 +23,9 @@ type Context = ShaderContext & { [active]?: { surface: Row; layers: Layers } }
 const image = (context: ShaderContext, name: string) => context.input(name) as TextureNode
 
 /** Compose in slot order in the surface's colour space, before light or grade. */
-export function layerOverlays(context: ShaderContext, base: Triple, rough?: Scalar) {
+export function layerOverlays(context: ShaderContext, base: Triple, rough?: Scalar, metal?: Scalar) {
   const state = (context as Context)[active]
-  if (!state?.layers.paint.length) return { base, rough }
+  if (!state?.layers.paint.length) return { base, rough, metal }
   const { surface, layers } = state
   const rows = recordAt(image(context, 'overlayRows'))
   let pigment = base
@@ -38,11 +38,15 @@ export function layerOverlays(context: ShaderContext, base: Triple, rough?: Scal
     const strength = rows(index.add(1)).x
     const texel = layers.atlas ? image(context, 'overlay' + slot).sample(surface.xy) : undefined
     const weight = texel ? texel.a.mul(strength) : strength
+    if (metal) {
+      const value = rows(index.add(1)).y
+      metal = mix(metal, value.lessThan(0).select(metal, value), weight)
+    }
     const colour = texel ? texel.rgb : pigment
     pigment = mix(pigment, colour.mul(row.rgb), weight)
     finish = mix(finish, row.w.lessThan(0).select(finish, row.w), weight)
   }
-  return { base: pigment, rough: finish }
+  return { base: pigment, rough: finish, metal }
 }
 
 function torn(context: ShaderContext, layers: Layers, surface: Row, mask: Row) {

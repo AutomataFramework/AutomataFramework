@@ -79,7 +79,7 @@ export function retroStages(
   const files = scene?.surfaces
   const prepare = passes3D(
     meshes.map((mesh) =>
-      prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures, lightmap?.(mesh)),
+      prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures, lightmap?.(mesh), files),
     ),
     settings,
     scene?.opacity,

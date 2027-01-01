@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Material layers, weathering and physical finishes
+
+- Add up to three `layers` to a scene material. Each layer blends the named material's colour, roughness and metallic share using vertex paint, world height, slope or the red channel of a mask map.
+- Set `weather` to control wear, dirt and growth. Omitted channels use the sector condition. Try the courtyard with `?paving=layers`, `?paving=weather` or `?paving=lobes`.
+- Enable `materialLobes` at High or Ultra in Modern for coat, sheen, anisotropy, iridescence, subsurface scattering and transmission on meshes and splats. All presets leave it off. Vintage and Plain report the omissions in the frame trace.
+
+<!-- Public API: 66de09c6c5be05c75e34f34f7bd90ee42a2fb7add9bccf7f989fcc6c76df7bc9 -->
+
 ### Surface detail on 3D materials
 
 - Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.

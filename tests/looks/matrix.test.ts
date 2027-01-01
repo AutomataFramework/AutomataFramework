@@ -20,6 +20,7 @@ const switches = {
   lightmapFilter: ['bilinear', 'bicubic'],
   specularAntiAliasing: [false, true],
   materialPasses: [0, 3],
+  materialLobes: [false, true],
   sky: ['gradient', 'scattering'],
   fogModel: ['distance', 'height'],
   fogVolumes: [0, 3],

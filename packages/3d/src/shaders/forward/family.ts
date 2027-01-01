@@ -30,6 +30,16 @@ function forward(name: Kind) {
   features.push('REFLECTIVE', 'SCREEN_ALBEDO', ...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   if (name === 'scene') {
+    features.push('SURFACE_LAYERS', 'WEATHERING', 'VERTEX_MASK')
+    inputs.push(
+      { name: 'layerValues', type: 'vec4', length: 6, feature: 'SURFACE_LAYERS' },
+      { name: 'weatherAmounts', type: 'vec3', feature: 'WEATHERING' },
+    )
+    for (let slot = 0; slot < 3; slot++) {
+      const feature = 'LAYER_MAP_' + slot
+      features.push(feature)
+      inputs.push({ name: 'layerMask' + slot, type: 'texture', feature })
+    }
     features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES', 'PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING')
     inputs.push(
       { name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' },
@@ -38,6 +48,10 @@ function forward(name: Kind) {
       { name: 'detailMap', type: 'texture', feature: 'DETAIL_MAP' },
       { name: 'detailSize', type: 'f32', feature: 'DETAIL_MAP' },
     )
+  }
+  if (name === 'scene' || name === 'mesh' || name === 'splat') {
+    features.push('MATERIAL_LOBES')
+    inputs.push({ name: 'materialLobes', type: 'vec4', length: 2, feature: 'MATERIAL_LOBES' })
   }
   if (name === 'mesh') {
     inputs.push(growth)

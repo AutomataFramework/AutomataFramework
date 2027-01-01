@@ -1,3 +1,4 @@
+import { layerBlend } from '../../surface/layers/layers.ts'
 import { globalProbeLight } from '../../surface/probes.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
@@ -97,7 +98,9 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     !indirect && choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
   const skyAccess =
-    indirect || choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
+    indirect || choice.features.includes('BENT_OCCLUSION') || choice.features.includes('WEATHERING')
+      ? varying(attribute<'vec3'>('tint', 'vec3'))
+      : undefined
   const receiver = choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
@@ -109,7 +112,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       () => (choice.features.includes('ORTHOGRAPHIC') ? parallelBack(clipTransform(draw)) : air.eye.sub(world)),
       bitangentSign,
     )
-    const metal = sceneDraw.metallic
+    let metal = sceneDraw.metallic
     const transmission = draw(mapRows.transmission.index).x
     const ambient = data.lights.sunTintAmbient.w
     const lift = smoothstep(0.75, 1, ambient)
@@ -132,6 +135,16 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       rough.assign(properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1))
       base.assign(wornColour(base, uv, footprint, wear))
     })
+    if (choice.features.includes('SURFACE_LAYERS') || choice.features.includes('WEATHERING')) {
+      const finish = layerBlend(
+        context,
+        { point: world, axis, uv, sky: skyAccess?.x ?? float(1) },
+        { base, rough, metal },
+      )
+      base.assign(finish.base)
+      rough.assign(finish.rough)
+      metal = finish.metal
+    }
     const view = normalize((eye ?? air.eye).sub(world)).toVar()
     If(transmission.greaterThan(0), () => {
       normal.assign(faceViewer(normal, view))

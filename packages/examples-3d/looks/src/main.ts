@@ -72,7 +72,7 @@ async function start() {
   const meshes = [...shell.meshes, ...fixtures]
   const builtScene: studio.BuiltScene = { meshes }
   const pavingMode = query.get('paving')
-  if (pavingMode === 'parallax' || pavingMode === 'detail' || pavingMode === 'triplanar' || pavingMode === 'broken') {
+  if (pavingMode && ['parallax', 'detail', 'triplanar', 'broken', 'layers', 'weather', 'lobes'].includes(pavingMode)) {
     const preset = new URL('../../../3d/presets/materials/cobble.json', import.meta.url)
     const cobble = studio.material.schema.parse(await (await readAsset(preset.href)).json())
     const maps = {
@@ -87,12 +87,16 @@ async function start() {
       ...(pavingMode === 'detail' && { detailSize: 0.22 }),
       ...(pavingMode === 'triplanar' && { projection: pavingMode }),
       ...(pavingMode === 'broken' && { tiling: pavingMode }),
+      ...(pavingMode === 'layers' && { layers: [{ material: 'lichen', mask: { map: cobble.maps.colour } }] }),
+      ...(pavingMode === 'weather' && { weather: { wear: 0.35, dirt: 0.8, growth: 0.65 } }),
+      ...(pavingMode === 'lobes' && { coat: 0.8, iridescence: 0.45, anisotropy: 0.7 }),
     })
     const pictures = await studio.loadStockTextures(
       (path) => read(new URL(`../../../3d/presets/textures/${path}`, import.meta.url).href),
       Object.values(paving.maps).filter((name) => name !== undefined),
     )
-    builtScene.surfaces = { materials: { cobble: paving }, pictures }
+    const lichen = { ...cobble, id: 'lichen', linearColour: [0.12, 0.32, 0.06] as const, roughness: 0.94 }
+    builtScene.surfaces = { materials: { cobble: paving, ...(pavingMode === 'layers' && { lichen }) }, pictures }
   }
   if (showcase)
     paintCourtyard(
@@ -137,9 +141,21 @@ async function start() {
     const reflections = query.get('reflections') === 'screen'
     const volumes = query.get('volumes') === '1'
     const culling = query.get('gpuCulling') === '1'
-    if (recipe || seams || distance || volumes || specular || reflections || globalLight || culling || shadows) {
+    if (
+      pavingMode === 'lobes' ||
+      recipe ||
+      seams ||
+      distance ||
+      volumes ||
+      specular ||
+      reflections ||
+      globalLight ||
+      culling ||
+      shadows
+    ) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
+        if (pavingMode === 'lobes' && (tier === 'high' || tier === 'ultra')) level.materialLobes = true
         if (shadows === 'static') level.staticSunShadow = true
         if (shadows === 'soft' && (tier === 'high' || tier === 'ultra')) level.softShadows = true
         if (shadows === 'capsule' && tier !== 'low') level.capsuleShadows = 8

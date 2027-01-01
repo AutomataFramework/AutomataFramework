@@ -58,6 +58,7 @@
   "shaders/surface",
   "shaders/surface/specular",
   "shaders/surface/detail",
+  "shaders/surface/layers",
   "shaders/surface/wind",
   "shaders/geometry",
   "shaders/encode",

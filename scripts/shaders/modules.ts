@@ -503,6 +503,24 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           })
       }
     }
+    for (const base of Object.values(modules)) {
+      const { source, mode } = base
+      if (source === family.scene) {
+        for (const flags of [['SURFACE_LAYERS'], ['WEATHERING'], ['SURFACE_LAYERS', 'LAYER_MAP_2', 'WEATHERING']])
+          builds.push({ ...base, sample: flags })
+        if (mode === 'RETRO') builds.push({ ...base, sample: ['PAINTED', 'SURFACE_LAYERS', 'WEATHERING'] })
+        else
+          builds.push({
+            ...base,
+            sample: ['SURFACE_LAYERS', 'LAYER_MAP_0', 'LAYER_MAP_1', 'LAYER_MAP_2', 'WEATHERING', 'MATERIAL_LOBES'],
+          })
+      }
+      if (mode !== 'PHYSICAL' || ![family.mesh, family.splat, family.scene].includes(source)) continue
+      builds.push({ ...base, sample: ['MATERIAL_LOBES'] }, { ...base, sample: ['MATERIAL_LOBES', 'HDR', 'CONTACT'] })
+      if (source === family.splat) builds.push({ ...base, sample: ['MATERIAL_LOBES', 'ROWS', 'SORTED'] })
+      const overlay = overlays.get(source)
+      if (overlay) builds.push({ ...base, source: overlay, sample: ['MATERIAL_LOBES'] })
+    }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
     for (const { source, targets, geometry, state, variants, sample, mode, flags } of builds)

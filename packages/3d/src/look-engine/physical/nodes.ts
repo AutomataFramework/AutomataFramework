@@ -58,7 +58,13 @@ export function physicalAssets(
   let visible: Command3D[] | undefined
   const surfaces = (perPixel: boolean) =>
     perPixel && scene?.meshes.some((mesh) => mesh.probePivot3D) ? (visible ??= build(true)) : meshes
-  return { cache: surfaceCache(owner, true), figure, surfaces, probe, field: settings.bindProbes ? undefined : field }
+  return {
+    cache: surfaceCache(owner, true, scene?.surfaces),
+    figure,
+    surfaces,
+    probe,
+    field: settings.bindProbes ? undefined : field,
+  }
 }
 
 export function physicalStages(
@@ -105,7 +111,7 @@ export function physicalStages(
   const environment = environmentLight(owner)
   let imageLight: ReturnType<typeof environment>
   function bind(command: Command3D) {
-    const surface = cache.bind(command, !!passes.grassBlades)
+    const surface = cache.bind(command, !!passes.grassBlades, passes.materialLobes)
     const { inputs } = surface
     if (command.shader === forward.scene) volume?.bind(surface.features!, inputs)
     if (imageLight && surface.source.features.includes('IBL')) {

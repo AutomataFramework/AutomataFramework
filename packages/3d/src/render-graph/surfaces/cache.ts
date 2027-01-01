@@ -1,3 +1,6 @@
+import { surfaceFinishes } from '../geometry/layers.ts'
+import { materialLibrary } from '../../material-draw/library.ts'
+import { bindLobes } from './lobes.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { mesh as meshShader, scene as sceneShader } from '../../shaders/forward/family.ts'
 import { passOf } from '../../material-draw/passes/chain.ts'
@@ -60,7 +63,11 @@ export function clearState({ features, stencil }: Surface) {
 }
 export const plantedGeometry = attachment<Batch, BufferGeometry>()
 
-export function surfaceCache(owner: RenderOwner, physical: boolean) {
+export function surfaceCache(
+  owner: RenderOwner,
+  physical: boolean,
+  files?: import('../../built-scene/types.ts').BuiltScene['surfaces'],
+) {
   const live = liveBuffers()
   const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
@@ -186,6 +193,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       coordinates: column(9, 2),
       tint: column(11, 3),
     })
+    const weights = surfaceFinishes.get(vertices)?.vertex
+    if (weights) geometry.setAttribute('layerWeight', new BufferAttribute(weights, 1))
     const corners = cornerVertices.get(vertices)
     if (corners)
       geometry.setAttribute(
@@ -210,7 +219,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     }
     return { geometry, details: records(extra) }
   }
-  function bind(command: Command, wind = false): Surface {
+  function bind(command: Command, wind = false, lobes = false): Surface {
     const { vertices, shader: source, data, batch, rows, prior } = command
     const cloth = batch && drawnCloth(batch)
     const features: string[] = []
@@ -283,6 +292,29 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     if (command.maps || source.inputs.some(({ name }) => name === 'roughnessMap')) {
       inputs.roughnessMap = picture(command.maps?.roughnessMap, command.nearest, true)
       inputs.bumps = picture(command.maps?.normal, command.nearest, true)
+    }
+    const finish = surfaceFinishes.get(vertices)
+    if (finish?.values) {
+      features.push('SURFACE_LAYERS')
+      inputs.layerValues = finish.values
+      if (finish.vertex) features.push('VERTEX_MASK')
+      finish.masks.forEach((image, slot) => {
+        if (!image) return
+        features.push('LAYER_MAP_' + slot)
+        inputs['layerMask' + slot] = picture(image, false, true)
+      })
+    }
+    if (finish?.weather) {
+      features.push('WEATHERING')
+      inputs.weatherAmounts = finish.weather
+    }
+    if (lobes && source.features.includes('MATERIAL_LOBES') && !features.includes('UNLIT')) {
+      const entry =
+        batch &&
+        (passOf.get(batch)?.entry ??
+          (batch.material ? materialLibrary.get(owner.programs)?.get(batch.material) : undefined))
+      const material = batch?.material ? files?.materials[batch.material] : finish?.file
+      bindLobes(entry?.material ?? material, features, inputs)
     }
     if (command.maps) {
       const { parallax, detail, triplanar, broken } = command.maps

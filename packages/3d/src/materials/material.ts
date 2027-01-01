@@ -32,6 +32,18 @@ const parallax = z.strictObject({
   scale: field(z.number().positive().max(1), { label: 'Height scale', unit: 'metre' }),
   steps: field(z.int().min(1).max(64), { label: 'Steps', unitless: 'Height samples' }),
 })
+export const lobeNames = ['coat', 'sheen', 'anisotropy', 'iridescence', 'subsurface', 'transmission'] as const
+const weight = (label: string) => field(share.optional(), { label, unit: 'share' })
+const layer = z.strictObject({
+  material: field(id, { label: 'Layer material', reference: 'material3D', control: 'reference' }),
+  mask: field(
+    z.union([
+      z.enum(['vertex', 'height', 'slope']),
+      z.strictObject({ map: field(id, { label: 'Mask map', control: 'asset', reference: 'image' }) }),
+    ]),
+    { label: 'Layer mask' },
+  ),
+})
 const fields = z.strictObject({
   nextPass: field(id.optional(), { label: 'Draw again with', reference: 'material3D', control: 'reference' }),
   grow: field(z.number().min(0).max(0.25).default(0), { label: 'Grow', unit: 'metre' }),
@@ -72,6 +84,14 @@ const fields = z.strictObject({
   repeat: field(z.tuple([repeat, repeat]), { label: 'Repeat', unitless: 'Tiles per metre', control: 'vector2D' }),
   vertexColour: field(z.enum(['off', 'tint', 'light']).optional(), { label: 'Vertex colour' }),
   tintMask: field(z.boolean().optional(), { label: 'Tint mask' }),
+  layers: z.array(layer).max(3).optional(),
+  weather: z.strictObject({ wear: weight('Wear'), dirt: weight('Dirt'), growth: weight('Growth') }).optional(),
+  coat: weight('Clear coat'),
+  sheen: weight('Sheen'),
+  anisotropy: weight('Anisotropy'),
+  iridescence: weight('Iridescence'),
+  subsurface: weight('Subsurface scattering'),
+  transmission: weight('Transmission'),
   parallax: parallax.optional(),
   detailSize: field(repeat.optional(), { label: 'Detail size', unit: 'metre' }),
   projection: field(z.enum(['uv', 'triplanar']).default('uv'), { label: 'Projection' }),

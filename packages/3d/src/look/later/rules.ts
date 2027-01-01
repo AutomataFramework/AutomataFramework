@@ -39,7 +39,11 @@ export const traceTable: Record<Setting, Row> = {
   lights: allLights,
   clusteredLights: { plain: 'read', retro: 'unread', physical: 'read' },
   skyCubeSize: allLights,
-  lightFieldCoefficients: { plain: 'read', retro: 'unread', physical: 'read' },
+  lightFieldCoefficients: {
+    plain: 'read',
+    retro: (passes) => (passes.globalLight === 'probes' ? 'read' : 'unread'),
+    physical: 'read',
+  },
   ambientOcclusion: allLights,
   contactShadows: lit((passes, defaults) =>
     passes.post === 'screen' && (!defaults || passes.contactShadows)

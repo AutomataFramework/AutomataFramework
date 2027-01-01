@@ -94,6 +94,8 @@ export function laterFields(tier: QualityLevel) {
 type Capability = (gpu: RenderType<'gpu'>) => boolean
 export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
+export const supportsScreenLight: Capability = (gpu) =>
+  gpu.api === 'webgpu' && gpu.features.has('rg11b10ufloat-renderable')
 const supported: Record<keyof LaterPasses, Capability> = {
   detailLevels: () => true,
   post: () => true,
@@ -104,7 +106,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
-  globalLight: (gpu) => gpu.api === 'webgpu',
+  globalLight: supportsScreenLight,
   sky: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

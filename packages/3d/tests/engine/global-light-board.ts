@@ -1,10 +1,15 @@
 import { Fn, float, vec3, vec4 } from 'three/tsl'
 import type { InputValue, RenderOwner } from '@automataframework/core/render'
-import { probeLight, probeVolume } from '../../src/global-light/probes/volume.ts'
+import { probeLight } from '../../src/shaders/surface/probes.ts'
+import { probeVolume } from '../../src/global-light/probes/volume.ts'
 import { drawScreen, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { slab3D } from '../vintage/hall.ts'
 import { projection } from '../../src/cameras/camera.ts'
-import { createLook, modern, vintage } from '../../src/look.ts'
+import type { Renderer } from '@automataframework/core'
+import type { Surface } from '../../src/stage/stage.ts'
+import { installViews } from '../../src/views/view.ts'
+import { createRenderTexture, renderView } from '../../src/views/texture.ts'
+import { createLook, lightmap, modern, vintage } from '../../src/look.ts'
 import { definitionOf } from '../../src/look-definition/definition.ts'
 import { graphView } from '../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../src/stage/pipeline-select/select.ts'
@@ -66,7 +71,7 @@ async function wallSamples(owner: RenderOwner, field: ReturnType<typeof rooms>['
             probeLight(context, vec3(0, 0, z), vec3(0, 0, normal), float(sky)).r.mul(0.5)
           return {
             colour: Fn(() => {
-              return vec4(sample(0, 1, 1), sample(0, -1, 1), sample(0, 1, 0), sample(1, 1, 1))
+              return vec4(sample(0, 0.1, 1), sample(0, -1, 1), sample(0, 1, 0), sample(1, 1, 1))
             })(),
           }
         },
@@ -90,88 +95,161 @@ function patch(bytes: Uint8Array, x: number, size: number) {
   return sum.map((value) => value / (100 * size))
 }
 
+async function capture(owner: RenderOwner, mapped: boolean) {
+  const { built, lightField } = rooms()
+  const source = lightField.coefficients.slice()
+  const bakedMeshes = new Map<(typeof built.meshes)[number], ReturnType<typeof lightmap>>()
+  if (mapped) {
+    built.meshes[0]!.probePivot3D = 'vertices'
+    bakedMeshes.set(built.meshes[1]!, lightmap(1, 1, new Uint8Array([255, 255, 255, 128])))
+  }
+  const graph = graphView(owner, [], () => 0)
+  const options = {
+    bakedMeshes,
+    lightField,
+    time: () => 0,
+    sun: { direction3D: { x: 0, y: 1, z: 0 }, strength: 0, lux: 95000, colour: [1, 1, 1] as const },
+  }
+  const grid = createLook(vintage, options),
+    studio = createLook(modern, options)
+  const state = await definitionOf(grid)!.load(owner, graph.controls, built)
+  await definitionOf(studio)!.load(owner, graph.controls, built)
+  const selection = selectLook3D(
+    [grid, studio],
+    new Map([
+      [grid, state],
+      [studio, state],
+    ]),
+    'vintage',
+    undefined,
+    owner.gpu,
+  )
+  selection.frame('ultra', false)
+  graph.sync(selection, 'ultra')
+  const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
+  const frames = []
+  const temporal: string[][] = []
+  try {
+    graph.controls.resize(width, height)
+    for (const lighting of ['physical', 'retro', 'painted'] as const) {
+      const preset = lighting === 'physical' ? modern : vintage
+      for (const lens of ['perspective', 'orthographic'] as const) {
+        if (mapped && lens === 'orthographic') continue
+        const shot = {
+          position3D: { x: 0, y: 1.8, z: 6 },
+          target3D: { x: 0, y: 0, z: 0 },
+          projection: lens === 'perspective' ? { type: lens, fieldOfView: 45 } : { type: lens, height: 5 },
+        }
+        const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
+        for (const mode of ['default', 'empty', 'baked', 'probes', 'screen'] as const) {
+          if (mapped && mode !== 'probes' && mode !== 'baked') continue
+          if (mode === 'empty') lightField.coefficients.fill(0)
+          else lightField.coefficients.set(source)
+          const ultra = {
+            ...vintage.passes.ultra,
+            sunShadow: 'off' as const,
+            contactShadows: 0 as const,
+            ambientOcclusion: 'off' as const,
+            refraction: false,
+            bloom: 0,
+            antiAliasing: 'off' as const,
+            resolutionScale: 1,
+            ...(mode !== 'default' && { globalLight: mode === 'empty' ? ('probes' as const) : mode }),
+          }
+          selection.setLook3D({
+            ...preset,
+            lighting,
+            gridLines: 0,
+            edges: false,
+            passes: { ...preset.passes, ultra },
+          })
+          graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
+          // oxlint-disable-next-line no-await-in-loop -- read each view before replacing its graph.
+          const bytes = await graph.readScreen()
+          const trace = graph.trace().map(({ node, draws, passes }) => ({ node, draws, passes }))
+          let background: number[] = []
+          if (!mapped && (mode === 'screen' || mode === 'baked')) {
+            const high = { ...shot, target3D: { x: 0, y: 2, z: 0 } }
+            const sky = projection(high, [width, height], { left: 0, top: 0, right: width, bottom: height })
+            graph.draw({ solid, projection: sky, faded: [] }, high, { postSolid() {}, beforePresent() {} })
+            // oxlint-disable-next-line no-await-in-loop -- compare the same strip above the walls.
+            background = Array.from((await graph.readScreen()).slice(4 * 64, 4 * 128))
+          }
+          frames.push({
+            background,
+            lighting,
+            mode,
+            lens,
+            trace,
+            // oxlint-disable-next-line no-await-in-loop -- record the captured display bytes in frame order.
+            presented: new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())).toHex(),
+            png: picture(bytes).png,
+            lit: patch(bytes, 210, 70),
+            dark: patch(bytes, 360, 70),
+            edge: patch(bytes, 410, 64),
+          })
+        }
+      }
+    }
+    if (!mapped) {
+      const ultra = { ...modern.passes.ultra, globalLight: 'screen' as const, views: 1 }
+      selection.setLook3D({ ...modern, passes: { ...modern.passes, ultra } })
+      const camera = {
+        position3D: { x: 0, y: 1.8, z: 6 },
+        target3D: { x: 0, y: 0, z: 0 },
+        projection: { type: 'perspective' as const, fieldOfView: 45 },
+        near: 0.1,
+        far: 100,
+      }
+      const stage = {
+        views: {
+          owner,
+          pipelines: selection,
+          filters: [],
+          now: () => 0,
+          list: (matrix: Float32Array) => ({ solid, projection: matrix, faded: [] }),
+        },
+        begin() {},
+        present() {},
+        trace3D: () => [],
+        release() {},
+      } as unknown as Surface
+      installViews(stage, {} as Renderer)
+      const monitor = createRenderTexture(owner, 'monitor', { width: 160, height: 90, colour: 'rgba8unorm' })
+      try {
+        const matrix = projection(camera, [width, height], { left: 0, top: 0, right: width, bottom: height })
+        for (let frame = 0; frame < 2; frame++) {
+          stage.begin()
+          renderView(owner, monitor, { camera, quality: 'ultra' })
+          graph.draw({ solid, projection: matrix, faded: [] }, camera, { postSolid() {}, beforePresent() {} })
+          stage.present()
+          temporal.push([...graph.trace(), ...stage.trace3D()].map(({ node }) => node))
+        }
+        await owner.read(monitor.texture)
+      } finally {
+        monitor.destroy()
+        stage.release()
+      }
+    }
+  } finally {
+    graph.controls.close()
+  }
+  return { frames, temporal }
+}
+
 export const board = (api: Api) =>
   withOwner(api, async (owner) => {
-    const { built, lightField } = rooms()
-    const samples = await wallSamples(owner, lightField)
-    const graph = graphView(owner, [], () => 0)
-    const options = {
-      lightField,
-      time: () => 0,
-      sun: { direction3D: { x: 0, y: 1, z: 0 }, strength: 0, lux: 0, colour: [1, 1, 1] as const },
-    }
-    const grid = createLook(vintage, options),
-      studio = createLook(modern, options)
-    const state = await definitionOf(grid)!.load(owner, graph.controls, built)
-    await definitionOf(studio)!.load(owner, graph.controls, built)
-    const selection = selectLook3D(
-      [grid, studio],
-      new Map([
-        [grid, state],
-        [studio, state],
-      ]),
-      'vintage',
-      undefined,
-      owner.gpu,
-    )
     const problems: string[] = []
     const device = Reflect.get(owner.renderer.backend, 'device') as GPUDevice | undefined
     device?.addEventListener('uncapturederror', (e) => problems.push(e.error.message))
-    selection.frame('ultra', false)
-    graph.sync(selection, 'ultra')
-    const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
-    const frames = []
-    try {
-      graph.controls.resize(width, height)
-      for (const lighting of ['physical', 'retro', 'painted'] as const) {
-        const preset = lighting === 'physical' ? modern : vintage
-        for (const lens of ['perspective', 'orthographic'] as const) {
-          const shot = {
-            position3D: { x: 0, y: 1.8, z: 6 },
-            target3D: { x: 0, y: 0, z: 0 },
-            projection: lens === 'perspective' ? { type: lens, fieldOfView: 45 } : { type: lens, height: 5 },
-          }
-          const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
-          for (const mode of ['default', 'baked', 'probes', 'screen'] as const) {
-            const ultra = {
-              ...vintage.passes.ultra,
-              sunShadow: 'off' as const,
-              contactShadows: 0 as const,
-              ambientOcclusion: 'off' as const,
-              refraction: false,
-              bloom: 0,
-              antiAliasing: 'off' as const,
-              resolutionScale: 1,
-              ...(mode !== 'default' && { globalLight: mode }),
-            }
-            selection.setLook3D({
-              ...preset,
-              lighting,
-              gridLines: 0,
-              edges: false,
-              passes: { ...preset.passes, ultra },
-            })
-            graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
-            // oxlint-disable-next-line no-await-in-loop -- read each view before replacing its graph.
-            const bytes = await graph.readScreen()
-            const trace = graph.trace().map(({ node, draws, passes }) => ({ node, draws, passes }))
-            frames.push({
-              lighting,
-              mode,
-              lens,
-              trace,
-              // oxlint-disable-next-line no-await-in-loop -- record the captured display bytes in frame order.
-              presented: new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())).toHex(),
-              png: picture(bytes).png,
-              lit: patch(bytes, 210, 70),
-              dark: patch(bytes, 360, 70),
-              edge: patch(bytes, 410, 64),
-            })
-          }
-        }
-      }
-    } finally {
-      graph.controls.close()
-    }
-    return { api: owner.gpu.api, problems, samples, frames, bytes: owner.bytes() }
+    const screenSupported = !!device?.features.has('rg11b10ufloat-renderable')
+    const samples = await wallSamples(owner, rooms().lightField)
+    const { frames, temporal } = await capture(owner, false)
+    const mapped = (await capture(owner, true)).frames.map(({ lighting, mode, lit, dark }) => ({
+      lighting,
+      mode,
+      lit,
+      dark,
+    }))
+    return { api: owner.gpu.api, screenSupported, problems, samples, frames, mapped, temporal, bytes: owner.bytes() }
   })

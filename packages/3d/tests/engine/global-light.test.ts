@@ -2,6 +2,12 @@ import { expect, spyOn, test } from 'bun:test'
 import { RenderTarget, Texture, WebGPUCoordinateSystem } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
+import { slab3D } from '../vintage/hall.ts'
+import { sceneCommands3D } from '../../src/physical/surface/scene.ts'
+import { neutral3D } from '../../src/look-engine/baked-light/atlas.ts'
+import { sceneVertex } from '../../src/physical/vertices/vertices.ts'
+import { lightingMode } from '../../src/shaders/physical/lighting/layout.ts'
+import { sceneOffset } from '../../src/shaders/physical/forward/layout.ts'
 import { probeVolume } from '../../src/global-light/probes/volume.ts'
 import { screenLight } from '../../src/global-light/screen/bounce.ts'
 import { qualityPresets } from '../../src/appearance/passes.ts'
@@ -40,6 +46,10 @@ test('only probes upload the active indirect coefficients and release their text
   expect(probeVolume(owner, qualityPresets.high, field)).toBeUndefined()
   expect(probeVolume(owner, { ...passes, globalLight: 'screen' }, field)).toBeUndefined()
   expect(probeVolume(owner, passes, { ...field, positions3D: [] })).toBeUndefined()
+  for (const length of [8, 13])
+    expect(probeVolume(owner, passes, { ...field, indirectCoefficients: new Float32Array(length) })).toBeUndefined()
+  const small = { ...owner, gpu: { ...owner.gpu, limits: { ...owner.gpu.limits, maxTextureSize: 3 } } }
+  expect(probeVolume(small, passes, field)).toBeUndefined()
   expect(bytes).toBe(0)
   const volume = probeVolume(owner, passes, field)!
   volume.update('day')
@@ -53,11 +63,29 @@ test('only probes upload the active indirect coefficients and release their text
   expect(bytes).toBe(0)
 })
 
+test('per-pixel probe pivots keep sky visibility in the vertex stream', () => {
+  const mesh = slab3D(0, 0, 0, 1, 1, 1, 'stone', 1)
+  mesh.probePivot3D = { x: 0, y: 1, z: 0 }
+  mesh.sky.fill(51)
+  const lightField = {
+    hash: new Uint8Array(32),
+    sunKeys: ['day'],
+    positions3D: [mesh.probePivot3D],
+    coefficients: new Float32Array(27),
+    sky: new Uint8Array(72),
+    bentNormals: new Int8Array(144),
+  }
+  const settings = { lightField, splatLod: { nearPixels: 120, farPixels: 28 } }
+  const [command] = sceneCommands3D([mesh], settings, neutral3D, false, undefined, true)
+  expect(command!.data[sceneOffset.lightingMode]).toBe(lightingMode.probes)
+  expect(command!.vertices[sceneVertex.skyOrIrradiance]).toBeCloseTo(0.2)
+})
+
 test('screen lighting owns only colour, depth and its private targets', () => {
   const nodes: RenderNode[] = []
   const outputs: string[] = []
   const owner = {
-    gpu: { api: 'webgpu' },
+    gpu: { api: 'webgpu', features: new Set(['rg11b10ufloat-renderable']) },
     renderer: { coordinateSystem: WebGPUCoordinateSystem },
     targets: {
       width: 16,
@@ -70,6 +98,8 @@ test('screen lighting owns only colour, depth and its private targets', () => {
   const passes = { ...qualityPresets.ultra, globalLight: 'screen' as const }
   for (const globalLight of ['baked', 'probes'] as const)
     expect(screenLight(owner, { ...passes, globalLight }, nodes, 'colour')).toBe('colour')
+  const limited = { ...owner, gpu: { ...owner.gpu, features: new Set<string>() } }
+  expect(screenLight(limited, passes, nodes, 'colour')).toBe('colour')
   expect(nodes).toHaveLength(0)
   expect(outputs).toEqual([])
   expect(screenLight(owner, passes, nodes, 'colour')).toBe('indirect')

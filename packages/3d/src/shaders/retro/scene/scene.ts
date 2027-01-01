@@ -1,4 +1,4 @@
-import { probeLight } from '../../../global-light/probes/volume.ts'
+import { probeLight } from '../../surface/probes.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -62,10 +62,17 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const grade = (lit: Triple, alpha: Row['a']) =>
     encodeRetro(data, lit, alpha, world, eye ?? air.eye, air.fog, air.lowSun)
   const settings = vertexLighting(data, choice.features, place, rawNormal)
+  const indirect = choice.features.includes('GLOBAL_PROBES')
   const corners = cornerOcclusion(choice.features)
   if (corners && settings.paint) settings.paint = settings.paint.mul(corners)
-  const lighting = (normal: Triple, ambient: Triple = light.rgb) =>
-    surfaceLight(settings, world, normal, corners ? ambient.mul(corners) : ambient, light.w)
+  const lighting = (normal: Triple, ambient: Triple = light.rgb) => {
+    const shade = corners ? ambient.mul(corners) : ambient
+    if (!indirect) return surfaceLight(settings, world, normal, shade, light.w)
+    const { probe: _probe, ...lights } = settings
+    lights.sky = undefined
+    if (lights.paint) lights.paint = shade
+    return surfaceLight(lights, world, normal, shade, light.w)
+  }
   const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
   if (decal) {
     const colour = Fn(() => {
@@ -80,9 +87,9 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     index = int(vertexIndex).mul(2)
   const tangent = varying(read(index).xyz),
     info = varying(read(index.add(1))).setInterpolation('flat')
-  const baked = choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
+  const baked =
+    !indirect && choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
-  const indirect = choice.features.includes('GLOBAL_PROBES')
   const skyAccess =
     indirect || choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
@@ -144,8 +151,8 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       If(stockMaterial, () => {
         base.addAssign((filtered?.rough ?? wetRoughness(rough, wet.w)).oneMinus().mul(sheen))
       })
-    const irradiance = lighting(normal, baked).toVar()
-    if (indirect) irradiance.addAssign(probeLight(context, world, axis, skyAccess!.x))
+    const bounce = indirect ? probeLight(context, world, axis, skyAccess!.x) : baked
+    const irradiance = lighting(normal, bounce).toVar()
     const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
     const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
     const diffuse = irradiance.mul(upwardLight.add(1))

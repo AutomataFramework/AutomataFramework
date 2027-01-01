@@ -4,7 +4,7 @@
 
 ### Global light
 
-- Set `globalLight` to `probes` on High or Ultra to sample the baked light field per pixel. Ultra also offers `screen` for colour bleed from nearby surfaces. It falls back to probes without compute. All presets keep `baked` by default.
+- Set `globalLight` to `probes` on High or Ultra to sample the baked light field per pixel. Ultra also offers `screen` for colour bleed from nearby surfaces. It falls back to probes unless WebGPU can render to `rg11b10ufloat`. All presets keep `baked` by default.
 
 <!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
 

@@ -36,18 +36,37 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(closed).toBe(0)
     expect(coincident).toBe(front)
     expect(result.bytes).toMatchObject({ buffers: 0, textures: 0 })
+    expect(result.temporal).toHaveLength(2)
+    for (const trace of result.temporal) {
+      for (const prefix of ['', 'monitor/']) {
+        const bounce = prefix + 'global-light'
+        expect(trace.filter((name) => name === bounce)).toHaveLength(result.screenSupported ? 1 : 0)
+        if (result.screenSupported) expect(trace.indexOf(prefix + 'temporal-aa')).toBeGreaterThan(trace.indexOf(bounce))
+        expect(trace).toContain(prefix + 'forward')
+      }
+    }
     for (const lighting of ['physical', 'retro', 'painted'])
       for (const lens of ['perspective', 'orthographic']) {
-        const [initial, baked, probes, screen] = result.frames.filter((f) => f.lighting === lighting && f.lens === lens)
+        const [initial, empty, baked, probes, screen] = result.frames.filter(
+          (f) => f.lighting === lighting && f.lens === lens,
+        )
         const label = lighting + ' ' + lens
         expect(initial!.png === baked!.png, label).toBe(true)
         expect(initial!.trace).toEqual(baked!.trace)
         expect(probes!.trace.some((row) => row.node === 'global-light')).toBe(false)
-        const gain = probes!.lit[0]! - baked!.lit[0]!
+        const gain = probes!.lit[0]! - empty!.lit[0]!
         expect(gain, label).toBeGreaterThan(5)
-        expect(Math.abs(probes!.dark[0]! - baked!.dark[0]!), label).toBeLessThan(gain * 0.05)
-        expect(screen!.trace.some((row) => row.node === 'global-light')).toBe(api === 'webgpu')
-        if (api === 'webgl2') expect(screen!.png === probes!.png, label).toBe(true)
+        expect(Math.abs(probes!.dark[0]! - empty!.dark[0]!), label).toBeLessThan(gain * 0.05)
+        if (lens === 'perspective') {
+          const [mapped, pivot] = result.mapped.filter((f) => f.lighting === lighting)
+          expect(mapped!.dark, label).not.toEqual(baked!.dark)
+          expect(pivot!.lit, label).toEqual(probes!.lit)
+          expect(pivot!.dark, label).toEqual(probes!.dark)
+        }
+        expect(screen!.trace.filter((row) => row.node === 'global-light')).toHaveLength(result.screenSupported ? 1 : 0)
+        expect(screen!.background).toHaveLength(256)
+        expect(screen!.background, label).toEqual(baked!.background)
+        if (!result.screenSupported) expect(screen!.png === probes!.png, label).toBe(true)
         else {
           const bleed = screen!.edge.map((value, i) => value - baked!.edge[i]!)
           expect(bleed[0]!, label).toBeGreaterThan(1)

@@ -76,9 +76,10 @@ export function postStages(
     nodes.push(row)
     return row
   }
-  const image = resolveImage({ add, nodes, settings, view })
+  const steps = { owner, add, nodes, settings, view }
+  const image = resolveImage(steps)
   if (view.screen) view.screen(nodes, image, view.late!)
-  else finishFrame({ owner, nodes, settings, view, add }, screenLight(owner, settings, nodes, image, view.orthographic))
+  else finishFrame(steps, image)
   return nodes
 }
 
@@ -125,7 +126,7 @@ function ambientLight(add: Steps['add'], { film, sun }: PostView, { ambientOcclu
   )
 }
 
-function resolveImage({ add, settings, view }: Omit<Steps, 'owner'>) {
+function resolveImage({ owner, add, nodes, settings, view }: Steps) {
   const { film } = view
   const { ambientOcclusion, antiAliasing } = settings
   const occluded = ambientOcclusion !== 'off' || settings.contactShadows > 0
@@ -149,6 +150,7 @@ function resolveImage({ add, settings, view }: Omit<Steps, 'owner'>) {
     image = 'copy'
   }
   if (settings.refraction) image = view.water!(add, image)
+  if (!view.screen) image = screenLight(owner, settings, nodes, image, view.orthographic, film)
   if (antiAliasing === 'temporal') {
     add(
       {

@@ -82,6 +82,16 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
   }
 })
 
+test('retro and painted read the coefficient count only for fitted probes', () => {
+  for (const lighting of ['retro', 'painted'] as const) {
+    const preset = { ...lookPresets.vintage, lighting }
+    for (const globalLight of ['baked', 'probes', 'screen'] as const) {
+      const notes = passNotes3D(preset, { ...preset.passes.ultra, globalLight })
+      expect(notes.unread.includes('lightFieldCoefficients')).toBe(globalLight !== 'probes')
+    }
+  }
+})
+
 test('atmosphere overrides are read in every shading mode', () => {
   for (const lighting of ['retro', 'painted', 'physical'] as const) {
     const preset = lighting === 'physical' ? lookPresets.modern : lookPresets.vintage

@@ -1,8 +1,10 @@
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js'
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js'
-import { getNormalFromDepth, rtt, uniform, uv, vec4 } from 'three/tsl'
+import { getNormalFromDepth, isBackgroundDepth, rtt, uniform, uv, vec3, vec4 } from 'three/tsl'
 import { OrthographicCamera, PerspectiveCamera, type Node, type TextureNode } from 'three/webgpu'
 import type { RenderOwner } from '@automataframework/core/render'
+import { supportsScreenLight } from '../../appearance/later/passes.ts'
+import { filmOffset } from '../../shaders/shared/layout.ts'
 import type { PassSettings } from '../../appearance/types.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 
@@ -12,8 +14,9 @@ export function screenLight(
   nodes: RenderNode[],
   image: string,
   orthographic = false,
+  film?: Float32Array,
 ) {
-  if (passes?.globalLight !== 'screen' || owner.gpu.api !== 'webgpu') return image
+  if (passes?.globalLight !== 'screen' || !supportsScreenLight(owner.gpu)) return image
   const output = 'indirect'
   owner.targets.add(output, { format: passes.hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
   // The trace uses fov to size its sampling footprint even for a parallel lens.
@@ -47,7 +50,8 @@ export function screenLight(
       trace.setSize = () => size(width, height)
       const bounce = denoise(trace.getGINode(), { depth, normal, camera })
       resources.push(bounce)
-      return { [output]: vec4(source.rgb.add(bounce.rgb), source.a) }
+      const indirect = isBackgroundDepth(depth.r).select(vec3(0), bounce.rgb.max(0))
+      return { [output]: vec4(source.rgb.add(indirect), source.a) }
     },
     update({ camera: shot }) {
       const { width, height } = owner.targets
@@ -66,6 +70,14 @@ export function screenLight(
         })
       } else if (projection.type === 'perspective') Object.assign(camera, { aspect, fov: projection.fieldOfView })
       camera.updateProjectionMatrix()
+      if (film && passes.antiAliasing === 'temporal') {
+        const elements = camera.projectionMatrix.elements
+        const offset = camera instanceof OrthographicCamera ? 12 : 8
+        const weight = elements[offset + 3]!
+        elements[offset]! += film[filmOffset.jitterX]! * weight
+        elements[offset + 1]! += film[filmOffset.jitterY]! * weight
+        camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+      }
     },
     destroy() {
       for (const resource of resources.splice(0).toReversed()) resource.dispose()

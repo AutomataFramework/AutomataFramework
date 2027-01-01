@@ -1,4 +1,4 @@
-import { probeLight } from '../../../global-light/probes/volume.ts'
+import { probeLight } from '../../surface/probes.ts'
 import { sampleLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint, widenSpecular } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -85,6 +85,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const mode = sceneDraw.lightingMode
   const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
   const texel = imageAt(context.input, 'picture').sample(uv)
+  const perPixel = context.choice.features.includes('GLOBAL_PROBES')
   const ambient = mode.equal(lightingMode.probes).select(sky.xyz, baked.mul(ao))
   const colour = Fn(() => {
     // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
@@ -121,7 +122,8 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
         : undefined,
       normal: fragmentNormal,
       point,
-      ambient,
+      perPixel,
+      ambient: perPixel ? probeLight(context, point, axis, sky.x) : ambient,
       corners: cornerOcclusion(context.choice.features),
       mode,
       sky: sky.x,
@@ -130,10 +132,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       visibility,
     }
     const lit = illuminateModern(data, surface)
-    const indirect = context.choice.features.includes('GLOBAL_PROBES')
-      ? base.mul(probeLight(context, point, axis, sky.x)).mul(sceneDraw.metallic.oneMinus())
-      : undefined
-    const result = (indirect ? lit.add(indirect) : lit).mul(visibility.mul(0.28).add(0.72)).toVar()
+    const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
     data.direct?.mulAssign(visibility.mul(0.28).add(0.72))
     If(mode.equal(lightingMode.calibration), () => {
       result.addAssign(studioLobe(view, fragmentNormal, rough).mul(lights.ambientStrength))

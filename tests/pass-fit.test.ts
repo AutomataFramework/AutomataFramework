@@ -9,7 +9,7 @@ const webgpu: GpuInfo = {
   api: 'webgpu',
   name: 'WebGPU',
   limits: { maxTextureSize: 8192, maxColourTargets: 8, storageBuffers: 8 },
-  features: new Set(['float32-filterable', 'indirect-first-instance']),
+  features: new Set(['float32-filterable', 'indirect-first-instance', 'rg11b10ufloat-renderable']),
 }
 const webgl2: GpuInfo = {
   api: 'webgl2',
@@ -191,11 +191,17 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
     expect(schema.safeParse({ globalLight: 'off' }).success).toBe(false)
   })
 
-test('only screen light requires compute', () => {
+test('screen light needs renderable packed float targets on WebGPU', () => {
   expect(traceTable.globalLight).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
   for (const look of [createLook(modern), createLook(vintage)]) {
     const request = { ...qualityPresets.ultra, globalLight: 'screen' } as const
     expect(look.fit(webgpu, request).passes.globalLight).toBe('screen')
+    const limited = look.fit({ ...webgpu, features: new Set(['float32-filterable']) }, request)
+    expect(limited.passes.globalLight).toBe('probes')
+    expect(limited.lowered).toContainEqual(
+      expect.objectContaining({ pass: 'globalLight', from: 'screen', to: 'probes' }),
+    )
+    expect(passNotes3D(vintage, limited.passes).unread).not.toContain('lightFieldCoefficients')
     const result = look.fit(webgl2, request)
     expect(result.passes.globalLight).toBe('probes')
     expect(result.lowered.filter((row) => row.pass === 'globalLight')).toMatchObject([{ from: 'screen', to: 'probes' }])

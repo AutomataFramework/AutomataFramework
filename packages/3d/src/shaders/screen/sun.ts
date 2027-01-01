@@ -19,13 +19,21 @@ export function packLight(normal: Triple, rough: Scalar, direct: Triple, colour:
 // normal channels and all of alpha, leaving two low bits per normal byte.
 export function reflectionSurface(normal: Triple, rough: Scalar, metal: Scalar, direct?: Triple, colour?: Triple) {
   const finish = rough.clamp(0, 1).mul(30).round().add(metal.greaterThanEqual(0.5).select(32, 0)).add(1)
-  if (!direct) return vec4(normal.mul(0.5).add(0.5), rough.greaterThan(0).select(finish.div(255), 0))
+  // Even ranges give both normal formats an exact midpoint for flat surfaces.
+  const channels = normal.mul(0.5).add(0.5).clamp(0, 1)
+  if (!direct) return vec4(channels.mul(254).round().div(255), rough.greaterThan(0).select(finish.div(255), 0))
   const packed = packLight(normal, rough, direct, colour!)
+  const share = packed.xyz.div(256).floor().mul(256)
+  const quant = channels.mul(62).round()
   const bits = finish
     .div(vec3(1, 4, 16))
     .floor()
     .mod(4)
-  return vec4(packed.xyz.div(4).floor().mul(4).add(bits), packed.w)
+  return vec4(share.add(quant.mul(4).add(bits)), packed.w)
+}
+
+export function reflectionNormal(surface: Row, contact: boolean) {
+  return contact ? surface.xyz.mod(256).div(4).floor().div(62) : surface.xyz.mul(255).round().div(254)
 }
 
 export function readFinish(surface: Row, contact: boolean) {

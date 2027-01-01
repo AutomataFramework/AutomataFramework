@@ -143,6 +143,7 @@ export const modules: Record<string, Module> = {
   screenFinish: { source: screenFinish, ...step },
   physicalOcclusion: {
     source: physicalOcclusion,
+    flags: physicalOcclusion.features.filter((flag) => flag !== 'REFLECTIVE'),
     ...step,
     variants: (features) => (features.includes('CONTACT') ? [4, 8, 16].map((steps) => ({ steps })) : [{}]),
   },
@@ -394,6 +395,8 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         for (const flags of [[], ['BENT_OCCLUSION']])
           builds.push({ ...base, sample: [...mode, 'SPECULAR_AA', ...flags] })
     }
+    for (const flags of choices(['ORTHOGRAPHIC', 'CONTACT']))
+      builds.push({ ...modules.physicalOcclusion!, sample: ['NORMALS', 'REFLECTIVE', ...flags] })
     for (const source of [screenReflections, reflectionBlend, depthReduction(true), depthReduction(false)])
       builds.push({ ...step, source, targets: ['rgba16float'] })
     for (const base of Object.values(modules)) {

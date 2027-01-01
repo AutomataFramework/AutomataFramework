@@ -20,7 +20,7 @@ import {
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import { filmInput, imageAt, pictures, pixelAt, sizeOf, viewFilm } from '../../shaders/shared/screen.ts'
 import { parallelEye, worldPosition } from '../../shaders/shared/view-position.ts'
-import { readFinish } from '../../shaders/screen/sun.ts'
+import { readFinish, reflectionNormal } from '../../shaders/screen/sun.ts'
 import { depthLevels } from '../pyramid/depth.ts'
 
 function march({ input, choice }: ShaderContext) {
@@ -44,7 +44,7 @@ function march({ input, choice }: ShaderContext) {
     const point = worldPosition(film, uv, z).toVar()
     const eye = parallel ? parallelEye(film, point) : film.eye
     const incident = normalize(point.sub(eye))
-    const channels = contact ? surface.xyz.mod(256).div(4).floor().div(63) : surface.xyz
+    const channels = reflectionNormal(surface, contact)
     const normal = normalize(channels.mul(2).sub(1))
     const ray = reflect(incident, normal)
     // Differentiate the perspective divide. The projected ray is linear in
@@ -59,7 +59,7 @@ function march({ input, choice }: ShaderContext) {
     const fresnel = facing.oneMinus().pow(5)
     const base = metal.select(retro ? 0.52 : 0.72, retro ? 0.14 : 0.04)
     const weight = mix(base, 1, fresnel).mul(smoothstep(0.35, 0.6, rough).oneMinus())
-    Loop(96, () => {
+    Loop(96, ({ i }) => {
       const sample = vec3(origin, z).add(step.mul(distance)).toVar()
       const at = sample.xy
       If(
@@ -100,7 +100,8 @@ function march({ input, choice }: ShaderContext) {
         If(scene.lessThan(1).and(sample.z.max(farZ).greaterThanEqual(scene)), () => {
           If(sample.z.min(farZ).sub(scene).lessThan(tolerance), () => {
             const border = at.min(size.sub(at))
-            const fade = smoothstep(0, 8, border.x.min(border.y))
+            const budget = smoothstep(72, 96, float(i)).oneMinus()
+            const fade = smoothstep(0, 8, border.x.min(border.y)).mul(budget)
             hit.assign(vec4(textureLoad(image, ivec2(at)).rgb, weight.mul(fade)))
           })
           Break()
@@ -133,9 +134,13 @@ export const reflectionBlend: ShaderSource = {
   build: ({ input, choice }) => {
     // Misses keep forward lighting, including the filtered environment or sky.
     // Check the full-resolution surface too so a hit never spills onto matte pixels.
-    const original = pixelAt(imageAt(input))
+    const image = imageAt(input)
+    const original = pixelAt(image)
+    // Fade at full resolution so neighbouring rows do not share a half-resolution step.
+    const margin = screenUV.min(screenUV.oneMinus()).mul(sizeOf(image))
+    const edgeFade = smoothstep(2, 18, margin.x.min(margin.y))
     const hit = imageAt(input, 'hits').sample(screenUV).level(float(0))
     const { rough } = readFinish(pixelAt(imageAt(input, 'normals')), choice.features.includes('CONTACT'))
-    return { colour: vec4(mix(original.rgb, hit.rgb, rough.lessThan(0.6).select(hit.a, 0)), original.a) }
+    return { colour: vec4(mix(original.rgb, hit.rgb, rough.lessThan(0.6).select(hit.a.mul(edgeFade), 0)), original.a) }
   },
 }

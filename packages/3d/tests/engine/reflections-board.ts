@@ -50,11 +50,15 @@ function reflection(bytes: Uint8Array) {
   const tail: number[] = []
   // Below both pillars, only the left half of the floor is polished.
   for (let y = 240; y < height; y++) {
+    // Compare the solid footprint separately from the fade, which depends on film exposure.
+    if (y >= height - 24) {
+      tail.push(bytes[(y * width + 234) * 4]!)
+      continue
+    }
     for (let x = 160; x < width / 2; x++) {
       const offset = (y * width + x) * 4
       if (bytes[offset]! > bytes[offset + 2]! + 20) pixels++
     }
-    if (y >= height - 24) tail.push(bytes[(y * width + 234) * 4]!)
   }
   const side = (300 * width + 264) * 4
   return { pixels, tail, side: bytes[side]!, blue: bytes[side + 2]! }

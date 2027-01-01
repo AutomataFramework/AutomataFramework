@@ -686,7 +686,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "46a505a3feb9c1574da7fc7deac54c36633f95dae48d72e5c17c546021cd6781"
+      "presented": "c469350981c19ad2151090ba034ee3bde36876d3d9e4467fefd964c7676744b7"
     },
     "webgpu-reflections-physical-screen-env": {
       "status": "provisional",
@@ -694,7 +694,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "57b50d5a0d077041c21a9952518176f077d1fe7789f420ffdea8fdcf1ce6a508"
+      "presented": "b13524740aae37c26b7c8e105d4cd390fc6e1f663376f03584942736365bde80"
     },
     "webgpu-reflections-retro-off": {
       "status": "provisional",
@@ -710,7 +710,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "2f01033f6eedfe721dd371443f6b17b170ee1eacb69bbf8dbd4f514268f5190c"
+      "presented": "4ed3cfe1c6ad244df8e430c84778d04857b10893c6e6f52d919788fa43f96c6f"
     },
     "webgpu-reflections-retro-screen-env": {
       "status": "provisional",
@@ -718,7 +718,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "cbf140f79aefe8d8faa9dee765906f5479a721da2c88c960e2fbf2a80f1c7b1b"
+      "presented": "9dbc4b5c2a85e6f08e9c5f42115cb0d5253a3e22dc794eda366d502ec058f051"
     },
     "webgpu-reflections-painted-off": {
       "status": "provisional",
@@ -734,7 +734,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "f565f336d0eced7686e3105a4a5b20bcb9e426c8e4b51285b1c36e5c38114f65"
+      "presented": "b47c7ee73dd48238b7b425e4d6eef1bc73c87a892655226df75e8eb30327d8fb"
     },
     "webgpu-reflections-painted-screen-env": {
       "status": "provisional",
@@ -742,7 +742,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "ed3f2260a449c0ec6d6b102f8103da5cea94fdc7e72550bed6614cb2f53e9672"
+      "presented": "30b0a5bef946f0173f3cd4b9c81a15de9f755c862ba314b58f4224a818cdfa58"
     },
     "webgl2-reflections-physical-off": {
       "status": "provisional",
@@ -758,7 +758,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "182b09bca6d2b1167d50f33ea510cb5003f55742ed17703c81de4269bb6afdf5"
+      "presented": "885b7bdbc60a6771dc7eaaf41e22367308a9853bb18ed3fc4335ee08874e1bc6"
     },
     "webgl2-reflections-physical-screen-env": {
       "status": "provisional",
@@ -766,7 +766,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "1c322e575dda441ec9704b35aaaf0f650fb75027c41f0458895b5df0c981f8c0"
+      "presented": "7e193cc94839772c1d7966fbe139204ea716e5483309d3053aaa4987917cc340"
     },
     "webgl2-reflections-retro-off": {
       "status": "provisional",
@@ -782,7 +782,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "2f01033f6eedfe721dd371443f6b17b170ee1eacb69bbf8dbd4f514268f5190c"
+      "presented": "4ed3cfe1c6ad244df8e430c84778d04857b10893c6e6f52d919788fa43f96c6f"
     },
     "webgl2-reflections-retro-screen-env": {
       "status": "provisional",
@@ -790,7 +790,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "cbf140f79aefe8d8faa9dee765906f5479a721da2c88c960e2fbf2a80f1c7b1b"
+      "presented": "9dbc4b5c2a85e6f08e9c5f42115cb0d5253a3e22dc794eda366d502ec058f051"
     },
     "webgl2-reflections-painted-off": {
       "status": "provisional",
@@ -806,7 +806,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "f565f336d0eced7686e3105a4a5b20bcb9e426c8e4b51285b1c36e5c38114f65"
+      "presented": "b47c7ee73dd48238b7b425e4d6eef1bc73c87a892655226df75e8eb30327d8fb"
     },
     "webgl2-reflections-painted-screen-env": {
       "status": "provisional",
@@ -814,7 +814,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "ed3f2260a449c0ec6d6b102f8103da5cea94fdc7e72550bed6614cb2f53e9672"
+      "presented": "30b0a5bef946f0173f3cd4b9c81a15de9f755c862ba314b58f4224a818cdfa58"
     }
   }
 }

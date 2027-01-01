@@ -90,11 +90,16 @@ export type Steps = {
   view: PostView
   add: (screen: Screen, scale?: number, history?: boolean) => RenderNode
 }
-function ambientLight(add: Steps['add'], { film, sun }: PostView, { ambientOcclusion, contactShadows }: PassSettings) {
+function ambientLight(
+  add: Steps['add'],
+  { film, sun }: PostView,
+  { ambientOcclusion, contactShadows, reflections }: PassSettings,
+) {
   if (ambientOcclusion === 'off' && !contactShadows) return
   const features = ['NORMALS']
   if (contactShadows) features.push('CONTACT')
   if (ambientOcclusion === 'off') features.push('CONTACT_ONLY')
+  else if (reflections === 'screen') features.push('REFLECTIVE')
   const scale = ambientOcclusion === 'half' ? 0.5 : 1
   add(
     {

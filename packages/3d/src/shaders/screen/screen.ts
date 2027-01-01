@@ -1,11 +1,11 @@
-import defaults from '../../screen/defaults.json' with { type: 'json' }
-import { bloomKey, type BloomKeys } from '../../screen/bloom-key.ts'
-import { filmSharpness } from '../../shared/slots.ts'
-import { screenSlots } from './slots.ts'
+import defaults from './defaults.json' with { type: 'json' }
+import { bloomKey, type BloomKeys } from './bloom-key.ts'
+import { filmSharpness } from '../shared/slots.ts'
+import { screenSlots } from './screen-slots.ts'
 import { Fn, If, Loop, float, int, ivec2, screenCoordinate, textureSize, vec2, vec3, vec4 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import { sharpen, gradeFilter, type ShaderSource } from '@automataframework/core/render'
-import { rows, type Pair } from '../light/inputs.ts'
+import { rows, type Pair } from '../shared/records.ts'
 import { reconstruction } from './reconstruct.ts'
 
 const halo = (image: TextureNode, uv: Pair, size: Pair, keys: BloomKeys, target?: Pair) =>

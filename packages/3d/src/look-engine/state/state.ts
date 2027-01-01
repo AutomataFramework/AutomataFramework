@@ -13,6 +13,7 @@ import type { PhysicalSettings } from '../surface/settings.ts'
 import type { RetroSettings, Sun } from '../grid/settings.ts'
 import type { Options } from '../grid/adapter.ts'
 import type { PhysicalLookOptions } from '../physical/look.ts'
+import { frameTiming } from '../quality/time.ts'
 import { lookFeatures, type LookFeatures } from '../features/features.ts'
 
 type Physical = typeof import('../physical/nodes.ts')
@@ -42,7 +43,7 @@ type Runtime = LookState & {
   single?: boolean
   settings: RetroSettings
   update(changes: Changes): Promise<void>
-  frameTime?: ReturnType<Physical['frameTiming']>['frameTime']
+  frameTime?: (milliseconds: number) => void
   register(entry: Open): void
 } & Required<Pick<LookState, 'configure' | 'prepareLights' | 'stageLights'>>
 
@@ -147,13 +148,6 @@ function createState(entry: Open): Runtime {
       void update({ retro: open.retro })
     } else {
       studio = open.stages
-      const timing = studio.frameTiming(film, physical, () => lighting === 'physical')
-      Object.assign(state, timing, {
-        begin() {
-          timing.begin()
-          if (lighting === 'physical' && physical.film) Object.assign((film.film ??= {}), physical.film)
-        },
-      })
       void update({ physical: open.physical })
     }
   }
@@ -171,19 +165,18 @@ function createState(entry: Open): Runtime {
       ditherFades: look.ditherFades ?? false,
     }
   }
-  function filmSettings({ air, passes, look }: FrameLook3D) {
+  function filmSettings({ air, look }: FrameLook3D) {
     return {
       sun: physical.sun ?? (air.sun && { ...air.sun, direction: air.sun.direction3D }),
       textureFilter: look.textureFilter,
       splatSky: look.splatSky ?? 0,
       gridLines: look.gridLines ?? 0,
-      passes: look.passes,
-      resolutionScale: passes.resolutionScale,
     }
   }
   function configure(frame: FrameLook3D) {
     currentFrame = frame
     lighting = frame.look.lighting === 'physical' ? 'physical' : 'retro'
+    Object.assign(film, { passes: frame.look.passes, resolutionScale: frame.passes.resolutionScale })
     if (lighting === 'retro') {
       Object.assign(grid, gridSettings(frame))
       gridSun = grid.sun
@@ -240,7 +233,14 @@ function createState(entry: Open): Runtime {
       current: secondary ?? (() => currentFrame),
     })
   }
+  const timed = () => lighting === 'physical' || currentFrame?.passes.post === 'film'
+  const timing = frameTiming(film, physical, timed)
   const state: Runtime = {
+    ...timing,
+    begin() {
+      timing.begin()
+      if (lighting === 'physical' && physical.film) Object.assign((film.film ??= {}), physical.film)
+    },
     nodes: graph,
     get settings() {
       return grid

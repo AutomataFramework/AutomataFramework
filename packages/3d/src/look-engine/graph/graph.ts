@@ -1,3 +1,12 @@
+import { linearForward } from '../../render-graph/passes/forward.ts'
+import { screenPost } from '../../render-graph/passes/post.ts'
+import { filmFromLook } from '../surface/grade.ts'
+import { cameraFrame3D, type FrameEffects3D } from '../surface/frame.ts'
+import { filmMeter, postStages } from '../../render-graph/stages/post.ts'
+import { filmLength, filmOffset } from '../../shaders/shared/layout.ts'
+import type { FrameView3D, RenderNode } from '../../render-graph/types.ts'
+import type { Scene } from 'three/webgpu'
+import type { PassSettings } from '../../appearance/types.ts'
 import type { RenderType } from '@automataframework/core'
 import { lookPresets } from '../../look/appearance-settings.ts'
 import type { LookFeatures } from '../features/features.ts'
@@ -8,6 +17,8 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
   // The two stage sets fuse sky, fog and clouds into different passes. Keep their recorded order.
   const passes = {
     ...context.passes,
+    post: features.post,
+    hdr: features.encode === 'linear',
     sky: features.sky,
     clouds: features.clouds,
     volumetricFog: features.fog === 'froxel' ? ('froxel' as const) : ('off' as const),
@@ -16,7 +27,8 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     refraction: features.water,
     ambientOcclusion: features.ambientOcclusion,
     antiAliasing: features.antiAliasing,
-    bloom: features.bloom,
+    bloom: features.post === 'film' && !context.passes.hdr ? 0 : features.bloom,
+    exposure: features.post === 'film' && !context.passes.hdr ? ('areas' as const) : context.passes.exposure,
   }
   if ('physicalStages' in context.stages)
     return context.stages.physicalStages(
@@ -29,6 +41,38 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
       orthographic,
       features.edges,
       current,
+      features.post === 'screen'
+        ? (nodes, image, late) => {
+            const frame = current()!
+            const settings = {
+              atmosphere: frame.air,
+              grade: frame.grade,
+              lessMotion: frame.lessMotion,
+              bloom: passes.bloom > 0,
+              edges: features.edges,
+            }
+            const screen = screenPost(
+              owner,
+              settings,
+              passes,
+              orthographic,
+              features.pixelGrid,
+              late,
+              undefined,
+              image,
+              nodes.at(-1)!.name,
+            )
+            const first = screen.nodes.find((node) => !node.when)!
+            const refresh = first.update
+            first.update = (view) => {
+              const next = current()!
+              Object.assign(settings, { atmosphere: next.air, grade: next.grade, lessMotion: next.lessMotion })
+              screen.update(view, context.physical.film?.time ?? next.seconds)
+              refresh?.(view)
+            }
+            nodes.push(...screen.nodes)
+          }
+        : undefined,
     )
 
   const { vertexSnap, affineWarp } = features
@@ -43,5 +87,67 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     appearance.gridLines === undefined && !secondary ? lookPresets.vintage.gridLines : features.pixelGrid,
     current,
     pixelGrid,
+    features.post === 'film' ? filmDestination(owner, passes, context) : undefined,
   )
+}
+
+function filmDestination(owner: RenderType<'owner'>, passes: PassSettings, context: GraphContext) {
+  const { targets } = owner
+  const { current, appearance, orthographic } = context
+  const { contactShadows, antiAliasing, ambientOcclusion } = passes
+  const temporal = antiAliasing === 'temporal'
+  const normals = contactShadows > 0 || ambientOcclusion !== 'off'
+  const linear = linearForward(passes) ? ['FILM_LINEAR'] : []
+  const features = [...linear]
+  const outputs: string[] = []
+  if (temporal) {
+    features.push('FILM_VELOCITY')
+    outputs.push('velocity')
+    targets.add('velocity', { format: 'rg16float' })
+  }
+  if (normals) {
+    features.push('FILM_NORMAL')
+    if (contactShadows) features.push('SUN_SHARE')
+    outputs.push('normal')
+    targets.add('normal', { format: contactShadows ? 'rgba16float' : 'rgba8unorm' })
+  }
+  outputs.push('owner')
+  const film = new Float32Array(filmLength * 4)
+  const lights = new Float32Array(4)
+  const effects: FrameEffects3D = {}
+  const camera = cameraFrame3D(effects, passes, targets.width, targets.height, !!filmMeter(owner, passes))
+  const bindings = { currentView: new Float32Array(16), priorView: new Float32Array(16) }
+  return {
+    outputs,
+    features,
+    linear,
+    bindings,
+    update({ draws, camera: shot }: FrameView3D, sun: Float32Array) {
+      const frame = current()!
+      effects.film = { ...filmFromLook(frame), time: context.retro.time?.() ?? frame.seconds }
+      const { projection, data } = camera(draws.projection, shot.position3D)
+      film.set(data)
+      if (temporal && !targets.previous('resolved')) film[filmOffset.hasPreviousFrame] = 0
+      bindings.priorView.set(film[filmOffset.hasPreviousFrame] ? bindings.currentView : draws.projection)
+      bindings.currentView.set(draws.projection)
+      lights.set(sun)
+      return projection
+    },
+    finish(nodes: RenderNode[], late: Scene) {
+      return postStages(
+        owner,
+        passes,
+        {
+          film,
+          sun: lights,
+          late,
+          dynamic: true,
+          orthographic,
+          edges: appearance.edges,
+          deband: !!current()?.grade.deband,
+        },
+        nodes,
+      )
+    },
+  }
 }

@@ -20,6 +20,9 @@ const webgl2: GpuInfo = {
 
 test('each tier has a trace rule for each light and a fit decision for every pass setting', () => {
   const baseline = [
+    'post',
+    'fogModel',
+    'sunShadow',
     'views',
     'sky',
     'volumetricFog',
@@ -151,5 +154,28 @@ test('cloud shadows reach both lights and only the march needs compute', () => {
       { from: 'volume', to: 'layer' },
     ])
     expect(look.fit(webgl2, { ...request, clouds: 'layer' }).passes.clouds).toBe('layer')
+  }
+})
+
+test('film needs float targets for HDR but the eight-bit Low presenter stays available', () => {
+  const request = { ...qualityPresets.medium, fogModel: 'distance', sunShadow: 'off' } as const
+  for (const lighting of ['retro', 'painted'] as const) {
+    const look = createLook({ ...vintage, lighting })
+    expect(look.fit(webgl2, request)).toEqual({
+      passes: { ...request, post: 'screen' },
+      lowered: [{ pass: 'post', from: 'film', to: 'screen', reason: expect.stringContaining('floating-point') }],
+    })
+    for (const extension of ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'])
+      expect(look.fit({ ...webgl2, features: new Set([extension]) }, request)).toEqual({ passes: request, lowered: [] })
+    expect(look.fit(webgl2, qualityPresets.low).passes.post).toBe('film')
+  }
+  for (const gpu of [webgpu, webgl2]) {
+    expect(createLook(modern).fit(gpu, qualityPresets.low).passes.post).toBe('film')
+    expect(createLook(modern).fit(gpu, { ...request, post: 'screen' }).passes).toMatchObject({
+      post: 'screen',
+      bloom: request.bloom,
+      fogModel: 'distance',
+      sunShadow: 'off',
+    })
   }
 })

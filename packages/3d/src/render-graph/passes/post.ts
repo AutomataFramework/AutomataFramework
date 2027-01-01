@@ -1,0 +1,127 @@
+import { lateCards } from '../late.ts'
+import { finishScreen } from '../finish.ts'
+import { physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
+import type { PassSettings } from '../../appearance/types.ts'
+import { filmLength, filmOffset } from '../../shaders/shared/layout.ts'
+import { screenOffset } from '../../shaders/screen/layout.ts'
+import { nativeColour, nativeScreen } from '../geometry/read.ts'
+import { screenPass, type RenderOwner } from '@automataframework/core/render'
+import { screenData3D, gridOffset3D } from './screen-data.ts'
+import { retroScreen, defaultRetroScreen } from '../../shaders/screen/screen.ts'
+import { screenNode } from './screen.ts'
+import type { RenderNode } from '../types.ts'
+import type { Scene } from 'three/webgpu'
+import type { FrameView3D, ScenePass } from '../types.ts'
+
+export function screenPost(
+  owner: RenderOwner,
+  settings: Parameters<typeof screenData3D>[0] & { edges: boolean },
+  passes: PassSettings | undefined,
+  orthographic: boolean,
+  gridLines: number,
+  late: Scene,
+  viewport?: ScenePass['viewport'],
+  image = 'colour',
+  after = 'forward',
+) {
+  const { targets, renderer } = owner
+  const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
+  targets.add('screen', {
+    format: 'rgba8unorm',
+    size: { width: screenSize.width, height: screenSize.height },
+  })
+  const features = settings.grade?.deband ? ['DEBAND'] : []
+  // Fixed and scaled grids need the same one-sided depth normals at their edges.
+  const gridFeatures = gridLines ? ['LINE_DISTANCE'] : []
+  const scaled = passes?.lineDistance ? gridFeatures : []
+  features.push(...scaled)
+  const screen = new Float32Array(36)
+  const ambient = viewport ? (passes?.ambientOcclusion ?? 'off') : 'off'
+  const film = new Float32Array(filmLength * 4)
+  const scale = ambient === 'half' ? 0.5 : 1
+  const gridSizes = gridLines && (settings.edges || ambient !== 'off') ? new Float32Array(4) : undefined
+  const sizes = gridSizes ? { grid: gridSizes } : {}
+  const picture = settings.edges || ambient !== 'off' ? 'finished' : image
+  const finish: RenderNode[] = []
+  if (ambient !== 'off') {
+    targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
+    finish.push(
+      screenNode({
+        name: 'ambient-occlusion',
+        source: physicalOcclusion,
+        output: 'occlusion',
+        inputs: { depth: 'depth', film, ...sizes },
+        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...gridFeatures] : gridFeatures },
+      }),
+    )
+  }
+  if (picture === 'finished') {
+    targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
+    finish.push(
+      screenNode(
+        finishScreen(
+          image,
+          film,
+          settings.edges,
+          passes?.outlineSeams,
+          ambient !== 'off',
+          scaled.length ? gridSizes : undefined,
+        ),
+      ),
+    )
+  }
+  if (viewport)
+    nativeColour.set(owner, async (phase) => {
+      const { width, height } = targets
+      const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
+      const pass = screenPass(renderer)
+      const values = screen.slice()
+      values[screenOffset.bloomMode] = -1
+      values.set([width, height], screenOffset.outputSize)
+      try {
+        pass.draw(owner.programs.program(defaultRetroScreen, { features }), output.target, {
+          picture: targets.get(phase === 'postSolid' ? 'colour' : picture),
+          owners: targets.get('owner'),
+          settings: values.subarray(0, screenOffset.film),
+          film: values.subarray(screenOffset.film),
+        })
+        return await owner.read(output.texture)
+      } finally {
+        pass.destroy()
+        output.destroy()
+      }
+    })
+
+  return {
+    update({ draws, camera, width, height }: FrameView3D, time: number) {
+      if (finish.length) {
+        const { x, y, z } = camera.position3D
+        gridSizes?.set([width, height, Math.round(width * scale), Math.round(height * scale)])
+        film.set([x, y, z], filmOffset.eye)
+        film.set(draws.projection, filmOffset.projection)
+      }
+      const stage = camera.projection.type === 'orthographic'
+      const offset = gridOffset3D(draws.projection, width, height)
+      const data = screenData3D(settings, time, [screenSize.width, screenSize.height, ...offset], stage || !viewport)
+      screen.set(data.subarray(0, 36))
+      screen[screenOffset.gridWidth] = width
+      screen[screenOffset.gridHeight] = height
+    },
+    nodes: [
+      ...finish,
+      lateCards(finish.at(-1)?.name ?? after, picture, late, undefined, viewport),
+      screenNode({
+        name: 'screen',
+        source: passes?.bloomKeys ? retroScreen(passes.bloomKeys) : defaultRetroScreen,
+        choice: { features },
+        output: 'screen',
+        inputs: {
+          picture,
+          owners: 'owner',
+          settings: screen.subarray(0, screenOffset.film),
+          film: screen.subarray(screenOffset.film),
+        },
+      }),
+    ],
+  }
+}

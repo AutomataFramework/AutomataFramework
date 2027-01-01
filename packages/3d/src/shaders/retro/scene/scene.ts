@@ -30,7 +30,7 @@ import type { TextureNode } from 'three/webgpu'
 import { bayerThreshold, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import { parallelEye } from '../../shared/view-position.ts'
 import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
-import { skyLight, peak, retroGrade } from '../light/light.ts'
+import { skyLight, peak, encodeRetro, filmOutputs } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface } from './finish.ts'
 import { mappedSurface, wornColour } from '../../surface/tint.ts'
@@ -55,100 +55,107 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const eye = choice.features.includes('ORTHOGRAPHIC')
     ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world)
     : undefined
-  const grade = (lit: Triple) => retroGrade(lit, world, eye ?? air.eye, air.fog, air.lowSun)
+  const grade = (lit: Triple, alpha: Row['a']) =>
+    encodeRetro(data, lit, alpha, world, eye ?? air.eye, air.fog, air.lowSun)
   const settings = vertexLighting(data, choice.features, place, rawNormal)
   const corners = cornerOcclusion(choice.features)
   if (corners && settings.paint) settings.paint = settings.paint.mul(corners)
   const lighting = (normal: Triple) =>
     surfaceLight(settings, world, normal, corners ? light.rgb.mul(corners) : light.rgb, light.w)
   const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
-  if (decal)
-    return {
-      position: snap(position, context),
-      colour: Fn(() => {
-        const ink = picture.sample(vec2(uv.x, uv.y.oneMinus())).toVar()
-        Discard(ink.a.lessThan(0.08).or(back))
-        return vec4(grade(ink.rgb.mul(lighting(axis))), ink.a.mul(sceneDraw.opacity))
-      })(),
-    }
+  const positionOnGrid = snap(position, context)
+  if (decal) {
+    const colour = Fn(() => {
+      const ink = picture.sample(vec2(uv.x, uv.y.oneMinus())).toVar()
+      Discard(ink.a.lessThan(0.08).or(back))
+      return grade(ink.rgb.mul(lighting(axis)), ink.a.mul(sceneDraw.opacity))
+    })()
+    return { position: positionOnGrid, colour, outputs: filmOutputs(context, data, world, axis, colour) }
+  }
   // Two records per vertex keep the tangent and material outside the common mesh layout.
   const read = recordAt(input('details') as TextureNode),
     index = int(vertexIndex).mul(2)
   const tangent = varying(read(index).xyz),
     info = varying(read(index.add(1))).setInterpolation('flat')
-  return {
-    position: snap(position, context),
-    colour: Fn(() => {
-      const maps = mappedSurface(input, draw, uv, axis, tangent)
-      const metal = sceneDraw.metallic
-      const transmission = draw(mapRows.transmission.index).x
-      const ambient = data.lights.sunTintAmbient.w
-      const lift = smoothstep(0.75, 1, ambient)
-      const exposure = lift.mul(smoothstep(2.4, 3.7, ambient).mul(0.22).oneMinus())
-      const tintLift = transmission.greaterThan(0).select(0, exposure.mul(metal.oneMinus()))
-      const tint = sceneDraw.colour
-      const albedo = settings.paint ? tint : mix(tint, tint.sqrt(), tintLift).toVar()
-      const base = mix(albedo, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
-      const normal = axis.toVar()
-      const footprint = footprintOf(uv).toVar()
-      const properties = sceneDraw.finish
-      const rough = properties.x.toVar()
-      const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
-      If(maps.enabled, () => {
-        normal.assign(maps.normal())
-        rough.assign(maps.rough)
-        base.assign(maps.colour(albedo))
-      }).ElseIf(sceneDraw.hasPicture.equal(0), () => {
-        const wear = info.y
-        rough.assign(properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1))
-        base.assign(wornColour(base, uv, footprint, wear))
+  const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
+  const colour = Fn(() => {
+    const maps = mappedSurface(input, draw, uv, axis, tangent)
+    const metal = sceneDraw.metallic
+    const transmission = draw(mapRows.transmission.index).x
+    const ambient = data.lights.sunTintAmbient.w
+    const lift = smoothstep(0.75, 1, ambient)
+    const exposure = lift.mul(smoothstep(2.4, 3.7, ambient).mul(0.22).oneMinus())
+    const tintLift = transmission.greaterThan(0).select(0, exposure.mul(metal.oneMinus()))
+    const tint = sceneDraw.colour
+    const albedo = settings.paint ? tint : mix(tint, tint.sqrt(), tintLift).toVar()
+    const base = mix(albedo, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
+    const normal = axis.toVar()
+    const footprint = footprintOf(uv).toVar()
+    const properties = sceneDraw.finish
+    const rough = properties.x.toVar()
+    const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
+    If(maps.enabled, () => {
+      normal.assign(maps.normal())
+      rough.assign(maps.rough)
+      base.assign(maps.colour(albedo))
+    }).ElseIf(sceneDraw.hasPicture.equal(0), () => {
+      const wear = info.y
+      rough.assign(properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1))
+      base.assign(wornColour(base, uv, footprint, wear))
+    })
+    const view = normalize((eye ?? air.eye).sub(world)).toVar()
+    If(transmission.greaterThan(0), () => {
+      normal.assign(faceViewer(normal, view))
+    })
+    const wet = wetSurface(globals, world, normal, footprintOf(world.xz), () =>
+      transmission
+        .greaterThan(0)
+        .or(sheltered(data.record, data.lights.hasEnvironment, world))
+        .select(0, 1),
+    ).toVar()
+    normal.assign(wet.xyz)
+    shaded?.assign(normal)
+    // Exposed paving absorbs rain before the first puddles have filled.
+    const rain = (globals('surfaceRain') as Row).x
+    If(rain.greaterThan(0).and(axis.y.greaterThan(0.7)).and(transmission.equal(0)), () => {
+      If(sheltered(data.record, data.lights.hasEnvironment, world).not(), () => {
+        const damp = smoothstep(1, 2, ambient).mul(0.28).add(0.65)
+        base.mulAssign(mix(1, damp, rain.clamp(0, 1)))
       })
-      const view = normalize((eye ?? air.eye).sub(world)).toVar()
-      If(transmission.greaterThan(0), () => {
-        normal.assign(faceViewer(normal, view))
+    })
+    base.assign(wetColour(base, wet.w))
+    const stockMaterial = maps.enabled.or(sceneDraw.hasPicture.equal(0))
+    if (!settings.paint)
+      If(stockMaterial, () => {
+        base.addAssign(wetRoughness(rough, wet.w).oneMinus().mul(sheen))
       })
-      const wet = wetSurface(globals, world, normal, footprintOf(world.xz), () =>
-        transmission
-          .greaterThan(0)
-          .or(sheltered(data.record, data.lights.hasEnvironment, world))
-          .select(0, 1),
-      ).toVar()
-      normal.assign(wet.xyz)
-      // Exposed paving absorbs rain before the first puddles have filled.
-      const rain = (globals('surfaceRain') as Row).x
-      If(rain.greaterThan(0).and(axis.y.greaterThan(0.7)).and(transmission.equal(0)), () => {
-        If(sheltered(data.record, data.lights.hasEnvironment, world).not(), () => {
-          const damp = smoothstep(1, 2, ambient).mul(0.28).add(0.65)
-          base.mulAssign(mix(1, damp, rain.clamp(0, 1)))
-        })
-      })
-      base.assign(wetColour(base, wet.w))
-      const stockMaterial = maps.enabled.or(sceneDraw.hasPicture.equal(0))
-      if (!settings.paint)
-        If(stockMaterial, () => {
-          base.addAssign(wetRoughness(rough, wet.w).oneMinus().mul(sheen))
-        })
-      const irradiance = lighting(normal).toVar()
-      const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
-      const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
-      const diffuse = irradiance.mul(upwardLight.add(1))
-      const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
-      const sky = sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
-      const lowSun = air.lowSun.mul(smoothstep(0.15, 0.45, data.lights.sunDirectionStrength.w))
-      const gain = mix(0.72, lift.mul(0.5).add(0.22), lowSun)
-      const reflection = sky.add(energy.div(energy.add(0.3)).mul(gain))
-      const reflected = metal.mul(mix(lift.mul(0.85).add(0.15), 1, lowSun))
-      const lit = base.mul(settings.paint ? irradiance : mix(diffuse, reflection, reflected)).toVar()
-      If(properties.z.greaterThan(0), () => {
-        // Keep the hue of the light when its brightest channel exceeds the display range.
-        const emission = sceneDraw.colour.mul(properties.z).add(base.mul(irradiance).mul(properties.y)).toVar()
-        lit.assign(emission.div(peak(emission).max(1)))
-      })
-      Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)).or(back.and(sceneDraw.opacity.equal(1))))
-      const finish = finishSurface(data, lit, world, normal, uv, transmission, wet.w, view).toVar()
-      return vec4(grade(finish.rgb), finish.a)
-    })(),
-  }
+    const irradiance = lighting(normal).toVar()
+    const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
+    const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
+    const diffuse = irradiance.mul(upwardLight.add(1))
+    const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
+    const sky = sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
+    const lowSun = air.lowSun.mul(smoothstep(0.15, 0.45, data.lights.sunDirectionStrength.w))
+    const gain = mix(0.72, lift.mul(0.5).add(0.22), lowSun)
+    const reflection = sky.add(energy.div(energy.add(0.3)).mul(gain))
+    const reflected = metal.mul(mix(lift.mul(0.85).add(0.15), 1, lowSun))
+    const lit = base.mul(settings.paint ? irradiance : mix(diffuse, reflection, reflected)).toVar()
+    If(properties.z.greaterThan(0), () => {
+      // Keep the hue of the light when its brightest channel exceeds the display range.
+      const emission = sceneDraw.colour.mul(properties.z).add(base.mul(irradiance).mul(properties.y)).toVar()
+      data.share?.mulAssign(
+        base
+          .mul(irradiance)
+          .mul(properties.y)
+          .div(emission.max(vec3(0.000001))),
+      )
+      lit.assign(data.linear ? emission : emission.div(peak(emission).max(1)))
+    })
+    Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)).or(back.and(sceneDraw.opacity.equal(1))))
+    const finish = finishSurface(data, lit, world, normal, uv, transmission, wet.w, view).toVar()
+    return grade(finish.rgb, finish.a)
+  })()
+  return { position: positionOnGrid, colour, outputs: filmOutputs(context, data, world, shaded ?? axis, colour) }
 }
 export const buildRetroScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'CLOUD_SHADOW'],

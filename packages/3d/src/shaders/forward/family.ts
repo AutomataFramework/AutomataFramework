@@ -31,6 +31,11 @@ function forward(name: Kind) {
     link(mode: Mode, builder: Builder) {
       Object.defineProperty(modes, mode, { value: builder })
       features.push(mode, ...builder.features.filter((flag) => !features.includes(flag)))
+      if (mode === 'RETRO') {
+        features.push('FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')
+        for (const matrix of ['currentView', 'priorView'])
+          inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
+      } else features.push('SCREEN_NORMAL')
       inputs.push(...builder.inputs.map((input) => ({ ...input, mode })))
     },
   }

@@ -1,6 +1,7 @@
 import { float, ivec2, screenUV, textureLoad, vec3, vec4 } from 'three/tsl'
 import { gradeFilter, type ShaderSource } from '@automataframework/core/render'
-import { filmInput, filmRows, frame, imageAt, pictures } from '../../physical/frame/frame.ts'
+import { frame } from '../../screen/slots.ts'
+import { filmInput, filmRows, imageAt, pictures } from '../../shared/screen.ts'
 
 export const cardComposite: ShaderSource = {
   name: 'modern late cards',

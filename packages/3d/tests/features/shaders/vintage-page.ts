@@ -16,7 +16,7 @@ import {
 } from '@automataframework/core/render'
 import { screenFinish } from '../../../src/shaders/screen/outline.ts'
 import { filmOffset, filmLength } from '../../../src/shaders/physical/frame/layout.ts'
-import { defaultRetroScreen } from '../../../src/shaders/retro/screen/screen.ts'
+import { defaultRetroScreen } from '../../../src/shaders/screen/screen.ts'
 import { width, height, pixels, sky, horizon, modes } from './vintage-screen.ts'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { clothOffset } from '../../../src/shaders/shared/cloth.ts'

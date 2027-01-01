@@ -33,7 +33,7 @@ import { plainMesh } from '../../packages/3d/src/shaders/plain/mesh.ts'
 import { plainScene } from '../../packages/3d/src/shaders/plain/scene.ts'
 import { plainSplat } from '../../packages/3d/src/shaders/plain/splat.ts'
 import { pixelUpscale } from '../../packages/3d/src/shaders/grid/upscale.ts'
-import { defaultRetroScreen } from '../../packages/3d/src/shaders/retro/screen/screen.ts'
+import { defaultRetroScreen } from '../../packages/3d/src/shaders/screen/screen.ts'
 
 import { cardComposite } from '../../packages/3d/src/shaders/film/screen/cards.ts'
 import { lateState } from '../../packages/3d/src/render-graph/late.ts'
@@ -49,7 +49,7 @@ import {
 } from '../../packages/3d/src/shaders/film/meter/bloom.ts'
 import { litSurface } from '../../packages/3d/src/shaders/material/surface.ts'
 import { lightClusters } from '../../packages/3d/src/shaders/physical/compute/clusters.ts'
-import { countLight, resolveLight } from '../../packages/3d/src/shaders/physical/compute/histogram.ts'
+import { countLight, resolveLight } from '../../packages/3d/src/shaders/film/meter/histogram.ts'
 
 type Module = {
   source: ShaderSource
@@ -262,6 +262,29 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         source: overlay,
         sample: source.features.includes('SKINNED') ? ['SKINNED'] : ['ORTHOGRAPHIC'],
       })
+    }
+    // Exercise both post destinations without changing the frozen default variants.
+    for (const base of Object.values(modules)) {
+      if (!base.mode) continue
+      const retro = base.mode === 'RETRO'
+      const painted = retro && base.flags?.includes('PAINTED')
+      for (const mode of painted ? [[], ['PAINTED']] : [[]]) {
+        const light = [...mode, 'FILM_LINEAR']
+        if (retro) builds.push({ ...base, sample: light, targets: ['rgba16float', 'rgba8unorm', 'depth24plus'] })
+        if (base.source === family.rain || base.source === family.decal) continue
+        if (retro)
+          builds.push({
+            ...base,
+            sample: [...light, 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE'],
+            targets: ['rgba16float', 'rg16float', 'rgba16float', 'rgba8unorm', 'depth24plus'],
+          })
+        else
+          builds.push({
+            ...base,
+            sample: ['SCREEN_NORMAL'],
+            targets: ['rgba8unorm', 'rgba8unorm', 'rgba8unorm', 'depth24plus'],
+          })
+      }
     }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []

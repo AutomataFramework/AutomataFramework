@@ -19,7 +19,8 @@ import {
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
 import type { Pair } from '../../shared/records.ts'
-import { filmInput, frame, imageAt, onScreen, pictures, pixelAt, sizeOf } from '../../physical/frame/frame.ts'
+import { frame } from '../../screen/slots.ts'
+import { filmInput, imageAt, onScreen, pictures, pixelAt, sizeOf } from '../../shared/screen.ts'
 
 function smoothEdge(image: TextureNode, uv: Pair) {
   const step = vec2(1).div(sizeOf(image))

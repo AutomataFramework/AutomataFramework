@@ -1,9 +1,9 @@
-import { filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
+import { filmLength, filmOffset } from '../../shaders/shared/layout.ts'
 import { floatsPerRow } from '../../shaders/shared/layout.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import type { GradeSettings } from '@automataframework/core'
 import { atmospherePresets, gradeData3D, type Atmosphere } from '../../scene.ts'
-import { referenceEV } from '../../look-engine/quality/meter.ts'
+import { referenceEV } from '../quality/meter.ts'
 import type { HeightFog } from '../../physical/vertices/fog.ts'
 /** Configures the film response for display. */
 export type Film = {
@@ -23,11 +23,11 @@ export function filmFromLook({ air, grade, lessMotion, look, passes }: FrameLook
     lighting: { ...gains, lux: meter },
     figureRim,
     fog,
-    grade,
+    grade: passes.post === 'screen' ? { sharpness: 0 } : grade,
     lessMotion,
-    toneMap: look.toneMap,
+    toneMap: passes.post === 'screen' ? 'ACES' : look.toneMap,
     jitter: passes.antiAliasing === 'temporal' && look.jitter !== false,
-    ...(passes.exposure === 'off' && { manualEV100: referenceEV }),
+    ...(passes.post === 'film' && passes.exposure === 'off' && { manualEV100: referenceEV }),
   }
 }
 export function filmData3D(film: Film = {}, exposure = 1) {

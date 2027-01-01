@@ -46,6 +46,7 @@ export const plainOffset = {
 
 export const lens = uniformRow(4)
 export const filmLayout = {
+  exposure: uniformRow(0),
   lens,
   fog: uniformRow(5),
   viewport: uniformRow(6),

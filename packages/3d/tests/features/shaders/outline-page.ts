@@ -20,7 +20,7 @@ import { cloud, origin, pose, rig } from '../figure-live/parts.ts'
 import { frame } from '../render-graph/frame.ts'
 import { drawGraphScreen } from '../render-graph/reference.ts'
 import { bloomDown } from '../../../src/shaders/film/meter/bloom.ts'
-import { retroScreen, defaultRetroScreen } from '../../../src/shaders/retro/screen/screen.ts'
+import { retroScreen, defaultRetroScreen } from '../../../src/shaders/screen/screen.ts'
 import { picture } from './modern-fixture.ts'
 
 const size = 96

@@ -4,13 +4,9 @@ import { clipTransform } from '../../shared/slots.ts'
 export { frame } from '../../screen/slots.ts'
 import { previousClipTransform, type Film } from './slots.ts'
 import { Fn, distance, exp, float, mix, vec2, vec4 } from 'three/tsl'
-import type { UniformArrayNode } from 'three/webgpu'
-import type { ShaderContext } from '@automataframework/core/render'
-import type { Rows, Pair, Scalar, Triple } from '../../shared/records.ts'
+import type { Rows, Scalar, Triple } from '../../shared/records.ts'
 
-export const filmRows = (input: ShaderContext['input']) => input('film') as unknown as UniformArrayNode<'vec4'>
-export const onScreen = (uv: Pair) => uv.x.min(uv.y).greaterThanEqual(0).and(uv.x.max(uv.y).lessThanEqual(1))
-
+export { filmRows, onScreen } from '../../shared/screen.ts'
 export { worldPosition } from '../../shared/view-position.ts'
 export const heightFog = (film: Film, rgb: Triple, eye: Triple, point: Triple, direct?: Triple) =>
   Fn(() => {

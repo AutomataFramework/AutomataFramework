@@ -5,7 +5,7 @@ import { frame } from '../features/render-graph/frame.ts'
 import { roomBox } from '../fixtures/room.ts'
 import { projection } from '../../src/cameras/camera.ts'
 import { physicalStages } from '../../src/look-engine/physical/nodes.ts'
-import { filmFromLook } from '../../src/film/post/grade.ts'
+import { filmFromLook } from '../../src/look-engine/surface/grade.ts'
 import { adaptLook3D } from '../../src/look/adapter.ts'
 import { atmospherePresets, lookPresets } from '../../src/look/appearance-settings.ts'
 import { qualityPresets } from '../../src/appearance/passes.ts'
@@ -20,7 +20,7 @@ export function setup(
   owner: RenderOwner,
   atmosphere: string,
   sky: 'gradient' | 'scattering' | 'original',
-  extra = false,
+  extra: boolean | 'screen' = false,
   clouds: 'off' | 'layer' | 'volume' = 'off',
   quality: 'high' | 'ultra' = 'high',
   vintage = false,
@@ -52,7 +52,11 @@ export function setup(
   if (sky === 'scattering') {
     passes.sky = fitted.passes.sky
     passes.hdr = !extra && fitted.passes.hdr
-    if (extra) {
+    if (extra === 'screen') {
+      passes.post = 'screen'
+      passes.ambientOcclusion = 'half'
+      passes.antiAliasing = 'off'
+    } else if (extra) {
       passes.antiAliasing = 'temporal'
       passes.ambientOcclusion = 'half'
       passes.contactShadows = 8

@@ -146,7 +146,7 @@ test('module3D keeps custom nodes across view rebuilds and shuts them down betwe
   const unread = retro!.trace.flatMap((row) => row.unread ?? [])
   expect(unread).not.toContain('ambientOcclusion')
   expect(unread).toContain('specularOcclusion')
-  const reason = 'Needs the sun term, which the retro forward pass alone holds.'
+  const reason = 'Contact shadows need the film sun term.'
   expect(retro!.trace.find((row) => row.node === 'contact-shadows')).toMatchObject({ skipped: true, reason })
   expect(retro!.lowered).toContainEqual(expect.objectContaining({ pass: 'contact-shadows', reason }))
   expect(physical!.trace.flatMap((row) => row.unread ?? [])).not.toContain('edges')

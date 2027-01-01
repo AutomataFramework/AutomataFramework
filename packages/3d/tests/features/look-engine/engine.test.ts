@@ -36,7 +36,7 @@ test('feature resolution uses the frame lighting and the enabled pixel filter', 
         { name: 'pixel', id: 'on', on: true, settings: { fit: 'sharp', snap: true, warp: 0.4 } },
       ],
     },
-    passes,
+    { ...passes, post: 'screen', fogModel: 'distance', sunShadow: 'map' },
     gpu,
   )
   expect(retro).toEqual({
@@ -106,7 +106,7 @@ test('only physical lighting on WebGL2 adds the low cap after fitting later pass
   expect(result.lowered.slice(1).map(({ reason }) => reason)).toEqual(
     Array(result.lowered.length - 1).fill('A4 limits physical lighting on WebGL2 to the low preset.'),
   )
-  expect(fit(gpu, requested, 'retro').passes).toEqual({ ...requested, clouds: 'layer' })
+  expect(fit(gpu, requested, 'retro').passes).toEqual({ ...requested, clouds: 'layer', post: 'screen' })
   expect(fit({ ...gpu, api: 'webgpu' }, requested, 'physical')).toEqual({ passes: requested, lowered: [] })
 })
 

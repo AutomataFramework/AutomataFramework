@@ -21,6 +21,9 @@ test('every authored look retains the features resolved before shading defaults'
             levels.map((level) => [
               level,
               {
+                post: 'screen',
+                fogModel: 'distance',
+                sunShadow: 'map',
                 bloom: path.endsWith('troupe/public/content/vintage.json') ? 0 : 1,
                 ...(raw.passes[level].pixelRatio && { pixelRatio: raw.passes[level].pixelRatio }),
               },
@@ -91,3 +94,36 @@ test('format 1 upgrades the four old vertex choices and rejects misspellings', (
   }
   expect(() => migrate('typo')).toThrow()
 })
+
+for (const [lighting, post] of [
+  ['retro', 'film'],
+  ['painted', 'film'],
+  ['physical', 'screen'],
+] as const)
+  test(lighting + ' saves and reloads ' + post + ' independently of shading', () => {
+    const base = lighting === 'physical' ? files.modern : files.vintage
+    const choice = contentValue(look, { ...base, lighting, passes: { medium: { post } } })
+    expect(lookFeatures(choice, choice.passes.medium).encode).toBe(post === 'film' ? 'linear' : 'display')
+    expect(contentValue(look, JSON.parse(writeContent(look, choice)))).toEqual(choice)
+    const medium = {
+      post,
+      hdr: true,
+      fogModel: 'height',
+      sunShadow: 'off',
+      antiAliasing: 'temporal',
+      contactShadows: 4,
+    }
+    const parsed = contentValue(look, { ...base, lighting, passes: { medium } })
+    expect(parsed.passes.medium).toMatchObject(medium)
+    const saved = contentValue(look, JSON.parse(writeContent(look, parsed)))
+    expect(saved).toEqual(parsed)
+    expect(lookFeatures(saved, saved.passes.medium)).toMatchObject({
+      shading: lighting,
+      post,
+      encode: post === 'film' ? 'linear' : 'display',
+      fog: 'height',
+      sunShadow: 'off',
+      antiAliasing: post === 'film' ? 'temporal' : 'off',
+      contactShadows: post === 'film' ? 4 : 0,
+    })
+  })

@@ -1,4 +1,4 @@
-import { uniformRow, lens } from '../../shared/layout.ts'
+import { uniformRow, lens } from '../shared/layout.ts'
 
 export const screenRows = {
   effects: uniformRow(0),

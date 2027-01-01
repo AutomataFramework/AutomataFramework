@@ -15,7 +15,7 @@ import { addModel, camera, module3D, plainLook, render } from '../../../3d/src/i
 import { decodeShards, resolveScene, type Scene3D } from '@automataframework/3d/scene'
 import { addBody3D, loadPhysics3D, physicsModule3D, worldQuery3D } from '@automataframework/physics'
 import { commands3D, drawScene } from '../../../3d/src/draw/commands.ts'
-import { loadShards } from '../../../3d/src/stage/frame/shards.ts'
+import { loadShards } from '../../../3d/src/stage/shards/shards.ts'
 import { breakPiece3D, craftPiece, detachPart3D, readBuiltWorld, type SectorOcclusionIndex } from '../../src/index.ts'
 import { loose } from '../../src/loose/world.ts'
 import type { rooms } from '../features/occlusion/rooms.ts'

@@ -204,6 +204,23 @@ test('U2a records exactly the approved painted frames and their original hashes'
   }
 })
 
+test('U2b records all three new post combinations on each backend', () => {
+  const { mixes } = snapshot('frames-unify-2')
+  const expected = ['webgpu', 'webgl2'].flatMap((renderer) =>
+    ['retro-film', 'physical-screen', 'painted-film'].map((name) => renderer + '/post-board/' + name),
+  )
+  expect(Object.keys(mixes).toSorted()).toEqual(expected.toSorted())
+  for (const name of expected)
+    expect(mixes[name], name).toMatchObject({
+      status: 'provisional',
+      unit: 'U2b',
+      renderer: name.split('/')[0],
+      width: 640,
+      height: 360,
+      presented: expect.stringMatching(/^[a-f0-9]{64}$/),
+    })
+})
+
 test('unified and VC pictures name the recording unit and the hash they replace', () => {
   const files = readdirSync('tests/characterization')
     .filter((file) => /^frames-(unify.*|vc-.+)\.snap$/.test(file))

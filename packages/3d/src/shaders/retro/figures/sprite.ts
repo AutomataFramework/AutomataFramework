@@ -1,3 +1,4 @@
+import { filmOutputs } from '../light/light.ts'
 import { paintInput, vertexLighting } from '../../painted/light.ts'
 import { radialInputs, radialLighting } from '../../shared/radial.ts'
 import { clipTransform } from '../../shared/slots.ts'
@@ -29,6 +30,6 @@ export const buildRetroSprite: Pick<ShaderSource, 'features' | 'inputs' | 'build
       )
       return vec4(lit.rgb, texel.a)
     })()
-    return { position, outputs, colour }
+    return { position, outputs: { ...filmOutputs(context, data, point, normal, colour), ...outputs }, colour }
   },
 }

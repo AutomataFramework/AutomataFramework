@@ -101,10 +101,12 @@ export function graphView(
   const readScreen = () => owner.read(targets.get(output()))
   let phase: 'postSolid' | 'final' = 'final'
   async function read() {
+    const lighting = selection.frameLook()?.look.lighting ?? selection.selected().lighting
     const { width, height } = targets
     const [colour, labels, packed] = await Promise.all([
       nativeColour.get(owner)?.(phase) ??
-        ((selection.frameLook()?.look.lighting ?? selection.selected().lighting) === 'physical'
+        (lighting === 'physical' ||
+        ((lighting === 'retro' || lighting === 'painted') && selection.passes().post === 'film')
           ? readPhysical(owner, quad)
           : owner.read(targets.get('colour'))),
       owner.read(targets.get('owner')),
@@ -124,6 +126,7 @@ export function graphView(
     const settings = selection.look3D()
     const lighting = selection.frameLook()?.look.lighting ?? look.lighting
     const passes = selection.passes()
+    const film = passes.post === 'film' && ['physical', 'retro', 'painted'].includes(lighting)
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
     const pixel = enabled.some((entry) => entry.name === 'pixel')
     grid.gridLines = lighting === 'plain' ? 0 : (settings.gridLines ?? look.start.gridLines ?? 0)
@@ -202,7 +205,7 @@ export function graphView(
     frameTargets = {
       width,
       height,
-      colour: lighting === 'physical' && passes.hdr ? 'rgba16float' : 'rgba8unorm',
+      colour: film && passes.hdr ? 'rgba16float' : 'rgba8unorm',
       depth: graph.stencil ? 'depth24plus-stencil8' : 'depth24plus',
       owner: 'rgba8unorm',
       read,

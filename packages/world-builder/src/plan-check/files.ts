@@ -34,11 +34,7 @@ export function readPlan(cwd: string, entry: Entry): Result<PlanSource> {
     plan.decals.length || plan.bake?.tintedShadows === true
       ? listing.parse(JSON.parse(read(root, 'automata.json').toString()))
       : undefined
-  const materials: Record<string, Material> = Object.create(null)
-  if (plan.bake?.tintedShadows === true)
-    for (const item of manifest!.content)
-      if (item.kind === 'material3D')
-        materials[item.id] = contentValue(material, JSON.parse(read(root, item.path).toString()))
+  const materials = plan.bake?.tintedShadows ? readMaterials(root, manifest) : {}
   return {
     ok: true,
     value: {
@@ -49,6 +45,16 @@ export function readPlan(cwd: string, entry: Entry): Result<PlanSource> {
       pictures: pictureClasses(manifest?.assets),
     },
   }
+}
+export function readMaterials(
+  root: string,
+  manifest = listing.parse(JSON.parse(read(root, 'automata.json').toString())),
+) {
+  const materials: Record<string, Material> = Object.create(null)
+  for (const item of manifest.content)
+    if (item.kind === 'material3D')
+      materials[item.id] = contentValue(material, JSON.parse(read(root, item.path).toString()))
+  return materials
 }
 export function withSectorPlans(
   cwd: string,

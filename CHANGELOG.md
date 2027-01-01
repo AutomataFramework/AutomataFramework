@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Replay a light bake
+
+- Run `automata environment light yard --keep` to save the inputs, raw lighting and report under `public/built/yard/bake/`. Replay the job with `typescriptBaker.bake(job)` from `@automataframework/world-builder`. The package exports `LightBakeJob`, `LightBakeReport` and `LightBaker` for callers.
+
+<!-- Public API: 959cd34495d7176a642e76f253a90bc191ec5a3f52b900280a9661805cdb34e3 -->
+
 ### Coplanar faces
 
 - Set `bake.coplanarCull` to `true` on a sector plan and rebuild. A lower-ID shell span or static model can cover a shell face on the same plane facing the same way. Opposite walls stay intact. The builder removes fully covered triangles and recesses only the covered parts of other triangles by one millimetre. The exposed wall edges still meet the floor, ceiling and side walls. Collision and navigation geometry stay unchanged. Leave the setting out or use `false` to keep the previous rendering.

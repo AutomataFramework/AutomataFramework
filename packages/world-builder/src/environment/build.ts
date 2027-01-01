@@ -15,7 +15,8 @@ import { buildSurfaces } from '../surfaces/spans.ts'
 import { buildColliders } from '../surfaces/build.ts'
 import { bakeNavigationMesh3D } from '../navigation/mesh.ts'
 import { buildWorld } from '../light-bake/world.ts'
-import { buildLight3D, lightHash, type LightInput } from '../light-bake/bake.ts'
+import { buildLight3D } from '../light-bake/seam/baker.ts'
+import { lightHash, type LightInput } from '../light-bake/bake.ts'
 
 export { withSectorPlans }
 /** Provides a fixed seed and sparse lighting samples for coarse builds. */
@@ -122,9 +123,7 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     if (input.copies.size && !lstatSync(join(cwd, base, 'materials')).isDirectory()) return problem(path, edited)
     function bytes(name: string) {
       file = name
-      const target = join(cwd, name)
-      if (!lstatSync(target).isFile()) throw Error()
-      return readFileSync(target)
+      return builtReader(cwd)(name)
     }
     const raw = bytes(path).toString()
     const { sha256, ...record } = JSON.parse(raw)
@@ -192,6 +191,11 @@ export function isBuiltFresh(cwd: string, content: readonly Entry[], profile?: P
   return checkBuiltEnvironment(cwd, content, profile).length === 0
 }
 
+export const builtReader = (directory: string) => (file: string) => {
+  const path = join(directory, file)
+  if (!lstatSync(path).isFile()) throw Error()
+  return readFileSync(path)
+}
 export function outputWriter(cwd: string, id: string) {
   const base = folder(id)
   for (const directory of ['public/built', base.slice(0, -1)]) {

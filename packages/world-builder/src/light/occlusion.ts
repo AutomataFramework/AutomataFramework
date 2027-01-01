@@ -79,7 +79,6 @@ function movingOwners(anatomy?: Uint8Array) {
 export function lightOcclusion(scene: BuiltScene, assets: readonly Float32Array[] = [], anatomy?: Uint8Array) {
   return bakeOcclusion(scene, assets, anatomy).cast
 }
-
 export function bakeOcclusion(scene: BuiltScene, assets: Assets = [], anatomy?: Uint8Array, filters?: Filters) {
   const faces: Face[] = []
   const moving = movingOwners(anatomy)
@@ -112,10 +111,9 @@ export function bakeOcclusion(scene: BuiltScene, assets: Assets = [], anatomy?: 
   function build(group: Face[]): number {
     const node = next
     next += 8
-    const minima = group.map((face) => face.min)
-    const maxima = group.map((face) => face.max)
-    const min = bounds(minima, Math.min, Infinity)
-    const max = bounds(maxima, Math.max, -Infinity)
+    const extent = (key: 'min' | 'max') => group.map((face) => face[key])
+    const min = bounds(extent('min'), Math.min, Infinity)
+    const max = bounds(extent('max'), Math.max, -Infinity)
     nodes.set([min.x, max.x, min.y, max.y, min.z, max.z], node)
     if (group.length > 3) {
       const [left, right] = partition(group)
@@ -134,7 +132,9 @@ export function bakeOcclusion(scene: BuiltScene, assets: Assets = [], anatomy?: 
   build(faces)
   const normals = faces.map((face) => face.normal)
   const stack = new Int32Array(next / 8)
+  let rays = 0
   function traverse(origin: Vector3D, direction: Vector3D, limit: number, into?: Crossing) {
+    rays++
     const { x: ox, y: oy, z: oz } = origin,
       { x: dx, y: dy, z: dz } = direction
     const invX = 1 / dx,
@@ -229,5 +229,5 @@ export function bakeOcclusion(scene: BuiltScene, assets: Assets = [], anatomy?: 
   }
   cast.shadow = (origin: Vector3D, direction: Vector3D, limit: number) => traverse(origin, direction, limit)
   cast.closest = (origin: Vector3D, direction: Vector3D, into: Hit) => traverse(origin, direction, Infinity, into)
-  return { cast, transmit: table && transmission(traverse) }
+  return { cast, rays: () => rays, transmit: table && transmission(traverse) }
 }

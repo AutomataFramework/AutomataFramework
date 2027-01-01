@@ -18,14 +18,14 @@ import { AlwaysDepth, NodeMaterial, QuadMesh } from 'three/webgpu'
 import { mrt, texture } from 'three/tsl'
 import { buildGraph } from '../../render-graph/execution/graph.ts'
 import type { RenderNode, FrameView3D } from '../../render-graph/types.ts'
-import type { FrameTargets, DrawList, Shot } from '../../draw/list.ts'
+import type { FrameTargets, Shot } from '../../draw/list.ts'
 import type { FrameHooks } from './listener.ts'
 import { mostLines, renderLines } from '../../appearance/lines.ts'
 import { distance3D, type Projection, type QualityLevel } from '@automataframework/core'
 import type { selectLook3D } from '../pipeline-select/select.ts'
 export function frameView(
   { width, height, lines }: Pick<FrameView3D, 'width' | 'height' | 'lines'>,
-  draws: DrawList,
+  draws: FrameView3D['draws'],
   shot: Shot,
   quality: QualityLevel,
   milliseconds: number,
@@ -63,6 +63,10 @@ export function graphView(
   destination?: import('@automataframework/core/render').RenderTexture,
 ) {
   const { targets, renderer } = owner
+  const planar: {
+    prepare?(scene: FrameView3D['draws']['scene']): boolean
+    draw?(frame: FrameView3D): void
+  } = {}
   const head: RenderNode[] = []
   const tail: RenderNode[] = []
   let detail: ReturnType<typeof detailFrame>
@@ -230,6 +234,7 @@ export function graphView(
   }
   return {
     controls,
+    planar,
     head,
     tail,
     shutdown: () => graph?.shutdown(),
@@ -278,7 +283,7 @@ export function graphView(
       level = quality
     },
     draw(
-      draws: DrawList,
+      draws: FrameView3D['draws'],
       shot: Shot,
       hooks: FrameHooks,
       projection?: Projection,
@@ -288,7 +293,8 @@ export function graphView(
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const passes = selection.passes()
       const materials = prepareMaterials(owner, draws, passes.materialPasses, drawLimits[level], activeLighting())
-      materialStencil = !!materials?.stencil
+      const reflect = planar.prepare?.(draws.scene)
+      materialStencil = !!materials?.stencil || !!reflect
       droppedPasses = !!materials?.dropped
       try {
         const { width, height } = destination ?? renderer.domElement
@@ -319,6 +325,7 @@ export function graphView(
         }
         let pick: ReturnType<typeof pickingView> | undefined
         afterSolid.set(frame, () => {
+          if (reflect) planar.draw?.(frame)
           pick = pickingView(owner, frame)
           phase = 'postSolid'
           try {

@@ -136,6 +136,7 @@
   "stage/look",
   "stage",
   "views",
+  "reflections/planar",
   "scene-loading",
   "module",
   "visibility/cull",

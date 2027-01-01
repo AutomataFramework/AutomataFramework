@@ -1,0 +1,217 @@
+import {
+  createSimulation,
+  defineGame,
+  drawFrame,
+  engineFor,
+  openRenderer,
+  type Vector3D,
+} from '@automataframework/core'
+import { openRenderOwner } from '@automataframework/core/render'
+import { camera, clear3D, drawBox, module3D, render } from '../../src/index.ts'
+import { createLook, modern, vintage } from '../../src/look.ts'
+import { resolveScene, scene3D } from '../../src/scene.ts'
+import glass from '../../presets/materials/glass.json' with { type: 'json' }
+import { manifest } from '../lib/blockout/game.ts'
+import { picture, width, height } from './courtyard.ts'
+
+const origin = { x: 0, y: 0, z: 0 }
+function surface(water: boolean) {
+  const tilt = { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }
+  return resolveScene(
+    scene3D({
+      format: 2,
+      kind: 'scene3D',
+      id: 'gallery',
+      objects: [
+        { id: 'small', position3D: { x: -3, y: 0, z: 0 }, components: { mirror3D: { size2D: [1, 1] } } },
+        {
+          id: 'large',
+          ...(water && { rotation3D: tilt }),
+          components: {
+            mirror3D: { size2D: [4, water ? 6 : 3], strength: water ? 0.8 : 1 },
+            ...(water && { material3D: { material: 'water' } }),
+          },
+        },
+      ],
+    }),
+  )
+}
+
+function centre(bytes: Uint8Array, expected: Vector3D | { x: number; y: number }) {
+  let sumX = 0,
+    sumY = 0,
+    count = 0
+  for (let y = Math.floor(expected.y) - 15; y <= expected.y + 15; y++)
+    for (let x = Math.floor(expected.x) - 15; x <= expected.x + 15; x++) {
+      const offset = (y * width + x) * 4
+      if (
+        bytes[offset]! > 110 &&
+        bytes[offset]! > bytes[offset + 1]! * 1.6 &&
+        bytes[offset]! > bytes[offset + 2]! * 1.6
+      ) {
+        sumX += x + 0.5
+        sumY += y + 0.5
+        count++
+      }
+    }
+  return { count, error: Math.hypot(sumX / count - expected.x, sumY / count - expected.y), expected }
+}
+
+export async function board(api: 'webgpu' | 'webgl2') {
+  const canvas = document.createElement('canvas')
+  const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
+  const allocations: string[] = []
+  const allocate = owner.renderTexture
+  owner.renderTexture = (name, size) => {
+    if (name.startsWith('mirror/')) allocations.push(name + '/' + size.width + 'x' + size.height)
+    return allocate(name, size)
+  }
+  let water = false,
+    parallel = false,
+    behind = false
+  const marker = () => (water ? { x: 0.35, y: 1.5, z: 0 } : { x: 0.35, y: 0, z: 2 })
+  const game = defineGame({
+    modules: [module3D({ looks: [createLook(vintage), createLook(modern)] })],
+    start: () => ({}),
+    systems: {
+      onPrepare: [
+        (_, renderer) => {
+          clear3D(renderer, '#152439')
+          camera(renderer, {
+            position3D: water ? { x: 0, y: 3, z: 6 } : { x: 3, y: 0, z: 6 },
+            target3D: origin,
+            projection: parallel ? { type: 'orthographic', height: 6 } : { type: 'perspective', fieldOfView: 50 },
+          })
+          drawBox(renderer, {
+            position3D: marker(),
+            scale3D: { x: 0.26, y: 0.26, z: 0.26 },
+            owner: 1,
+            color: '#ff1008',
+            shading: 'unlit',
+          })
+          if (behind)
+            drawBox(renderer, {
+              position3D: water ? { x: -0.6, y: -0.45, z: 0 } : { x: -0.6, y: 0, z: -0.6 },
+              scale3D: { x: 0.6, y: 0.6, z: 0.6 },
+              owner: 2,
+              color: '#00ff00',
+              shading: 'unlit',
+            })
+        },
+      ],
+    },
+  })
+  const { plan, content } = await engineFor(game).build({ content: null })
+  const rows = []
+  {
+    using renderer = await openRenderer(plan, {
+      parent: document.body,
+      canvas,
+      manifest: {
+        ...manifest,
+        size: [width, height],
+        content: [{ kind: 'material3D', id: 'water', path: 'water.json' }],
+      },
+      read: async () =>
+        new Blob([JSON.stringify({ ...glass, id: 'water', colour: '#124062', linearColour: [0.07, 0.25, 0.38] })]),
+    })
+    using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+    const stage = renderer.shared(render)
+    stage.limitPixelRatio(1)
+    let time = 0
+    const draw = () => drawFrame(simulation, renderer, (time += 16))
+    const capture = () => {
+      draw()
+      draw()
+      return stage.readScreen3D()
+    }
+    const views = () =>
+      stage
+        .trace3D()
+        .filter((row) => row.node.startsWith('mirror/') && row.node.endsWith('/forward'))
+        .map((row) => row.node)
+    async function check(lighting: 'physical' | 'retro' | 'painted', mode: string) {
+      water = mode === 'water'
+      parallel = mode === 'orthographic'
+      behind = false
+      const preset = lighting === 'physical' ? modern : vintage
+      const passes = structuredClone(preset.passes)
+      for (const tier of ['medium', 'high', 'ultra'] as const)
+        Object.assign(passes[tier], {
+          antiAliasing: 'off',
+          ambientOcclusion: 'off',
+          contactShadows: 0,
+          sunShadow: 'off',
+          localShadows: 0,
+          bloom: 0,
+          refraction: false,
+          exposure: 'off',
+          post: 'screen',
+          hdr: false,
+          resolutionScale: 1,
+          pixelRatio: 1,
+        })
+      stage.looks!.setQuality('high')
+      stage.setLook({ ...preset, lighting, gridLines: 0, edges: false, passes })
+      const scene = surface(water)
+      Object.assign(stage, { scene: undefined })
+      allocations.length = 0
+      const absent = await capture()
+      Object.assign(stage, { scene })
+      const off = await capture()
+      const baseline = off.every((byte, index) => byte === absent[index])
+      const disabled = [...allocations]
+      for (const tier of ['high', 'ultra'] as const) Object.assign(passes[tier], { reflections: 'planar', views: 2 })
+      stage.setLook({ passes })
+      Object.assign(stage, { scene: undefined })
+      const empty = await capture()
+      const noMirror = !allocations.length && empty.every((byte, index) => byte === absent[index])
+      Object.assign(stage, { scene })
+      const bytes = await capture()
+      const high = views()
+      const point = marker()
+      const direct = centre(bytes, stage.project3D(point))
+      const reflected = centre(bytes, stage.project3D({ ...point, z: -point.z, y: -point.y }))
+      behind = true
+      const blocked = await capture()
+      let changes = 0
+      for (let i = 0; i < bytes.length; i += 4)
+        if (bytes[i] !== blocked[i] || bytes[i + 1] !== blocked[i + 1] || bytes[i + 2] !== blocked[i + 2]) changes++
+      behind = false
+      const finish = scene.objects[1]!.components!.mirror3D as { strength: number; roughness: number }
+      const difference = (image: Uint8Array) => image.reduce((sum, value, i) => sum + Number(value !== bytes[i]), 0)
+      const strength = finish.strength
+      finish.strength = 0.5
+      const weaker = difference(await capture())
+      finish.strength = strength
+      finish.roughness = 1
+      const blurred = difference(await capture())
+      stage.looks!.setQuality('ultra')
+      draw()
+      const presented = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())).toHex()
+      return {
+        lighting,
+        mode,
+        baseline,
+        noMirror,
+        weaker,
+        blurred,
+        disabled,
+        high,
+        ultra: views(),
+        allocations: [...allocations],
+        direct,
+        reflected,
+        changes,
+        presented,
+        png: picture(bytes).png,
+      }
+    }
+    for (const lighting of ['physical', 'retro', 'painted'] as const)
+      for (const mode of ['perspective', 'orthographic', 'water'])
+        // oxlint-disable-next-line no-await-in-loop -- Each shot owns the same canvas until readback.
+        rows.push(await check(lighting, mode))
+  }
+  await owner.destroy()
+  return { api: owner.gpu.api, rows, bytes: owner.bytes() }
+}

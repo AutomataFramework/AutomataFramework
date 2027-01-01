@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Flat mirrors and still water
+
+- Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.
+
+<!-- Public API: 8a78c9d355543122ef54692a7fe9b344ac70c3fdaac1f7e1776de330a5dfaa9e -->
+
 ### Indirect mesh draws
 
 - Set `gpuCulling` to `true` at Medium or higher to cull rigid meshes on WebGPU. A stable view can skip instances hidden behind opaque surfaces. All presets leave it off. WebGL2 keeps CPU frustum and sector culling with direct draws.

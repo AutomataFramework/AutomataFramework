@@ -1,6 +1,7 @@
 import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
 import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
 import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
+import { maskState, mirrorShader, sampleState } from '../../packages/3d/src/reflections/planar/shader.ts'
 import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
 import { screenReflections, reflectionBlend } from '../../packages/3d/src/reflections/screen/trace.ts'
 import { programFog } from '../../packages/3d/src/fog/node.ts'
@@ -427,6 +428,14 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           : [['SCREEN_NORMAL'], ['HDR', 'CONTACT']]
       for (const flags of samples) builds.push({ ...base, sample: [...flags, 'REFLECTIVE'] })
     }
+    for (const sample of [false, true])
+      builds.push({
+        source: mirrorShader,
+        geometry: () => 'mesh',
+        state: sample ? sampleState : maskState,
+        sample: sample ? ['PICTURE'] : [],
+        targets: ['rgba8unorm', 'depth24plus-stencil8'],
+      })
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
     for (const { source, targets, geometry, state, variants, sample, mode, flags } of builds)

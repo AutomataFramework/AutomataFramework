@@ -301,7 +301,8 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       )
       await loadEnvironments(stage, appearance.atmospheres, manifest, read)
       const { installViews } = await import('../views/view.ts')
-      installViews(stage, renderer)
+      const available = installViews(stage, renderer)
+      if (available) (await import('../reflections/planar/install.ts')).installMirrors(stage, available)
       if (cards?.stage) {
         const { fit, limitPixelRatio } = cards.stage
         Object.assign(cards.stage, {

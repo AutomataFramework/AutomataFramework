@@ -7,6 +7,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const planar = (line: string) => line.includes(' | planar mirror | ')
 const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
   / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
@@ -53,12 +54,29 @@ const radialLight = (line: string) =>
   /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
-if (mode === '--times' && output) {
+if (mode === '--planar' && output) {
+  const frames: Record<string, unknown> = {}
+  for (const renderer of ['webgpu', 'webgl2']) {
+    const rows = JSON.parse(readFileSync(join(output, renderer + '-planar.json'), 'utf8'))
+    for (const { lighting, mode: shot, presented } of rows) {
+      frames[[renderer, lighting, shot].join('-')] = {
+        status: 'provisional',
+        unit: 'M4B.5d',
+        renderer,
+        width: 640,
+        height: 360,
+        presented,
+      }
+    }
+  }
+  if (Object.keys(frames).length !== 18) throw Error('Capture both planar mirror boards before recording.')
+  writeFileSync(join(baseline, 'frames-m4b-5.snap'), JSON.stringify({ frames }, null, 2) + '\n')
+} else if (mode === '--times' && output) {
   const { chromium, times } = await withBuild((directory) => measure(directory, true))
   writeFileSync(output, JSON.stringify({ chromium, platform: process.platform, times }, null, 2) + '\n')
 } else {
   if (mode && mode !== '--record' && mode !== '--three')
-    throw Error('Use --record, --three, --times <path> or no arguments')
+    throw Error('Use --record, --three, --times <path>, --planar <capture directory> or no arguments')
   if (mode === '--record') mkdirSync(baseline, { recursive: true })
   function check(name: string, result: unknown) {
     const file = join(baseline, name + '.snap')
@@ -87,8 +105,9 @@ if (mode === '--times' && output) {
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
       const volumes = effects.filter((line) => line.includes(' | light volume '))
       check('shaders-m4b-7', [...volumes, ...programs.filter(particle)])
+      check('shaders-m4b-5', programs.filter(planar))
       check('shaders-m4b-3', programs.filter(geometryProgram))
-      const existing = programs.filter((line) => !geometryProgram(line) && !particle(line))
+      const existing = programs.filter((line) => !geometryProgram(line) && !particle(line) && !planar(line))
       check('shaders-m4b-2', existing.filter(lightingProgram))
       const previousPrograms = existing.filter((line) => !lightingProgram(line))
       check('shaders-unify', previousPrograms.filter(unifiedProgram))

@@ -159,6 +159,8 @@
   "3d/tests/engine/painted-board.spec.ts / webgpu renders the four painted board scenes",
   "3d/tests/engine/particles-board.spec.ts / webgl2 draws one particle batch per burst and honours motion settings",
   "3d/tests/engine/particles-board.spec.ts / webgpu draws one particle batch per burst and honours motion settings",
+  "3d/tests/engine/planar-mirror-board.spec.ts / webgl2 reflects only the front of a flat mirror or still water",
+  "3d/tests/engine/planar-mirror-board.spec.ts / webgpu reflects only the front of a flat mirror or still water",
   "3d/tests/engine/post-board.spec.ts / webgl2 switches screen and film in place across all shading modes",
   "3d/tests/engine/post-board.spec.ts / webgpu switches screen and film in place across all shading modes",
   "3d/tests/engine/reflections-board.spec.ts / webgl2 reflects the pillar only on the smooth floor",

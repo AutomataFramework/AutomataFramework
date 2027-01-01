@@ -1,0 +1,6 @@
+[
+  "webgpu | planar mirror | blend over | cull none | depth test | depth write | stencil always replace keep keep 255 128 | rgba8unorm + depth24plus-stencil8 | mesh | 0e456e4243fc1b94b08d5326173d9378f5a83be4c8d1dd64d7be18b2647879f7 9ef9dc0917141dfb7d2ac6cc544acfe08b49315477a489b3834543161d7eb106",
+  "webgpu | planar mirror | PICTURE | blend over | cull none | depth test | stencil equal zero keep keep 128 128 | rgba8unorm + depth24plus-stencil8 | mesh | a0e6bda5e99631bb0fb0cfd93cfe5cdcf2ae9c098b2038de474a953a63daddb3 d76e490db401323b245971f2ff4d9a42d3089d1119707ba412204f0eb7fe2189",
+  "webgl2 | planar mirror | blend over | cull none | depth test | depth write | stencil always replace keep keep 255 128 | rgba8unorm + depth24plus-stencil8 | mesh | ab7dfa6ccb47ee8811c54a4bdb21177cf6b8dc99eaea5bc30ff344b6ffae0c48 34b346e9928cf186e0a146707aeb34ec575a6394e0b7daab99a5297baefcbf4b",
+  "webgl2 | planar mirror | PICTURE | blend over | cull none | depth test | stencil equal zero keep keep 128 128 | rgba8unorm + depth24plus-stencil8 | mesh | 49c673a0b0d429b723562c4af61002c1e839d2c9c81870e8030357dfb5a2cb8d 093d9180a303075cb4849e64f98f76b45f54b93bdff7f970b47932bfe59db2f1"
+]

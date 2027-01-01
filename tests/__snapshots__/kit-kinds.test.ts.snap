@@ -6539,6 +6539,56 @@ exports[`prefab3D editor schema 1`] = `
                 ],
                 "type": "object",
               },
+              "mirror3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "roughness": {
+                    "default": 0,
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Roughness",
+                      "unit": "share",
+                    },
+                  },
+                  "size2D": {
+                    "items": false,
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                      },
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                      },
+                    ],
+                    "type": "array",
+                    "x-automata": {
+                      "control": "vector2D",
+                      "label": "Size",
+                      "unit": "metre",
+                    },
+                  },
+                  "strength": {
+                    "default": 1,
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Strength",
+                      "unit": "share",
+                    },
+                  },
+                },
+                "required": [
+                  "size2D",
+                ],
+                "type": "object",
+              },
               "navigation3D": {
                 "anyOf": [
                   {
@@ -10870,6 +10920,51 @@ exports[`prefab3D editor schema 1`] = `
                           "type": "string",
                           "x-automata": {
                             "label": "Shading",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "mirror3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "roughness": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Roughness",
+                            "unit": "share",
+                          },
+                        },
+                        "size2D": {
+                          "items": false,
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "prefixItems": [
+                            {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                            },
+                            {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                            },
+                          ],
+                          "type": "array",
+                          "x-automata": {
+                            "control": "vector2D",
+                            "label": "Size",
+                            "unit": "metre",
+                          },
+                        },
+                        "strength": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Strength",
+                            "unit": "share",
                           },
                         },
                       },

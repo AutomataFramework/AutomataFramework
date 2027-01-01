@@ -11,6 +11,7 @@ import type { Surface } from '../stage/stage.ts'
 import { sessions } from './texture.ts'
 import type { SecondView } from './types.ts'
 
+type ViewRequest = SecondView & { projection?: ReturnType<typeof projection> }
 const tiers = ['low', 'medium', 'high', 'ultra'] as const
 type Pipelines = Surface['views']['pipelines']
 
@@ -30,22 +31,18 @@ export function viewRecord(stage: Surface, renderer: Renderer, into?: RenderText
     draw(matrix: ReturnType<typeof projection>, shot: Shot, pipelines: Pipelines) {
       tick++
       graph.sync(pipelines, pipelines.quality())
-      return graph.draw(
-        list(matrix, () => {}),
-        shot,
-        hooks,
-      )
+      const draws = list(matrix, () => {})
+      return graph.draw(draws, shot, hooks)
     },
   }
 }
-
-function draw(record: ReturnType<typeof viewRecord>, into: RenderTexture, view: SecondView, main: Pipelines) {
+function draw(record: ReturnType<typeof viewRecord>, into: RenderTexture, view: ViewRequest, main: Pipelines) {
   const { width, height } = into
   const { camera, look, filters = [], cutAt, clip } = view
   const near = cutAt === undefined ? camera.near : clamp(camera.position3D.y - cutAt, camera.near, camera.far)
   if (!(near < camera.far)) throw RangeError('Cut the view before the far plane.')
   const shot = { ...camera, near }
-  const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
+  const matrix = view.projection ?? projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
   if (clip) {
     // Replace the zero-depth plane, preserving the opposite far corner in clip space.
     const { x, y, z } = clip.normal3D
@@ -75,7 +72,7 @@ export function installViews(stage: Surface, renderer: Renderer) {
     setClosedBoxes3D(owner, closedBoxes)
     for (const record of records.values()) setClosedBoxes3D(record.owner, closedBoxes)
   })
-  const requests = new Map<RenderTexture, SecondView>()
+  const requests = new Map<RenderTexture, ViewRequest>()
   let requested = 0
   const rows: NodeTrace[] = []
   sessions.set(owner, {
@@ -138,4 +135,5 @@ export function installViews(stage: Surface, renderer: Renderer) {
     sessions.delete(owner)
     release()
   }
+  return () => Math.max(0, pipelines.passes().views - requested)
 }

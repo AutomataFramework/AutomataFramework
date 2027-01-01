@@ -1,7 +1,7 @@
 import { int } from 'three/tsl'
-import { physicalLightSlots } from '../shaders/physical/frame/slots.ts'
-import { clusterMask } from '../shaders/physical/lighting/light.ts'
-import type { FogLighting } from './inject.ts'
+import { physicalLightSlots } from '../../shaders/physical/frame/slots.ts'
+import { clusterMask } from '../../shaders/physical/lighting/light.ts'
+import type { FogLighting } from './lighting.ts'
 export const physicalFogLights: FogLighting = (read, limit, orthographic, mode, shadows, grid) => {
   const lights = physicalLightSlots(read)
   return {

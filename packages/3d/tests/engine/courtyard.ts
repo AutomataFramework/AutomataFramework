@@ -1,5 +1,5 @@
 import { projection } from '../../src/cameras/camera.ts'
-import { createLook, vintage, modern } from '../../src/look.ts'
+import { createLook, vintage, modern, type LookControls } from '../../src/look.ts'
 import { definitionOf } from '../../src/look-definition/definition.ts'
 import { graphView } from '../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../src/stage/pipeline-select/select.ts'
@@ -40,13 +40,19 @@ export function picture(bytes: Uint8Array) {
   }
 }
 
-export async function courtyard(owner: RenderOwner, files?: Appearance) {
-  const { built, lamps } = room('dusk-exterior', false)
+export async function courtyard(owner: RenderOwner, files?: Appearance, scene = room('dusk-exterior', false)) {
+  const { built, lamps } = scene
   built.surfaces.materials.glow!.emissiveStrength = 6
   const graph = graphView(owner, [], () => 0)
   const options = { lamps, time: () => 0 }
+  let studioControls: LookControls
   const grid = createLook(vintage, options),
-    studio = createLook(modern, options)
+    studio = createLook(modern, {
+      ...options,
+      ready: (controls) => {
+        studioControls = controls
+      },
+    })
   const state = await definitionOf(grid)!.load(owner, graph.controls, built)
   await definitionOf(studio)!.load(owner, graph.controls, built)
   const selection = selectLook3D(
@@ -106,6 +112,7 @@ export async function courtyard(owner: RenderOwner, files?: Appearance) {
   const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
   return {
     graph,
+    studioControls: studioControls!,
     selection,
     problems,
     readHalf,

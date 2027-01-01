@@ -7,6 +7,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const detail = (line: string) => line.includes(' | DETAIL_MASK | ')
 const unifiedProgram = (line: string) =>
   / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
   line.includes(' | SCATTERING_SKY | ') ||
@@ -39,7 +40,7 @@ const changedProgram = (line: string) => {
 }
 const parallelComposite = (line: string) =>
   line.includes(' | modern composite | ') && line.includes(' | ORTHOGRAPHIC | ')
-const specular = (line: string) => line.includes(' | SPECULAR_AA | ')
+const lightingProgram = (line: string) => / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP) \| /.test(line)
 const cloud = (line: string) => line.includes(' | CLOUD_SHADOW | ')
 const pixel = (line: string) => line.includes(' | vintage pixel | ') || line.includes(' | PIXEL_GRID | ')
 const paletteVariant = (line: string) =>
@@ -79,8 +80,10 @@ if (mode === '--times' && output) {
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
-      check('shaders-m4b-2', programs.filter(specular))
-      const previousPrograms = programs.filter((line) => !specular(line))
+      check('shaders-m4b-3', programs.filter(detail))
+      const existing = programs.filter((line) => !detail(line))
+      check('shaders-m4b-2', existing.filter(lightingProgram))
+      const previousPrograms = existing.filter((line) => !lightingProgram(line))
       check('shaders-unify', previousPrograms.filter(unifiedProgram))
       const priorPrograms = previousPrograms.filter((line) => !unifiedProgram(line))
       const shaders = priorPrograms.filter((line) => !paintedProgram(line))

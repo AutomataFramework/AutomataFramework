@@ -1,5 +1,6 @@
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
+import { environmentLight } from '../../environment/filter.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
 import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import { retroAtmosphere } from '../../render-graph/stages/atmosphere/atmosphere.ts'
@@ -27,7 +28,7 @@ import { passes3D, prepareMaterial3D } from '../../retro/figures/order.ts'
 import { environmentFlag, lighting3D } from '../../retro/light/sun.ts'
 import type { RetroSettings } from '../grid/settings.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
-import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
+import { surfaceCache } from '../../render-graph/surfaces/cache.ts'
 import type { Command3D } from '../../retro/scene/scene.ts'
 import { rain3D } from '../../retro/scene/rain.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
@@ -60,8 +61,10 @@ export function retroStages(
       screen?: RenderNode[],
     ): RenderNode[]
   },
+  lightmap?: (mesh: BuiltScene['meshes'][number]) => Command3D['baked'],
 ): RenderNode[] {
   const weather = surfaceWeather(owner)
+  const light = environmentLight(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
   const cache = surfaceCache(owner, false)
@@ -69,7 +72,9 @@ export function retroStages(
   const environment = sceneEnvironment(meshes, settings)
   const files = scene?.surfaces
   const prepare = passes3D(
-    meshes.map((mesh) => prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures)),
+    meshes.map((mesh) =>
+      prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures, lightmap?.(mesh)),
+    ),
     settings,
   )
   const solid = new Scene(),
@@ -147,6 +152,7 @@ export function retroStages(
       cache.begin()
       for (const pool of pools) pool.begin()
       const look = current?.()
+      const probe = light((look?.air ?? settings.atmosphere).environment)
       const paint = paintFrame(look?.look)
       const time = settings.time?.() ?? 0
       weather(
@@ -172,31 +178,26 @@ export function retroStages(
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
-        const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
+        const { geometry, source, inputs, id, castsShadow, features = [] } = cache.bind(command)
+        const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
+        if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
+        if (clouds && !features.includes('UNLIT') && accepts('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
+        if (probe && source.features.includes('IBL')) {
+          features.push(...probe.features)
+          Object.assign(inputs, probe.inputs)
+        }
+        addSpecularFeatures(features, source, passes)
+        const painted = paint(source.features, features, !!inputs.painted)
         if (
-          camera.projection.type === 'orthographic' &&
-          source.features.includes('ORTHOGRAPHIC') &&
-          !surfaceFeatures.includes('ORTHOGRAPHIC')
-        )
-          surfaceFeatures.push('ORTHOGRAPHIC')
-        if (
-          clouds &&
-          !surfaceFeatures.includes('UNLIT') &&
-          source.features.includes('CLOUD_SHADOW') &&
-          !surfaceFeatures.includes('CLOUD_SHADOW')
-        )
-          surfaceFeatures.push('CLOUD_SHADOW')
-        addSpecularFeatures(surfaceFeatures, source, passes)
-        const painted = paint(source.features, surfaceFeatures, !!inputs.painted)
-        if (
+          !probe &&
           passes?.sky === 'scattering' &&
-          !surfaceFeatures.includes('PAINTED') &&
+          !features.includes('PAINTED') &&
           source !== rain &&
           source.features.includes('SCATTERING_SKY')
         )
-          surfaceFeatures.push('SCATTERING_SKY')
-        if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
-        if (geometryGrid) surfaceFeatures.push(...geometryGrid.flags(source.features))
+          features.push('SCATTERING_SKY')
+        if (after && source.features.includes('LATE')) features.push('LATE')
+        if (geometryGrid) features.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
@@ -218,13 +219,13 @@ export function retroStages(
               features: [
                 'RETRO',
                 ...shadows.flags,
-                ...surfaceFeatures,
+                ...features,
                 ...(destination ? (after || command.blend ? destination.linear : destination.features) : []),
               ],
             },
             after
               ? lateState
-              : surfaceFeatures.includes('SORTED')
+              : features.includes('SORTED')
                 ? splatBlend
                 : { cull, ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
           )
@@ -251,7 +252,7 @@ export function retroStages(
                   'RETRO',
                   'DEPTH_ONLY',
                   ...shadows.flags.filter((flag) => flag === 'SHADOW_ATLAS'),
-                  ...surfaceFeatures.filter(
+                  ...features.filter(
                     (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
                   ),
                 ],

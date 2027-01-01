@@ -37,7 +37,12 @@ const namedImports = {
       ImportDeclaration: check,
       ExportNamedDeclaration: check,
       ExportAllDeclaration: (node: Node) => isLibrary(node) && context.report({ node, message }),
-      ImportExpression: (node: Node) => isLibrary(node) && context.report({ node, message }),
+      ImportExpression(node: Node) {
+        const decoder =
+          context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/environment/loaders.ts') &&
+          /^three\/addons\/loaders\/(HDR|EXR)Loader\.js$/.test(String(node.source?.value))
+        if (isLibrary(node) && !decoder) context.report({ node, message })
+      },
     }
   },
 }

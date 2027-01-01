@@ -1,3 +1,4 @@
+import { sceneLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
 import { cornerOcclusion } from '../../shared/corners.ts'
@@ -62,8 +63,8 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const settings = vertexLighting(data, choice.features, place, rawNormal)
   const corners = cornerOcclusion(choice.features)
   if (corners && settings.paint) settings.paint = settings.paint.mul(corners)
-  const lighting = (normal: Triple) =>
-    surfaceLight(settings, world, normal, corners ? light.rgb.mul(corners) : light.rgb, light.w)
+  const lighting = (normal: Triple, ambient: Triple = light.rgb) =>
+    surfaceLight(settings, world, normal, corners ? ambient.mul(corners) : ambient, light.w)
   const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
   if (decal) {
     const colour = Fn(() => {
@@ -78,6 +79,8 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     index = int(vertexIndex).mul(2)
   const tangent = varying(read(index).xyz),
     info = varying(read(index.add(1))).setInterpolation('flat')
+  const baked = choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
+  if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
   const skyAccess = choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
@@ -138,12 +141,14 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       If(stockMaterial, () => {
         base.addAssign((filtered?.rough ?? wetRoughness(rough, wet.w)).oneMinus().mul(sheen))
       })
-    const irradiance = lighting(normal).toVar()
+    const irradiance = lighting(normal, baked).toVar()
     const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
     const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
     const diffuse = irradiance.mul(upwardLight.add(1))
     const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
-    const sky = sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
+    const sky =
+      settings.probe?.(reflect(view.negate(), filtered?.direction ?? normal), filtered?.rough ?? rough) ??
+      sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
     const lowSun = air.lowSun.mul(smoothstep(0.15, 0.45, data.lights.sunDirectionStrength.w))
     const gain = mix(0.72, lift.mul(0.5).add(0.22), lowSun)
     const highlight = energy.div(energy.add(0.3)).mul(gain)
@@ -188,6 +193,7 @@ export const buildRetroScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'
     paintedInput,
     paintInput,
     { name: 'details', type: 'texture' },
+    { name: 'bakedAtlas', type: 'texture', feature: 'BAKED_LIGHTMAP' },
     { name: 'bumps', type: 'texture' },
     { name: 'roughnessMap', type: 'texture' },
   ],

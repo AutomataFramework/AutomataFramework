@@ -2,6 +2,7 @@ import type { LaterPasses } from '../../appearance/later/passes.ts'
 
 export const allLights = { plain: 'read', retro: 'read', physical: 'read' } as const
 export const laterNotes = {
+  detailLevels: { plain: 'unread', retro: 'read', physical: 'read' },
   post: allLights,
   fogModel: allLights,
   sunShadow: allLights,
@@ -11,6 +12,8 @@ export const laterNotes = {
     physical: 'read',
     retro: 'read',
   },
+  fogVolumes: { plain: 'unread', retro: 'read', physical: 'read' },
+  lightmapFilter: { plain: 'unread', retro: 'read', physical: 'read' },
   specularAntiAliasing: { plain: 'unread', retro: 'read', physical: 'read' },
   clouds: { plain: 'unread', retro: 'read', physical: 'read' },
   sky: { plain: 'unread', retro: 'read', physical: 'read' },

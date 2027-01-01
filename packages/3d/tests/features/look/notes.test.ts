@@ -90,6 +90,7 @@ test('atmosphere overrides are read in every shading mode', () => {
       sky: 'scattering',
       skyCubeSize: 128,
       fogModel: 'height',
+      fogVolumes: 8,
       volumetricFog: 'froxel',
       clouds: 'volume',
     } as const
@@ -166,7 +167,7 @@ test('retro keeps supplied pass order, while plain and custom lighting accept th
   expect(retro.unread.slice(-3)).toEqual(['jitter', 'splatSky', 'toneMap'])
   for (const lighting of ['plain', 'custom'])
     expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({
-      unread: ['specularAntiAliasing', 'clouds', 'sky'],
+      unread: ['detailLevels', 'fogVolumes', 'lightmapFilter', 'specularAntiAliasing', 'clouds', 'sky'],
       omitted: {},
     })
 })

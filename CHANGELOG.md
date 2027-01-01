@@ -6,7 +6,31 @@
 
 - Set `specularAntiAliasing` from Medium quality to soften shimmering highlights on distant surfaces. Enable `specularOcclusion` alongside it to shade reflections with existing baked sky samples. All presets leave specular anti-aliasing off.
 
-<!-- Public API: eac95bdc72b6b0b029fea760bd561042650a60d97da89943d479c33c769e2b2e -->
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+
+### Lightmap filtering
+
+- Set `lightmapFilter` to `bicubic` at Medium or above to smooth baked shadows in physical, retro and painted lighting. All presets default to `bilinear`. Both filters read the same baked files.
+
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+
+### Mesh detail levels
+
+- Prepare up to three reduced meshes with `asset prepare --levels 3`. Enable `detailLevels` on a quality tier to select by screen error and blend changes over eight frames. Existing models and looks keep their defaults.
+
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+
+### Image-based lighting from float panoramas
+
+- Set `atmosphere3D.environment.map` to an HDR or EXR panorama. Use `strength` to adjust the light and `turn` to rotate it about the vertical axis in degrees. Physical, retro and painted lighting share the map. The visible sky and baked lighting stay unchanged.
+
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+
+### Local fog in 3D scenes
+
+- Add a `fogVolume3D` box, sphere or downward cone to a scene or prefab and raise the `fogVolumes` pass budget. Add coloured mist or clear a room with `blend: "replace"` and zero density. Existing presets keep local fog off. Analytic fog draws the nearest four at most.
+
+<!-- Public API: c93c3b7c01bc3820e6758d48d0eec9d9f5465166178e0c65f6c06199a54df44e -->
 
 ### Sky, fog and clouds across shading modes
 

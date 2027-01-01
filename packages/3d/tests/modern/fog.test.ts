@@ -1,7 +1,7 @@
 import { probeBinding3D } from '../../src/look-engine/baked-light/field.ts'
 import { probeRows } from '../../src/shaders/physical/figures/layout.ts'
 import { expect, test } from 'bun:test'
-import { fogGrid, gridSize } from '../../src/fog/grid.ts'
+import { fogGrid, gridSize } from '../../src/fog/grid/grid.ts'
 import { qualityPresets } from '../../src/appearance/passes.ts'
 import { passNotes3D } from '../../src/look/notes.ts'
 import { lookPresets } from '../../src/look/appearance-settings.ts'

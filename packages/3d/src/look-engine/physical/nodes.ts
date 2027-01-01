@@ -1,5 +1,6 @@
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
+import { environmentLight } from '../../environment/filter.ts'
 import { environmentSky } from '../../clouds/environment.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
@@ -12,7 +13,7 @@ import { materialOffset } from '../../shaders/physical/lighting/layout.ts'
 import { sceneOffset } from '../../shaders/physical/forward/layout.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
-import { surfaceCache, clearState, type Surface } from '../../render-graph/geometry/surfaces.ts'
+import { surfaceCache, clearState, type Surface } from '../../render-graph/surfaces/cache.ts'
 import { forwardOutputs, linearForward } from '../../render-graph/passes/forward.ts'
 import { filmStages } from '../../render-graph/stages/nodes.ts'
 import type { BuiltScene, PassSettings } from '../../index.ts'
@@ -30,6 +31,7 @@ import { poseHistory3D, surfaceKindsChanged } from '../../physical/vertices/hist
 import { intersects3D } from '../../physical/lights/bounds.ts'
 import { skyClear3D, sunlight3D } from '../../sky/gradient/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../../physical/surface/scene.ts'
+import { bicubicLightmap } from '../baked-light/filter.ts'
 import { neutral3D } from '../baked-light/atlas.ts'
 import { fogProbes, probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
 import type { Command3D } from '../../physical/vertices/vertices.ts'
@@ -97,16 +99,24 @@ export function physicalStages(
   let currentSurfaces = passes.antiAliasing === 'temporal' ? new Map<number, number>() : undefined
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
+  const environment = environmentLight(owner)
+  let imageLight: ReturnType<typeof environment>
   function bind(command: Command3D) {
     const surface = cache.bind(command)
     const { inputs } = surface
+    if (imageLight && surface.source.features.includes('IBL')) {
+      surface.features?.push(...imageLight.features)
+      Object.assign(inputs, imageLight.inputs)
+    }
     if (geometryGrid) surface.features?.push(...geometryGrid.flags(surface.source.features))
+    if (command.shader === forward.scene && bicubicLightmap(command.atlas, passes))
+      surface.features?.push('BICUBIC_LIGHTMAP')
     if (command.shader === forward.scene && geometryGrid?.ditherFades) surface.features?.push('DITHER_FADES')
     if (command.shader === forward.scene && geometryGrid?.blendFades) surface.features?.push('BLEND_FADES')
     Object.assign(inputs, {
       ...geometryGrid?.inputs,
       sky,
-      atlas: cache.picture(command.atlas),
+      atlas: cache.lightmap(command.atlas),
       grid: cache.picture(),
       previousAO: cache.picture(),
     })
@@ -166,6 +176,11 @@ export function physicalStages(
     geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()
+    const next = environment(look?.air.environment)
+    if (next !== imageLight) {
+      imageLight = next
+      built.length = 0
+    }
     weather(
       look?.air,
       settings.film?.time ?? (frame.photo ? 0 : look?.seconds),

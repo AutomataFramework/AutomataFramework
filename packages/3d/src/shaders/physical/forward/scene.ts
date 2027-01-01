@@ -1,3 +1,4 @@
+import { sampleLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint, widenSpecular } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
 import { warp } from '../../geometry/grid.ts'
@@ -79,11 +80,11 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const materialRoughness = wetRoughness(maps.enabled.select(maps.rough, sceneDraw.roughness), wet.w)
   const specular = filter ? specularFootprint(materialRoughness, surfaceNormal, axis) : undefined
   const rough = specular?.rough ?? materialRoughness
-  const atlas = imageAt(context.input, 'atlas').sample(v.atlas).level(float(0))
+  const baked = sampleLightmap(imageAt(context.input, 'atlas'), v.atlas, context.choice.features)
   const mode = sceneDraw.lightingMode
   const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
   const texel = imageAt(context.input, 'picture').sample(uv)
-  const ambient = mode.equal(lightingMode.probes).select(sky.xyz, atlas.rgb.mul(atlas.a).mul(8).mul(ao))
+  const ambient = mode.equal(lightingMode.probes).select(sky.xyz, baked.mul(ao))
   const colour = Fn(() => {
     // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
     const pigment = texel.toVar()
@@ -146,7 +147,9 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       const region = draw(mapRows.pane.index)
       const pane = uv.sub(region.xy).mul(region.zw)
       const ray = reflect(view.negate(), reflectionNormal ?? fragmentNormal)
-      const environment = radiance(data.sky, ray, glassRoughness ? glassRoughness.mul(lights.skyMaxLevel) : float(0))
+      const environment =
+        data.probe?.(ray, glassRoughness ?? float(0)) ??
+        radiance(data.sky, ray, glassRoughness ? glassRoughness.mul(lights.skyMaxLevel) : float(0))
       const reflection = surface.specularVisibility ? environment.mul(surface.specularVisibility) : environment
       const glint = localLights(data, {
         ...surface,

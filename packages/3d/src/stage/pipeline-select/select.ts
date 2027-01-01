@@ -1,4 +1,5 @@
 import type { QualityLevel } from '@automataframework/core'
+import { floatTargets } from '../../appearance/later/passes.ts'
 import { definitionOf, type LookDefinition, type LookState } from '../../look-definition/definition.ts'
 import { puddleClock } from '../../look/weather/clock.ts'
 import { adaptLook3D, type Appearance, type FrameLook3D } from '../../look/adapter.ts'
@@ -48,6 +49,18 @@ export function selectLook3D(
     const reason = 'No look of this game draws the ' + from + ' light.' + suggestion
     return [{ pass: 'lighting', from, to: selected.lighting, reason }, ...fitted.lowered]
   }
+  function frameFor(look: LookDefinition, source: LookSettings, tier: QualityLevel, budget: typeof fitted.passes) {
+    const lighting = supports(look, source.lighting) ? source.lighting : look.lighting
+    const passes = { ...source.passes, [tier]: budget }
+    return adaptLook3D(
+      { ...source, lighting, passes },
+      tier,
+      lessMotion,
+      files,
+      look === selected ? weather : undefined,
+      clock,
+    )
+  }
   function configure() {
     fitted = fit(settings.passes[level])
     if (
@@ -61,18 +74,15 @@ export function selectLook3D(
     const state = states.get(selected)
     adapted = undefined
     if (!state?.configure) return
-    adapted = adaptLook3D(
-      {
-        ...settings,
-        lighting: supports(selected, settings.lighting) ? settings.lighting : selected.lighting,
-        passes: { ...settings.passes, [level]: fitted.passes },
-      },
-      level,
-      lessMotion,
-      files,
-      weather,
-      clock,
-    )
+    adapted = frameFor(selected, settings, level, fitted.passes)
+    if (gpu && adapted.air.environment && !floatTargets(gpu))
+      fitted = {
+        ...fitted,
+        lowered: [
+          ...fitted.lowered,
+          { pass: 'environment', from: 'rgba16float', to: 'rgba8unorm', reason: 'environment lowered' },
+        ],
+      }
     state.configure(adapted)
   }
   function setLook3D(change: string | LookChanges) {
@@ -130,18 +140,7 @@ export function selectLook3D(
       const source = look === selected ? settings : look.start
       const passes = source.passes[quality]
       const budget = fit(passes, look, source).passes
-      const frame = adaptLook3D(
-        {
-          ...source,
-          lighting: supports(look, source.lighting) ? source.lighting : look.lighting,
-          passes: { ...source.passes, [quality]: budget },
-        },
-        quality,
-        lessMotion,
-        files,
-        look === selected ? weather : undefined,
-        clock,
-      )
+      const frame = frameFor(look, source, quality, budget)
       return {
         frameLook: () => frame,
         selected: () => look,

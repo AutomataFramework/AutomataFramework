@@ -3,7 +3,7 @@ import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
 import { bayerThreshold } from '@automataframework/core/render'
 import { Discard, Fn, screenCoordinate } from 'three/tsl'
 import { figureOpacity } from '../shared/slots.ts'
-import { rows, type Row, type Triple } from '../shared/records.ts'
+import { rows, type Row, type Triple, type Scalar } from '../shared/records.ts'
 import { lightLimit } from '../shared/lamps.ts'
 
 type Builder = Pick<ShaderSource, 'features' | 'inputs' | 'build'>
@@ -23,9 +23,22 @@ export function addSpecularFeatures(
 
 function forward(name: Kind) {
   const modes: Modes = {}
-  const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
+  const features: string[] =
+    name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
+  if (name === 'mesh') {
+    features.push('DETAIL_MASK')
+    inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
+  }
+  if (name !== 'rain') {
+    features.push('IBL', 'PROBE', 'MANUAL_PROBE', 'PANORAMA')
+    inputs.push(
+      { name: 'probe', type: 'vec4', feature: 'IBL' },
+      { name: 'irradiance', type: 'cube', feature: 'PROBE' },
+      { name: 'panorama', type: 'texture', feature: 'PANORAMA' },
+    )
+  }
   const source: ShaderSource = {
     name: 'forward ' + name,
     features,
@@ -64,6 +77,16 @@ function forward(name: Kind) {
         result.colour = Fn(() => {
           const colour = ink.toVar()
           Discard(opacity.oneMinus().greaterThan(bayerThreshold(screenCoordinate.xy)))
+          return colour
+        })()
+      }
+      if (selected.includes('DETAIL_MASK')) {
+        const ink = result.colour as Row
+        const mask = context.input('detailMask') as Scalar
+        result.colour = Fn(() => {
+          const colour = ink.toVar()
+          const threshold = bayerThreshold(screenCoordinate.xy)
+          Discard(mask.greaterThan(0).select(threshold.greaterThanEqual(mask), threshold.lessThan(mask.negate())))
           return colour
         })()
       }

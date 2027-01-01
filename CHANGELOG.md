@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Surface detail on 3D materials
+
+- Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.
+- Choose `projection: "triplanar"` for steep or curved surfaces and `tiling: "broken"` for large areas. Physical, retro and painted lighting keep the original UVs and plain tiling by default.
+
+<!-- Public API: ab26cc001a3e69c5cb9896025e5cd56d290a0ccc88e1a1142ed9c0f289078d0c -->
+
 ### U2f unified 3D engine gate
 
 - Try lighting, post, atmosphere, shadows and pixel controls on either preset at the One engine station in `/modern/` or `/looks/`. Look notes now report the same pass requirements for retro, physical and painted shading.

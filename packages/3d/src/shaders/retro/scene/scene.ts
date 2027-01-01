@@ -36,7 +36,8 @@ import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting 
 import { skyLight, peak, encodeRetro, filmOutputs } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface } from './finish.ts'
-import { mappedSurface, wornColour } from '../../surface/tint.ts'
+import { surfaceMapping } from '../../surface/detail/detail.ts'
+import { wornColour } from '../../surface/tint.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 
 const inputs = [...litInputs, pixelInput, { name: 'picture', type: 'texture' }] as const
@@ -84,7 +85,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const skyAccess = choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
-    const maps = mappedSurface(input, draw, uv, axis, tangent)
+    const maps = surfaceMapping(context, draw, { uv, axis, tangent, point: world }, () => (eye ?? air.eye).sub(world))
     const metal = sceneDraw.metallic
     const transmission = draw(mapRows.transmission.index).x
     const ambient = data.lights.sunTintAmbient.w

@@ -28,34 +28,35 @@ export function mappedSurface(
   axis: Triple,
   tangent: Triple,
   physical?: { point: Triple; bitangentSign: Scalar },
+  read?: (map: TextureNode, point: Pair) => Row,
 ) {
   const surface = draw(mapRows.surface.index)
   const detail = draw(mapRows.detail.index)
-  const repeat = surface.xy
-  const at = uv.mul(repeat)
+  const sample = read ?? ((map: TextureNode, at: Pair): Row => map.sample(at))
+  const tiled = (point: Pair) => (read ? point : point.mul(surface.xy))
+  const at = tiled(uv)
   const footprint = footprintOf(uv)
   const picture = input('picture') as TextureNode
   const bumps = input('bumps') as TextureNode
   const roughness = input('roughnessMap') as TextureNode
-  const strength = detail.w
-  const height = (point: Pair) => dot(picture.sample(point.mul(repeat)).rgb, vec3(0.2126, 0.7152, 0.0722))
+  const height = (point: Pair) => dot(sample(picture, tiled(point)).rgb, vec3(0.2126, 0.7152, 0.0722))
   const normal = Fn(() => {
     const result = axis.toVar()
     If(detail.x.greaterThan(0), () => {
       const along = tangent.sub(axis.mul(dot(tangent, axis))).toVar()
-      const bump = bumps.sample(at).xyz.mul(255).sub(128).div(127).toVar()
+      const bump = sample(bumps, at).xyz.mul(255).sub(128).div(127).toVar()
       If(length(along).greaterThanEqual(0.001), () => {
         const unit = normalize(along)
         const vertical = physical ? bump.y.mul(physical.bitangentSign) : bump.y
         const shift = unit.mul(bump.x).add(cross(axis, unit).mul(vertical))
-        result.assign(normalize(axis.mul(bump.z).add(shift.mul(strength))))
+        result.assign(normalize(axis.mul(bump.z).add(shift.mul(detail.w))))
       })
     })
       .ElseIf(detail.y.greaterThan(0), () => {
-        result.assign(bumpNormal(height, detail.y)(axis, tangent, uv, footprint, strength))
+        result.assign(bumpNormal(height, detail.y)(axis, tangent, uv, footprint, detail.w))
       })
       .Else(() => {
-        result.assign(bumpNormal((point) => noiseAt(point.mul(11)), 0.18)(axis, tangent, uv, footprint, strength))
+        result.assign(bumpNormal((point) => noiseAt(point.mul(11)), 0.18)(axis, tangent, uv, footprint, detail.w))
       })
     return result
   })
@@ -69,7 +70,7 @@ export function mappedSurface(
     enabled: surface.x.greaterThan(0),
     normal,
     colour: (base: Triple) => {
-      const texel = picture.sample(at)
+      const texel = sample(picture, at)
       if (!physical) return wornColour(tintedColour(base, texel, surface.z), uv, footprint, surface.w)
       // Masked pictures are tinted before filtering and stored with sRGB precision.
       const rgb = texel.rgb
@@ -77,8 +78,7 @@ export function mappedSurface(
       const pigment = surface.z.greaterThan(0).select(linear, base.mul(rgb))
       return wornLinearColour(pigment, grime, footprintOf(grime), surface.w)
     },
-    rough: roughness
-      .sample(at)
+    rough: sample(roughness, at)
       .g.mul(detail.z)
       .add(surface.w.equal(2).select(0.2, surface.w.mul(0.09)))
       .min(1),

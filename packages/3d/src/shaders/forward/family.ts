@@ -28,6 +28,15 @@ function forward(name: Kind) {
     name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
+  if (name === 'scene') {
+    features.push('PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING')
+    inputs.push(
+      { name: 'heightMap', type: 'texture', feature: 'PARALLAX' },
+      { name: 'relief', type: 'vec2', feature: 'PARALLAX' },
+      { name: 'detailMap', type: 'texture', feature: 'DETAIL_MAP' },
+      { name: 'detailSize', type: 'f32', feature: 'DETAIL_MAP' },
+    )
+  }
   if (name === 'mesh') {
     inputs.push(growth)
     features.push(growth.feature)

@@ -1,4 +1,5 @@
 import { engineControls } from '../../shared/src/engine.ts'
+import cobble from '../../../3d/presets/materials/cobble.json' with { type: 'json' }
 import { paintCourtyard } from './paint.ts'
 import { vintageInspection } from '../../shared/src/inspection.ts'
 import { pointLight, vintageBox } from '../../shared/src/room.ts'
@@ -58,10 +59,32 @@ async function start() {
     time: () => core.secondsFromTicks(tick),
     palette,
   })
-  const builtScene = { meshes: [...shell.meshes, ...fixtures] }
+  const meshes = [...shell.meshes, ...fixtures]
+  const builtScene: studio.BuiltScene = { meshes }
+  const pavingMode = query.get('paving')
+  if (pavingMode === 'parallax' || pavingMode === 'detail' || pavingMode === 'triplanar' || pavingMode === 'broken') {
+    const maps = {
+      ...cobble.maps,
+      ...(pavingMode === 'parallax' && { height: cobble.maps.colour }),
+      ...(pavingMode === 'detail' && { detail: 'stone-colour' }),
+    }
+    const paving = studio.material.schema.parse({
+      ...cobble,
+      maps,
+      ...(pavingMode === 'parallax' && { parallax: { scale: 0.08, steps: 16 } }),
+      ...(pavingMode === 'detail' && { detailSize: 0.22 }),
+      ...(pavingMode === 'triplanar' && { projection: pavingMode }),
+      ...(pavingMode === 'broken' && { tiling: pavingMode }),
+    })
+    const pictures = await studio.loadStockTextures(
+      (path) => read(new URL(`../../../3d/presets/textures/${path}`, import.meta.url).href),
+      Object.values(maps),
+    )
+    builtScene.surfaces = { materials: { cobble: paving }, pictures }
+  }
   if (showcase)
     paintCourtyard(
-      builtScene.meshes,
+      meshes,
       lamps.map((lamp) => lamp.position3D),
     )
   const settings = scene.cameras3D().look

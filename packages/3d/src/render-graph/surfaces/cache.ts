@@ -271,6 +271,21 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       inputs.roughnessMap = picture(command.maps?.roughnessMap, command.nearest, true)
       inputs.bumps = picture(command.maps?.normal, command.nearest, true)
     }
+    if (command.maps) {
+      const { parallax, detail, triplanar, broken } = command.maps
+      if (parallax) {
+        features.push('PARALLAX')
+        inputs.heightMap = picture(parallax.image, false, true)
+        inputs.relief = [parallax.scale, parallax.steps]
+      }
+      if (detail) {
+        features.push('DETAIL_MAP')
+        inputs.detailMap = picture(detail.image, false, true)
+        inputs.detailSize = detail.size
+      }
+      if (triplanar) features.push('TRIPLANAR')
+      if (broken) features.push('BROKEN_TILING')
+    }
     if (cards) {
       Object.assign(inputs, spriteInputs(cards, picture))
       const radial = cards.items[0]!.radial

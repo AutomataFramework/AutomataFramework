@@ -7,6 +7,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const surfaceDetail = (line: string) => / \| (PARALLAX|DETAIL_MAP|TRIPLANAR|BROKEN_TILING) \| /.test(line)
 const detail = (line: string) => line.includes(' | DETAIL_MASK | ')
 const unifiedProgram = (line: string) =>
   / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
@@ -79,7 +80,9 @@ if (mode === '--times' && output) {
       check('digests', digests)
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
-      const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
+      const { chromium, states, findings, frames, shaders: compiled } = await measure(directory, false)
+      check('shaders-m4b-4', compiled.filter(surfaceDetail))
+      const programs = compiled.filter((line) => !surfaceDetail(line))
       check('shaders-m4b-3', programs.filter(detail))
       const existing = programs.filter((line) => !detail(line))
       check('shaders-m4b-2', existing.filter(lightingProgram))

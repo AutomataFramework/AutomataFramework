@@ -12,6 +12,7 @@
   "light",
   "asset-settings",
   "light/paint",
+  "light/corners",
   "light-bake",
   "kits",
   "anatomy",

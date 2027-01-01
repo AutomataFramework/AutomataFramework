@@ -33,6 +33,17 @@ test('U1a locks every 3D game, preset, tier and recorded M4B view on both backen
   games.push('sample-3d', 'starter-3d')
   const { frames, chromium } = snapshot('frames')
   const { graphs } = snapshot('graphs')
+  const corners = snapshot('corners')
+  expect(corners.chromium).toBe(chromium)
+  for (const [section, originals] of Object.entries({ frames, graphs })) {
+    const additions = Object.keys(corners[section])
+    expect(additions).toHaveLength(16)
+    for (const key of additions) {
+      expect(key.split('/')[1]).toBe('corners')
+      expect(originals).not.toHaveProperty(key)
+      originals[key] = corners[section][key]
+    }
+  }
   expect(chromium).toMatch(/^\d+\./)
   const keys = []
   for (const backend of ['webgpu', 'webgl2']) {

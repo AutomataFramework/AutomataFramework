@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Baked corner light
+
+- Set `bake.cornerOcclusion` to `true` in a sector plan and rebuild the environment. Modern and Vintage use one byte per vertex to darken ambient light near adjoining surfaces. Plans without the setting keep their original baked files.
+
+<!-- Public API: 8373642572d52891abf3037574be197cd9a851a63b8b834513a182b23302b504 -->
+
 ### One 3D look entry
 
 - Import `createLook` and presets from `@automataframework/3d/look`. Use `createLook(vintage)` for retro lighting or `createLook()` for Modern. Both old entry points have been removed.

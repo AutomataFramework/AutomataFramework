@@ -40,6 +40,7 @@ const allowed = new Set([
   'packages/examples-3d/troupe/messages/en.json',
   'packages/examples-3d/figure/messages/en.json',
   'packages/examples-3d/seams/messages/en.json',
+  'packages/examples-3d/corners/messages/en.json',
 ])
 const allowedFolders = [
   'packages/sample-3d/messages/',
@@ -80,7 +81,11 @@ test('RST-84 and RST-86 only tracked, prepared content ships', () => {
 })
 
 test('planted files are caught, and the shell words are let through', () => {
-  const bad = ['packages/sample-3d/public/step.wav', 'packages/3d/messages/en.json']
+  const bad = [
+    'packages/sample-3d/public/step.wav',
+    'packages/3d/messages/en.json',
+    'packages/examples-3d/corners/messages/fr.json',
+  ]
   expect(contentProblems(['packages/sample-3d/messages/ko.json', ...bad])).toEqual(bad)
   const planted = [
     'packages/create-automata/template-3d/hero.png',
@@ -106,6 +111,7 @@ test('planted files are caught, and the shell words are let through', () => {
     'packages/examples-3d/troupe/messages/en.json',
     'packages/examples-3d/figure/messages/en.json',
     'packages/examples-3d/seams/messages/en.json',
+    'packages/examples-3d/corners/messages/en.json',
     'packages/shell/compiled/messages/en.js',
     'packages/shell/fonts/noto-sans-latin.woff2',
     'packages/shell/messages/pt.json',

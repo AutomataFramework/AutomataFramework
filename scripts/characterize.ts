@@ -76,7 +76,12 @@ if (mode === '--times' && output) {
       const approved = JSON.parse(readFileSync(join(baseline, 'frames.snap'), 'utf8'))
       const current = JSON.parse(readFileSync(join(baseline, 'frames-m4a-0.snap'), 'utf8'))
       const legacy = JSON.parse(readFileSync(join(baseline, 'frames-a-24d.snap'), 'utf8'))
-      const expected = { ...legacy.frames, starter: approved.frames.starter, shell: approved.frames.shell }
+      const expected = {
+        ...legacy.frames,
+        corners: approved.frames.corners,
+        starter: approved.frames.starter,
+        shell: approved.frames.shell,
+      }
       const host = process.platform === 'darwin' && process.arch === 'arm64' ? current.darwinArm64 : {}
       for (const name of Object.keys(current.frames)) {
         const entry = current.frames[name]

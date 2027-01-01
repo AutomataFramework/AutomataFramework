@@ -27,6 +27,24 @@
   "capsule/built/watchman.splat.glb": {
     "asset.extras.automataBake.source": "f77e5fd6e280208cd98595e217506bc55b16ab1f903b66ad4690e3e1c6bb4e9d"
   },
+  "corners/built/cove/colliders.json": {
+    "revision": "d411d85c1fb820a2a48af2d2edd58636e034953cd562f69511fc72b511b46d2e"
+  },
+  "corners/built/cove/light.bin": {
+    "lightHash3D": "c11da36aa2598050cfb96bc9156a0de7acea54714ba1b2a2dee81090b5e2545c"
+  },
+  "corners/built/cove/manifest.json": {
+    "revision": "d411d85c1fb820a2a48af2d2edd58636e034953cd562f69511fc72b511b46d2e",
+    "sources.0.sha256": "f10de645217aef1b1c15813cb9cc361c6489543e83956649cd2bc36e632b86c3",
+    "outputs.0.sha256": "65beaf816b158ea3f9d6198ae52310b260474a48ecda9252a8a98075d2612f88",
+    "outputs.1.sha256": "8a12f4a410f3a31a4e58238f36ea55aa65c48dd3c13cc7569bceb27f9de22e42",
+    "outputs.2.sha256": "d52d3890fb55e86184396480fda3d4eb6b685ff01e110cb599b3a1dfafc6b183",
+    "outputs.3.sha256": "b6517ee4cc8837dd1e3a14afcdd4827a028eea4ed6a1febca61e6c5e53ffd418",
+    "sha256": "67ef2d1a7bf86e72b3f5407991674601ff77b5ed1d12b5d85c69747f22b4225e"
+  },
+  "corners/built/cove/world.json": {
+    "revision": "d411d85c1fb820a2a48af2d2edd58636e034953cd562f69511fc72b511b46d2e"
+  },
   "figure/built/keeper.glb": {
     "asset.extras.automataAuthor.baseSha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"

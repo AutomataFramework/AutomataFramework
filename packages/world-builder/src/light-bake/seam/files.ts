@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { prepareBake } from '../bake.ts'
 
 type Prepared = ReturnType<typeof prepareBake>
+const view = (values: Float32Array) => Buffer.from(values.buffer, values.byteOffset, values.byteLength)
+const isNatural = (value: number) => Number.isSafeInteger(value) && value >= 0
 export function save(out: string, name: string, bytes: string | Buffer) {
   mkdirSync(out, { recursive: true })
   if (!lstatSync(out).isDirectory()) throw Error('Expected a bake folder.')
@@ -34,10 +36,10 @@ function pack({ scene, input, config, positions: probes, regions }: Prepared) {
     const length = positions.length / 3
     const index = names.indexOf(mesh?.material ?? null)
     const range = { first, length, owner: mesh?.owner, region: mesh?.lightmapRegion, material: index }
-    geometry.set(Buffer.from(positions.buffer, positions.byteOffset, positions.byteLength), 24 + 12 * first)
+    geometry.set(view(positions), 24 + 12 * first)
     if (mesh) {
-      geometry.set(new Uint8Array(mesh.normals.buffer), 24 + 12 * (count + first))
-      geometry.set(new Uint8Array(mesh.lightmapUV.buffer), 24 + 24 * count + 8 * first)
+      geometry.set(view(mesh.normals), 24 + 12 * (count + first))
+      geometry.set(view(mesh.lightmapUV), 24 + 24 * count + 8 * first)
     }
     for (let vertex = first; vertex < first + length; vertex++)
       geometry.writeUInt32LE(vertex, 24 + 32 * count + 4 * vertex)
@@ -65,15 +67,18 @@ export function readJob(job: { scene: string; geometry: string; seed: number; th
   if (source.format !== 1 || !Number.isSafeInteger(job.threads) || job.threads < 1) throw Error('Invalid bake job.')
   const bytes = readFileSync(job.geometry)
   const { shell, anatomy, assets: count, ...rest } = source.sources
-  const assets = source.ranges
-    .slice(source.ranges.length - count)
-    .map(({ first, length }) => new Float32Array(bytes.buffer, bytes.byteOffset + 24 + 12 * first, length * 3))
+  const mismatch = 'Mismatched bake files.'
+  if (!isNatural(count) || count > source.ranges.length || bytes.length < 24 || bytes.byteOffset % 4)
+    throw Error(mismatch)
+  const assets = source.ranges.slice(source.ranges.length - count).map(({ first, length }) => {
+    if (!isNatural(first) || !isNatural(length) || 24 + 12 * (first + length) > bytes.byteLength) throw Error(mismatch)
+    return new Float32Array(bytes.buffer, bytes.byteOffset + 24 + 12 * first, length * 3)
+  })
   const input = { ...rest, shell: Buffer.from(shell, 'base64'), assets }
   const detail = anatomy ? { anatomy: Buffer.from(anatomy, 'base64') } : {}
   const prepared = prepareBake({ ...input, ...detail }, source.settings)
   const { geometry, metadata } = pack(prepared)
-  if (!geometry.equals(bytes) || !isDeepStrictEqual(JSON.parse(JSON.stringify(metadata)), source))
-    throw Error('Mismatched bake files.')
+  if (!geometry.equals(bytes) || !isDeepStrictEqual(JSON.parse(JSON.stringify(metadata)), source)) throw Error(mismatch)
   if (!Number.isSafeInteger(job.seed)) throw Error('Invalid bake seed.')
   prepared.config.seed = job.seed
   return prepared

@@ -93,6 +93,10 @@ test('environment light keeps a replayable AFLB job only on request', async () =
       // oxlint-disable-next-line no-await-in-loop -- each case replaces the same geometry file.
       await expect(typescriptBaker.bake(job)).rejects.toThrow('Mismatched bake files')
     }
+    writeFileSync(geometry, bytes.subarray(0, 24))
+    metadata.sources.assets = 1
+    writeFileSync(scene, JSON.stringify(metadata))
+    await expect(typescriptBaker.bake(job)).rejects.toThrow('Mismatched bake files.')
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

@@ -5,9 +5,9 @@ import { references } from '../../scripts/module-paths.ts'
 
 function importsBaker(file: string, text: string) {
   return references(file, text).some(({ value }) => {
-    const target = posix.normalize(value)
+    const target = posix.normalize(value.replace(/\?.*$/, ''))
     if (/(^|\/)light-bake\/seam(\/|$)/.test(target)) return true
-    if (!/(^|\/)world-builder(?:\/src\/index(?:\.ts)?)?$/.test(target)) return false
+    if (!/(^|\/)world-builder(?:\/(?:src|dist)\/index(?:\.[cm]?[jt]s)?)?$/.test(target)) return false
     return file.includes('/src/') || /\b(?:typescriptBaker|LightBaker|LightBakeJob|LightBakeReport)\b/.test(text)
   })
 }
@@ -23,6 +23,9 @@ test('runtime packages cannot import the light baker seam, including through typ
     "export * from '../../world-builder/src/light-bake/seam/baker.ts'",
     "type Job = import('@automataframework/world-builder').LightBakeJob",
     "void import('@automataframework/world-builder/light-bake/seam')",
+    "void import('@automataframework/world-builder/light-bake/seam?raw')",
+    "export * from '../../world-builder/dist/index.mjs?worker'",
+    "import type { LightBakeReport } from '../../world-builder/src/index.cts'",
   ])
     expect(importsBaker('packages/core/src/index.ts', source)).toBe(true)
 }, 30000)

@@ -37,6 +37,7 @@ function probeRows(draw: Float32Array, reduced: Float32Array) {
 }
 
 type Surface = {
+  rigid?: Float32Array | undefined
   linked?: boolean
   shadowOnly?: 'front' | 'both' | undefined
   passState?: import('@automataframework/core/render').DrawState
@@ -134,6 +135,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         !prior ||
         !next ||
         prior.shadowOnly !== next.shadowOnly ||
+        prior.rigid !== next.rigid ||
         prior.geometry !== next.geometry ||
         prior.shadowGeometry !== next.shadowGeometry ||
         prior.source !== next.source ||
@@ -168,7 +170,8 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         choice.features.push('CLOUD_SHADOW')
       if (view.orthographic && source.features.includes('ORTHOGRAPHIC')) choice.features.push('ORTHOGRAPHIC')
       for (const feature of features ?? [])
-        if (layer === undefined || feature === 'INSTANCES' || feature === 'LINEAR') choice.features.push(feature)
+        if (layer === undefined || feature === 'WIND' || feature === 'INSTANCES' || feature === 'LINEAR')
+          choice.features.push(feature)
       if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
       if (layer === undefined) choice.features.push(...shadowFlags(settings, view.shadowViews.length))
       const shader = shadowSource(

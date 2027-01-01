@@ -11,18 +11,21 @@ import { attachment } from '../../geometry/attachment.ts'
 import type { DrawList } from '../../draw/list.ts'
 
 type Original = { mesh: Mesh; material: Material; inputs: Record<string, InputValue> }
+export const rigidDraw = attachment<Mesh, { vertices: Float32Array; inputs: Record<string, InputValue> }>()
 const coverage = attachment<Object3D, 'linked' | Original>()
 export const pickingDepth = attachment<DrawList, GpuTexture>()
 
 export function ownerDraw(
   owner: RenderOwner,
   mesh: Mesh,
-  surface: { linked?: boolean; passState?: DrawState },
+  surface: { rigid?: Float32Array | undefined; linked?: boolean; passState?: DrawState },
   inputs: Record<string, InputValue>,
   shader: ShaderSource,
   choice: ShaderChoice,
 ) {
   const state = surface.passState
+  if (surface.rigid && !state && !surface.linked) rigidDraw.set(mesh, { vertices: surface.rigid, inputs })
+  else rigidDraw.delete(mesh)
   if (surface.linked) coverage.set(mesh, 'linked')
   else if (state && (inputs.grow || state.cull !== 'back' || state.depth)) {
     const { stencil } = state

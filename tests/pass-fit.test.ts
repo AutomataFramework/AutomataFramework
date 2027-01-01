@@ -18,6 +18,34 @@ const webgl2: GpuInfo = {
   features: new Set(),
 }
 
+test('GPU culling requires Medium, compute and indirect instance offsets', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).gpuCulling).toBe(false)
+    expect(schema.safeParse({ gpuCulling: true }).success).toBe(tier !== 'low')
+    expect(qualityPresets[tier].gpuCulling).toBe(false)
+  }
+  for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
+    const settings = { gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 }
+    const requested = { ...qualityPresets.medium, ...settings }
+    expect(look.fit(webgpu, requested).passes).toMatchObject(settings)
+    for (const gpu of [webgl2, { ...webgl2, features: webgpu.features }, { ...webgpu, features: new Set<string>() }]) {
+      const fitted = look.fit(gpu, requested)
+      expect(fitted.passes.gpuCulling).toBe(false)
+      expect(fitted.passes.grassBlades).toBe(2000)
+      expect(fitted.passes.gpuParticles).toBe(gpu.api === 'webgpu' ? 4096 : 0)
+      expect(fitted.lowered).toContainEqual(
+        expect.objectContaining({
+          pass: 'gpuCulling',
+          from: true,
+          to: false,
+          reason: expect.stringContaining('CPU frustum and sector culling with direct draws'),
+        }),
+      )
+    }
+  }
+})
+
 test('screen reflections need float targets, while the other choices remain distinct', () => {
   const capable = { ...webgl2, features: new Set(['EXT_color_buffer_half_float']) }
   for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
@@ -56,6 +84,8 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'reflections',
     'lightmapFilter',
     'detailLevels',
+    'grassBlades',
+    'gpuCulling',
     'specularAntiAliasing',
     'paletteTable',
     'translucentSplats',
@@ -90,7 +120,9 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     expect(Object.keys(schema.unwrap().shape).toSorted(), tier).toEqual(baseline.toSorted())
   for (const key of [
     'detailLevels',
+    'gpuCulling',
     'gpuParticles',
+    'grassBlades',
     'lightmapFilter',
     'specularAntiAliasing',
     'materialPasses',
@@ -269,6 +301,12 @@ test('mesh levels are optional on every tier of both renderers', () => {
         expect(look.fit(gpu, { ...qualityPresets[tier], detailLevels }).passes.detailLevels).toBe(true)
     }
   }
+})
+
+test('both backends retain the foliage budget for both looks', () => {
+  for (const look of [createLook(modern), createLook(vintage)])
+    for (const gpu of [webgpu, webgl2])
+      expect(look.fit(gpu, { ...qualityPresets.low, grassBlades: 2000 }).passes.grassBlades).toBe(2000)
 })
 
 test('particle budgets are opt-in and require compute', () => {

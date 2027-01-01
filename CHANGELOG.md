@@ -7,7 +7,19 @@
 - Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.
 - Choose `projection: "triplanar"` for steep or curved surfaces and `tiling: "broken"` for large areas. Physical, retro and painted lighting keep the original UVs and plain tiling by default.
 
-<!-- Public API: 50d7b8bf98789a868e62da9356db47cd437ba796a59e26f3234e61b8c5d5d611 -->
+<!-- Public API: 040f454f9d79512dc61b92b28d507d45b139c57b69cc694fa4df6c005fd45c9c -->
+
+### Grass and foliage
+
+- Set `grassBlades` on a quality tier and add `foliage3D` to a sector to scatter windblown grass or model instances. All presets leave grass off. Less motion keeps plants still.
+
+<!-- Public API: 1a71216a3832d4c754621bbb573256265145caa2f23f7cc556458a0509f0ef32 -->
+
+### Indirect mesh draws
+
+- Set `gpuCulling` to `true` at Medium or higher to cull rigid meshes on WebGPU. A stable view can skip instances hidden behind opaque surfaces. All presets leave it off. WebGL2 keeps CPU frustum and sector culling with direct draws.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
 
 ### Instanced particles
 

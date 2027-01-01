@@ -1,24 +1,27 @@
 import type { LaterPasses } from '../../appearance/later/passes.ts'
 
 export const allLights = { plain: 'read', engine: 'read' } as const
+export const engineOnly = { plain: 'unread', engine: 'read' } as const
 const passNotes = {
-  detailLevels: { plain: 'unread', engine: 'read' },
-  gpuParticles: { plain: 'unread', engine: 'read' },
+  gpuCulling: engineOnly,
+  detailLevels: engineOnly,
+  gpuParticles: engineOnly,
+  grassBlades: engineOnly,
   post: allLights,
   fogModel: allLights,
   sunShadow: allLights,
   views: allLights,
-  materialPasses: { plain: 'unread', engine: 'read' },
+  materialPasses: engineOnly,
   volumetricFog: {
     plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),
     engine: 'read',
   },
-  fogVolumes: { plain: 'unread', engine: 'read' },
-  reflections: { plain: 'unread', engine: 'read' },
-  lightmapFilter: { plain: 'unread', engine: 'read' },
-  specularAntiAliasing: { plain: 'unread', engine: 'read' },
-  clouds: { plain: 'unread', engine: 'read' },
-  sky: { plain: 'unread', engine: 'read' },
+  fogVolumes: engineOnly,
+  reflections: engineOnly,
+  lightmapFilter: engineOnly,
+  specularAntiAliasing: engineOnly,
+  clouds: engineOnly,
+  sky: engineOnly,
 } as const satisfies Record<
   keyof LaterPasses,
   Record<'plain' | 'engine', 'read' | 'unread' | ((passes: LaterPasses) => unknown)>
@@ -26,5 +29,5 @@ const passNotes = {
 
 export const laterNotes = {
   ...passNotes,
-  painted: { plain: 'unread', engine: 'read' },
+  painted: engineOnly,
 } as const

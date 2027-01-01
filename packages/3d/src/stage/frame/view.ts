@@ -1,3 +1,4 @@
+import { meadowView } from '../../foliage/grass/meadow.ts'
 import { particleNodes } from '../../particles/nodes.ts'
 import { drawLimits } from '../../appearance/later/passes.ts'
 import { detailFrame } from '../../detail-levels/blend.ts'
@@ -65,6 +66,7 @@ export function graphView(
   const { targets, renderer } = owner
   const head: RenderNode[] = []
   const tail: RenderNode[] = []
+  let meadow: ReturnType<typeof meadowView>
   let detail: ReturnType<typeof detailFrame>
   let prepareSplats = splatView()
   let splats: ReturnType<typeof prepareSplats> | undefined
@@ -90,6 +92,8 @@ export function graphView(
     fade?.destroy()
     fade = undefined
     graph?.destroy()
+    meadow?.destroy()
+    meadow = undefined
     material?.dispose()
     graph = undefined
     if (!keepScene) {
@@ -162,6 +166,7 @@ export function graphView(
     const next = JSON.stringify([layout, scene, enabled, palettes?.key])
     if (next === key && graph) return
     close(sceneKey === scene)
+    if (lighting !== 'plain') meadow = meadowView(state, level, passes.grassBlades)
     sceneKey = scene
     if (!secondary) releaseScene = state?.releaseScene
     if (!destination) renderer.setSize(across, down, false)
@@ -318,7 +323,8 @@ export function graphView(
           first = false
         }
         let pick: ReturnType<typeof pickingView> | undefined
-        afterSolid.set(frame, () => {
+        const rendered = meadow ? { ...frame, draws: meadow.append(draws) } : frame
+        afterSolid.set(rendered, () => {
           pick = pickingView(owner, frame)
           phase = 'postSolid'
           try {
@@ -327,7 +333,7 @@ export function graphView(
             phase = 'final'
           }
         })
-        graph!.run(frame)
+        graph!.run(rendered)
         pick ??= pickingView(owner, frame)
         compose?.(output())
         hooks.beforePresent(frameTargets)

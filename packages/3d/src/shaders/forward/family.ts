@@ -40,7 +40,7 @@ function forward(name: Kind) {
   if (name === 'mesh') {
     inputs.push(growth)
     features.push(growth.feature)
-    features.push('DETAIL_MASK')
+    features.push('DETAIL_MASK', 'WIND')
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
   if (name !== 'rain') {

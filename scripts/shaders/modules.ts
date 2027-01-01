@@ -1,3 +1,4 @@
+import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
 import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
 import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
 import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
@@ -240,6 +241,18 @@ async function buildCompute(owner: RenderOwner) {
     spawn(particles).step,
     move(particles).step,
     visibilityStep(depth, pyramid, true),
+    visibilityKernel(
+      owner.buffer('bounds', 'storage', new Float32Array(header + stride), 4).attribute,
+      owner.buffer('arguments', 'storage', new Uint32Array(words)).attribute,
+      [
+        pyramid.texture,
+        ...[2, 1].map(
+          (size) =>
+            owner.texture('depth level', { width: size, height: size, format: 'rgba16float', use: ['read', 'storage'] })
+              .texture,
+        ),
+      ],
+    ),
     visibilityStep(
       pyramid,
       owner.texture('depth-quarter', { width: 2, height: 2, format: 'rgba16float', use: ['read', 'storage'] }),
@@ -306,7 +319,19 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         }
         const grid = [...mode, 'VERTEX_SNAP', 'AFFINE_WARP']
         builds.push({ ...base, sample: grid })
-        if (base.source === family.mesh) builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
+        if (base.source === family.mesh) {
+          builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
+          const wind = [...mode, 'INSTANCES', 'WIND']
+          builds.push({ ...base, sample: wind })
+          if (retro)
+            builds.push({
+              ...base,
+              sample: [...wind, 'FILM_LINEAR', 'FILM_VELOCITY'],
+              targets: ['rgba16float', 'rg16float', 'rgba8unorm', 'depth24plus'],
+            })
+          else builds.push({ ...base, sample: [...wind, 'HDR'] })
+          builds.push({ ...base, sample: [...mode, 'WIND', 'LATE', 'CARD'] })
+        }
         if (base.mode === 'PHYSICAL') {
           if (base.source === family.scene) builds.push({ ...base, sample: ['BLEND_FADES'] })
           if (base.source !== family.pond) builds.push({ ...base, sample: [...grid, 'DITHER_FADES', 'HDR'] })

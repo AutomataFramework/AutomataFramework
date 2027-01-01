@@ -33,7 +33,7 @@ export function fogSample(volume?: Texture, distanceOnly = false) {
     const value = picture!.sample(vec3(uv, z.sub(0.5).div(parameters.z))).level(float(0))
     return mix(vec4(0, 0, 0, 1), value, z.min(1))
   }
-  const falloff = uniform(0)
+  const falloff = picture || distanceOnly ? undefined : uniform(0)
   function apply(
     film: Omit<Film, 'fogFalloff'> & { fogFalloff?: Scalar },
     rgb: Triple,
@@ -53,7 +53,7 @@ export function fogSample(volume?: Texture, distanceOnly = false) {
         picture
           ? fogAt(screenUV, depth)
           : analytic(
-              { fogDensity: film.fogDensity, fogColour: film.fogColour, fogFalloff: film.fogFalloff ?? falloff },
+              { fogDensity: film.fogDensity, fogColour: film.fogColour, fogFalloff: film.fogFalloff ?? falloff! },
               parameters.x,
               eye,
               point,

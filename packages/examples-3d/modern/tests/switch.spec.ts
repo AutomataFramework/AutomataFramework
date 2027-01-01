@@ -1,3 +1,4 @@
+import { chooseGalleryLanguage } from '../../camera/start.ts'
 import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { rmSync } from 'node:fs'
@@ -91,6 +92,7 @@ for (const backend of ['webgl2', 'webgpu'])
       await page.goto('http://localhost/?look=modern&touch')
       const button = (title: string | RegExp) => page.getByRole('button', { name: title, exact: true })
       await button(/^(Tap|Click) to try$/).tap()
+      if (name === 'modern' || name === 'looks') await chooseGalleryLanguage(page)
       await button('Start').tap()
       await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().tick > 1)
       const measure = (checkDay = false, requested?: 'vintage' | 'modern') =>

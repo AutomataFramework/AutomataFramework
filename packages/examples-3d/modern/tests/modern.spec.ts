@@ -1,3 +1,4 @@
+import { chooseGalleryLanguage } from '../../camera/start.ts'
 import { chromium3DLaunchOptions, limitExtensions } from '../../../../scripts/chromium-3d.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
@@ -175,6 +176,7 @@ for (const backend of ['webgl2', 'webgpu'])
     expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].renderer())).toBe(backend)
     const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
     await button(/^(Tap|Click) to try$/).tap()
+    await chooseGalleryLanguage(page)
     await button('Settings').tap()
     const more = button('Graphics: More')
     await more.tap()
@@ -548,6 +550,7 @@ for (const backend of ['webgl2', 'webgpu'])
         await low.goto('http://localhost/modern/')
         await low.waitForFunction(() => !!(globalThis as Browser)['__automata3D'], undefined, { timeout: 60000 })
         await low.getByRole('button', { name: /^(Tap|Click) to try$/ }).tap()
+        await chooseGalleryLanguage(low)
         await low.getByRole('button', { name: 'Start', exact: true }).tap()
         await low.waitForFunction(() => (globalThis as Browser)['__automata3D'].tier() === 'low')
         expect(await low.evaluate(() => (globalThis as Browser)['__automata3D'].renderer())).toBe('webgl2')
@@ -582,6 +585,7 @@ for (const [backend, level] of [
       await page.goto('http://localhost/modern/')
       await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D']?.stage)
       await page.getByRole('button', { name: /to try/ }).tap()
+      await chooseGalleryLanguage(page)
       await page.getByRole('button', { name: 'Start', exact: true }).tap()
       await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'play')
       const measurements = await page.evaluate(async (quality) => {
@@ -649,6 +653,7 @@ for (const backend of ['webgpu', 'webgl2'])
     await page.goto('http://localhost/modern/')
     await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D']?.stage)
     await page.getByRole('button', { name: /to try/ }).tap()
+    await chooseGalleryLanguage(page)
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     await button('Start').tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'play')
@@ -690,10 +695,52 @@ for (const backend of ['webgpu', 'webgl2'])
     expect(result.nodes).toContain('Bay camera/forward')
     expect(result.changed).toBeGreaterThan(30)
     await button('Walk').tap()
+    await expect(page.getByRole('group', { name: 'View: One engine', exact: true })).toBeVisible({ timeout: 60000 })
+    await expect(page.getByRole('group', { name: 'Mood: Lighting' })).toBeVisible({ timeout: 60000 })
+    await button('Splat').tap()
+    await expect(page.getByRole('group', { name: 'Splat: Painted' })).toBeVisible({ timeout: 60000 })
+    await button('Mood').tap()
+    await expect(page.getByRole('group', { name: 'Mood: Post' })).toBeVisible({ timeout: 60000 })
+    await button('Splat').tap()
+    await expect(page.getByRole('group', { name: 'Splat: Screen' })).toBeVisible({ timeout: 60000 })
+    await button('Style').tap()
+    await expect(page.getByRole('group', { name: 'Style: Vintage' })).toBeVisible({ timeout: 60000 })
+    await page.screenshot({ path: info.outputPath('one-engine.png') })
+    await button('Walk').tap()
     await expect(page.getByRole('group', { name: 'View: Bay', exact: true })).toBeVisible()
+    expect(errors).toEqual([])
     expect(
       await page.evaluate(() =>
         (globalThis as Browser)['__automata3D'].stage.trace3D().some((row) => row.node.startsWith('Bay camera/')),
       ),
     ).toBe(false)
   })
+
+test('one engine opens directly with cross-preset switches', async ({ page }, info) => {
+  const folder = info.outputPath('modern')
+  await buildModern(folder)
+  await routeGallery(page, folder, 'webgl2')
+  await page.setViewportSize({ width: 844, height: 390 })
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(
+    'http://localhost/modern/?station=one-engine&look=vintage&lighting=physical&post=screen&fog=height&vertexSnap=120&palette=true',
+  )
+  await page.getByRole('button', { name: /to try/ }).tap({ timeout: 120000 })
+  await chooseGalleryLanguage(page)
+  await page.getByRole('button', { name: 'Start', exact: true }).tap({ timeout: 120000 })
+  await expect(page.getByRole('group', { name: 'View: One engine' })).toBeVisible({ timeout: 60000 })
+  const read = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.look3D())
+  expect(await read()).toMatchObject({
+    preset: 'vintage',
+    lighting: 'physical',
+    textures: 'palette',
+    vertexSnap: 120,
+    passes: { medium: { post: 'screen', fogModel: 'height', paletteTable: 64 } },
+  })
+  await page.getByRole('button', { name: 'Style', exact: true }).tap()
+  await expect.poll(read, { timeout: 60000 }).toMatchObject({ preset: 'modern', lighting: 'physical', vertexSnap: 120 })
+  expect((await read()).filters).toContainEqual(expect.objectContaining({ name: 'paletteSnap', on: true }))
+  await page.screenshot({ path: info.outputPath('one-engine-direct.png') })
+  expect(errors).toEqual([])
+})

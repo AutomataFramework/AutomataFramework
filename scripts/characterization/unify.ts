@@ -62,7 +62,8 @@ export async function prepare(page: Page, backend: string) {
 export async function capture(page: Page, url: string, backend: string, view: View) {
   const { game, look, tiers, variant, query, gallery } = view
   await page.goto(url + '?look=' + look + (query ? '&' + query : ''))
-  await page.waitForFunction(() => !!window.corpus)
+  // The first frame compiles the scene before the capture driver becomes available.
+  await page.waitForFunction(() => !!window.corpus, undefined, { timeout: 120_000 })
   if (query === 'sky=scattering') {
     await page.evaluate(async (sky) => {
       const direction = { x: sky === '1a/day' ? 0 : 0.5, y: 0.25, z: -1 }

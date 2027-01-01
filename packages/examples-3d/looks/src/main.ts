@@ -1,3 +1,4 @@
+import { engineControls } from '../../shared/src/engine.ts'
 import { paintCourtyard } from './paint.ts'
 import { vintageInspection } from '../../shared/src/inspection.ts'
 import { pointLight, vintageBox } from '../../shared/src/room.ts'
@@ -25,6 +26,8 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 async function start() {
   const query = new URLSearchParams(location.search)
+  const engine = engineControls(query)
+  const comparing = query.get('station') === 'one-engine'
   const vertexLight = query.get('lighting') ?? query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
   const showcase = painted || vertexLight === 'lamps' || vertexLight === 'off'
@@ -93,24 +96,15 @@ async function start() {
       stage.setLook3D({ vertexSnap: 120, affineWarp: 0.75, ditherFades: true })
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
-    const scattering = query.get('sky') === 'scattering'
-    const clouds = query.get('clouds')
-    const fog = query.get('fog')
-    if (seams || distance || scattering || clouds || fog) {
+    if (seams || distance) {
       const passes = structuredClone(stage.look3D().passes)
-      for (const [tier, level] of Object.entries(passes)) {
-        if (tier !== 'low') {
-          if (scattering) level.sky = 'scattering'
-          if (clouds === 'layer' || clouds === 'volume') level.clouds = tier === 'medium' ? 'layer' : clouds
-          if (fog === 'froxel') level.volumetricFog = 'froxel'
-        }
-        if (fog === 'distance' || fog === 'height' || fog === 'froxel')
-          level.fogModel = fog === 'froxel' ? 'height' : fog
+      for (const level of Object.values(passes)) {
         if (seams) level.outlineSeams = true
         if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
       }
       stage.setLook3D({ passes })
     }
+    engine.apply(stage)
   }
   function lighting(index: number): Partial<LookOptions> {
     const atmosphere = skies[index]!
@@ -122,9 +116,11 @@ async function start() {
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
       lamps: lamps.map(({ position3D, floor }, seed) => {
         const radius = floor ? 3.5 : 3.3
-        if (!showcase) return pointLight(position3D, 'none', lamp * 1000, radius, [1, 0.61, 0.24])
+        if (!showcase)
+          return { ...pointLight(position3D, 'none', lamp * 1000, radius, [1, 0.61, 0.24]), shadow: comparing }
         return {
           ...pointLight(position3D, 'none', 2200, radius, [1, 0.52, 0.14]),
+          shadow: comparing,
           axis3D: floor ? at(0, -1, 0) : at(0, 0, -1),
           cone: { inner: 0.8, outer: 0.52 },
           flicker: { amount: 0.08, speed: 0.7, seed },
@@ -133,6 +129,7 @@ async function start() {
     }
   }
   function status() {
+    if (comparing) return { ...engine.status(stage), look: controls.active() }
     const surface = splat ? 'splat' : 'mesh'
     const suffix = !shortLandscape() && edges ? 'Edges' : ''
     const { textures } = stage.look3D()
@@ -155,10 +152,15 @@ async function start() {
           (simulation) => {
             const state = simulation.state
             if (controls.toggle(simulation)) select()
-            if (controls.active() !== 'plain' && core.wasPressed(simulation, 'textures'))
+            if (comparing) {
+              engine.tick(stage, simulation, 'atmosphere', 'surface')
+              if (core.wasPressed(simulation, 'edges')) engine.cycle(stage, 'edges')
+              if (core.wasPressed(simulation, 'textures')) engine.cycle(stage, 'palette')
+            } else if (controls.active() !== 'plain' && core.wasPressed(simulation, 'textures'))
               stage.setLook3D({ textures: stage.look3D().textures === 'source' ? 'palette' : 'source' })
-            for (const action of ['atmosphere', 'edges', 'surface'])
-              if (core.wasPressed(simulation, action)) select(action)
+            if (!comparing)
+              for (const action of ['atmosphere', 'edges', 'surface'])
+                if (core.wasPressed(simulation, action)) select(action)
             const turns = scene.lookTurns(speed, scene.readLook(simulation), settings, core.secondsFromTicks(1))
             for (const turn of Object.values(turns)) {
               yaw += (turn.x * Math.PI) / 180
@@ -192,7 +194,9 @@ async function start() {
       },
     })
   const points = lamps.map(({ position3D }) =>
-    pointLight(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]),
+    Object.assign(pointLight(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]), {
+      shadow: comparing,
+    }),
   )
   const controls = lookControls()
   let stage: studio.Stage3D

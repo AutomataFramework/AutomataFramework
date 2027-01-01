@@ -2,9 +2,39 @@
 
 Use `createLook()` for Modern, or pass a frozen preset and optional scene resources. `createLook(vintageLowPixel)` uses 240 lines and snaps vertices. `createLook(vintageHighPixel)` uses 480 lines without snapping. Both use the automata56 palette.
 
-For a custom look, pass a complete `LookSettings` value. Its `id` names the look and its `lighting` selects the renderer. Await `controls.update(changes)` before the next draw. `controls.frameTime(milliseconds)` feeds physical resolution scaling and has no effect on retro looks.
+For a custom look, pass a complete `LookSettings` value. Its `id` names the look and its `lighting` selects the shading model. Await `controls.update(changes)` before the next draw. `controls.frameTime(milliseconds)` feeds physical resolution scaling and has no effect on retro looks.
 
 For a single-renderer build, use the starter's `automata()` Vite plugins and pass a named preset directly to `createLook`. The build can then omit the unused shaders. A game that chooses lighting at runtime keeps both stage chunks and loads the selected one when the look opens.
+
+## One engine
+
+Lighting sets the shading model. The preset supplies starting values. Pass both presets to `module3D` when players can switch between them. Change `lighting` to `retro`, `physical` or `painted` on either preset. Explicit pass settings stay in effect across shading changes.
+
+| Starting setting | Vintage | Modern |
+| --- | --- | --- |
+| Lighting and post | Retro, screen | Physical, film |
+| Sky and fog | Gradient, distance | Gradient, height |
+| Clouds and volumetric fog | Off | Off |
+| Sun shadows | Map | Cascades |
+| Local shadows, Low to Ultra | 0, 0, 0, 0 | 0, 0, 4, 8 |
+| Refraction | Off | Medium and above |
+| Grid and textures | 360 lines, source | Native resolution, source |
+| Bloom steps, Low to Ultra | 1, 1, 1, 1 | 0, 3, 4, 6 |
+
+Open `/modern/?station=one-engine&look=vintage&lighting=physical&post=screen` or use Walk after Monitor. Walk again to return to Bay. Mood (M) selects a switch and Splat (V) cycles its value. In `/looks/?station=one-engine&look=modern&lighting=retro&post=film`, use Sky (A) and Splat (V). Edges and Textures jump to the edge and palette switches and toggle them. In both examples Style (L) changes the preset and keeps your overrides. The same actions work on touch and gamepad.
+
+| Query parameter | Choices |
+| --- | --- |
+| `look`, `lighting`, `post` | `vintage` or `modern`, `retro` or `physical` or `painted`, `screen` or `film` |
+| `sky`, `fog`, `clouds` | `gradient` or `scattering`, `distance` or `height` or `froxel`, `off` or `layer` or `volume` |
+| `sunShadow`, `localShadows`, `contactShadows` | `off` or `map` or `cascades`, 0 or 2, 0 or 4 |
+| `refraction`, `palette`, `ditherFades`, `edges` | `false` or `true` |
+| `gridLines`, `vertexSnap`, `affineWarp` | 0 or 240, 0 or 120, 0 or 0.5 |
+| `antiAliasing`, `ambientOcclusion`, `bloom` | `off` or `fast` or `temporal`, `off` or `half`, 0 or 2 |
+
+The controls show the requested settings. The adapter fits them to the device and tier. Scattering, froxel fog and cloud layers start at Medium. Volume clouds start at High. WebGL2 uses analytic height fog and a cloud layer. Temporal anti-aliasing needs film velocity and contact shadows need the film sun term. Screen skips both. A single sun map uses only the on/off part of the cascade count. Refraction enables waves and caustics. Use the pool in the gallery to see water.
+
+`lookNotes` reports unused settings and missing inputs. Its two rule columns cover plain rendering and the shared engine. All three shading modes use the engine column.
 
 ## Vintage
 

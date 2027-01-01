@@ -959,6 +959,112 @@
           "skipped": false
         }
       ]
+    },
+    "coplanar": {
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "e0deb267102897137129d11b32a818d8fce0ef40de02a374c9e9399e78298d34",
+      "colour": "e0deb267102897137129d11b32a818d8fce0ef40de02a374c9e9399e78298d34",
+      "owner": "42a526b796a63e8c0e065c37a5630e341ef8de143a4b901f5356c4f05e8757e8",
+      "depth": "d229441a1480a57ed2054b0877530b55e1ca9fd3844769f64bf873d1ae97bb62",
+      "passes": [
+        "compute computeGroup_34131",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "exposure",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
     }
   }
 }

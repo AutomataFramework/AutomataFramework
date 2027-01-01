@@ -82,6 +82,7 @@ if (mode === '--times' && output) {
       const legacy = JSON.parse(readFileSync(join(baseline, 'frames-a-24d.snap'), 'utf8'))
       const expected = {
         ...legacy.frames,
+        coplanar: approved.frames.coplanar,
         corners: approved.frames.corners,
         'tinted-glass': approved.frames['tinted-glass'],
         starter: approved.frames.starter,

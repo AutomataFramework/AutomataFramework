@@ -54,6 +54,17 @@ function checkModels(folder: string, expected: number) {
         expect(model.meshes[0].primitives[0].attributes.POSITION).toBe(0)
         continue
       }
+      if (/\/coplanar\/(public\/)?models\/brass$/.test(parent)) {
+        expect(['model.glb', 'lod0.glb', 'lod1.glb']).toContain(entry.name)
+        expect(model.skins).toBeUndefined()
+        expect(model.meshes[0].primitives[0].attributes).toEqual({ POSITION: 0, NORMAL: 1, COLOR_0: 2 })
+        continue
+      }
+      if (entry.name === 'unculled.glb' && /\/coplanar\/(public\/)?built$/.test(parent)) {
+        expect(model.skins).toBeUndefined()
+        expect(model.meshes.length).toBeGreaterThan(0)
+        continue
+      }
       if (['shell.glb', 'anatomy.glb'].includes(entry.name) && parent.includes('/built/')) {
         expect(model.skins).toBeUndefined()
         expect(model.meshes.length).toBeGreaterThan(0)

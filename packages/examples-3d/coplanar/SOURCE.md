@@ -1,0 +1,3 @@
+| Asset | Class | Origin | Clearance | Source | Options | Prepared |
+|---|---|---|---|---|---|---|
+| brass | prop | made by hand | 2026-12-31 Original brass inlay geometry may ship commercially under MIT. | 2f3c030c427f3349a9e1cf39eeb25e3e52267c68b114728c441ad7881e5173bf | b7d3661a5632f23ab3bcf0996862a240ea283436e5c570dea3350ec4cdb4195f | 49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945 49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945 49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945 5ca80ebc4236e0c9949b46abe748a7704154db1488228946f749e23b3edbd665 ee323801b3c61ed962e3c991cb3c7f5a803de06314ae9b2a1d0134cf2c1b4935 |

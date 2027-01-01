@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Coplanar faces
+
+- Set `bake.coplanarCull` to `true` on a sector plan and rebuild. A lower-ID shell span or static model can cover a shell face on the same plane facing the same way. Opposite walls stay intact. The builder removes fully covered triangles and recesses only the covered parts of other triangles by one millimetre. The exposed wall edges still meet the floor, ceiling and side walls. Collision and navigation geometry stay unchanged. Leave the setting out or use `false` to keep the previous rendering.
+
+<!-- Public API: 37f162cc6774bd284c3e98f65e90b8c96076bc9a25c0be7720e88b10ad3bfc99 -->
+
 ### Painted lighting and pass defaults
 
 - Switch shading with `stage.setLook3D({ lighting: 'painted' })`. Set `painted.base`, `shadow`, `lampGain`, `lampFalloff` and `vertexLamps` to tune the light. Retro and painted looks inherit missing passes from Vintage. Physical looks inherit the quality presets.

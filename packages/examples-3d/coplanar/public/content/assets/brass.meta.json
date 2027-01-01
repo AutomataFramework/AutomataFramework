@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "brass",
+  "uid": "uid://5kgq0mp23e75f",
+  "kind": "assetSettings",
+  "sha256": "2f3c030c427f3349a9e1cf39eeb25e3e52267c68b114728c441ad7881e5173bf",
+  "class": "prop",
+  "pivot3D": {
+    "x": 0,
+    "y": 0,
+    "z": 0.03125
+  }
+}

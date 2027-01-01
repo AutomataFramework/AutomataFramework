@@ -1,4 +1,4 @@
-import { bakeAtlases } from './gather.ts'
+import { bakeAtlases, layout } from './gather.ts'
 import { createHash } from 'node:crypto'
 import { cornerStream } from '../light/corners/stream.ts'
 import { paintStream } from '../light/paint/stream.ts'
@@ -90,20 +90,18 @@ function grid(world: World, spacing: number) {
   return positions
 }
 
-/**
- * Bakes light samples from a built scene.
- * @param input - World geometry and supporting assets.
- * @param options - Lighting bake configuration.
- */
-export function bakeLight(input: LightInput, options: LightOptions = {}) {
+export function prepareBake(input: LightInput, options: LightOptions = {}) {
+  const config = settings.parse(options)
   const scene = readBuiltScene(input.shell, input.anatomy ? { anatomy: input.anatomy } : {})
+  return { input, config, scene, positions: grid(input.world, config.spacing), regions: layout(scene.meshes) }
+}
+export function traceLight({ input, config: options, scene, positions, regions }: ReturnType<typeof prepareBake>) {
   const tint = input.world.bake?.tintedShadows === true ? filters(input.materials) : undefined
-  const { cast, transmit } = bakeOcclusion(scene, input.assets, input.anatomy, tint)
-  const config = { ...settings.parse(options), transmit }
+  const { cast, transmit, rays } = bakeOcclusion(scene, input.assets, input.anatomy, tint)
+  const config = { ...options, transmit }
   const { sky, bentNormals } = bakeSky(scene, cast)
   const paint = paintStream(scene, input.world, input.paintedLight, sky.length)
   const corners = input.world.bake?.cornerOcclusion ? cornerStream(scene, cast, sky.length) : undefined
-  const positions = grid(input.world, config.spacing)
   const keys = config.sunKeys.map((key) => new TextEncoder().encode(key.name))
   const header = 52 + keys.reduce((sum, key) => sum + 1 + key.length, 0)
   const probeBytes = positions.length * (12 + 108 * keys.length)
@@ -151,16 +149,6 @@ export function bakeLight(input: LightInput, options: LightOptions = {}) {
   bytes.set(new Uint8Array(bentNormals.buffer), offset + sky.length)
   if (paint) bytes.set(paint, offset + sky.length * 3)
   if (corners) bytes.set(corners, offset + sky.length * 3 + (paint?.length ?? 0))
-  return new Uint8Array(Buffer.concat([bytes, indirect, bakeAtlases(scene.meshes, cast, config)]))
-}
-
-// A long-running command host may repair several damaged outputs from the same unchanged inputs.
-// Keep only the most recent production bake. Explicit lighting commands always retrace.
-let previous: Uint8Array | undefined
-export function buildLight3D(input: LightInput, profile?: LightOptions) {
-  if (profile) return bakeLight(input, profile)
-  if (previous && lightHash(input).every((byte, index) => previous![index] === byte)) return previous
-  const bytes = bakeLight(input)
-  previous = bytes.length <= 16 * 1024 * 1024 ? bytes : undefined
-  return bytes
+  const atlases = bakeAtlases(regions, cast, config)
+  return { fields: Buffer.concat([bytes, indirect]), atlases, rays: rays() }
 }

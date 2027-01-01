@@ -6,7 +6,13 @@
 
 - Set `vertexSnap` to a virtual height in scanlines and `affineWarp` to a share from zero to one. Each setting overrides its pixel filter control. Retro, painted and physical looks can combine them with `gridLines`, the pixel and palette filters, and `ditherFades` for ordered coverage.
 
-<!-- Public API: 48b129eddb0b0d75c3c05ccedee135c54bbf41c4a51f7dd6f0707e0c4fe756c4 -->
+<!-- Public API: eac95bdc72b6b0b029fea760bd561042650a60d97da89943d479c33c769e2b2e -->
+
+### Replay a light bake
+
+- Run `automata environment light yard --keep` to save the inputs, raw lighting and report under `public/built/yard/bake/`. Replay the job with `typescriptBaker.bake(job)` from `@automataframework/world-builder`. The package exports `LightBakeJob`, `LightBakeReport` and `LightBaker` for callers.
+
+<!-- Public API: 959cd34495d7176a642e76f253a90bc191ec5a3f52b900280a9661805cdb34e3 -->
 
 ### Post-processing across shading modes
 

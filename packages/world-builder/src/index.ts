@@ -24,7 +24,14 @@ export { buildWorld } from './light-bake/world.ts'
 export { lightOcclusion, type Occlusion } from './light/occlusion.ts'
 export { skyAt } from './light/sky.ts'
 export type { LightOptions } from './light/trace.ts'
-export { bakeLight, lightHash, type LightInput } from './light-bake/bake.ts'
+export {
+  bakeLight,
+  typescriptBaker,
+  type LightBaker,
+  type LightBakeJob,
+  type LightBakeReport,
+} from './light-bake/seam/baker.ts'
+export { lightHash, type LightInput } from './light-bake/bake.ts'
 export { buildEnvironment, checkBuiltEnvironment, isBuiltFresh } from './environment/build.ts'
 export { expression } from './plan/expressions.ts'
 export { primitive, shapes, type Primitive } from './kits/geometry.ts'

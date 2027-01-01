@@ -1,3 +1,4 @@
+import { windSway } from '../../surface/wind/wind.ts'
 import { warp } from '../../geometry/grid.ts'
 import { modulate, paintedInput } from '../../shared/paint.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
@@ -52,11 +53,12 @@ export function pose(
     point?.order,
     splat ? () => restNormal(point?.axes) : undefined,
   )
-  const world = box
+  const rest = box
     ? model.mul(place)
     : model.mul((moved ? vec4(moved.position, 1) : matrix.mul(place)).add(vec4(delta, 0)))
-  const prior =
-    !moved && !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : world
+  const previous =
+    !moved && !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : rest
+  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind, previous })
   const view = projection(context, data)
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(matrix))
   return {
@@ -64,8 +66,8 @@ export function pose(
     box,
     vertexPoint: world.xyz,
     point: varying(world.xyz),
-    priorPoint: prior.xyz,
-    prior: varying(prior.xyz),
+    priorPoint,
+    prior: varying(priorPoint),
     position: view.mul(world),
     normals,
     movedNormal: moved ? figureNormals(draw).mul(moved.normal) : undefined,

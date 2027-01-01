@@ -1,3 +1,4 @@
+import { buildColliders } from '../src/surfaces/build.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import example from '../../../docs/examples/sectors3D.json' with { type: 'json' }
@@ -150,4 +151,16 @@ test('RST-17 concave floors exclude holes and sample both slopes at every vertex
     expect(floor).toBeCloseTo(x * 0.1 + z * 0.2, 10)
     expect(ceiling).toBeCloseTo(4 + z * 0.1, 10)
   }
+})
+
+test('decorative plants leave collision bodies unchanged', () => {
+  const data = plan()
+  function bodies() {
+    const result = compileSectors(data)
+    if (!result.ok) throw Error(JSON.stringify(result.problems))
+    return buildColliders(result.value).bodies
+  }
+  const original = bodies()
+  data.sectors[0]!.components = { foliage3D: { model: 'grass', density: 32, seed: 1, sway: 1 } }
+  expect(bodies()).toEqual(original)
 })

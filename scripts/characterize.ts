@@ -7,7 +7,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
-const detail = (line: string) => line.includes(' | DETAIL_MASK | ')
+const detail = (line: string) => line.includes(' | DETAIL_MASK | ') || line.includes(' | WIND | ')
 const unifiedProgram = (line: string) =>
   / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
   line.includes(' | SCATTERING_SKY | ') ||

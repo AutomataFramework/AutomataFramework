@@ -101,7 +101,7 @@ export function physicalStages(
   const environment = environmentLight(owner)
   let imageLight: ReturnType<typeof environment>
   function bind(command: Command3D) {
-    const surface = cache.bind(command)
+    const surface = cache.bind(command, !!passes.grassBlades)
     const { inputs } = surface
     if (imageLight && surface.source.features.includes('IBL')) {
       surface.features?.push(...imageLight.features)

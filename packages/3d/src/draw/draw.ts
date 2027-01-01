@@ -20,9 +20,8 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
   const draws: Batch[] = []
   const drawing = renderer.shared(commands3D)
   return {
-    load(options: Parameters<typeof assets.load>[1], definitions?: Parameters<typeof assets.load>[2]) {
-      return assets.load(drawing, options, definitions)
-    },
+    parts: assets.parts,
+    load: assets.load.bind(undefined, drawing),
     begin() {
       drawing.slot = undefined
       drawing.contactPools.length = 0

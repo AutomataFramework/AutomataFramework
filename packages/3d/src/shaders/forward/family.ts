@@ -17,7 +17,7 @@ function forward(name: Kind) {
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   if (name === 'mesh') {
-    features.push('DETAIL_MASK')
+    features.push('DETAIL_MASK', 'WIND')
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
   if (name !== 'rain') {

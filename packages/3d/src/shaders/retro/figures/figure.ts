@@ -1,3 +1,4 @@
+import { windSway } from '../../surface/wind/wind.ts'
 import { pixelInput, warp } from '../../geometry/grid.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'
@@ -52,14 +53,16 @@ export function figureVertex(
     point?.order,
     splat ? () => restNormal(point?.axes) : undefined,
   )
-  const world = box
+  const rest = box
     ? model.mul(vec4(place, 1))
     : model.mul((moved ? vec4(moved.position, 1) : skin.mul(vec4(place, 1))).add(vec4(delta, 0)))
+  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind })
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(skin))
   return {
     data,
     box,
     vertexPoint: world.xyz,
+    priorPoint,
     world: varying(world.xyz),
     position: transform.mul(world),
     normals,
@@ -132,7 +135,7 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
   ],
   inputs: [...figureInputs, pixelInput, paintedInput, paintInput, { name: 'picture', type: 'texture' }],
   build(context) {
-    const { position, data, world, vertexPoint, normals, movedNormal, box } = figureVertex(context, false)
+    const { position, data, world, vertexPoint, priorPoint, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
     const normal = movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3'))
     const axis = varying(normal)
@@ -165,7 +168,8 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
       return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
     })()
-    const outputs = { ...filmOutputs(context, data, world, axis, fragment), ...box?.outputs }
-    return { position, priorPoint: vertexPoint, colour: fragment, outputs }
+    const prior = context.choice.features.includes('WIND') ? varying(priorPoint) : world
+    const outputs = { ...filmOutputs(context, data, world, axis, fragment, prior), ...box?.outputs }
+    return { position, priorPoint, colour: fragment, outputs }
   },
 }

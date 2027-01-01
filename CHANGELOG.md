@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Grass and foliage
+
+- Set `grassBlades` on a quality tier and add `foliage3D` to a sector to scatter windblown grass or model instances. All presets leave grass off. Less motion keeps plants still.
+
+<!-- Public API: 972640b8d251a19b7962db62f44e30307761424b8296a3fca6d739aae11b0bd4 -->
+
 ### Mesh detail levels
 
 - Prepare up to three reduced meshes with `asset prepare --levels 3`. Enable `detailLevels` on a quality tier to select by screen error and blend changes over eight frames. Existing models and looks keep their defaults.

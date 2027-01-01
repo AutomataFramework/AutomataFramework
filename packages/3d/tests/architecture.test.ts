@@ -164,6 +164,8 @@ const drawingParts = new Set([
   'fog',
   'clouds',
   'environment',
+  'foliage',
+  'foliage/grass',
   'render-graph/stages/atmosphere',
   'render-graph/stages',
   'render-graph/shadows',

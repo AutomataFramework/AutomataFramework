@@ -31,8 +31,17 @@ import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 export { peak, encodeRetro, retroGrade } from '../../encode/retro.ts'
 export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
 
-export function filmOutputs(context: ShaderContext, data: Lighting, point: Triple, axis: Triple, colour: Row) {
-  const motion = context.choice.features.includes('FILM_VELOCITY') ? { velocity: retroVelocity(context, point) } : {}
+export function filmOutputs(
+  context: ShaderContext,
+  data: Lighting,
+  point: Triple,
+  axis: Triple,
+  colour: Row,
+  prior = point,
+) {
+  const motion = context.choice.features.includes('FILM_VELOCITY')
+    ? { velocity: retroVelocity(context, point, prior) }
+    : {}
   if (!context.choice.features.includes('FILM_NORMAL')) return motion
   const normal = Fn(() => {
     // The MRT can read this attachment first. Evaluate lighting before reading its normal and sun share.

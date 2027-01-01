@@ -39,6 +39,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'volumetricFog',
     'clouds',
     'detailLevels',
+    'grassBlades',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',
@@ -225,4 +226,11 @@ test('mesh levels are optional on every tier of both renderers', () => {
         expect(look.fit(gpu, { ...qualityPresets[tier], detailLevels }).passes.detailLevels).toBe(true)
     }
   }
+})
+
+test('both backends retain the foliage budget for both looks', () => {
+  expect(traceTable.grassBlades).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
+  for (const look of [createLook(modern), createLook(vintage)])
+    for (const gpu of [webgpu, webgl2])
+      expect(look.fit(gpu, { ...qualityPresets.low, grassBlades: 2000 }).passes.grassBlades).toBe(2000)
 })

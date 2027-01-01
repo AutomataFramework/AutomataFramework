@@ -4,6 +4,8 @@ import { z } from 'zod'
 export type LaterPasses = {
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
+  /** Maximum number of decorative plants across all sectors. */
+  grassBlades: number
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
   /** Selects keyed screen grading or the film post-processing chain. */
@@ -21,6 +23,7 @@ export type LaterPasses = {
 
 export const laterDefaults: LaterPasses = {
   detailLevels: false,
+  grassBlades: 0,
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
@@ -30,6 +33,7 @@ export const laterDefaults: LaterPasses = {
   volumetricFog: 'off',
   clouds: 'off',
 }
+export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
@@ -42,6 +46,7 @@ export function laterFields(tier: QualityLevel) {
         : z.enum(['off', 'layer', 'volume'])
   return {
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
+    grassBlades: field(z.int().min(0).max(bladeLimits[tier]).default(0), { label: 'Grass blades', unit: 'count' }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
@@ -64,6 +69,7 @@ type Capability = (gpu: RenderType<'gpu'>) => boolean
 export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
 const supported: Record<keyof LaterPasses, Capability> = {
+  grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
   post: () => true,
   fogModel: () => true,

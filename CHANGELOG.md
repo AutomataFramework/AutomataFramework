@@ -7,7 +7,13 @@
 - Set `materialPasses` on a quality tier to draw up to three additional materials with `nextPass`. The default is zero. Use `grow` and `faces` for an outline or a `farther` depth test for an occluded silhouette. Linked draws share the same instance values.
 - Content checks report file names and lines for missing materials, cycles and chains longer than three links.
 
-<!-- Public API: 561545b88ff94560df415e43d6aa7ffaf16e9de5b34dabdbdc70f46d8cd7b773 -->
+<!-- Public API: 2b822181a653cc20eec05e6e3e8e7a5fea3bd89860d5c3a1a52940c199db3e95 -->
+
+### Local fog in 3D scenes
+
+- Add a `fogVolume3D` box, sphere or downward cone to a scene or prefab and raise the `fogVolumes` pass budget. Add coloured mist or clear a room with `blend: "replace"` and zero density. Existing presets keep local fog off. Analytic fog draws the nearest four at most.
+
+<!-- Public API: c93c3b7c01bc3820e6758d48d0eec9d9f5465166178e0c65f6c06199a54df44e -->
 
 ### Sky, fog and clouds across shading modes
 

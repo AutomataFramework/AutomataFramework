@@ -72,6 +72,14 @@
       "height": 360,
       "presented": "ad3c770707f919215b19aec6a6e82481e8e2719c64690ed3347c9312b5c433bb"
     },
+    "webgpu-physical-modern-high": {
+      "status": "provisional",
+      "unit": "M4B.5d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5f9329ebb18525049f60a7b9d110fe8388cfdfd0863396bcd27c5facb8e1043b"
+    },
     "webgl2-physical-perspective": {
       "status": "provisional",
       "unit": "M4B.5d",
@@ -143,6 +151,22 @@
       "width": 640,
       "height": 360,
       "presented": "ad3c770707f919215b19aec6a6e82481e8e2719c64690ed3347c9312b5c433bb"
+    },
+    "webgl2-physical-modern-high": {
+      "status": "provisional",
+      "unit": "M4B.5d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "8d0c7c8432cee04858f8c4af773c2e7b884402f9584cb1064c75f140a774d367"
+    },
+    "webgl2-physical-modern-high-hdr": {
+      "status": "provisional",
+      "unit": "M4B.5d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "28d1f396480b30f317104d368114f810a285a075456782845416b928514acbe0"
     }
   }
 }

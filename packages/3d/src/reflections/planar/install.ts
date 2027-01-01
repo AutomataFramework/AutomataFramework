@@ -1,21 +1,25 @@
 import { setInputs, type RenderOwner, type RenderTexture } from '@automataframework/core/render'
-import { OrthographicCamera, Mesh, PlaneGeometry, Scene } from 'three/webgpu'
+import { Color, OrthographicCamera, Mesh, PlaneGeometry, Scene } from 'three/webgpu'
 import { materialLibrary } from '../../material-draw/library.ts'
 import { channels } from '../../materials/colour.ts'
 import { clipTransform, stencilMesh } from '../../figure-draw/render/geometry.ts'
+import { planarPass } from '../../stage/frame/view.ts'
+import type { FrameView3D } from '../../render-graph/types.ts'
+import type { Mirror } from '../../scene/placed/mirror.ts'
+import { clipProjection } from '../../views/view.ts'
 import type { Surface } from '../../stage/stage.ts'
 import { createRenderTexture, releaseView, renderView } from '../../views/texture.ts'
 import { mirrorSurfaces, reflectedView } from './camera.ts'
-import { maskState, mirrorShader, sampleState } from './shader.ts'
+import { displayMask, displaySample, maskState, mirrorShader, sampleState } from './shader.ts'
 
-function rectangle(owner: RenderOwner) {
+function rectangle(owner: RenderOwner, film: boolean) {
   const geometry = new PlaneGeometry()
   const scene = new Scene()
   const camera = new OrthographicCamera()
   owner.programs.add([mirrorShader])
   function part(sample: boolean) {
-    const state = sample ? sampleState : maskState
-    const choice = { features: sample ? ['PICTURE'] : [] }
+    const state = sample ? (film ? displaySample : sampleState) : film ? displayMask : maskState
+    const choice = { features: sample ? (film ? ['PICTURE', 'DISPLAY'] : ['PICTURE']) : [] }
     const mesh = new Mesh(geometry, owner.programs.program(mirrorShader, choice, state).material)
     mesh.frustumCulled = false
     mesh.renderOrder = Number(sample)
@@ -23,90 +27,90 @@ function rectangle(owner: RenderOwner) {
     scene.add(mesh)
     return mesh
   }
-  const mask = part(false),
-    sample = part(true)
+  const [mask, sample] = [part(false), part(true)]
   return {
     draw(surface: ReturnType<typeof mirrorSurfaces>[number], sky: readonly number[], picture?: RenderTexture) {
       const { strength, roughness } = surface.mirror
       const transform = clipTransform(surface.matrix, owner.renderer.coordinateSystem)
       const base = surface.material && materialLibrary.get(owner.programs)?.get(surface.material)?.material
-      const tint = base && picture ? (base.linearColour ?? channels(base.colour)) : sky
+      const light = base ? (base.linearColour ?? channels(base.colour)) : sky
+      const tint = film ? new Color().fromArray(light).convertLinearToSRGB().toArray() : light
       stencilMesh(mask, { ...maskState.stencil, reference: picture ? 128 : 0 })
       setInputs(mask, { transform, finish: [...tint, 1] })
       sample.visible = !!picture
-      if (picture)
-        setInputs(sample, {
-          transform,
-          picture: picture.texture,
-          finish: [4 / picture.width, 4 / picture.height, roughness, strength],
-        })
+      if (picture) {
+        const finish = [4 / picture.width, 4 / picture.height, roughness, strength]
+        setInputs(sample, { transform, picture: picture.texture, finish })
+      }
       owner.renderer.render(scene, camera)
     },
     destroy() {
       geometry.dispose()
-      scene.dispatchEvent({ type: 'dispose' })
+      for (const child of [mask, sample, scene]) child.dispatchEvent({ type: 'dispose' })
     },
   }
 }
 
 /** Attach the planar pass to the main camera only. Secondary cameras cannot request mirrors. */
 export function installMirrors(stage: Surface, available: () => number) {
-  const { owner, planar, pipelines } = stage.views
+  const { owner, pipelines } = stage.views
   const { renderer, targets } = owner
   const pictures = new Map<string, RenderTexture>()
   let plane: ReturnType<typeof rectangle> | undefined
+  let film = false
   function clear() {
     for (const picture of pictures.values()) releaseView(owner, picture)
     pictures.clear()
     plane?.destroy()
     plane = undefined
   }
-  planar.prepare = (scene) => {
-    if (
-      pipelines.passes().reflections === 'planar' &&
-      pipelines.frameLook() &&
-      scene?.objects.some(({ visible, components }) => visible && components?.mirror3D)
-    )
-      return true
+  planarPass.set(owner, (scene) => {
+    const { post, reflections } = pipelines.passes()
+    if (film !== (post === 'film')) clear()
+    film = post === 'film'
+    const active = (object: NonNullable<typeof scene>['objects'][number]) =>
+      object.visible && (object.components?.mirror3D as Mirror | undefined)?.strength
+    if (reflections === 'planar' && pipelines.frameLook() && scene?.objects.some(active)) return draw
     if (plane) clear()
-    return false
-  }
-  planar.draw = (frame) => {
-    const surfaces = mirrorSurfaces(frame, available())
-    const width = Math.ceil(frame.width / 2),
-      height = Math.ceil(frame.height / 2)
+    return undefined
+  })
+  function draw(frame: FrameView3D) {
+    const surfaces = mirrorSurfaces(frame, available()).map((surface) => {
+      if (!surface.selected) return Object.assign(surface, { view: undefined })
+      const { clip, ...view } = reflectedView(frame.camera, surface.placement, frame.draws.projection)
+      return Object.assign(surface, { view: clipProjection(view.projection, clip) ? view : undefined })
+    })
+    const size = { width: Math.ceil(frame.width / 2), height: Math.ceil(frame.height / 2) }
     for (const [id, picture] of pictures) {
-      if (
-        picture.width === width &&
-        picture.height === height &&
-        surfaces.some((item) => item.id === id && item.selected)
-      )
-        continue
+      const keep = surfaces.some((item) => item.id === id && item.view)
+      if (keep && picture.width === size.width && picture.height === size.height) continue
       releaseView(owner, picture)
       pictures.delete(id)
     }
     if (!surfaces.length) return
-    plane ??= rectangle(owner)
-    const previous = renderer.getRenderTarget(),
-      auto = renderer.autoClear
-    const target = owner.target([targets.get('colour')], targets.get('depth'))
+    plane ??= rectangle(owner, film)
+    const previous = renderer.getRenderTarget()
+    const target = owner.target([targets.get(film ? 'screen' : 'colour')], targets.get('depth'))
+    const { autoClear } = renderer
+    const viewport = target.viewport.clone()
     try {
       renderer.autoClear = false
-      if (previous) target.viewport.copy(previous.viewport)
+      if (previous && !film) target.viewport.copy(previous.viewport)
       renderer.setRenderTarget(target)
       for (const surface of surfaces) {
-        const { id, selected, placement } = surface
+        const { id, view } = surface
         const picture = pictures.get(id)
-        if (selected) {
-          const into = picture ?? createRenderTexture(owner, 'mirror/' + id, { width, height, colour: 'rgba8unorm' })
+        if (view) {
+          const into = picture ?? createRenderTexture(owner, 'mirror/' + id, { ...size, colour: 'rgba8unorm' })
           pictures.set(id, into)
-          renderView(owner, into, reflectedView(frame.camera, placement, frame.draws.projection))
+          renderView(owner, into, view)
         }
         plane.draw(surface, pipelines.frameLook()!.air.sky.horizon, picture)
       }
     } finally {
+      target.viewport.copy(viewport)
       renderer.setRenderTarget(previous)
-      renderer.autoClear = auto
+      renderer.autoClear = autoClear
     }
   }
   const { shutdown, release } = stage
@@ -115,6 +119,7 @@ export function installMirrors(stage: Surface, available: () => number) {
     shutdown()
   }
   stage.release = () => {
+    planarPass.delete(owner)
     clear()
     release()
   }

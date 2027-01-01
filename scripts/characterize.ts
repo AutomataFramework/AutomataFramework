@@ -58,6 +58,11 @@ if (mode === '--planar' && output) {
   const frames: Record<string, unknown> = {}
   for (const renderer of ['webgpu', 'webgl2']) {
     const rows = JSON.parse(readFileSync(join(output, renderer + '-planar.json'), 'utf8'))
+    const modes = renderer === 'webgl2' ? ['modern-high', 'modern-high-hdr'] : ['modern-high']
+    for (const shot of modes) {
+      const { presented } = JSON.parse(readFileSync(join(output, renderer + '-' + shot + '.json'), 'utf8'))
+      rows.push({ lighting: 'physical', mode: shot, presented })
+    }
     for (const { lighting, mode: shot, presented } of rows) {
       frames[[renderer, lighting, shot].join('-')] = {
         status: 'provisional',
@@ -69,7 +74,7 @@ if (mode === '--planar' && output) {
       }
     }
   }
-  if (Object.keys(frames).length !== 18) throw Error('Capture both planar mirror boards before recording.')
+  if (Object.keys(frames).length !== 21) throw Error('Capture both planar mirror boards before recording.')
   writeFileSync(join(baseline, 'frames-m4b-5.snap'), JSON.stringify({ frames }, null, 2) + '\n')
 } else if (mode === '--particle-frames' && output) {
   const file = join(baseline, 'frames-m4b-7.snap')

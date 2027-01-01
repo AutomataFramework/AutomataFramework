@@ -86,7 +86,6 @@ export type Surface = Stage3D & {
   projection?: import('../cameras/camera.ts').CameraOverride
   views: {
     owner: import('@automataframework/core').RenderType<'owner'>
-    planar: Awaited<ReturnType<typeof openView>>['graph']['planar']
     pipelines: ReturnType<typeof selectLook3D>
     list(matrix: CameraMatrices['toPicture'], count: (name: string) => void): FrameView3D['draws']
     tail: RenderNode[]
@@ -252,7 +251,7 @@ export async function openSurface3D(
     ...inspection,
     ...controls,
     canvas,
-    views: { owner, list, pipelines, planar: graph.planar, tail: graph.tail, filters, now },
+    views: { owner, list, pipelines, tail: graph.tail, filters, now },
     fit,
     shakesItself: () => true,
     project3D: (point) => (matrix ? project(matrix, view, point) : { ...middle }),

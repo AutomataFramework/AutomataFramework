@@ -8,16 +8,18 @@ export const maskState = {
   depth: { test: true, write: true },
   stencil: { pass: 'replace', writeMask: 128 },
 } satisfies DrawState
+export const displayMask = { ...maskState, blend: 'none', depth: { test: true, write: false } } satisfies DrawState
 /** Test and clear the mirror bit, keeping all other stencil users intact. */
 export const sampleState = {
   blend: 'over',
   stencil: { compare: 'equal', pass: 'zero', readMask: 128, writeMask: 128 },
 } satisfies DrawState
 
+export const displaySample = { ...sampleState, blend: 'premultiplied' } satisfies DrawState
 /** Screen coordinates of the reflected camera reverse the horizontal axis. */
 export const mirrorShader: ShaderSource = {
   name: 'planar mirror',
-  features: ['PICTURE'],
+  features: ['PICTURE', 'DISPLAY'],
   parameters: [],
   inputs: [
     { name: 'transform', type: 'mat4' },
@@ -35,6 +37,7 @@ export const mirrorShader: ShaderSource = {
     const sides = image.sample(point.add(radius)).rgb.add(image.sample(point.sub(radius)).rgb)
     const diagonal = radius.mul(vec2(1, -1))
     const other = image.sample(point.add(diagonal)).rgb.add(image.sample(point.sub(diagonal)).rgb)
-    return { position, colour: vec4(colour.add(sides).add(other).mul(0.125), finish.w) }
+    const weight = choice.features.includes('DISPLAY') ? finish.w.mul(0.125) : 0.125
+    return { position, colour: vec4(colour.add(sides).add(other).mul(weight), finish.w) }
   },
 }

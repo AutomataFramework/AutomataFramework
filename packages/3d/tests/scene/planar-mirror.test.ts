@@ -7,7 +7,7 @@ import { createRenderTexture, mirror, releaseView, renderView } from '../../src/
 import { mirrorSurfaces, reflectedView } from '../../src/reflections/planar/camera.ts'
 import { resolveScene, scene3D } from '../../src/scene.ts'
 import type { Surface } from '../../src/stage/stage.ts'
-import { installViews } from '../../src/views/view.ts'
+import { clipProjection, installViews } from '../../src/views/view.ts'
 import { frame } from '../features/render-graph/frame.ts'
 
 const origin = { x: 0, y: 0, z: 0 }
@@ -61,6 +61,25 @@ for (const lens of [
       expect(main.y).toBeCloseTo(reflected.y, 3)
     }
   })
+
+test('upward orthographic views keep nearby water and skip a grazing reflection with no retained volume', () => {
+  const view = frame(640, 360)
+  const water = compose({ ...origin, z: -4 }, { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }, { x: 1, y: 1, z: 1 })
+  const camera = {
+    ...view.camera,
+    position3D: { ...origin, y: 2 },
+    target3D: { x: 0, y: 2 + Math.tan(Math.PI / 36), z: -1 },
+    projection: { type: 'orthographic' as const, height: 6 },
+  }
+  const main = projection(camera, [640, 360], viewport)
+  expect(project(main, viewport, { ...origin, z: -4 }).visible).toBe(true)
+  const reflected = reflectedView(camera, water, main)
+  expect(clipProjection(reflected.projection, reflected.clip)).toBe(true)
+  for (const y of [0.25, -0.25]) expect(project(reflected.projection, viewport, { x: 0, y, z: -4 }).visible).toBe(y > 0)
+  const grazing = { ...camera, position3D: { ...origin, y: 3 }, target3D: { x: 0, y: 3, z: -1 } }
+  const edge = reflectedView(grazing, water, projection(grazing, [640, 360], viewport))
+  expect(clipProjection(edge.projection, edge.clip)).toBe(false)
+})
 
 const surface = (id: string, x: number, width: number) => ({
   id,

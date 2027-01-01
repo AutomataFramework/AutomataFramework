@@ -6,7 +6,7 @@
 
 - Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.
 
-<!-- Public API: 8a78c9d355543122ef54692a7fe9b344ac70c3fdaac1f7e1776de330a5dfaa9e -->
+<!-- Public API: 78c9257f0211157ebdca33f9237991a96abbfab01222fbd62d25d757697f388d -->
 
 ### Grass and foliage
 

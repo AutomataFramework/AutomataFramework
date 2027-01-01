@@ -25,6 +25,28 @@ for (const api of ['webgpu', 'webgl2'] as const)
         2,
       ),
     )
+    for (const row of board.film) {
+      writeFileSync(join(directory, api + '-' + row.mode + '.png'), Buffer.from(row.png, 'base64'))
+      const { png: _png, ...probes } = row
+      writeFileSync(join(directory, api + '-' + row.mode + '.json'), JSON.stringify(probes, null, 2))
+      expect(row.unchanged).toBe(true)
+      expect(row.source[0]!).toBeGreaterThan(110)
+      for (const [channel, value] of row.source.entries())
+        expect(Math.abs(row.reflected[channel]! - value)).toBeLessThanOrEqual(3)
+      expect(row.alpha).toBe(255)
+      expect(row.direct[0]!).toBeGreaterThan(110)
+      expect(row.overflow).toEqual(row.first)
+      for (const [channel, value] of [75, 137, 166, 255].entries())
+        expect(Math.abs(row.first[channel]! - value)).toBeLessThanOrEqual(1)
+      expect(row.depth).toBeCloseTo(1, 4)
+      if (api === 'webgpu' || row.mode === 'modern-high-hdr') {
+        expect(row.format).toBe('rgba16float')
+        expect(row.active.ambient?.length).toBeGreaterThan(0)
+        expect(row.active.temporal?.length).toBeGreaterThan(0)
+        expect(row.active).toEqual(row.baseline)
+        expect(row.trace).toEqual(expect.arrayContaining(['ambient-occlusion', 'temporal-aa', 'composite']))
+      }
+    }
     expect(errors).toEqual([])
     expect(board.api).toBe(api)
     expect(board.bytes).toEqual({ buffers: 0, textures: 0 })
@@ -41,6 +63,6 @@ for (const api of ['webgpu', 'webgl2'] as const)
         expect(point.count).toBeGreaterThan(20)
         expect(point.error).toBeLessThanOrEqual(1)
       }
-      expect(row.changes).toBe(0)
+      expect(row.changes + 0).toBe(0)
     }
   })

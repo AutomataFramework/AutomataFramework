@@ -16,10 +16,9 @@ export function reflectedView(camera: CameraView, world: Matrix4, main: Matrix4)
     subtract3D(point, scale3D(normal3D, 2 * (dot(point, normal3D) - offset)))
   // Preserve the main viewport, including asymmetric crops. Reverse x to restore handedness.
   const projection = main.slice()
-  const direction = transform(main, normal3D, 0)
-  const rows = [direction.x, direction.y, direction.z, direction.w]
+  const { x, y, z, w } = transform(main, normal3D, 0)
   for (const [column, factor] of [normal3D.x, normal3D.y, normal3D.z, -distance].entries()) {
-    for (const [row, delta] of rows.entries()) {
+    for (const [row, delta] of [x, y, z, w].entries()) {
       const index = column * 4 + row
       projection[index] = (main[index]! - 2 * factor * delta) * (row === 0 ? -1 : 1)
     }

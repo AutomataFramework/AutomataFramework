@@ -7,6 +7,8 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import { openRenderOwner } from '@automataframework/core/render'
+import { definitionOf } from '../../src/look-definition/definition.ts'
+import { fitLater } from '../../src/appearance/later/passes.ts'
 import { camera, clear3D, drawBox, module3D, render } from '../../src/index.ts'
 import { createLook, modern, vintage } from '../../src/look.ts'
 import { resolveScene, scene3D } from '../../src/scene.ts'
@@ -15,7 +17,8 @@ import { manifest } from '../lib/blockout/game.ts'
 import { picture, width, height } from './courtyard.ts'
 
 const origin = { x: 0, y: 0, z: 0 }
-function surface(water: boolean) {
+function surface(water: boolean, tinted = false) {
+  const material = { material3D: { material: 'water' } }
   const tilt = { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }
   return resolveScene(
     scene3D({
@@ -23,13 +26,17 @@ function surface(water: boolean) {
       kind: 'scene3D',
       id: 'gallery',
       objects: [
-        { id: 'small', position3D: { x: -3, y: 0, z: 0 }, components: { mirror3D: { size2D: [1, 1] } } },
+        {
+          id: 'small',
+          position3D: { x: -3, y: 0, z: 0 },
+          components: { mirror3D: { size2D: [1, 1] }, ...(tinted && material) },
+        },
         {
           id: 'large',
           ...(water && { rotation3D: tilt }),
           components: {
             mirror3D: { size2D: [4, water ? 6 : 3], strength: water ? 0.8 : 1 },
-            ...(water && { material3D: { material: 'water' } }),
+            ...((water || tinted) && material),
           },
         },
       ],
@@ -61,17 +68,29 @@ export async function board(api: 'webgpu' | 'webgl2') {
   const canvas = document.createElement('canvas')
   const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
   const allocations: string[] = []
+  // Reading the target set after presentation can rotate history to the next frame.
+  const get = owner.targets.get
+  const history = new Map<string, ReturnType<typeof get>>()
+  owner.targets.get = (name) => {
+    const target = get(name)
+    if (name === 'ambient' || name === 'resolved') history.set(name, target)
+    return target
+  }
+  let mirror: ReturnType<typeof owner.renderTexture> | undefined
   const allocate = owner.renderTexture
   owner.renderTexture = (name, size) => {
     if (name.startsWith('mirror/')) allocations.push(name + '/' + size.width + 'x' + size.height)
-    return allocate(name, size)
+    const target = allocate(name, size)
+    if (name === 'mirror/large') mirror = target
+    return target
   }
   let water = false,
     parallel = false,
     behind = false
   const marker = () => (water ? { x: 0.35, y: 1.5, z: 0 } : { x: 0.35, y: 0, z: 2 })
+  const physical = createLook(modern)
   const game = defineGame({
-    modules: [module3D({ looks: [createLook(vintage), createLook(modern)] })],
+    modules: [module3D({ looks: [createLook(vintage), physical] })],
     start: () => ({}),
     systems: {
       onPrepare: [
@@ -103,6 +122,7 @@ export async function board(api: 'webgpu' | 'webgl2') {
   })
   const { plan, content } = await engineFor(game).build({ content: null })
   const rows = []
+  const film = []
   {
     using renderer = await openRenderer(plan, {
       parent: document.body,
@@ -211,7 +231,85 @@ export async function board(api: 'webgpu' | 'webgl2') {
       for (const mode of ['perspective', 'orthographic', 'water'])
         // oxlint-disable-next-line no-await-in-loop -- Each shot owns the same canvas until readback.
         rows.push(await check(lighting, mode))
+    async function modernHigh(mode: string) {
+      water = parallel = behind = false
+      stage.looks!.setQuality('high')
+      stage.setLook('modern')
+      const passes = structuredClone(modern.passes)
+      Object.assign(passes.high, { reflections: 'planar', views: 1 })
+      stage.setLook({ ...modern, passes })
+      const scene = surface(false, true)
+      const finishes = scene.objects.map(({ components }) => components!.mirror3D as { strength: number })
+      for (const finish of finishes) finish.strength = 0
+      Object.assign(stage, { scene: undefined })
+      draw()
+      const original = owner.targets.get('depth')
+      Object.assign(stage, { scene })
+      draw()
+      const unchanged = original === owner.targets.get('depth')
+      const point = stage.project3D({ ...marker(), z: -2 })
+      const x = Math.floor(point.x / 2),
+        y = Math.floor(point.y / 2)
+      const buffers = async () => {
+        if (owner.targets.get('colour').description.format !== 'rgba16float') return {}
+        const sample = async (name: string, scale: number) =>
+          Array.from(await owner.read(history.get(name)!, { x: x * scale, y: y * scale }))
+        return { ambient: await sample('ambient', 1), temporal: await sample('resolved', 2) }
+      }
+      const baseline = await buffers()
+      history.clear()
+      for (const finish of finishes) finish.strength = 1
+      draw()
+      const first = await stage.readScreen3D()
+      const tint = (image: Uint8Array, position: Vector3D) => {
+        const projected = stage.project3D(position)
+        const offset = (Math.floor(projected.y) * width + Math.floor(projected.x)) * 4
+        return Array.from(image.slice(offset, offset + 4))
+      }
+      const pictureBytes = await owner.read(mirror!.texture)
+      draw()
+      const bytes = await stage.readScreen3D()
+      const offset = (y * mirror!.width + mirror!.width - 1 - x) * 4
+      const source = Array.from(pictureBytes.slice(offset, offset + 3))
+      const pixel = (y * 2 * width + x * 2) * 4
+      const reflected = Array.from(bytes.slice(pixel, pixel + 3))
+      const trace = stage
+        .trace3D()
+        .filter((row) => !row.skipped)
+        .map((row) => row.node)
+      const depth = (await stage.readTargets()).depth[pixel / 4]! + 0
+      const presented = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())).toHex()
+      return {
+        mode,
+        presented,
+        unchanged,
+        baseline,
+        active: await buffers(),
+        alpha: bytes[pixel + 3]! + 0,
+        first: tint(first, origin),
+        overflow: tint(bytes, { ...origin, x: -3 }),
+        direct: tint(bytes, marker()),
+        source,
+        reflected,
+        depth,
+        trace,
+        format: owner.targets.get('colour').description.format,
+        png: picture(bytes).png,
+      }
+    }
+    film.push(await modernHigh('modern-high'))
+    if (api === 'webgl2') {
+      // The default physical preset lowers WebGL2 to Low. Also exercise the float-capable film path.
+      const definition = definitionOf(physical)!
+      const original = definition.fit
+      try {
+        definition.fit = fitLater
+        film.push(await modernHigh('modern-high-hdr'))
+      } finally {
+        definition.fit = original
+      }
+    }
   }
   await owner.destroy()
-  return { api: owner.gpu.api, rows, bytes: owner.bytes() }
+  return { api: owner.gpu.api, rows, film, bytes: owner.bytes() }
 }

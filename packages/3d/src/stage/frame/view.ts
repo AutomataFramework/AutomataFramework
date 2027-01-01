@@ -1,3 +1,4 @@
+import { attachment } from '../../geometry/attachment.ts'
 import { meadowView } from '../../foliage/grass/meadow.ts'
 import { particleNodes } from '../../particles/nodes.ts'
 import { drawLimits } from '../../appearance/later/passes.ts'
@@ -24,6 +25,8 @@ import type { FrameHooks } from './listener.ts'
 import { mostLines, renderLines } from '../../appearance/lines.ts'
 import { distance3D, type Projection, type QualityLevel } from '@automataframework/core'
 import type { selectLook3D } from '../pipeline-select/select.ts'
+type DrawPlanar = (frame: FrameView3D) => void
+export const planarPass = attachment<RenderOwner, (scene: FrameView3D['draws']['scene']) => DrawPlanar | undefined>()
 export function frameView(
   { width, height, lines }: Pick<FrameView3D, 'width' | 'height' | 'lines'>,
   draws: FrameView3D['draws'],
@@ -64,10 +67,7 @@ export function graphView(
   destination?: import('@automataframework/core/render').RenderTexture,
 ) {
   const { targets, renderer } = owner
-  const planar: {
-    prepare?(scene: FrameView3D['draws']['scene']): boolean
-    draw?(frame: FrameView3D): void
-  } = {}
+  let reflect: DrawPlanar | undefined
   const head: RenderNode[] = []
   const tail: RenderNode[] = []
   let meadow: ReturnType<typeof meadowView>
@@ -126,13 +126,7 @@ export function graphView(
       owner.read(targets.get('owner')),
       owner.read(targets.get('depth')),
     ])
-    return {
-      width,
-      height,
-      colour,
-      owner: unpackOwner(labels),
-      depth: unpackDepth(packed),
-    }
+    return { width, height, colour, owner: unpackOwner(labels), depth: unpackDepth(packed) }
   }
   function resize(across: number, down: number) {
     const look = selection.selected()
@@ -166,7 +160,7 @@ export function graphView(
       state?.revision?.(),
     ])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
-    const layout = [orthographic, materialStencil, head.length, tail.length, width, height, across, down]
+    const layout = [orthographic, materialStencil, !!reflect, head.length, tail.length, width, height, across, down]
     const next = JSON.stringify([layout, scene, enabled, palettes?.key])
     if (next === key && graph) return
     close(sceneKey === scene)
@@ -179,6 +173,7 @@ export function graphView(
     nativeScreen.set(
       owner,
       !!destination ||
+        (film && !!reflect) ||
         enabled.some(
           (entry) =>
             entry.name === 'colourMatrix' ||
@@ -239,7 +234,6 @@ export function graphView(
   }
   return {
     controls,
-    planar,
     head,
     tail,
     shutdown: () => graph?.shutdown(),
@@ -263,12 +257,8 @@ export function graphView(
       const defaults = qualityPresets[level]
       const { unread, omitted } = passNotes3D(look, selection.passes(), defaults, takingPhoto, droppedPasses)
       const rows = [...traces]
-      rows[0] = {
-        ...rows[0]!,
-        unread,
-        splatSorts: splats?.splatSorts ?? 0,
-        splatOrderBytes: splats?.splatOrderBytes ?? 0,
-      }
+      const { splatSorts = 0, splatOrderBytes = 0 } = splats ?? {}
+      rows[0] = { ...rows[0]!, unread, splatSorts, splatOrderBytes }
       for (const { node, input, reason } of Object.values(omitted))
         if (!rows.some((row) => row.node === node))
           rows.push({
@@ -298,7 +288,7 @@ export function graphView(
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const passes = selection.passes()
       const materials = prepareMaterials(owner, draws, passes.materialPasses, drawLimits[level], activeLighting())
-      const reflect = planar.prepare?.(draws.scene)
+      reflect = planarPass.get(owner)?.(draws.scene)
       materialStencil = !!materials?.stencil || !!reflect
       droppedPasses = !!materials?.dropped
       try {
@@ -331,7 +321,7 @@ export function graphView(
         let pick: ReturnType<typeof pickingView> | undefined
         const rendered = meadow ? { ...frame, draws: meadow.append(draws) } : frame
         afterSolid.set(rendered, () => {
-          if (reflect) planar.draw?.(frame)
+          if (passes.post === 'screen') reflect?.(frame)
           pick = pickingView(owner, frame)
           phase = 'postSolid'
           try {
@@ -340,7 +330,7 @@ export function graphView(
             phase = 'final'
           }
         })
-        graph!.run(rendered)
+        graph!.run(rendered, passes.post === 'film' ? reflect : undefined)
         pick ??= pickingView(owner, frame)
         compose?.(output())
         hooks.beforePresent(frameTargets)

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Screen reflections on smooth surfaces
+
+- Set `passes.high.reflections` or `passes.ultra.reflections` to `screen` to reflect visible objects in polished surfaces. Misses keep environment lighting. All presets default to `off`. The `probes` and `planar` choices reserve their passes and report the fallback in the trace.
+
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
+
 ### U2f unified 3D engine gate
 
 - Try lighting, post, atmosphere, shadows and pixel controls on either preset at the One engine station in `/modern/` or `/looks/`. Look notes now report the same pass requirements for retro, physical and painted shading.

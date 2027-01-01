@@ -157,6 +157,8 @@
   "3d/tests/engine/painted-board.spec.ts / webgpu renders the four painted board scenes",
   "3d/tests/engine/post-board.spec.ts / webgl2 switches screen and film in place across all shading modes",
   "3d/tests/engine/post-board.spec.ts / webgpu switches screen and film in place across all shading modes",
+  "3d/tests/engine/reflections-board.spec.ts / webgl2 reflects the pillar only on the smooth floor",
+  "3d/tests/engine/reflections-board.spec.ts / webgpu reflects the pillar only on the smooth floor",
   "3d/tests/engine/shadows-water-board.spec.ts / webgl2 switches sun maps, lamp shadows and water in place",
   "3d/tests/engine/shadows-water-board.spec.ts / webgpu switches sun maps, lamp shadows and water in place",
   "3d/tests/engine/specular-aa-board.spec.ts / webgl2 modern stabilizes moving highlights and occludes corridor reflections",

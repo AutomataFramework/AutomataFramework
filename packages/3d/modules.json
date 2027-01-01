@@ -115,6 +115,8 @@
   "fog",
   "clouds",
   "environment",
+  "reflections/pyramid",
+  "reflections/screen",
   "render-graph/stages/atmosphere",
   "render-graph/stages",
   "look-definition",

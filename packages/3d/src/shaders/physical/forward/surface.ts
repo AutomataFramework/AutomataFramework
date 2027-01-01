@@ -1,9 +1,9 @@
 import { display, linear } from '../../encode/encode.ts'
-import { packLight } from '../../screen/sun.ts'
+import { packLight, reflectionSurface } from '../../screen/sun.ts'
 import { parallelEye } from '../../shared/view-position.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { drawEye } from '../frame/slots.ts'
-import { vec4 } from 'three/tsl'
+import { float, vec4 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import { gradeFilter, type ShaderContext, type ShaderInput } from '@automataframework/core/render'
 import type { Scalar, Triple } from '../../shared/records.ts'
@@ -30,19 +30,30 @@ export const projection = (context: ShaderContext, data: Lighting) =>
     ? (context.input('lightView') as Node<'mat4'>)
     : clipTransform(data.draw)
 
-type Fragment = { colour: Triple; alpha: Scalar; normal: Triple; rough: Scalar; point: Triple; prior: Triple }
+type Fragment = {
+  metal?: Scalar
+  colour: Triple
+  alpha: Scalar
+  normal: Triple
+  rough: Scalar
+  point: Triple
+  prior: Triple
+}
 export function surfaceResult(context: ShaderContext, data: Lighting, fragment: Fragment) {
   const { draw, film } = data
   const { colour: light, alpha, normal, rough, point, prior } = fragment
   const eye = data.orthographic ? parallelEye(film, point) : drawEye(draw)
   const fogged = (fogReader(context) ?? heightFog)(film, light, eye, point, data.direct)
+  const surface = context.choice.features.includes('REFLECTIVE')
+    ? reflectionSurface(normal, rough, fragment.metal ?? float(0), data.direct, fogged)
+    : undefined
   if (!context.choice.features.includes('HDR')) {
     const clip = clipTransform(draw).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
     const deband = context.choice.features.includes('DEBAND')
     const colour = display(fogged, alpha, (value) => gradeFilter.tone(filmRows(context.input), value, uv, deband))
     return context.choice.features.includes('SCREEN_NORMAL')
-      ? { colour, outputs: { normal: vec4(normal.mul(0.5).add(0.5), rough) } }
+      ? { colour, outputs: { normal: surface ?? vec4(normal.mul(0.5).add(0.5), rough) } }
       : { colour }
   }
   return {
@@ -52,7 +63,9 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
       velocity: context.choice.features.includes('UNLIT')
         ? vec4(2, 2, 0, 1)
         : vec4(velocity(draw, film, point, prior, data.orthographic), 0, 1),
-      normal: data.direct ? packLight(normal, rough, data.direct, fogged) : vec4(normal.mul(0.5).add(0.5), rough),
+      normal:
+        surface ??
+        (data.direct ? packLight(normal, rough, data.direct, fogged) : vec4(normal.mul(0.5).add(0.5), rough)),
     },
   }
 }

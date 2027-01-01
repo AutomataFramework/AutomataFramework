@@ -25,6 +25,7 @@ const switches = {
   localShadows: [0, 2],
   contactShadows: [0, 4],
   refraction: [false, true],
+  reflections: ['off', 'probes', 'screen', 'planar'],
   gridLines: [0, 240],
   vertexSnap: [undefined, 120],
   affineWarp: [undefined, 0.5],
@@ -112,6 +113,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
             try {
               expect(graph.names).toHaveLength(nodes.length)
               if (key === 'fogVolumes') expect(graph.names.includes('fog-volumes')).toBe(value !== 0)
+              if (key === 'reflections') expect(graph.names.includes('screen-reflections')).toBe(value === 'screen')
               const written = new Set<string>()
               for (const name of graph.names) {
                 const node = nodes.find((entry) => entry.name === name)!

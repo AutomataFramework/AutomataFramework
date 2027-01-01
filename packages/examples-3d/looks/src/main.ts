@@ -97,14 +97,16 @@ async function start() {
     const specular = query.get('specular')
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
+    const reflections = query.get('reflections') === 'screen'
     const volumes = query.get('volumes') === '1'
-    if (seams || distance || volumes || specular) {
+    if (seams || distance || volumes || specular || reflections) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
         if (tier !== 'low' && (specular === 'aa' || specular === 'bent')) {
           level.specularAntiAliasing = true
           level.specularOcclusion = specular === 'bent'
         }
+        if (reflections && (tier === 'high' || tier === 'ultra')) level.reflections = 'screen'
         if (volumes) level.fogVolumes = tier === 'low' ? 2 : 3
         if (seams) level.outlineSeams = true
         if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }

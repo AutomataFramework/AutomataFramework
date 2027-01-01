@@ -121,6 +121,8 @@
   "3d/tests/engine/atmosphere-board.spec.ts / webgpu switches sky, fog and clouds in the courtyard",
   "3d/tests/engine/atmosphere-views-board.spec.ts / webgl2 keeps the yard fog on the monitor and exposes each camera independently",
   "3d/tests/engine/atmosphere-views-board.spec.ts / webgpu keeps the yard fog on the monitor and exposes each camera independently",
+  "3d/tests/engine/depth-of-field-board.spec.ts / webgl2 resolves near, middle and far focal planes across all three looks",
+  "3d/tests/engine/depth-of-field-board.spec.ts / webgpu resolves near, middle and far focal planes across all three looks",
   "3d/tests/engine/detail-levels-board.spec.ts / webgl2 tiles both mesh levels on every step of a slow approach",
   "3d/tests/engine/detail-levels-board.spec.ts / webgpu tiles both mesh levels on every step of a slow approach",
   "3d/tests/engine/dual-look.spec.ts / courtyard / webgl2 repeats the modern Medium frame",

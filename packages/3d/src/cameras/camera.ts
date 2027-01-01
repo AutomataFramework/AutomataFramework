@@ -30,6 +30,12 @@ export type Shot = import('../camera-physical/schema.ts').CameraPresentation & {
   target3D: Vector3D
   up3D?: Vector3D
   projection?: Projection
+  /** Distance to the sharp plane in metres. Defaults to the distance to the target. */
+  focusDistance?: number
+  /** Lens blur from zero to one. */
+  focusStrength?: number
+  /** Marks a directed cutscene shot for photo-only passes. */
+  cutscene?: boolean
   fieldOfView?: number
   near?: number
   far?: number

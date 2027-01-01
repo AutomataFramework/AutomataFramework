@@ -2,6 +2,8 @@ import { field, type QualityLevel, type RenderType } from '@automataframework/co
 import { z } from 'zod'
 
 export type LaterPasses = {
+  /** Blur outside the focal plane for photos and cutscenes, or throughout play. */
+  depthOfField: 'off' | 'photo' | 'always'
   /** Maximum additional material draws per thing. */
   materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
@@ -34,6 +36,7 @@ export type LaterPasses = {
 }
 
 export const laterDefaults: LaterPasses = {
+  depthOfField: 'off',
   detailLevels: false,
   gpuCulling: false,
   gpuParticles: 0,
@@ -60,6 +63,8 @@ const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
+  const focus: z.ZodType<LaterPasses['depthOfField'], LaterPasses['depthOfField']> =
+    tier === 'low' ? z.literal('off') : tier === 'ultra' ? z.enum(['off', 'photo', 'always']) : z.enum(['off', 'photo'])
   const clouds: z.ZodType<LaterPasses['clouds'], LaterPasses['clouds']> =
     tier === 'low'
       ? z.literal('off')
@@ -79,6 +84,7 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'probes'])
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
+    depthOfField: field(focus.default('off'), { label: 'Depth of field' }),
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Indirect mesh culling',
@@ -139,6 +145,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   globalLight: supportsScreenLight,
+  depthOfField: floatTargets,
   sky: floatTargets,
   reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

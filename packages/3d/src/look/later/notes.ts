@@ -7,6 +7,7 @@ const passNotes = {
   detailLevels: engineOnly,
   gpuParticles: engineOnly,
   grassBlades: engineOnly,
+  depthOfField: allLights,
   post: allLights,
   fogModel: allLights,
   sunShadow: allLights,

@@ -8,6 +8,7 @@ import {
   type ScreenFilter,
   type FilterEntry,
 } from '@automataframework/core/render'
+import { depthOfField } from '../lens/focus/node.ts'
 import type { photoFilter } from './photo.ts'
 import type { RenderNode } from '../render-graph/types.ts'
 
@@ -29,11 +30,15 @@ export function screenFilters(
         step.filter = stock
   if (photo) steps.splice(steps.findLastIndex(({ filter }) => filter.space === 'scene') + 1, 0, photo.step)
   let enlarged = false
-  let output = 'screen'
+  const focus =
+    passes.depthOfField && passes.depthOfField !== 'off' ? depthOfField(owner, passes.depthOfField) : undefined
+  let output = focus?.node.name ?? 'screen'
   let original: string | undefined
   let photoFrame = false
-  const current = (name: string, takingPhoto: boolean) =>
-    name === 'photo' && original && (!takingPhoto || !photo?.active()) ? original : name
+  function current(name: string, takingPhoto: boolean) {
+    if (name === 'photo' && original && (!takingPhoto || !photo?.active())) name = original
+    return focus && name === focus.node.name && !focus.active() ? 'screen' : name
+  }
   const nodes = steps.map((item): RenderNode => {
     const source = output
     const appended = item === photo?.step
@@ -87,5 +92,6 @@ export function screenFilters(
     }
     return node
   })
+  if (focus) nodes.unshift(focus.node)
   return { nodes, output: () => current(output, photoFrame), warm: nodes.find((node) => node.name === 'photo') }
 }

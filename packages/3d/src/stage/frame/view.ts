@@ -105,7 +105,6 @@ export function graphView(
     targets.destroy()
   }
   const photo = photos ? photoFilter() : undefined
-  let takingPhoto = false
   let output: () => string
   let picture: ReturnType<typeof texture>
   const readScreen = () => owner.read(targets.get(output()))
@@ -256,7 +255,7 @@ export function graphView(
       if (!traces.length) return traces
       const look = { ...selection.look3D(), lighting: activeLighting() }
       const defaults = qualityPresets[level]
-      const { unread, omitted } = passNotes3D(look, selection.passes(), defaults, takingPhoto, droppedPasses)
+      const { unread, omitted } = passNotes3D(look, selection.passes(), defaults, droppedPasses)
       const rows = [...traces]
       rows[0] = {
         ...rows[0]!,
@@ -311,9 +310,8 @@ export function graphView(
           width: lines ? Math.max(1, Math.round((lines * width) / height)) : targets.width,
           height: lines || targets.height,
         }
-        takingPhoto = !!camera
         photo?.select(camera)
-        const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, takingPhoto)
+        const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, !!camera)
         detail = detailFrame(frame, selection, detail)
         const splatLod = selection.state()?.splatLod?.()
         splats = prepareSplats(frame, passes.translucentSplats, splatLod, selection.lessMotion())

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Depth of field
+
+- Set `depthOfField` to `photo` from Medium quality for photos and cutscenes, or `always` on Ultra for gameplay. All presets default to `off`.
+- Set the focus distance in metres and the strength from zero to one. A wider aperture blurs more of the foreground and background.
+
+<!-- Public API: 1cfde2eb20423796bc47824faa9e44a8a88e135300be89af57d23ded1da09e34 -->
+
 ### Camera atmospheres and exposure
 
 - Set `atmosphere` on a camera rig or second view to give it its own sky and fog. Add `atmosphereVolume3D` to a scene object to blend selected groups as the camera enters it. The baker still uses the scene atmosphere.

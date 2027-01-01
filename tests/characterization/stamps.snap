@@ -538,21 +538,33 @@
     "revision": "9deffa573d1ab9e91d0019a309e7d92bbc8d023d44c16262be7799e3db8a4a80"
   },
   "coplanar/built/inlay/colliders.json": {
-    "revision": "5128feeb6760318ff8cec00cdd7c094530717a2f3cef7ec05bb6c06af1016bc4"
+    "revision": "2467684037fcf6e13def2f4bbe1b69655a35c312f4752094422d6c6091a070a9"
   },
   "coplanar/built/inlay/light.bin": {
-    "lightHash3D": "498c610ccd7cee9598754dcf2447c19207f5bb3e2fdcc4e67d055bab5997d70c"
+    "lightHash3D": "56b1882a701512b804bb86cf71105a36fbadf5fda41785a9cae1a56315f429d0"
   },
   "coplanar/built/inlay/manifest.json": {
-    "revision": "5128feeb6760318ff8cec00cdd7c094530717a2f3cef7ec05bb6c06af1016bc4",
-    "sources.0.sha256": "9f267a644fa960ef390b18aabcdff1afe6ab2eb9ba029eb0c91a945098ea226c",
-    "outputs.0.sha256": "ca23b895e375394089cb5c2010d16fc625e6a407495a47f8b6b5c2dbebba2012",
-    "outputs.1.sha256": "8937c4e8d8cbf3cb0743c64c7aee41ed3b30fb6d80a654b23ac233f3fde446ce",
-    "outputs.2.sha256": "caf705da93fb7cebd4e44168e175125b2a248b4e42c4ffc55b72ea8f12c1ed35",
-    "outputs.3.sha256": "45d110808b16add448d2f92ac7beffbba59ca4d7079ee19b6a5a101f90545da5",
-    "sha256": "6559eb09c3c2b34c7ef865cdcfd49ee40668a7e111390d6d0a43be96a5bbcb8c"
+    "revision": "2467684037fcf6e13def2f4bbe1b69655a35c312f4752094422d6c6091a070a9",
+    "sources.0.sha256": "8e2ef503dd0f450e9d30726ccee1f52dcde268dd12513ec12401d6ffedeb5d40",
+    "sources.1.sha256": "44cf2756b3c79bcadc64c59964690248d6963836fca1b2020533e98e8639fae1",
+    "sources.2.sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+    "outputs.0.sha256": "9dba695c6f3d4ab171ad18504a979fca3a8321d1b128780a8c5c0a612982016e",
+    "outputs.1.sha256": "34244203816f22297f7d3a149f1b123ed7e324d386e1ec3bf766762a26584991",
+    "outputs.2.sha256": "268e1c6047cd8a80a1258147acb3a9c4a0340ee0de90819ac75f3367de328728",
+    "outputs.3.sha256": "84bab13c3bc556c61e49dd4422bedf5d47b0a69d07a293592387d16b726b3a4c",
+    "outputs.4.sha256": "6f49b944da49d0c0ca38f05e28a98984cb62b2adb80335fb81c3566d8971b822",
+    "sha256": "43b7af4e36e1134be40ee961abd54b66b279509e619b21423fd1cecf69208adc"
   },
   "coplanar/built/inlay/world.json": {
-    "revision": "5128feeb6760318ff8cec00cdd7c094530717a2f3cef7ec05bb6c06af1016bc4"
+    "revision": "2467684037fcf6e13def2f4bbe1b69655a35c312f4752094422d6c6091a070a9"
+  },
+  "coplanar/models/brass/manifest.json": {
+    "source.sha256": "2f3c030c427f3349a9e1cf39eeb25e3e52267c68b114728c441ad7881e5173bf",
+    "optionsHash": "b7d3661a5632f23ab3bcf0996862a240ea283436e5c570dea3350ec4cdb4195f",
+    "outputs.0.sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+    "outputs.1.sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+    "outputs.2.sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+    "outputs.3.sha256": "5ca80ebc4236e0c9949b46abe748a7704154db1488228946f749e23b3edbd665",
+    "outputs.4.sha256": "ee323801b3c61ed962e3c991cb3c7f5a803de06314ae9b2a1d0134cf2c1b4935"
   }
 }

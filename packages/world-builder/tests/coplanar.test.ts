@@ -7,6 +7,7 @@ import { readBuiltScene } from '@automataframework/3d/scene'
 import { bake as fingerprint } from '../../../scripts/characterization/bakes.ts'
 import { coarseBakeProfile, prepareCrate, prepareGallery, prepareInlay } from '../../../scripts/environment-examples.ts'
 import inlay from '../../examples-3d/coplanar/public/content/inlay.json' with { type: 'json' }
+import { preparePlacements } from '../src/asset-place/place.ts'
 import { resolveCoplanar } from '../src/coplanar/resolve.ts'
 import { bakeNavigationMesh3D } from '../src/navigation/mesh.ts'
 import {
@@ -52,9 +53,45 @@ test('shared edges, other planes and triangles of one piece stay put', () => {
   expect(resolveCoplanar(spans)).toEqual(spans)
 })
 
-function compile(coplanarCull?: boolean) {
+test('a collapsed triangle cannot win against a valid wall', () => {
+  const wall = face('wall', [point(0, 0), point(2, 0), point(0, 2)])
+  const collapsed = face('a', Array(3).fill(point(0.5, 0.5)))
+  for (const normal of [point(0, 0), wall.normal]) {
+    const spans = [{ ...collapsed, normal }, wall]
+    expect(resolveCoplanar(spans)).toEqual(spans)
+  }
+})
+
+test('adjacent sectors retain both back-to-back walls without shifting a vertex', () => {
+  const room = inlay.sectors[0]!
+  const other = {
+    ...room,
+    id: 'other',
+    loop2D: [
+      [0, -6],
+      [7, -6],
+      [7, 0],
+      [0, 0],
+    ],
+  }
+  const sectors = [room, other]
+  const off = compile(false, sectors)
+  const on = compile(true, sectors)
+  expect(buildSurfaces(on).shell).toEqual(buildSurfaces(off).shell)
+})
+
+test('static pieces cull a covered triangle and recess only the partial triangle by id', () => {
+  const wall = face('wall', [point(0, 0), point(2, 0), point(0, 2), point(2, 0), point(2, 2), point(0, 2)])
+  const meshes = [new Float32Array([0, 0, 0, 2, 0, 0, 2, 1, 0, 0, 0, 0, 2, 1, 0, 0, 2, 0])]
+  expect(resolveCoplanar([wall], [{ id: 'z', meshes }])).toEqual([wall])
+  expect(resolveCoplanar([wall], [{ id: 'a', meshes }])).toEqual([
+    face('wall', [point(2, 0, -0.001), point(2, 2, -0.001), point(0, 2, -0.001)]),
+  ])
+})
+
+function compile(coplanarCull?: boolean, sectors = inlay.sectors) {
   const bake = coplanarCull === undefined ? undefined : { coplanarCull }
-  const result = compileSectors(sectorsSchema.parse({ ...inlay, bake, navigationMesh: true }))
+  const result = compileSectors(sectorsSchema.parse({ ...inlay, sectors, bake, navigationMesh: true }))
   if (!result.ok) throw Error(result.problems[0]!.message)
   return result.value
 }
@@ -63,7 +100,12 @@ test('false equals omission, and enabling the cull only moves the rendered wall'
   const off = compile(),
     disabled = compile(false),
     on = compile(true)
-  const geometry = (plan: typeof on) => ({ world: buildWorld(plan), shell: buildSurfaces(plan).shell })
+  const cwd = join(root, 'packages/examples-3d/coplanar')
+  const { staticPieces } = preparePlacements(cwd, on)
+  const geometry = (plan: typeof on) => ({
+    world: buildWorld(plan),
+    shell: buildSurfaces(plan, [], staticPieces).shell,
+  })
   expect(disabled).toEqual(off)
   expect(geometry(disabled).shell).toEqual(geometry(off).shell)
   expect(lightHash(geometry(disabled))).toEqual(lightHash(geometry(off)))
@@ -78,7 +120,8 @@ test('false equals omission, and enabling the cull only moves the rendered wall'
   }
   expect(depths(off, 'room-0')).toEqual(new Float32Array(6))
   expect(depths(on, 'room-0')).toEqual(new Float32Array(6).fill(-0.001))
-  expect(depths(on, 'brass-2')).toEqual(depths(off, 'brass-2'))
+  const moving = { ...on, assets: on.assets.map((item) => ({ ...item, moving: true })) }
+  expect(buildSurfaces(on, [], preparePlacements(cwd, moving).staticPieces).shell).toEqual(geometry(off).shell)
 })
 
 function copyProject(directory: string, name: string) {
@@ -143,6 +186,10 @@ test('Node and Bun bake identical coplanar shells, lighting and metadata', () =>
     const cwd = copyProject(directory, 'coplanar')
     prepareInlay(cwd)
     const expected = Object.fromEntries(files(cwd))
+    const wall = (file: string) => readBuiltScene(expected[file]!).meshes.find((mesh) => mesh.owner === 3)!
+    const depth = (file: string) => wall(file).positions.filter((_, index) => index % 3 === 2)
+    expect(depth('inlay/shell.glb')).toEqual(new Float32Array(6).fill(-0.001))
+    expect(depth('unculled.glb')).toEqual(new Float32Array(6))
     rmSync(join(cwd, 'public/built'), { recursive: true })
     execFileSync(
       'node',

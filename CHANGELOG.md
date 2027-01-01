@@ -4,9 +4,9 @@
 
 ### Coplanar faces
 
-- Set `bake.coplanarCull` to `true` on a sector plan and rebuild. Where static faces share a plane, the lower ID wins. The builder removes fully covered triangles and recesses partially covered ones by one millimetre. Collision and navigation geometry stay unchanged. Leave the setting out or use `false` to keep the previous rendering.
+- Set `bake.coplanarCull` to `true` on a sector plan and rebuild. A lower-ID shell span or static model can cover a shell face on the same plane facing the same way. Opposite walls stay intact. The builder removes fully covered triangles and recesses partially covered ones by one millimetre. Collision and navigation geometry stay unchanged. Leave the setting out or use `false` to keep the previous rendering.
 
-<!-- Public API: 709eb58764ce57de154b725c96f060576bed943bced6ec9ce9aa55687fa57c6b -->
+<!-- Public API: 37f162cc6774bd284c3e98f65e90b8c96076bc9a25c0be7720e88b10ad3bfc99 -->
 
 ### Painted lighting and pass defaults
 

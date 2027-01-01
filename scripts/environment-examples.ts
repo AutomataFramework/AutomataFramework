@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
 const { quayCrate } = await import('./quay-crate.ts')
-const { prepareAsset, bakeLight, buildSurfaces, buildWorld, compileSectors, sectorsSchema } =
+const { prepareAsset, validatePlacements, bakeLight, buildSurfaces, buildWorld, compileSectors, sectorsSchema } =
   await import('../packages/world-builder/src/index.ts')
 const { buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/environment/build.ts')
 hook?.deregister()
@@ -23,7 +23,8 @@ export function prepareInlay(source: string) {
   const compiled = compileSectors(plan)
   if (!compiled.ok) throw Error(compiled.problems[0]!.message)
   const { shell } = buildSurfaces(compiled.value)
-  const light = bakeLight({ world: buildWorld(compiled.value), shell }, coarseBakeProfile)
+  const { geometry: assets } = validatePlacements(source, plan)
+  const light = bakeLight({ world: buildWorld(compiled.value), shell, assets }, coarseBakeProfile)
   writeFileSync(join(root, 'built/unculled.glb'), shell)
   writeFileSync(join(root, 'built/unculled.bin'), light)
   return result

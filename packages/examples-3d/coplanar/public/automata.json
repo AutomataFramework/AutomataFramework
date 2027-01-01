@@ -65,5 +65,14 @@
       "path": "screens/settings.json"
     }
   ],
-  "assets": []
+  "assets": [
+    {
+      "id": "brass",
+      "uid": "uid://5kgq0mp23e75f",
+      "kind": "model3D",
+      "sha256": "49559666264f15c6508df9c1ba73239bf81d9dcdb6a72ff615751db4fad88945",
+      "bytes": 4080,
+      "path": "models/brass/model.glb"
+    }
+  ]
 }

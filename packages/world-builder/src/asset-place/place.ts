@@ -1,3 +1,4 @@
+import type { StaticPiece } from '../coplanar/resolve.ts'
 import { boxTriangles } from './convex.ts'
 import { bakeDigest } from '@automataframework/3d/bake'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -55,14 +56,14 @@ function model(cwd: string, name: string) {
  * @param plan - Plan containing assets and sectors.
  */
 export function validatePlacements(cwd: string, plan: Pick<SectorsPlan, 'assets' | 'sectors'>) {
-  const { pieces: _pieces, ...result } = preparePlacements(cwd, plan)
+  const { pieces: _pieces, staticPieces: _staticPieces, ...result } = preparePlacements(cwd, plan)
   return result
 }
 export function preparePlacements(cwd: string, plan: Pick<SectorsPlan, 'assets' | 'sectors'>) {
   if ('kind' in plan) sectorsSchema.parse(plan)
   const models = new Map<string, ReturnType<typeof model>>()
-  const bodies: { id: string; fadeable: boolean; shapes: ReturnType<typeof placeModel3D>['shapes'] }[] = [],
-    geometry: Float32Array[] = []
+  const bodies: { id: string; fadeable: boolean; shapes: ReturnType<typeof placeModel3D>['shapes'] }[] = []
+  const staticPieces: StaticPiece[] = []
   const pieces = new Map<string, ArrayLike<number>[]>()
   const assets = (plan.assets ?? []).map((item) => {
     const prepared = models.get(item.asset) ?? model(cwd, item.asset)
@@ -74,11 +75,18 @@ export function preparePlacements(cwd: string, plan: Pick<SectorsPlan, 'assets' 
       const shape = placed.shapes[0]
       pieces.set(item.id, shape && 'size3D' in shape ? boxTriangles(shape) : placed.meshes)
     }
-    if (!item.moving) geometry.push(...placed.meshes)
+    if (!item.moving) staticPieces.push({ id: item.id, meshes: placed.meshes })
     if (camera) bodies.push({ id: item.id, fadeable: camera === 'props', shapes: placed.shapes })
     return Object.assign({}, item, { position3D, camera, class: kind })
   })
-  return { assets, bodies, geometry, pieces, sources: [...models.values()].flatMap((item) => item.sources) }
+  return {
+    assets,
+    bodies,
+    geometry: staticPieces.flatMap((piece) => piece.meshes),
+    pieces,
+    staticPieces,
+    sources: [...models.values()].flatMap((item) => item.sources),
+  }
 }
 function plans(cwd: string, name?: string) {
   const file = local(cwd, 'public/automata.json')

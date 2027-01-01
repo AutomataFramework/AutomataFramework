@@ -247,7 +247,7 @@ export declare function buildEnvironment(cwd: string, id?: string, profile?: Pro
 ### `buildSurfaces`
 
 ```typescript
-export declare function buildSurfaces(plan: CompiledSectors, far?: readonly string[]): { atlases: { region: string; density: number; size: number; charts: { id: string; x: number; y: number; width: number; height: number; lightmapUV: number[]; }[]; }[]; notices: string[]; owners: Record<string, number>; shell: Uint8Array<ArrayBuffer>; };
+export declare function buildSurfaces(plan: CompiledSectors, far?: readonly string[], pieces?: readonly StaticPiece[]): { atlases: { region: string; density: number; size: number; charts: { id: string; x: number; y: number; width: number; height: number; lightmapUV: number[]; }[]; }[]; notices: string[]; owners: Record<string, number>; shell: Uint8Array<ArrayBuffer>; };
 ```
 
 ### `buildWorld`

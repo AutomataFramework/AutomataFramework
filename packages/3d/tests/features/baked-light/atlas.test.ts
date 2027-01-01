@@ -119,7 +119,16 @@ test('every baked region matches the original RGBA pixels in both readers', asyn
         .update(await checkAtlas(tinted[0]!))
         .digest('hex'),
     ).toBe('bddc68d8dffa74b639ddf2318d00ff1530e7c15b28fc3b1d5e5251f97cb960d9')
-    const maps = files.filter((file) => file !== cove && file !== gallery).flatMap(regions)
+    const inlay = 'packages/examples-3d/coplanar/public/built/inlay/light.bin'
+    expect(files).toContain(inlay)
+    const brass = regions(inlay)
+    expect(brass).toHaveLength(1)
+    expect(
+      createHash('sha256')
+        .update(await checkAtlas(brass[0]!))
+        .digest('hex'),
+    ).toBe('cee1d166ef2e1bad404ec10b99604d38ec99d03056c816f60ae1ff7e13955f69')
+    const maps = files.filter((file) => file !== cove && file !== gallery && file !== inlay).flatMap(regions)
     expect(maps).toHaveLength(48)
     const hash = createHash('sha256')
     for (const pixels of await Promise.all(maps.map(checkAtlas))) hash.update(pixels)

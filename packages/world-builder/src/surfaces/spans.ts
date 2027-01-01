@@ -2,7 +2,7 @@ import type { SurfaceSpan3D } from './types.ts'
 import { normalize3D, cross, dot, subtract3D, type Vector3D } from '@automataframework/core'
 import { point3D, type CompiledSectors } from '../plan-compile/compile.ts'
 import type { Sector } from '@automataframework/3d/scene'
-import { resolveCoplanar } from '../coplanar/resolve.ts'
+import { resolveCoplanar, type StaticPiece } from '../coplanar/resolve.ts'
 import { unwrapLightmaps } from './pack.ts'
 import { subdivide } from './subdivide.ts'
 import { writeShell } from './write.ts'
@@ -87,10 +87,11 @@ export function surfaceSpans(plan: CompiledSectors) {
  * Builds surface geometry with lightmap coordinates.
  * @param plan - Compiled sector layout.
  * @param far - Regions treated as distant.
+ * @param pieces - Static placement IDs and world-space triangle meshes that can cover shell faces.
  */
-export function buildSurfaces(plan: CompiledSectors, far: readonly string[] = []) {
+export function buildSurfaces(plan: CompiledSectors, far: readonly string[] = [], pieces: readonly StaticPiece[] = []) {
   const { owners, spans: source } = surfaceSpans(plan)
-  const spans = plan.bake?.coplanarCull === true ? resolveCoplanar(source) : source
+  const spans = plan.bake?.coplanarCull === true ? resolveCoplanar(source, pieces) : source
   if (plan.bake?.cornerOcclusion) {
     for (const span of spans) {
       span.points = subdivide(span.points)

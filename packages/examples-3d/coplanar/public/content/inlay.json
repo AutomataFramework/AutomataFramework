@@ -34,29 +34,15 @@
           "material": "plaster"
         }
       }
-    },
-    {
-      "id": "brass",
-      "region": "room",
-      "use": "interior",
-      "walkable": false,
-      "loop2D": [
-        [2, -0.2],
-        [5, -0.2],
-        [5, 0],
-        [2, 0]
-      ],
-      "floor": 0.85,
-      "ceiling": 2.65,
-      "surfaces": {
-        "floor": {
-          "material": "brass"
-        },
-        "walls": {
-          "material": "brass"
-        }
-      }
     }
   ],
-  "openings": []
+  "openings": [],
+  "assets": [
+    {
+      "id": "brass",
+      "asset": "brass",
+      "sector": "room",
+      "position2D": [3.5, 0.03125]
+    }
+  ]
 }

@@ -4,7 +4,7 @@ type Polygon = Vector3D[]
 type Face = { points: Polygon; normal: Vector3D }
 const tolerance = 1e-8
 
-function hasArea(points: Polygon) {
+export function hasArea(points: Polygon) {
   if (points.length < 3) return false
   const origin = points[0]!
   for (let index = 2; index < points.length; index++) {
@@ -51,7 +51,7 @@ export function coverage(face: Face, winners: Face[]) {
   let remaining = [face.points]
   let touched = false
   for (const winner of winners) {
-    if (length3D(cross(face.normal, winner.normal)) > tolerance) continue
+    if (dot(face.normal, winner.normal) < 1 - tolerance) continue
     if (
       winner.points.some((point) => {
         const distance = dot(face.normal, subtract3D(point, face.points[0]!))

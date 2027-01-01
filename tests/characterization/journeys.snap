@@ -356,6 +356,8 @@
   "3d/tests/modern/fog.spec.ts / webgpu froxel fog reads height and stabilizes across resize",
   "3d/tests/modern/fog.spec.ts / webgpu froxel fog samples local probe colours across an orthographic sky",
   "3d/tests/modern/fog.spec.ts / webgpu froxel fog uses parallel sky rays and preserves bloom across silhouettes",
+  "3d/tests/modern/light-volumes-board.spec.ts / webgl2 clips beams, cones and halos at the courtyard walls",
+  "3d/tests/modern/light-volumes-board.spec.ts / webgpu clips beams, cones and halos at the courtyard walls",
   "3d/tests/modern/sky.spec.ts / WebGL2 without float targets draws a gradient without a table pass",
   "3d/tests/modern/sky.spec.ts / webgl2 keeps all eleven gradient presets pixel identical",
   "3d/tests/modern/sky.spec.ts / webgl2 rebuilds the scattering sky only when the sun or air changes",

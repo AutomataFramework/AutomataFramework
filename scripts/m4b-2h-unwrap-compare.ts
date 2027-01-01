@@ -34,7 +34,7 @@ const padding = 2
 const density = 16
 type Layout = { uv: Float32Array; faceCharts: Int32Array }
 
-function sharedEdges() {
+function meshEdges() {
   const edges = new Map<string, { first: number; second: number; length: number }>()
   for (const [face, { corners }] of faces.entries()) {
     for (const [index, start] of corners.entries()) {
@@ -47,13 +47,13 @@ function sharedEdges() {
       } else edges.set(key, { first: face, second: -1, length: distance3D(start, end) })
     }
   }
-  return [...edges.values()].filter((edge) => edge.second !== -1)
+  return edges.values()
 }
 
 function planarSpans() {
   const neighbours = faces.map((): number[] => [])
-  for (const { first, second } of sharedEdges()) {
-    if (dot(faces[first]!.normal, faces[second]!.normal) < 1 - 1e-10) continue
+  for (const { first, second } of meshEdges()) {
+    if (second === -1 || dot(faces[first]!.normal, faces[second]!.normal) < 1 - 1e-10) continue
     neighbours[first]!.push(second)
     neighbours[second]!.push(first)
   }
@@ -110,7 +110,8 @@ function measure({ uv, faceCharts }: Layout) {
   }
   let targetPixels = 0,
     pixels = 0,
-    error = 0
+    error = 0,
+    maxRelativeError = 0
   for (const [face, { area }] of faces.entries()) {
     const offset = face * 6
     const u = uv[offset]!,
@@ -121,16 +122,22 @@ function measure({ uv, faceCharts }: Layout) {
     assert(actual > 0 && expected > 0 && faceCharts[face]! >= 0)
     targetPixels += expected
     pixels += actual
-    error += Math.abs(actual - expected)
+    const difference = Math.abs(actual - expected)
+    error += difference
+    maxRelativeError = Math.max(maxRelativeError, difference / expected)
   }
-  let seamMetres = 0
-  for (const { first, second, length } of sharedEdges()) {
-    if (faceCharts[first] !== faceCharts[second]) seamMetres += length
+  let seamMetres = 0,
+    openMetres = 0
+  for (const { first, second, length } of meshEdges()) {
+    if (second === -1) openMetres += length
+    else if (faceCharts[first] !== faceCharts[second]) seamMetres += length
   }
   return {
     charts: new Set(faceCharts).size,
     stretchPercent: (100 * error) / targetPixels,
+    maxStretchPercent: 100 * maxRelativeError,
     seamMetres,
+    openMetres,
     packedPercent: (100 * pixels) / resolution ** 2,
     width,
     height,
@@ -138,15 +145,16 @@ function measure({ uv, faceCharts }: Layout) {
   }
 }
 
-function digest(uv: Float32Array) {
-  const bytes = Buffer.alloc(uv.byteLength)
+function serialize({ uv, faceCharts }: Layout) {
+  const bytes = Buffer.alloc(uv.byteLength + faceCharts.byteLength)
   uv.forEach((value, index) => bytes.writeFloatLE(value, index * 4))
-  return createHash('sha256').update(bytes).digest('hex')
+  faceCharts.forEach((chart, face) => bytes.writeInt32LE(chart, uv.byteLength + face * 4))
+  return bytes
 }
 
 const methods = [baker, threeUnwrap].map((run) => {
   const layout = run()
-  return { run, metrics: measure(layout), sha256: digest(layout.uv), seconds: [] as number[] }
+  return { run, metrics: measure(layout), bytes: serialize(layout), seconds: [] as number[] }
 })
 const warmups = 5
 const samples = 21
@@ -155,17 +163,20 @@ for (let trial = 1; trial < warmups + samples; trial++) {
     const start = performance.now()
     const layout = method.run()
     if (trial >= warmups) method.seconds.push((performance.now() - start) / 1000)
-    assert.equal(digest(layout.uv), method.sha256)
+    assert(serialize(layout).equals(method.bytes))
   }
 }
-for (const { run, seconds, metrics, sha256 } of methods) {
+for (const { run, seconds, metrics, bytes } of methods) {
   const sorted = seconds.toSorted((left, right) => left - right)
   console.log(
     JSON.stringify({
       method: run.name,
+      vertices: positions.length / 3,
       faces: faces.length,
       ...metrics,
-      sha256,
+      byteLength: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      bytes: process.argv.includes('--bytes') ? bytes.toString('base64') : undefined,
       seconds: { min: sorted[0], median: sorted[Math.floor(sorted.length / 2)], max: sorted.at(-1) },
     }),
   )

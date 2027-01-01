@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Camera atmospheres and exposure
+
+- Set `atmosphere` on a camera rig or second view to give it its own sky and fog. Add `atmosphereVolume3D` to a scene object to blend selected groups as the camera enters it. The baker still uses the scene atmosphere.
+- Set `physical` on a rig with aperture (f-number), shutter (seconds) and sensitivity (ISO) to replace automatic exposure. Omit it to keep the current meter.
+
+<!-- Public API: a6f2268feca99afa9e08044dc8016f530fdd7f2e1f6658e09c6fc0b9351f531d -->
+
 ### Lightmap filtering
 
 - Set `lightmapFilter` to `bicubic` at Medium or above to smooth baked shadows in physical, retro and painted lighting. All presets default to `bilinear`. Both filters read the same baked files.

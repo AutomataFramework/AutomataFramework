@@ -25,6 +25,8 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 async function start() {
   const query = new URLSearchParams(location.search)
+  const cameraSky = query.get('cameraSky')
+  const physical = query.get('exposure') === 'fixed' ? { aperture: 8, shutter: 1 / 250, sensitivity: 100 } : undefined
   const vertexLight = query.get('lighting') ?? query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
   const showcase = painted || vertexLight === 'lamps' || vertexLight === 'off'
@@ -182,7 +184,14 @@ async function start() {
             const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.44 : 0
             const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
             const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
-            studio.camera(renderer, { position3D, target3D, near: 0.1, far: 35 })
+            studio.camera(renderer, {
+              position3D,
+              target3D,
+              near: 0.1,
+              far: 35,
+              ...(cameraSky && skies.some((id) => id === cameraSky) && { atmosphere: cameraSky }),
+              ...(physical && { physical }),
+            })
             const poses = [...simulation.query(scene.pose)]
             for (const [i, id] of figures.entries())
               if (!background || i)

@@ -12,12 +12,17 @@ export function screenData3D(
   time: number,
   output: number[],
   stage = false,
+  exposure = 1,
 ) {
   const { atmosphere, bloom, lessMotion } = settings
   // An orthographic stage has its own clear colour. A sky behind it would brighten blended cards.
   const { top: zenith, horizon } = stage ? { top: [0, 0, 0], horizon: [0, 0, 0] } : atmosphere.sky
   const data = new Float32Array(20 * floatsPerRow)
-  gradeData3D(settings.grade ?? { sharpness: 0 }, { lessMotion: !!lessMotion, time }, data.subarray(screenOffset.film))
+  gradeData3D(
+    settings.grade ?? { sharpness: 0 },
+    { lessMotion: !!lessMotion, time, exposure },
+    data.subarray(screenOffset.film),
+  )
   data[screenOffset.toneMap] = -1
   data.set([0, 0, +bloom, 0])
   data.set(

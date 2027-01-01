@@ -25,7 +25,7 @@ export type ShotMask = {
 }
 export type { ShotSway } from './sway/state.ts'
 /** Frames a world target from a camera position with optional lens overrides. */
-export type Shot = {
+export type Shot = import('../camera-physical/schema.ts').CameraPresentation & {
   position3D: Vector3D
   target3D: Vector3D
   up3D?: Vector3D

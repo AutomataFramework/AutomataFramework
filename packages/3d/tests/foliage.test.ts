@@ -6,6 +6,8 @@ import { foliage } from '../src/scene/placed/foliage.ts'
 import { sectorsSchema } from '../src/scene/sectors/sectors.ts'
 import { passes } from '../src/appearance/passes.ts'
 import { modern, vintage, vintageLowPixel, vintageHighPixel } from '../src/look.ts'
+import { grassBlade } from '../src/foliage/grass/blades.ts'
+import { loadMeadow, meadows } from '../src/foliage/grass/meadow.ts'
 import { placements } from '../src/foliage/instances.ts'
 import { scatter, type Patch } from '../src/foliage/scatter.ts'
 import { windFrame } from '../src/look/weather/uniforms.ts'
@@ -48,6 +50,24 @@ test('a sector can opt into plants without changing an unplanted plan', () => {
     { collider: true },
   ])
     expect(foliage.safeParse({ ...plants, ...change }).success).toBe(false)
+})
+
+test('a grass image leaves the built-in blade available', async () => {
+  const state = {}
+  const plan = sectorsSchema.parse(example)
+  plan.sectors[0]!.components = { foliage3D: foliage.parse(plants) }
+  await loadMeadow(
+    [state],
+    {
+      content: [{ kind: plan.kind, id: plan.id, path: 'field.json' }],
+      assets: [{ id: 'grass', kind: 'image', path: 'grass.png' }],
+    },
+    async () => new Blob([JSON.stringify(plan)]),
+    () => {
+      throw Error('An image cannot supply a mesh')
+    },
+  )
+  expect(meadows.get(state)!.parts({ asset: 'grass', surface: 'mesh' })).toEqual([grassBlade()])
 })
 
 for (const [tier, cap] of [

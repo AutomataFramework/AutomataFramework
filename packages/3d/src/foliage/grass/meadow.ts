@@ -28,8 +28,8 @@ export async function loadMeadow(
   const patches = sectors.filter((sector) => sector.components?.foliage3D)
   if (!patches.length) return
   const blade = grassBlade()
-  const models: Parts = (shape) =>
-    shape.asset === 'grass' && !manifest.assets.some(({ id }) => id === 'grass') ? [blade] : parts(shape)
+  const hasGrassModel = manifest.assets.some(({ id, kind }) => id === 'grass' && kind === 'model3D')
+  const models: Parts = (shape) => (shape.asset === 'grass' && !hasGrassModel ? [blade] : parts(shape))
   for (const state of states) meadows.set(state, { patches, parts: models })
 }
 

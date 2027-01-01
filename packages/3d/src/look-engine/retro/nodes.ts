@@ -177,27 +177,25 @@ export function retroStages(
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
-        const surface = cache.bind(command, !!passes?.grassBlades)
-        const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = surface
-        const accepts = (flag: string) => source.features.includes(flag) && !surfaceFeatures.includes(flag)
-        if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) surfaceFeatures.push('ORTHOGRAPHIC')
-        if (clouds && !surfaceFeatures.includes('UNLIT') && accepts('CLOUD_SHADOW'))
-          surfaceFeatures.push('CLOUD_SHADOW')
+        const { geometry, source, inputs, id, castsShadow, features = [] } = cache.bind(command, !!passes?.grassBlades)
+        const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
+        if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
+        if (clouds && !features.includes('UNLIT') && accepts('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
         if (probe && source.features.includes('IBL')) {
-          surfaceFeatures.push(...probe.features)
+          features.push(...probe.features)
           Object.assign(inputs, probe.inputs)
         }
-        const painted = paint(source.features, surfaceFeatures, !!inputs.painted)
+        const painted = paint(source.features, features, !!inputs.painted)
         if (
           !probe &&
           passes?.sky === 'scattering' &&
-          !surfaceFeatures.includes('PAINTED') &&
+          !features.includes('PAINTED') &&
           source !== rain &&
           source.features.includes('SCATTERING_SKY')
         )
-          surfaceFeatures.push('SCATTERING_SKY')
-        if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
-        if (geometryGrid) surfaceFeatures.push(...geometryGrid.flags(source.features))
+          features.push('SCATTERING_SKY')
+        if (after && source.features.includes('LATE')) features.push('LATE')
+        if (geometryGrid) features.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
@@ -219,13 +217,13 @@ export function retroStages(
               features: [
                 'RETRO',
                 ...shadows.flags,
-                ...surfaceFeatures,
+                ...features,
                 ...(destination ? (after || command.blend ? destination.linear : destination.features) : []),
               ],
             },
             after
               ? lateState
-              : surfaceFeatures.includes('SORTED')
+              : features.includes('SORTED')
                 ? splatBlend
                 : { cull, ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
           )
@@ -252,9 +250,7 @@ export function retroStages(
                   'RETRO',
                   'DEPTH_ONLY',
                   ...shadows.flags.filter((flag) => flag === 'SHADOW_ATLAS'),
-                  ...surfaceFeatures.filter((feature) =>
-                    ['WIND', 'INSTANCES', 'LINEAR', 'ORTHOGRAPHIC'].includes(feature),
-                  ),
+                  ...features.filter((feature) => ['WIND', 'INSTANCES', 'LINEAR', 'ORTHOGRAPHIC'].includes(feature)),
                 ],
               },
               shadowOnly === 'front' ? { cull: 'back' } : {},

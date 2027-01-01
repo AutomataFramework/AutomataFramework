@@ -157,16 +157,8 @@ export function graphView(
     ])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
     const size = [width, height, across, down]
-    const next = JSON.stringify([
-      orthographic,
-      materialStencil,
-      head.length,
-      tail.length,
-      size,
-      scene,
-      enabled,
-      palettes?.key,
-    ])
+    const layout = [orthographic, materialStencil, head.length, tail.length]
+    const next = JSON.stringify([layout, size, scene, enabled, palettes?.key])
     if (next === key && graph) return
     close(sceneKey === scene)
     if (lighting !== 'plain') meadow = meadowView(state, level, passes.grassBlades)

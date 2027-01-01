@@ -154,7 +154,7 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
 function measured(
   owner: RenderOwner,
   now: () => number,
-  node: Pick<RenderNode, 'name' | 'when' | 'update' | 'droppedVolumes'>,
+  node: Pick<RenderNode, 'name' | 'when' | 'update' | 'droppedVolumes' | 'droppedLampPictures'>,
   steps: Step[] | undefined,
 ) {
   const { renderer } = owner
@@ -185,6 +185,8 @@ function measured(
     timer?.begin()
     try {
       node.update?.(frame)
+      const dropped = node.droppedLampPictures?.()
+      if (dropped?.length) trace.droppedLampPictures = dropped
       if (node.droppedVolumes) trace.droppedVolumes = node.droppedVolumes()
       if (node.name === 'atmosphere' && skyRebuilt.get(node)) trace.skyRebuilds = Number(skyRebuilt.get(node)!())
       for (const run of steps) {

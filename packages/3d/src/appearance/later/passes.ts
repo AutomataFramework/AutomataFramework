@@ -8,6 +8,8 @@ export type LaterPasses = {
   detailLevels: boolean
   /** Use compute to cull rigid meshes and issue indirect draws. */
   gpuCulling: boolean
+  /** Project spot masks and angular profiles for the first sixteen pictured lamps. */
+  lightCookies: boolean
   gpuParticles: number
   /** Maximum number of decorative plants across all sectors. */
   grassBlades: number
@@ -42,6 +44,7 @@ export type LaterPasses = {
 export const laterDefaults: LaterPasses = {
   detailLevels: false,
   gpuCulling: false,
+  lightCookies: false,
   gpuParticles: 0,
   grassBlades: 0,
   post: 'film',
@@ -92,6 +95,9 @@ export function laterFields(tier: QualityLevel) {
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Indirect mesh culling',
+    }),
+    lightCookies: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Spot profiles and cookies',
     }),
     gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
       label: 'Compute particles',
@@ -147,6 +153,9 @@ const supported: Record<keyof LaterPasses, Capability> = {
   grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
   gpuCulling: canCull,
+  // Both backends can sample the atlas unless the host reports a tighter per-pass budget.
+  lightCookies: ({ limits }) =>
+    !('spareTextureUnits' in limits) || (typeof limits.spareTextureUnits === 'number' && limits.spareTextureUnits > 8),
   gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,

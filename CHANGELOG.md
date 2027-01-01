@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Spot lights
+
+- Physical lighting now uses the inner and outer cone angles. At Medium and above, set `lightCookies` to project a grayscale `cookie` or apply an angular `profile` in any lit look. All presets leave pictures off. The trace names spots that exceed the sixteen-picture limit.
+
+<!-- Public API: 1c30b3d8eaaa61548ac4a0cf06f96c62a74333180232dc037a9356ef99d70185 -->
+
 ### Surface detail on 3D materials
 
 - Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.

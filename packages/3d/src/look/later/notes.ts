@@ -5,6 +5,7 @@ export const engineOnly = { plain: 'unread', engine: 'read' } as const
 const passNotes = {
   gpuCulling: engineOnly,
   detailLevels: engineOnly,
+  lightCookies: engineOnly,
   gpuParticles: engineOnly,
   grassBlades: engineOnly,
   post: allLights,

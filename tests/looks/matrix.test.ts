@@ -15,6 +15,7 @@ const switches = {
   globalLight: ['baked', 'probes', 'screen'],
   gpuCulling: [false, true],
   detailLevels: [false, true],
+  lightCookies: [false, true],
   gpuParticles: [0, 4096],
   grassBlades: [0, 2000],
   lightmapFilter: ['bilinear', 'bicubic'],

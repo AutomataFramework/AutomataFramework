@@ -41,7 +41,9 @@ async function start() {
   const comparing = query.get('station') === 'one-engine'
   const vertexLight = query.get('lighting') ?? query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
-  const showcase = painted || vertexLight === 'lamps' || vertexLight === 'off'
+  const masks = query.get('lightCookies')
+  const spots = masks === 'on' || masks === 'off'
+  const showcase = spots || painted || vertexLight === 'lamps' || vertexLight === 'off'
   const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
   const initialSky = cameraSky ?? query.get('atmosphere') ?? (painted ? 'night' : 'day')
   let sky = core.clamp(skies.indexOf(initialSky as (typeof skies)[number]), 0, skies.length - 1)
@@ -137,12 +139,24 @@ async function start() {
     const reflections = query.get('reflections') === 'screen'
     const volumes = query.get('volumes') === '1'
     const culling = query.get('gpuCulling') === '1'
-    if (recipe || seams || distance || volumes || specular || reflections || globalLight || culling || shadows) {
+    if (
+      spots ||
+      recipe ||
+      seams ||
+      distance ||
+      volumes ||
+      specular ||
+      reflections ||
+      globalLight ||
+      culling ||
+      shadows
+    ) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
         if (shadows === 'static') level.staticSunShadow = true
         if (shadows === 'soft' && (tier === 'high' || tier === 'ultra')) level.softShadows = true
         if (shadows === 'capsule' && tier !== 'low') level.capsuleShadows = 8
+        if (tier !== 'low' && spots) level.lightCookies = masks === 'on'
         if (tier !== 'low' && culling) level.gpuCulling = true
         if ((tier === 'high' || tier === 'ultra') && (globalLight === 'probes' || globalLight === 'screen'))
           level.globalLight = tier === 'high' ? 'probes' : globalLight
@@ -190,6 +204,14 @@ async function start() {
           shadow: comparing,
           axis3D: floor ? at(0, -1, 0) : at(0, 0, -1),
           cone: { inner: 0.8, outer: 0.52 },
+          ...(spots && {
+            profile: [1, 1, 0.65, 0],
+            cookie: [
+              [1, 0, 1],
+              [1, 0, 1],
+              [0, 1, 0],
+            ],
+          }),
           flicker: { amount: 0.08, speed: 0.7, seed },
         }
       }),
@@ -287,11 +309,13 @@ async function start() {
         ],
       },
     })
-  const points = lamps.map(({ position3D }) =>
-    Object.assign(pointLight(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]), {
-      shadow: comparing,
-    }),
-  )
+  const points = spots
+    ? lighting(sky).lamps!
+    : lamps.map(({ position3D }) =>
+        Object.assign(pointLight(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]), {
+          shadow: comparing,
+        }),
+      )
   const controls = lookControls()
   let stage: studio.Stage3D
   const skies3D = await Promise.all(

@@ -119,6 +119,7 @@ test('atmosphere, global light, culling, particle and grass overrides are read i
       clouds: 'volume',
       globalLight: 'screen',
       gpuCulling: true,
+      lightCookies: true,
       gpuParticles: 4096,
       grassBlades: 2000,
     } as const
@@ -199,6 +200,7 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
     unread: [
       'gpuCulling',
       'detailLevels',
+      'lightCookies',
       'gpuParticles',
       'grassBlades',
       'staticSunShadow',

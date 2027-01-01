@@ -6,7 +6,14 @@
 
 - Set `globalLight` to `probes` on High or Ultra to sample the baked light field per pixel. Ultra also offers `screen` for colour bleed from nearby surfaces. It falls back to probes without compute. All presets keep `baked` by default.
 
-<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
+
+### Linked 3D materials
+
+- Set `materialPasses` on a quality tier to draw up to three additional materials with `nextPass`. The default is zero. Use `grow` and `faces` for an outline or a `farther` depth test for an occluded silhouette. Linked draws share the same instance values.
+- Content checks report file names and lines for missing materials, cycles and chains longer than three links.
+
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
 
 ### Specular anti-aliasing and baked reflection visibility
 

@@ -19,6 +19,7 @@ import { playerWords } from '../check-words/player-words.ts'
 import { multiplayerProblems } from '../check-words/players.ts'
 import { homeScreenProblems } from '../check-look/home-screen.ts'
 import { filterNotes } from '../check-content/filters.ts'
+import { passProblems } from '../check-content/render/passes.ts'
 import { volumeProblems } from '../check-content/render/volumes.ts'
 import { linkProblems } from '../check-content/render/links.ts'
 import { navigationNotes } from '../check-content/navigation.ts'
@@ -127,6 +128,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
     ...files.filter((file) => file.kind === 'theme').flatMap((file) => themeProblems(file.path, file.text, file.value)),
     ...(checked ? wordProblems(io.cwd, checked, files, gated.extensions) : []),
     ...(checked ? fileProblems(files, checked, gated.extensions) : []),
+    ...passProblems(files),
     ...(await volumeProblems(io.cwd, files)),
     ...(await linkProblems(io.cwd, files)),
     ...hudProblems(files, gated.extensions),

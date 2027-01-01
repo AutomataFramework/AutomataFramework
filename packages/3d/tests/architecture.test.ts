@@ -72,10 +72,18 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
+  if (part === 'light' && nested === 'spots') return 'light/spots'
+  if (part === 'lens' && nested === 'filters') return 'lens/filters'
   if (part === 'particles' && nested === 'compute') return 'particles/compute'
   if (part === 'material-draw' && nested === 'passes') return 'material-draw/passes'
   if (part === 'sky' && (nested === 'clock' || nested === 'gradient')) return 'sky/' + nested
-  if (part === 'look-engine' || part === 'reflections' || part === 'visibility' || part === 'global-light')
+  if (
+    part === 'look-engine' ||
+    part === 'reflections' ||
+    part === 'shadows' ||
+    part === 'visibility' ||
+    part === 'global-light'
+  )
     return part + '/' + nested
   if (part === 'bake' && (nested === 'stretch' || nested === 'surface')) return 'bake/' + nested
   return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
@@ -165,11 +173,15 @@ const drawingParts = new Set([
   'render-graph/passes',
   'render-graph/cards',
   'render-graph/execution',
+  'shadows/static',
+  'shadows/soft',
+  'shadows/capsule',
   'render-graph/stages/lighting',
   'sky',
   'fog/grid',
   'fog-volumes',
   'light-volumes',
+  'light/spots',
   'fog',
   'clouds',
   'environment',
@@ -185,6 +197,7 @@ const drawingParts = new Set([
   'render-graph/stages',
   'render-graph/shadows',
   'render-graph/sky',
+  'lens/filters',
   'filters',
   'stage/cards',
   'stage/shards',
@@ -236,7 +249,7 @@ test('each look loads only its own shader family, including lazy renderer import
   }
 })
 test('retro and physical shaders depend only on their own layers and shared helpers', () => {
-  const shared = ['geometry', 'encode', 'splat', 'screen', 'surface', 'figure-surface']
+  const shared = ['geometry', 'encode', 'splat', 'screen', 'surface', 'figure-surface', 'spots']
   const groups = [
     ['retro', 'painted', 'grid'],
     ['physical', 'film', 'fog', 'sky', 'water', 'occlusion'],
@@ -334,7 +347,15 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'render-graph',
               ...(file === join(source, 'sky/gradient/cube.ts') ? ['sky', 'geometry/attachment.ts'] : []),
               ...(file === join(source, part, 'nodes.ts') && part.startsWith('look-engine/')
-                ? ['clouds', 'environment', 'global-light/probes', 'look-engine/features']
+                ? [
+                    'clouds',
+                    'environment',
+                    'global-light/probes',
+                    'look-engine/features',
+                    'shadows/static',
+                    'shadows/soft',
+                    'shadows/capsule',
+                  ]
                 : []),
               'shaders',
               'look',
@@ -345,6 +366,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'look-definition',
               'surfaces/world.ts',
               'light/lamps.ts',
+              'light/spots',
               'figure-draw/render/shared.ts',
               'figure-draw/splats/buffers.ts',
               'figure-draw/splats/split.ts',

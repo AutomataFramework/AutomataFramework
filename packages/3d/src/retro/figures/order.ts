@@ -37,7 +37,7 @@ export function prepareMaterial3D(
   }
 }
 type Surface = ReturnType<typeof prepareMaterial3D>
-export function passes3D(surfaces: Surface[], settings: RetroSettings) {
+export function passes3D(surfaces: Surface[], settings: RetroSettings, opacityOf?: RetroSettings['opacity']) {
   const figure = figures3D(settings)
   return (frame: DrawList, shot: Shot, width: number, height: number, submit: (command: Command3D) => void) => {
     const air = air3D(settings.atmosphere, shot.position3D)
@@ -56,7 +56,7 @@ export function passes3D(surfaces: Surface[], settings: RetroSettings) {
     const clear: { centre: Vector3D; command: Command3D }[] = []
     for (const surface of surfaces) {
       const { vertices, material, name, centre, glowRegion, owner } = surface
-      const opacity = settings.opacity?.(owner) ?? 1
+      const opacity = settings.opacity?.(owner) ?? opacityOf?.(owner) ?? 1
       if (opacity <= 0) continue
       const data = uniforms3D()
       data.set(frame.projection)

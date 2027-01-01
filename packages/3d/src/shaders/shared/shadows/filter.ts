@@ -33,7 +33,15 @@ export const shadowInputs: readonly ShaderInput[] = [
   },
   { name: 'shadows', type: 'depth' },
 ] as const
+export type SunFilter = (...args: [...Parameters<typeof filtered>, gradient: Pair]) => Scalar
+
+// Light-space depth change per unit of texture uv, including the flipped vertical axis.
+export function receiverSlope(view: Node<'mat4'>, normal: Triple, scale: number) {
+  const axis = view.mul(vec4(normal, 0)).xyz
+  return axis.xy.mul(vec2(-scale, scale)).div(axis.z.abs().max(0.000001).mul(axis.z.lessThan(0).select(-1, 1)))
+}
 export type ShadowData = {
+  sunFilter?: SunFilter | undefined
   mode: 'map' | 'off' | 'cascades'
   orthographic: boolean
   lights: ReturnType<typeof physicalLightSlots>
@@ -44,7 +52,9 @@ export const shadowData = (
   orthographic = false,
   flags: readonly string[] = [],
   read: Rows = rows(input, 'lights'),
+  context?: ShaderContext & { sunFilter?: SunFilter },
 ): ShadowData => ({
+  sunFilter: context?.sunFilter,
   mode: flags.includes('SUN_MAP')
     ? 'map'
     : flags.includes('SUN_OFF') || flags.includes('NO_SHADOWS')
@@ -85,7 +95,7 @@ function filtered(shadows: TextureNode, size: Scalar, origin: Pair, uv: Pair, re
   })
   return total.div(float(width.mul(width)))
 }
-function cascade({ lights, shadows }: ShadowData, index: Index, point: Triple, normal: Triple) {
+function cascade({ lights, shadows, sunFilter }: ShadowData, index: Index, point: Triple, normal: Triple) {
   const size = lights.shadowSize,
     width = int(lights.filterWidth)
   const texel = lights.cascadeRadius(index).mul(2).div(size)
@@ -95,7 +105,10 @@ function cascade({ lights, shadows }: ShadowData, index: Index, point: Triple, n
   const clip = view.mul(vec4(point.add(normal.mul(texel.mul(slope).mul(0.85))), 1)).toVar()
   const uv = clip.xy.mul(vec2(0.5, -0.5)).add(0.5)
   const reference = clip.z.sub(float(0.11).div(size)).toVar()
-  return filtered(shadows!, size, tileOrigin(shadows!, size, index), uv, reference, width)
+  const origin = tileOrigin(shadows!, size, index)
+  return sunFilter
+    ? sunFilter(shadows!, size, origin, uv, reference, width, receiverSlope(view, normal, 0.125))
+    : filtered(shadows!, size, origin, uv, reference, width)
 }
 export const sunlight = (data: ShadowData, point: Triple, normal: Triple) =>
   Fn(() => {

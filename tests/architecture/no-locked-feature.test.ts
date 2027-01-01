@@ -4,6 +4,8 @@ import { modern } from '../../packages/3d/src/look.ts'
 import { passNotes3D, traceTable } from '../../packages/3d/src/look/notes.ts'
 
 test('only plain and engine select trace rules', () => {
+  for (const key of ['staticSunShadow', 'softShadows', 'capsuleShadows'] as const)
+    expect(traceTable[key], key).toEqual({ plain: 'unread', engine: 'read' })
   const locked = /(lighting|retro|physical|painted)/i
   for (const [key, row] of Object.entries(traceTable)) {
     expect(Object.keys(row).toSorted(), key).toEqual(['engine', 'plain'])
@@ -27,9 +29,15 @@ test('only probes report a pending reflection pass under engine lighting', () =>
   }
 })
 
-test('only plain leaves global light, culling, particles and grass unread', () => {
+test('only plain leaves light cookies, global light, culling, particles and grass unread', () => {
   for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
-    const settings = { globalLight: 'probes' as const, gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 }
+    const settings = {
+      lightCookies: true,
+      globalLight: 'probes' as const,
+      gpuCulling: true,
+      gpuParticles: 4096,
+      grassBlades: 2000,
+    }
     const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, ...settings })
     for (const key of Object.keys(settings)) expect(notes.unread.includes(key), key).toBe(lighting === 'plain')
   }

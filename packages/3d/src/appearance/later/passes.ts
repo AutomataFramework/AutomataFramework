@@ -8,6 +8,8 @@ export type LaterPasses = {
   detailLevels: boolean
   /** Use compute to cull rigid meshes and issue indirect draws. */
   gpuCulling: boolean
+  /** Project spot masks and angular profiles for the first sixteen pictured lamps. */
+  lightCookies: boolean
   gpuParticles: number
   /** Maximum number of decorative plants across all sectors. */
   grassBlades: number
@@ -19,6 +21,12 @@ export type LaterPasses = {
   fogModel: 'distance' | 'height'
   /** Directional shadow projection. */
   sunShadow: 'off' | 'map' | 'cascades'
+  /** Reuse static sun depth until the light, bounds or casters change. */
+  staticSunShadow: boolean
+  /** Widen the sun filter with distance from the blocker. */
+  softShadows: boolean
+  /** Maximum number of posed bone capsules casting directional shadows. */
+  capsuleShadows: number
   /** Maximum local fog volumes, limited to four with analytic fog. */
   fogVolumes: number
   volumetricFog: 'off' | 'froxel'
@@ -36,11 +44,15 @@ export type LaterPasses = {
 export const laterDefaults: LaterPasses = {
   detailLevels: false,
   gpuCulling: false,
+  lightCookies: false,
   gpuParticles: 0,
   grassBlades: 0,
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
+  staticSunShadow: false,
+  softShadows: false,
+  capsuleShadows: 0,
   materialPasses: 0,
   views: 0,
   sky: 'gradient',
@@ -52,6 +64,7 @@ export const laterDefaults: LaterPasses = {
   globalLight: 'baked',
   reflections: 'off',
 }
+const capsuleLimits = { low: 0, medium: 8, high: 16, ultra: 32 }
 const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
 export const drawLimits = { low: 150, medium: 300, high: 600, ultra: 2000 } as const
@@ -83,6 +96,9 @@ export function laterFields(tier: QualityLevel) {
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Indirect mesh culling',
     }),
+    lightCookies: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Spot profiles and cookies',
+    }),
     gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
       label: 'Compute particles',
       unit: 'count',
@@ -91,6 +107,14 @@ export function laterFields(tier: QualityLevel) {
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
+    staticSunShadow: field(z.boolean().default(false), { label: 'Cache static sun shadows' }),
+    softShadows: field((tier === 'low' || tier === 'medium' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Soft sun shadows',
+    }),
+    capsuleShadows: field(z.int().min(0).max(capsuleLimits[tier]).default(0), {
+      label: 'Bone shadows',
+      unit: 'count',
+    }),
     materialPasses: field(z.int().min(0).max(links[tier]).default(0), {
       label: 'Additional material passes',
       unit: 'count',
@@ -129,10 +153,16 @@ const supported: Record<keyof LaterPasses, Capability> = {
   grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
   gpuCulling: canCull,
+  // Both backends can sample the atlas unless the host reports a tighter per-pass budget.
+  lightCookies: ({ limits }) =>
+    !('spareTextureUnits' in limits) || (typeof limits.spareTextureUnits === 'number' && limits.spareTextureUnits > 8),
   gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,
+  staticSunShadow: () => true,
+  softShadows: () => true,
+  capsuleShadows: () => true,
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   volumetricFog: (gpu) => gpu.api === 'webgpu',
   lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

@@ -1,3 +1,4 @@
+import { pictureInputs } from '../spots/layout.ts'
 import { packAlbedo } from './albedo.ts'
 import { growth } from '../geometry/grow.ts'
 import type { ShaderSource } from '@automataframework/core/render'
@@ -30,8 +31,14 @@ function forward(name: Kind) {
   features.push('REFLECTIVE', 'SCREEN_ALBEDO', ...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   if (name === 'scene') {
-    features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES')
-    inputs.push({ name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' })
+    features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES', 'PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING')
+    inputs.push(
+      { name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' },
+      { name: 'heightMap', type: 'texture', feature: 'PARALLAX' },
+      { name: 'relief', type: 'vec2', feature: 'PARALLAX' },
+      { name: 'detailMap', type: 'texture', feature: 'DETAIL_MAP' },
+      { name: 'detailSize', type: 'f32', feature: 'DETAIL_MAP' },
+    )
   }
   if (name === 'mesh') {
     inputs.push(growth)
@@ -41,6 +48,8 @@ function forward(name: Kind) {
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
   if (name !== 'rain') {
+    features.push('SPOT_CONES', 'LAMP_PICTURES', 'DIRECT_LAMPS')
+    inputs.push(...pictureInputs)
     features.push('IBL', 'PROBE', 'MANUAL_PROBE', 'PANORAMA')
     inputs.push(
       { name: 'probe', type: 'vec4', feature: 'IBL' },
@@ -113,7 +122,7 @@ function forward(name: Kind) {
     link(mode: Mode, builder: Builder) {
       Object.defineProperty(modes, mode, { value: builder })
       features.push(mode, ...builder.features.filter((flag) => !features.includes(flag)))
-      if (!features.includes('SUN_OFF')) features.push('SUN_MAP', 'SUN_OFF', 'NO_SHADOWS', 'SHADOW_ATLAS')
+      if (!features.includes('SUN_OFF')) features.push('SUN_MAP', 'SUN_OFF', 'NO_SHADOWS', 'SHADOW_ATLAS', 'SOFT_SUN')
       if (mode === 'RETRO') {
         inputs.push({ name: 'sky', type: 'cube', feature: 'SCATTERING_SKY' })
         features.push('SCATTERING_SKY', 'FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')

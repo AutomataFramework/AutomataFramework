@@ -1,3 +1,7 @@
+import { spotPictures } from '../../light/spots/pictures.ts'
+import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
+import { shadowSource } from '../../shadows/soft/filter.ts'
+import { cacheCascades } from '../../shadows/static/cache.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
 import { ownerDraw } from '../../render-graph/order/owners.ts'
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
@@ -19,7 +23,7 @@ import { figureOffset, mapRows } from '../../shaders/shared/layout.ts'
 import { retroLightRows } from '../../shaders/retro/light/layout.ts'
 import { nativeColour } from '../../render-graph/geometry/read.ts'
 import { receivers } from '../../render-graph/shadows/receivers.ts'
-import { shadowSettings, shadowSource } from '../../render-graph/shadows/atlas.ts'
+import { shadowSettings } from '../../render-graph/shadows/atlas.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
 import { Scene } from 'three/webgpu'
 import { gradientBackdrop } from '../../render-graph/passes/backdrop.ts'
@@ -27,7 +31,7 @@ import { setInputs, setOwner, type RenderOwner } from '@automataframework/core/r
 import { environment as sceneEnvironment } from '../grid/grid.ts'
 import type { BuiltScene } from '../../draw/list.ts'
 import { passes3D, prepareMaterial3D } from '../../retro/figures/order.ts'
-import { environmentFlag, lighting3D } from '../../retro/light/sun.ts'
+import { atmosphereSun, environmentFlag, lighting3D } from '../../retro/light/sun.ts'
 import type { RetroSettings } from '../grid/settings.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/surfaces/cache.ts'
@@ -79,12 +83,15 @@ export function retroStages(
       prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures, lightmap?.(mesh)),
     ),
     settings,
+    scene?.opacity,
   )
   const solid = new Scene(),
     clear = new Scene()
   const nodes: RenderNode[] = []
   const setup = shadowSettings(passes ?? { ...qualityPresets.low, sunShadow: 'map' }, orthographic)
-  const shadows = receivers(owner, setup, settings.staged ?? settings.pointLights ?? [], nodes, !!destination?.water)
+  const spots = spotPictures(owner, setup, false)
+  const lamps = settings.staged ?? settings.pointLights ?? []
+  const shadows = receivers(owner, setup, lamps, nodes, !!destination?.water, cacheCascades)
   const opaque = meshPool(solid)
   const transparent = meshPool(clear)
   const late = new Scene()
@@ -108,6 +115,7 @@ export function retroStages(
           viewport,
           destination?.water ? 'water' : reflected ? 'reflected' : 'colour',
           destination?.water ? 'clear-and-water' : reflected ? 'reflection-blend' : 'forward',
+          capsuleBlock(setup.capsuleShadows, shadows.lights),
         )
   const { outputs = ['owner'], features: solidFeatures = [] } = destination ?? {}
   if (passes?.globalLight === 'screen') {
@@ -131,18 +139,7 @@ export function retroStages(
         lessMotion: !!settings.lessMotion,
         level: 'medium',
       },
-    () => {
-      const sun = settings.sun ?? settings.atmosphere.sun
-      if (sun && 'type' in sun) return { ...sun, direction: sun.direction3D }
-      return (
-        sun && {
-          direction: sun.direction3D,
-          linearColour: sun.colour,
-          lux: sun.lux ?? sun.strength * 100000,
-          ambient: settings.atmosphere.ambientStrength,
-        }
-      )
-    },
+    () => atmosphereSun(settings),
     () => settings.atmosphere.fog,
   )
   const { sky, clouds, fog } = airPass
@@ -172,7 +169,7 @@ export function retroStages(
         photo ? look?.still : look?.grown,
         settings.lessMotion,
       )
-      const lights = lighting3D(settings, camera.target3D, time, shadows.slots, setup.localShadows)
+      const lights = lighting3D(settings, camera.target3D, time, shadows.slots, setup.localShadows, spots.update)
       const sun = retroLightRows.sunDirectionStrength
       if (destination) {
         const matrix = destination.update(frame, lights.subarray(sun.x, sun.x + 4))
@@ -191,6 +188,7 @@ export function retroStages(
       function submit(command: Command3D, after = false) {
         const surface = cache.bind(command, !!passes?.grassBlades)
         const { geometry, source, inputs, id, castsShadow, features = [] } = surface
+        spots.bind(source.features, features, inputs)
         const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
         if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
         if (clouds && !features.includes('UNLIT') && accepts('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
@@ -244,22 +242,12 @@ export function retroStages(
           }
           const casterVisible = !after && views.length && castsShadow !== false && !command.blend
           if (casterVisible && source.features.includes('DEPTH_ONLY')) {
-            const depth = owner.programs.program(
-              source,
-              {
-                features: [
-                  'RETRO',
-                  'DEPTH_ONLY',
-                  ...shadows.flags.filter((flag) => flag === 'SHADOW_ATLAS'),
-                  ...features.filter((feature) => ['WIND', 'INSTANCES', 'LINEAR', 'ORTHOGRAPHIC'].includes(feature)),
-                ],
-              },
-              shadowOnly === 'front' ? { cull: 'back' } : {},
-            )
+            const depth = shadows.depth(source, features, shadowOnly === 'front')
             for (const [index, projection] of views.entries()) {
               if (!projection || (index < setup.shadowCascades && settings.shadows === false)) continue
               const caster = shadows.pools[index]!.add(geometry, depth.material)
               caster.renderOrder = 0
+              if (setup.staticSunShadow) caster.userData.fixed = !command.batch
               const values = draw.slice()
               values.set(projection)
               if (sheetBase(source) === splat)
@@ -288,6 +276,7 @@ export function retroStages(
       screen?.update(frame, time)
     },
     destroy() {
+      spots.destroy()
       volume?.destroy()
       shadows.destroy()
       for (const pool of pools) pool.destroy()
@@ -316,6 +305,7 @@ export function retroStages(
   })
   airPass.insert(nodes)
   const first = nodes.find((node) => !node.when)!
+  first.droppedLampPictures = spots.dropped
   const update = first.update
   first.update = (frame) => {
     lifecycle.update(frame)

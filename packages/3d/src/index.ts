@@ -1,3 +1,5 @@
+export { chromaticAberrationFilter } from './lens/filters/aberration.ts'
+export { lensFlareFilter } from './lens/filters/flare.ts'
 export { addEnvironmentLoaders, type EnvironmentMap } from './environment/loaders.ts'
 export { filterEnvironment, type FilteredEnvironment } from './environment/filter.ts'
 export { selectDetail, detailAssets, boxEdges } from './built-scene/card.ts'

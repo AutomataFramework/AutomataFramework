@@ -10,11 +10,15 @@ export const probeFallback = {
 const passNotes = {
   gpuCulling: engineOnly,
   detailLevels: engineOnly,
+  lightCookies: engineOnly,
   gpuParticles: engineOnly,
   grassBlades: engineOnly,
   post: allLights,
   fogModel: allLights,
   sunShadow: allLights,
+  staticSunShadow: engineOnly,
+  softShadows: engineOnly,
+  capsuleShadows: engineOnly,
   views: allLights,
   materialPasses: engineOnly,
   volumetricFog: {

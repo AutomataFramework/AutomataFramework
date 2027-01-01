@@ -1,3 +1,5 @@
+import { spotPictures } from '../../light/spots/pictures.ts'
+import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
@@ -9,7 +11,7 @@ import { paneSides } from '../../surfaces/world.ts'
 import { surfaceWeather } from '../../look/weather/uniforms.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
-import { drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
+import { cascadeOffset, drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
 import { materialOffset } from '../../shaders/physical/lighting/layout.ts'
 import { sceneOffset } from '../../shaders/physical/forward/layout.ts'
 import { Scene } from 'three/webgpu'
@@ -24,9 +26,8 @@ import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/g
 import { figures3D } from '../../physical/figures/splats.ts'
 import { cameraFrame3D } from '../surface/frame.ts'
 import { lights3D } from '../../physical/lights/lights.ts'
-import { shadowFlags, shadowSettings, shadowSource } from '../../render-graph/shadows/atlas.ts'
+import { shadowFlags, shadowSettings } from '../../render-graph/shadows/atlas.ts'
 import { depthView, sunMatrix3D } from '../../render-graph/shadows/matrices.ts'
-import { cascadeOffset } from '../../shaders/physical/frame/layout.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
 import { poseHistory3D, surfaceKindsChanged } from '../../physical/vertices/history.ts'
 import { intersects3D } from '../../physical/lights/bounds.ts'
@@ -103,19 +104,20 @@ export function physicalStages(
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
   let imageLight: ReturnType<typeof environment>
+  const spots = spotPictures(owner, passes, true)
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades)
-    const { inputs } = surface
-    if (command.shader === forward.scene) volume?.bind(surface.features!, inputs)
+    const { inputs, features } = surface
+    if (features) spots.bind(surface.source.features, features, inputs)
+    if (command.shader === forward.scene) volume?.bind(features!, inputs)
     if (imageLight && surface.source.features.includes('IBL')) {
-      surface.features?.push(...imageLight.features)
+      features?.push(...imageLight.features)
       Object.assign(inputs, imageLight.inputs)
     }
-    if (geometryGrid) surface.features?.push(...geometryGrid.flags(surface.source.features))
-    if (command.shader === forward.scene && bicubicLightmap(command.atlas, passes))
-      surface.features?.push('BICUBIC_LIGHTMAP')
-    if (command.shader === forward.scene && geometryGrid?.ditherFades) surface.features?.push('DITHER_FADES')
-    if (command.shader === forward.scene && geometryGrid?.blendFades) surface.features?.push('BLEND_FADES')
+    if (geometryGrid) features?.push(...geometryGrid.flags(surface.source.features))
+    if (command.shader === forward.scene && bicubicLightmap(command.atlas, passes)) features?.push('BICUBIC_LIGHTMAP')
+    if (command.shader === forward.scene && geometryGrid?.ditherFades) features?.push('DITHER_FADES')
+    if (command.shader === forward.scene && geometryGrid?.blendFades) features?.push('BLEND_FADES')
     Object.assign(inputs, {
       ...geometryGrid?.inputs,
       sky,
@@ -158,6 +160,7 @@ export function physicalStages(
     casters(index, layer) {
       const command = opaque[index]
       if (!command) return true
+      if (!command.data[sceneOffset.opacity]) return false
       if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
       const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
       return !light || intersects3D(command, light)
@@ -167,20 +170,19 @@ export function physicalStages(
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
+  first.droppedLampPictures = spots.dropped
   const refresh = first.update
   const close = first.destroy
   first.update = (frame) => {
-    const {
-      draws,
-      camera: { position3D: eye },
-    } = frame
+    const { draws } = frame
+    const eye = frame.camera.position3D
     vertexLightRequested.delete(draws)
     const { projection, data: values } = camera(draws.projection, eye, frame.camera.physical)
     geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()
     const next = environment(look?.air.environment)
-    if (next !== imageLight) {
+    if (spots.update(settings.points) || next !== imageLight) {
       imageLight = next
       built.length = 0
     }
@@ -307,6 +309,7 @@ export function physicalStages(
     currentSurfaces?.clear()
     cards.destroy()
     pool.destroy()
+    spots.destroy()
     close?.()
     destroy()
     if (!assets) cache.destroy()

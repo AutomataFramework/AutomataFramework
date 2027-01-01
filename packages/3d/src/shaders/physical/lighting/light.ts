@@ -2,6 +2,8 @@ import { sunVisibility } from '../../shared/shadows/visibility.ts'
 import { environmentSampler } from '../../shared/probe.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { cloudLight } from '../../shared/cloud.ts'
+import { lampSampler } from '../../spots/cookie.ts'
+import { coneStrength } from '../../spots/cone.ts'
 import { radialLighting } from '../../shared/radial.ts'
 import { lightingMode } from './layout.ts'
 import { contactLimit, contactRows } from '../../shared/layout.ts'
@@ -44,8 +46,10 @@ export function physicalLighting(context: ShaderContext) {
   const { input, choice } = context
   const limit = Number(choice.parameters.lights)
   return {
-    ...shadowData(input, choice.features.includes('ORTHOGRAPHIC'), choice.features),
+    ...shadowData(input, choice.features.includes('ORTHOGRAPHIC'), choice.features, undefined, context),
     cloud: cloudLight(context),
+    pictures: lampSampler(input, choice.features),
+    cones: choice.features.includes('SPOT_CONES'),
     radial: radialLighting(context),
     film: frame(input),
     draw: rows(input, 'draw'),
@@ -53,7 +57,7 @@ export function physicalLighting(context: ShaderContext) {
     sky: imageAt(input, 'sky'),
     direct: choice.features.includes('CONTACT') ? vec3(0).toVar() : undefined,
     prior: choice.features.includes('OCCLUSION') ? imageAt(input, 'previousAO') : undefined,
-    grid: limit > 4 ? recordAt(imageAt(input, 'grid')) : undefined,
+    grid: limit > 4 && !choice.features.includes('DIRECT_LAMPS') ? recordAt(imageAt(input, 'grid')) : undefined,
     limit,
   }
 }
@@ -257,11 +261,13 @@ export function localLights(data: Lighting, s: MaterialLight | FigureLight) {
           ? mix(base.mul(s.metal.oneMinus()), directLight(draw, s, direction, data.orthographic), 0.72)
           : base.mul(dot(normal, direction).max(0).mul(0.72).add(0.28))
       const gain = falloff.mul(falloff).mul(direction.y.max(0).mul(0.28).add(0.72)).div(radius.mul(radius).add(0.48))
+      const shaped = data.cones ? gain.mul(coneStrength(pointLight.cone, direction)) : gain
+      const strength = data.pictures ? shaped.mul(data.pictures(i, pointLight.cone, ray)) : shaped
       sum.addAssign(
         colour.rgb
           .mul(colour.w)
           .mul(brdf)
-          .mul(data.radial ? gain.mul(data.radial(pointLight.reserved, ray)) : gain)
+          .mul(data.radial ? strength.mul(data.radial(pointLight.reserved, ray)) : strength)
           .mul(localShadow(data, ray.negate(), normal, int(pointLight.shadowSlot))),
       )
     })

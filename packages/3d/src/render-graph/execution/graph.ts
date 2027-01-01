@@ -5,7 +5,7 @@ import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner, ShaderNode } from '@automataframework/core/render'
-import { building, computeGroups, computeEnabled, skyRebuilt } from '../building.ts'
+import { building, computeGroups, computeEnabled, skyRebuilt, staticCasters } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
 import { lateLayers, hasLate, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
@@ -154,7 +154,7 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
 function measured(
   owner: RenderOwner,
   now: () => number,
-  node: Pick<RenderNode, 'name' | 'when' | 'update' | 'droppedVolumes'>,
+  node: Pick<RenderNode, 'name' | 'when' | 'update' | 'droppedVolumes' | 'droppedLampPictures'>,
   steps: Step[] | undefined,
 ) {
   const { renderer } = owner
@@ -185,6 +185,8 @@ function measured(
     timer?.begin()
     try {
       node.update?.(frame)
+      const dropped = node.droppedLampPictures?.()
+      if (dropped?.length) trace.droppedLampPictures = dropped
       if (node.droppedVolumes) trace.droppedVolumes = node.droppedVolumes()
       if (node.name === 'atmosphere' && skyRebuilt.get(node)) trace.skyRebuilds = Number(skyRebuilt.get(node)!())
       for (const run of steps) {
@@ -209,6 +211,8 @@ function measured(
         )
       }
     }
+    const count = staticCasters.get(node)
+    if (count) trace.staticCasters = count()
     trace.cpuMilliseconds = now() - start
     trace.draws = info.drawCalls - drawCalls
     trace.triangles = info.triangles - triangles

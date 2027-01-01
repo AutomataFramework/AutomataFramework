@@ -1,3 +1,5 @@
+import { physicalEV100 } from '../../camera-physical/exposure.ts'
+import type { PhysicalCamera } from '../../camera-physical/schema.ts'
 import { filmOffset, filmLayout } from '../../shaders/shared/layout.ts'
 import type { PassSettings } from '../../appearance/types.ts'
 import type { Sun } from '../../sky/gradient/sky.ts'
@@ -15,22 +17,24 @@ export function cameraFrame3D(
   metered = false,
 ) {
   let index = 0
-  return (matrix: Float32Array, eye: Vector3D) => {
+  return (matrix: Float32Array, eye: Vector3D, physical?: PhysicalCamera) => {
     const { film = {}, water, lightAreas, sun } = settings
+    const manual = physical ? physicalEV100(physical) : film.manualEV100
+    const measured = metered && !physical
     const exposure =
-      film.manualEV100 !== undefined
-        ? 2 ** (referenceEV - film.manualEV100)
+      manual !== undefined
+        ? 2 ** (referenceEV - manual)
         : film.lighting
           ? areaExposure3D(eye, film.lighting.lux, lightAreas)
           : hdr
             ? 1
             : areaExposure3D(eye, sun?.lux ?? 100000, lightAreas)
-    const data = filmData3D(film, metered ? 1 : exposure)
+    const data = filmData3D(film, measured ? 1 : exposure)
     const projection =
       antiAliasing === 'temporal' && !film.lessMotion && film.jitter !== false
         ? jitter3D(matrix, width, height, index, data)
         : matrix.slice()
-    if (film.lighting) data[filmOffset.hasFixedExposure] = Number(!metered)
+    if (film.lighting || physical) data[filmOffset.hasFixedExposure] = Number(!measured)
     data[filmOffset.hasPreviousFrame] = Number(index++ > 0)
     data.set([width, height], filmOffset.size)
     data.set([eye.x, eye.y, eye.z, water?.height ?? 0], filmOffset.eye)

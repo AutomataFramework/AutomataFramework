@@ -283,13 +283,15 @@ export function graphView(
       level = quality
     },
     draw(
-      draws: DrawList,
+      draws: FrameView3D['draws'],
       shot: Shot,
       hooks: FrameHooks,
       projection?: Projection,
       compose?: (target: string) => void,
       camera?: PhotoSettings,
     ) {
+      const look = selection.frameLook()
+      if (look?.atCamera(shot, draws.scene) && !secondary) selection.state()?.configure?.(look)
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const passes = selection.passes()
       const materials = prepareMaterials(owner, draws, passes.materialPasses, drawLimits[level], activeLighting())
@@ -318,10 +320,8 @@ export function graphView(
         maskView(draws, shot)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
-        if (first) {
-          targets.forget()
-          first = false
-        }
+        if (first) targets.forget()
+        first = false
         let pick: ReturnType<typeof pickingView> | undefined
         const rendered = meadow ? { ...frame, draws: meadow.append(draws) } : frame
         afterSolid.set(rendered, () => {

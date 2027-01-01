@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Camera atmospheres and exposure
+
+- Set `atmosphere` on a camera rig or second view to give it its own sky and fog. Add `atmosphereVolume3D` to a scene object to blend selected groups as the camera enters it. The baker still uses the scene atmosphere.
+- Set `physical` on a rig with aperture (f-number), shutter (seconds) and sensitivity (ISO) to replace automatic exposure. Omit it to keep the current meter.
+
+<!-- Public API: f6d09c56fb552cf6d5222ef04d81af477addfdcff2072a2e312dc830a04c52a0 -->
+
 ### Five 3D material recipes
 
 - Try `outline-hull`, `outline-through-wall`, `hit-flash`, `rim-highlight` and `x-ray` at `/looks/?station=material-recipes`. Set `recipe` to choose one.

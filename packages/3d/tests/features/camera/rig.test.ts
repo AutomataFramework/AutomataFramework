@@ -32,6 +32,7 @@ import { cameraState3D } from '../../../src/camera-rig/rig.ts'
 import { plan as planCamera } from '../../../src/views/pane.ts'
 import { module3D, plainLook } from '../../../src/index.ts'
 import {
+  atmospherePresets,
   addCameraTargetSource,
   followTarget,
   giveFigures,
@@ -77,6 +78,7 @@ const path = {
 async function run(settings: object = {}, ...modules: Module[]) {
   const files = [
     path,
+    { ...atmospherePresets.day!, id: 'clear' },
     {
       format: 1,
       id: 'fixture',
@@ -135,6 +137,14 @@ async function run(settings: object = {}, ...modules: Module[]) {
     .build({ read })
   return createSimulation(plan, content, { players: 1, seed: 3 })
 }
+test('a resolved rig carries its lens settings without adding defaults to other rigs', async () => {
+  const physical = { aperture: 4, shutter: 0.01, sensitivity: 400 }
+  using configured = await run({ physical, atmosphere: 'clear' })
+  using standard = await run()
+  expect(cameraRig3D(configured, 'rig')).toMatchObject({ physical, atmosphere: 'clear' })
+  expect(cameraRig3D(standard, 'rig')).not.toHaveProperty('physical')
+})
+
 test('the headless rig faces north then east without changing the state hash', async () => {
   using simulation = await run()
   const initial = hashState(simulation)

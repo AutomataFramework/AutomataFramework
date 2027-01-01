@@ -1,3 +1,4 @@
+import { physicalEV100, referenceEV } from '../../camera-physical/exposure.ts'
 import { screenLight } from '../../global-light/screen/bounce.ts'
 import { lateCards } from '../late.ts'
 import { finishScreen } from '../finish.ts'
@@ -109,6 +110,7 @@ export function screenPost(
         time,
         [screenSize.width, screenSize.height, ...offset],
         stage || !viewport || passes?.sky === 'scattering' || (!!passes && passes.clouds !== 'off'),
+        viewport && camera.physical ? 2 ** (referenceEV - physicalEV100(camera.physical)) : 1,
       )
       screen.set(data.subarray(0, 36))
       screen[screenOffset.gridWidth] = width

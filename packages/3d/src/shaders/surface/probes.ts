@@ -3,7 +3,7 @@ import type { TextureNode } from 'three/webgpu'
 import { dot, float, int, Loop, normalize, smoothstep, vec3 } from 'three/tsl'
 import { recordAt, type Scalar, type Triple } from '../shared/records.ts'
 
-export function probeLight(context: ShaderContext, point: Triple, normal: Triple, sky: Scalar) {
+export function globalProbeLight(context: ShaderContext, point: Triple, normal: Triple, sky: Scalar) {
   const read = recordAt(context.input('indirect') as TextureNode)
   const unit = normalize(normal)
   const { x, y, z } = unit

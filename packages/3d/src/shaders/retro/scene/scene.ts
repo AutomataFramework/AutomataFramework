@@ -1,4 +1,4 @@
-import { probeLight } from '../../surface/probes.ts'
+import { globalProbeLight } from '../../surface/probes.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint } from '../../surface/specular/widen.ts'
@@ -162,7 +162,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       If(stockMaterial, () => {
         base.addAssign((filtered?.rough ?? wetRoughness(rough, wet.w)).oneMinus().mul(sheen))
       })
-    const bounce = indirect ? probeLight(context, world, axis, skyAccess!.x) : baked
+    const bounce = indirect ? globalProbeLight(context, world, axis, skyAccess!.x) : baked
     const irradiance = lighting(normal, bounce).toVar()
     const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
     const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)

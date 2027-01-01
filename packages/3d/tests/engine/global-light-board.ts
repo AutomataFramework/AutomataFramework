@@ -1,6 +1,6 @@
 import { Fn, float, vec3, vec4 } from 'three/tsl'
 import type { InputValue, RenderOwner } from '@automataframework/core/render'
-import { probeLight } from '../../src/shaders/surface/probes.ts'
+import { globalProbeLight } from '../../src/shaders/surface/probes.ts'
 import { probeVolume } from '../../src/global-light/probes/volume.ts'
 import { drawScreen, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { slab3D } from '../vintage/hall.ts'
@@ -68,7 +68,7 @@ async function wallSamples(owner: RenderOwner, field: ReturnType<typeof rooms>['
         inputs: [{ name: 'indirect', type: 'texture' }],
         build(context) {
           const sample = (z: number, normal: number, sky: number) =>
-            probeLight(context, vec3(0, 0, z), vec3(0, 0, normal), float(sky)).r.mul(0.5)
+            globalProbeLight(context, vec3(0, 0, z), vec3(0, 0, normal), float(sky)).r.mul(0.5)
           return {
             colour: Fn(() => {
               return vec4(sample(0, 0.1, 1), sample(0, -1, 1), sample(0, 1, 0), sample(1, 1, 1))

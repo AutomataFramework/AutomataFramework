@@ -1,4 +1,4 @@
-import { probeLight } from '../../surface/probes.ts'
+import { globalProbeLight } from '../../surface/probes.ts'
 import { sampleLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint, widenSpecular } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -125,7 +125,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       normal: fragmentNormal,
       point,
       perPixel,
-      ambient: perPixel ? probeLight(context, point, axis, sky.x) : ambient,
+      ambient: perPixel ? globalProbeLight(context, point, axis, sky.x) : ambient,
       corners: cornerOcclusion(context.choice.features),
       mode,
       sky: sky.x,

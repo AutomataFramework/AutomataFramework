@@ -62,11 +62,27 @@ export const board = (api: Api) =>
       { assets: [], content: [] },
       async () => new Blob([hdr([10, 52, 153, 128, 10, 52, 153, 128])]),
     )
-    const { graph, selection, problems, matrix, solid, shot, orphaned } = await courtyard(
+    const { graph, selection, problems, readHalf, matrix, solid, shot, orphaned } = await courtyard(
       owner,
       { looks: new Map(), atmospheres },
       floor(),
     )
+    async function capture(contact: boolean) {
+      const bytes = await graph.readScreen()
+      let darkened = 0
+      if (!contact) return { bytes, darkened }
+      const [hits, reflected, copy] = await Promise.all([
+        readHalf('reflection-hits'),
+        readHalf('reflected'),
+        readHalf('copy'),
+      ])
+      for (const image of [hits, reflected, copy])
+        if (image.some((word) => (word & 0x7c00) === 0x7c00)) problems.push('Non-finite reflection')
+      for (let i = 0; i < reflected.length; i += 4) if (copy[i]! < reflected[i]!) darkened++
+      for (let i = 0; i < bytes.length; i += 4)
+        if (bytes[i] === 255 && bytes[i + 1] === 0 && bytes[i + 2] === 255) throw Error('Magenta pixel')
+      return { bytes, darkened }
+    }
     selection.frame('high', false)
     graph.sync(selection, 'high')
     const results = []
@@ -74,14 +90,19 @@ export const board = (api: Api) =>
       graph.controls.resize(width, height)
       for (const lighting of ['physical', 'retro', 'painted'] as const) {
         const preset = lighting === 'physical' ? modern : vintage
-        for (const mode of ['default', 'off', 'screen', 'screen-env']) {
+        const modes = ['default', 'off', 'screen', 'screen-env']
+        // Physical lighting on WebGL2 fits to Low, which disables contact shadows.
+        if (lighting === 'retro' || (lighting === 'physical' && api === 'webgpu')) modes.push('contact')
+        for (const mode of modes) {
           const high = {
             ...preset.passes.high,
             antiAliasing: 'off' as const,
             exposure: 'areas' as const,
             bloom: 0,
             ambientOcclusion: 'off' as const,
-            contactShadows: 0 as const,
+            ...(mode === 'contact'
+              ? { post: 'film' as const, hdr: true, contactShadows: 8 as const }
+              : { contactShadows: 0 as const }),
             refraction: false,
             localShadows: 0,
             sunShadow: 'off' as const,
@@ -97,8 +118,10 @@ export const board = (api: Api) =>
           })
           graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
           // oxlint-disable-next-line no-await-in-loop -- Read this view before changing its attachments.
-          const bytes = await graph.readScreen()
+          const { bytes, darkened } = await capture(mode === 'contact')
           results.push({
+            darkened,
+            steps: selection.passes().contactShadows,
             lighting,
             mode,
             ...picture(bytes),

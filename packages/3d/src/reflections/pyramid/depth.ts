@@ -68,7 +68,7 @@ export function depthPyramid(owner: RenderOwner): RenderNode[] {
       name: 'visibility',
       reads: ['depth'],
       writes: [],
-      compute: 'required',
+      compute: 'optional',
       build(context) {
         for (const { name, source, first } of levels) {
           const step = visibilityStep(targets.get(source), targets.get(name), first)

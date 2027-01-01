@@ -7,6 +7,8 @@ import { createLook, modern, vintage, vintageHighPixel, vintageLowPixel } from '
 import { adaptLook3D } from '../src/look/adapter.ts'
 import { definitionOf, type ViewControls } from '../src/look-definition/definition.ts'
 import { passNotes3D } from '../src/look/notes.ts'
+import { createRenderGraph3D } from '../src/render-graph/execution/graph.ts'
+import { frame } from './features/render-graph/frame.ts'
 import { missingInputs, orderedNodes } from '../src/render-graph/order/order.ts'
 import { depthLevels, depthPyramid } from '../src/reflections/pyramid/depth.ts'
 
@@ -47,9 +49,37 @@ function fixture(api: 'webgpu' | 'webgl2') {
     bytes: () => ({ textures }),
     gpu: { api, name: api, features: new Set(['EXT_color_buffer_float']), limits: { maxTextureSize: 8192 } },
     globalUniforms: { declare() {}, set() {} },
-    renderer: { domElement: targets },
+    renderer: { domElement: targets, info: { frame: 0 }, getRenderTarget: () => null, setRenderTarget() {} },
   } as unknown as RenderOwner
 }
+
+test('visibility skips with a compute trace when the graph has no compute support', () => {
+  const source = fixture('webgpu')
+  const [visibility] = depthPyramid(source)
+  const owner = fixture('webgl2')
+  owner.targets.add('depth', { format: 'depth24plus' })
+  const graph = createRenderGraph3D(owner, [
+    {
+      name: 'geometry',
+      reads: [],
+      writes: ['depth'],
+      when: () => false,
+      build: (context) => ({ depth: context.read('depth') }),
+    },
+    visibility!,
+  ])
+  try {
+    expect(visibility!.compute).toBe('optional')
+    graph.run(frame(641, 361))
+    expect(graph.trace()).toContainEqual(
+      expect.objectContaining({ node: 'visibility', skipped: true, passes: 0, reason: 'Compute needs WebGPU.' }),
+    )
+  } finally {
+    graph.destroy()
+    owner.targets.destroy()
+    source.targets.destroy()
+  }
+})
 
 for (const api of ['webgpu', 'webgl2'] as const) {
   test(api + ' releases every depth level on resize and close', () => {

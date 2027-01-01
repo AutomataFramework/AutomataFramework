@@ -28,18 +28,23 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     expect(errors).toEqual([])
     expect(problems).toEqual([])
     for (const lighting of ['physical', 'retro', 'painted']) {
-      const [baseline, off, screen, environment] = results.filter((row) => row.lighting === lighting)
+      const [baseline, off, screen, environment, contact] = results.filter((row) => row.lighting === lighting)
       expect(off!.presented).toBe(baseline!.presented)
       expect(screen!.matte).toEqual(off!.matte)
       // Painted light gains its first sky sheen when reflections are enabled.
       if (lighting === 'painted') expect(screen!.miss.blue).toBeGreaterThan(off!.miss.blue)
       else expect(screen!.miss).toEqual(off!.miss)
       expect(screen!.glossy.red).toBeGreaterThan(off!.glossy.red + 40)
-      for (const row of [screen!, environment!]) {
+      for (const row of contact ? [screen!, environment!, contact] : [screen!, environment!]) {
         expect(row.active).toBe('screen')
         expect(row.orphaned).toEqual([])
         expect(row.glossy.red, lighting).toBeGreaterThan(row.glossy.blue + 20)
         expect(row.miss.darkest).toBeGreaterThan(0)
+      }
+      if (lighting === 'retro' || (lighting === 'physical' && api === 'webgpu')) {
+        expect(contact!.steps).toBe(8)
+        expect(contact!.darkened, lighting).toBeGreaterThan(0)
+        expect(contact!.matte).toEqual(screen!.matte)
       }
       expect(environment!.miss.blue).toBeGreaterThan(environment!.miss.red + 25)
     }

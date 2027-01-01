@@ -32,7 +32,8 @@ function forward(name: Kind) {
       Object.defineProperty(modes, mode, { value: builder })
       features.push(mode, ...builder.features.filter((flag) => !features.includes(flag)))
       if (mode === 'RETRO') {
-        features.push('FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')
+        inputs.push({ name: 'sky', type: 'cube', feature: 'SCATTERING_SKY' })
+        features.push('SCATTERING_SKY', 'FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')
         for (const matrix of ['currentView', 'priorView'])
           inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
       } else features.push('SCREEN_NORMAL')

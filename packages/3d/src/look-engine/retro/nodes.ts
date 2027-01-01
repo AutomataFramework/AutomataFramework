@@ -1,6 +1,6 @@
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
-import { cloudMap } from '../../clouds/shadow.ts'
+import { retroAtmosphere } from '../../render-graph/stages/atmosphere.ts'
 import { paintFrame } from '../../painted/settings.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'
@@ -10,7 +10,7 @@ import { surfaceWeather } from '../../look/weather/uniforms.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import type { PassSettings } from '../../appearance/types.ts'
 import { splatBlend } from '../../figure-draw/splats/buffers.ts'
-import { figureOffset, mapRows } from '../../shaders/shared/layout.ts'
+import { figureOffset, mapRows, filmOffset } from '../../shaders/shared/layout.ts'
 import { retroLightRows } from '../../shaders/retro/light/layout.ts'
 import { nativeColour } from '../../render-graph/geometry/read.ts'
 import { Scene } from 'three/webgpu'
@@ -49,7 +49,6 @@ export function retroStages(
     finish(nodes: RenderNode[], late: Scene): RenderNode[]
   },
 ): RenderNode[] {
-  const clouds = passes && passes.clouds !== 'off' ? cloudMap(owner) : undefined
   const weather = surfaceWeather(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
@@ -78,7 +77,28 @@ export function retroStages(
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const screen = destination ? undefined : screenPost(owner, settings, passes, orthographic, gridLines, late, viewport)
   const outputs = destination?.outputs ?? ['owner']
-  const sky = destination && !orthographic ? filmSky(outputs, !!passes?.hdr) : undefined
+  const airPass = retroAtmosphere(
+    owner,
+    passes,
+    !!destination && !!passes?.hdr,
+    outputs,
+    orthographic,
+    current,
+    () => {
+      const { sun } = settings
+      return (
+        sun && {
+          direction: sun.direction3D,
+          linearColour: sun.colour,
+          lux: sun.lux ?? sun.strength * 100000,
+          ambient: settings.atmosphere.ambientStrength,
+        }
+      )
+    },
+    () => settings.atmosphere.fog,
+  )
+  const { sky, clouds, fog } = airPass
+  const backdrop = !sky && destination && !orthographic ? filmSky(outputs, !!passes?.hdr) : undefined
   const shadow: RenderNode = {
     name: 'shadow',
     reads: [],
@@ -107,11 +127,12 @@ export function retroStages(
         const matrix = destination.update(frame, lights.subarray(sun.x, sun.x + 4))
         draws = { ...draws, projection: matrix }
       }
-      clouds?.update(
-        settings.atmosphere,
-        { x: lights[sun.x]!, y: lights[sun.y]!, z: lights[sun.z]! },
-        settings.lessMotion || photo ? 0 : (look?.seconds ?? time),
-      )
+      if (fog && airPass.grid) {
+        const { x, y, z } = camera.position3D
+        fog.lights.set(lights)
+        fog.film.set(draws.projection, filmOffset.projection)
+        fog.film.set([x, y, z], filmOffset.eye)
+      }
       const air = environment()
       lights[environmentFlag] = Number(!!air)
       const grid = cache.records(air?.offsets, !air?.immutable)
@@ -147,15 +168,19 @@ export function retroStages(
           lights,
           environment: grid,
           shadow: targets.get('shadow'),
+          ...(sky && { sky: sky.sky }),
         }
         const stencil = command.batch && batchStencil.get(command.batch)
         for (const cull of paneSides(!after && source === sceneShader && draw[mapRows.transmission.x]! > 0)) {
           const program = owner.programs.program(
-            source,
+            fog?.fogShader?.(source) ?? source,
             {
               features: [
                 'RETRO',
                 ...surfaceFeatures,
+                ...(passes?.sky === 'scattering' && source.features.includes('SCATTERING_SKY')
+                  ? ['SCATTERING_SKY']
+                  : []),
                 ...(destination ? (after || command.blend ? destination.linear : destination.features) : []),
               ],
             },
@@ -216,10 +241,11 @@ export function retroStages(
       if (orthographic) {
         for (let channel = 0; channel < 3; channel++) clearColour[channel] = draws.solid.background[channel]!
       }
-      if (sky) {
-        sky.update(settings.atmosphere)
-        solid.add(sky.mesh)
+      if (backdrop) {
+        backdrop.update(settings.atmosphere)
+        solid.add(backdrop.mesh)
       }
+      if (sky?.scattering && !orthographic) solid.add(sky.scattering.mesh)
       screen?.update(frame, time)
     },
     build: (context) =>
@@ -233,8 +259,8 @@ export function retroStages(
       }),
     destroy() {
       for (const pool of pools) pool.destroy()
-      sky?.material.dispose()
-      clouds?.destroy()
+      backdrop?.material.dispose()
+      sky?.sky.destroy()
       nativeColour.delete(owner)
       cache.destroy()
     },
@@ -259,5 +285,6 @@ export function retroStages(
       },
     },
   ]
+  airPass.insert(nodes)
   return destination ? destination.finish(nodes, late) : [...nodes, ...screen!.nodes]
 }

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Sky, fog and clouds across shading modes
+
+- Choose a scattering sky, distance or height fog, and layer or volume clouds with retro, painted or physical lighting. With height fog, set `volumetricFog` to `froxel` for light shafts on WebGPU. WebGL2 uses analytic height fog and a cloud layer. Every preset still starts with a gradient sky.
+
+<!-- Public API: 37f162cc6774bd284c3e98f65e90b8c96076bc9a25c0be7720e88b10ad3bfc99 -->
+
 ### Post-processing across shading modes
 
 - Set each quality tier's `post` to `screen` for keyed bloom and grading or `film` for exposure, bloom and tone mapping. Retro and painted looks default to screen. Physical looks default to film. Film falls back to screen when a required floating-point target is unavailable.

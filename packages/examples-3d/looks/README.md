@@ -5,6 +5,11 @@ High uses a half-resolution depth search. Ultra samples at full resolution. Both
 ambient darkening before the palette and screen effects. The marks under the watchmen are contact pools
 placed by the game and stay visible at every level.
 
+Open `/looks/?look=vintage&sky=scattering&fog=height&clouds=layer` at Medium or above.
+Add `&lighting=painted` to compare the same sky over painted surfaces. Try `fog=distance` or
+`fog=froxel`. High and Ultra also accept `clouds=volume`. WebGL2 falls back to analytic height
+fog and a cloud layer. Remove the parameters to return to the preset.
+
 Use Sky to cycle through Day, Dusk, Night and Rain. Look for the cobble texture under the lamps at Night
 and the sky reflected in puddles during Rain. The [lighting test](tests/lighting.spec.ts) checks the
 floor in both conditions and compares Day lightness between Vintage and Modern. The cobbles should

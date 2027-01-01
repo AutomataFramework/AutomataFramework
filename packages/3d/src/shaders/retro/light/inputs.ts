@@ -1,3 +1,4 @@
+import { fogReader } from '../../shared/fog.ts'
 import { vec3 } from 'three/tsl'
 import { cloudLight } from '../../shared/cloud.ts'
 import type { radialLighting } from '../../shared/radial.ts'
@@ -27,6 +28,11 @@ export function lightingInputs(context: ShaderContext | ShaderContext['input']) 
   const input = typeof context === 'function' ? context : context.input
   return {
     input,
+    fog: typeof context === 'function' ? undefined : fogReader(context),
+    sky:
+      typeof context !== 'function' && context.choice.features.includes('SCATTERING_SKY')
+        ? (input('sky') as TextureNode)
+        : undefined,
     linear: typeof context !== 'function' && context.choice.features.includes('FILM_LINEAR'),
     share: typeof context !== 'function' && context.choice.features.includes('SUN_SHARE') ? vec3(0).toVar() : undefined,
     cloud: typeof context === 'function' ? (_point: Triple, light: Scalar) => light : cloudLight(context),

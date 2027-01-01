@@ -8,6 +8,8 @@ import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
 const unifiedProgram = (line: string) =>
+  / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
+  line.includes(' | SCATTERING_SKY | ') ||
   / \| (FILM_LINEAR|SCREEN_NORMAL) \| /.test(line) ||
   (line.includes(' | modern clear and water | ') && line.includes(' | DISPLAY | ')) ||
   line.includes(' | PAINTED | ') ||

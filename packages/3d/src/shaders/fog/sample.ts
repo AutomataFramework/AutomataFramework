@@ -1,6 +1,5 @@
 import { Fn, distance, float, mix, screenUV, texture3D, uniform, vec3, vec4 } from 'three/tsl'
 import { Vector3, type Texture } from 'three/webgpu'
-import type { ShaderContext } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../shared/records.ts'
 
 type Film = { fogDensity: Scalar; fogFalloff: Scalar; fogColour: Triple }
@@ -26,7 +25,7 @@ export function analytic(film: Film, height: Scalar, eye: Triple, point: Triple,
   return vec4(film.fogColour.mul(transmission.oneMinus()), transmission)
 }
 
-export function fogSample(volume?: Texture) {
+export function fogSample(volume?: Texture, distanceOnly = false) {
   const parameters = uniform(new Vector3())
   const picture = volume && texture3D(volume)
   function fogAt(uv: Pair, depth: Scalar) {
@@ -34,17 +33,37 @@ export function fogSample(volume?: Texture) {
     const value = picture!.sample(vec3(uv, z.sub(0.5).div(parameters.z))).level(float(0))
     return mix(vec4(0, 0, 0, 1), value, z.min(1))
   }
-  function apply(film: Film, rgb: Triple, eye: Triple, point: Triple, direct?: Triple) {
+  const falloff = uniform(0)
+  function apply(
+    film: Omit<Film, 'fogFalloff'> & { fogFalloff?: Scalar },
+    rgb: Triple,
+    eye: Triple,
+    point: Triple,
+    direct?: Triple,
+  ) {
     return Fn(() => {
       const depth = distance(point, eye)
-      const fog = (picture ? fogAt(screenUV, depth) : analytic(film, parameters.x, eye, point, depth)).toVar()
+      if (distanceOnly) {
+        const transmission = depth.mul(film.fogDensity).negate().exp()
+        const shaded = rgb.toVar()
+        direct?.mulAssign(transmission)
+        return mix(film.fogColour, shaded, transmission)
+      }
+      const fog = (
+        picture
+          ? fogAt(screenUV, depth)
+          : analytic(
+              { fogDensity: film.fogDensity, fogColour: film.fogColour, fogFalloff: film.fogFalloff ?? falloff },
+              parameters.x,
+              eye,
+              point,
+              depth,
+            )
+      ).toVar()
       const shaded = rgb.toVar()
       direct?.mulAssign(fog.w)
       return shaded.mul(fog.w).add(fog.rgb)
     })()
   }
-  return { apply, parameters, picture }
-}
-export function fogReader(context: ShaderContext) {
-  return (context as ShaderContext & { fog?: ReturnType<typeof fogSample>['apply'] }).fog
+  return { apply, parameters, picture, falloff }
 }

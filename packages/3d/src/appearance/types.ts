@@ -26,7 +26,12 @@ export type LookSettings = {
   ditherFades?: boolean
   splatSky?: number
 }
-/** Controls shadow quality and the cost of rendering passes. */
+/**
+ * Controls shadow quality and rendering passes per tier. Retro, painted and physical lighting
+ * support gradient or scattering skies, distance or height fog and layer or volume clouds.
+ * Set volumetricFog to froxel with height fog for lit volumes on compute-capable devices.
+ * All presets start with a gradient sky.
+ */
 export type PassSettings = import('./later/passes.ts').LaterPasses & {
   /** Use 64 cells per channel for palette lookup, or zero for an exact search. */
   paletteTable: 0 | 64

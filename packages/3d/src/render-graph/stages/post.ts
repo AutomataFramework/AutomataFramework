@@ -1,4 +1,4 @@
-import type { FogView as View } from '../../fog/node.ts'
+import type { View } from './lighting/lighting.ts'
 import { filmCards, bloomChain } from '../cards/film.ts'
 
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'

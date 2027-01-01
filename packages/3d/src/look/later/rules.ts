@@ -33,7 +33,7 @@ export const traceTable: Record<Setting, Row> = {
   shadowTaps: { plain: 'read', retro: 'unread', physical: 'read' },
   lights: allLights,
   clusteredLights: { plain: 'read', retro: 'unread', physical: 'read' },
-  skyCubeSize: { plain: 'read', retro: 'unread', physical: 'read' },
+  skyCubeSize: allLights,
   lightFieldCoefficients: { plain: 'read', retro: 'unread', physical: 'read' },
   ambientOcclusion: allLights,
   contactShadows: post((passes, defaults) =>

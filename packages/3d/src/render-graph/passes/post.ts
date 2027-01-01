@@ -102,7 +102,12 @@ export function screenPost(
       }
       const stage = camera.projection.type === 'orthographic'
       const offset = gridOffset3D(draws.projection, width, height)
-      const data = screenData3D(settings, time, [screenSize.width, screenSize.height, ...offset], stage || !viewport)
+      const data = screenData3D(
+        settings,
+        time,
+        [screenSize.width, screenSize.height, ...offset],
+        stage || !viewport || passes?.sky === 'scattering' || (!!passes && passes.clouds !== 'off'),
+      )
       screen.set(data.subarray(0, 36))
       screen[screenOffset.gridWidth] = width
       screen[screenOffset.gridHeight] = height

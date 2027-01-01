@@ -139,7 +139,7 @@ const shadowSamples = (shadow: TextureNode, point: Triple, cosine: Scalar) =>
     return sum.div(9)
   })()
 
-export const visibility = ({ lights, shadow }: Lighting, world: Triple, cosine: Scalar) =>
+export const visibility = ({ lights, shadow }: Pick<Lighting, 'lights' | 'shadow'>, world: Triple, cosine: Scalar) =>
   Fn(() => {
     const point = lights.sunProjection.mul(vec4(world, 1)).xyz.mul(0.5).add(0.5).toVar()
     const visible = float(1).toVar()
@@ -182,11 +182,16 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
     const sunLight = tint.rgb.mul(sun.w).mul(cosine).mul(weight)
     const direct = sunLight.mul(data.cloud(world, visibility(data, world, cosine)))
     const shade = contactShade(lights, world, normal)
-    const daylight = ambient.mul(tint.w).add(direct)
+    const daylight = (data.sky ? ambient.mul(skyIrradiance(data.sky, normal)) : ambient).mul(tint.w).add(direct)
     const total = daylight.add(data.lamps ?? pointLights(data, world, normal))
     data.share?.assign(direct.div(total.max(vec3(0.000001))))
     return total.mul(shade)
   })()
+function skyIrradiance(sky: TextureNode, normal: Triple) {
+  const sample = (direction: Triple) => sky.sample(direction).level(float(0)).rgb.pow2().mul(4)
+  return mix(sample(vec3(0, 0, 1)), sample(vec3(0, 1, 0)), normal.y.max(0))
+}
+
 export const skyLight = Fn(([sky, tint]: [Triple, Triple]) => {
   const z = sky.y.abs().oneMinus().sub(sky.z.abs())
   const sign = vec2(sky.y.greaterThanEqual(0).select(1, -1), sky.z.greaterThanEqual(0).select(1, -1))

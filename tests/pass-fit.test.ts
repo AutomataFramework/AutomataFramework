@@ -121,7 +121,7 @@ test('only missing float targets lower scattering to the gradient', () => {
       { pass: 'sky', from: 'scattering', to: 'gradient' },
     ])
   }
-  expect(traceTable.sky).toEqual({ plain: 'unread', retro: 'unread', physical: 'read' })
+  expect(traceTable.sky).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
 })
 
 test('only compute draws froxels and the fallback preserves the height fog request', () => {

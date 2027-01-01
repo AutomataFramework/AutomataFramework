@@ -1,6 +1,6 @@
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
-import { cloudLayer } from '../../clouds/layer.ts'
+import { environmentSky } from '../../clouds/environment.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
@@ -25,7 +25,6 @@ import { lights3D } from '../../physical/lights/lights.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
 import { poseHistory3D } from '../../physical/vertices/history.ts'
 import { intersects3D } from '../../physical/lights/bounds.ts'
-import { scatteringSky, skyCubes3D } from '../../sky/gradient/cube.ts'
 import { skyClear3D, sunlight3D } from '../../sky/gradient/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../../physical/surface/scene.ts'
 import { neutral3D } from '../baked-light/atlas.ts'
@@ -87,43 +86,17 @@ export function physicalStages(
   if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
   const { cache, figure, meshes, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
-  const { hdr, shadowCascades, skyCubeSize } = passes
+  const { hdr, shadowCascades } = passes
   const lighting = lights3D(passes, settings)
-  const cube = skyCubes3D({})
-  const sky = owner.texture('sky', {
-    width: skyCubeSize,
-    height: skyCubeSize,
-    shape: 'cube',
-    format: 'rgba8unorm',
-    filter: 'linear',
-    mipLevels: Math.log2(skyCubeSize) + 1,
-    use: ['read'],
-  })
   const extra = linearForward(passes)
-  let previousGradient: ReturnType<typeof cube> | undefined
-  function upload(sun: typeof lighting.sun, target = sky, sample?: Parameters<typeof cube>[2]) {
-    const gradient = cube(skyCubeSize, sun, sample)
-    if (target !== sky) {
-      if (gradient === previousGradient) return
-      previousGradient = gradient
-    }
-    for (const { pixels, face, level } of gradient.faces)
-      if (target === sky || level === 0) target.write(pixels, { layer: face, mipLevel: level })
-  }
-  const clouds = passes.clouds === 'off' ? undefined : cloudLayer(owner, passes.clouds)
-  const input = () => {
-    const look = current?.()
-    return { look, scattering: look?.air.scattering, sun: sunlight3D(settings.sun) }
-  }
-  const gradient =
-    passes.sky === 'gradient'
-      ? (target: typeof sky, sample?: Parameters<typeof cube>[2]) => upload(sunlight3D(settings.sun), target, sample)
-      : undefined
-  const scattering =
-    clouds || !gradient
-      ? scatteringSky(sky, linearSky, forwardOutputs(passes, extra), input, clouds, gradient)
-      : undefined
-  const refreshSky = scattering ? undefined : upload
+  const { sky, scattering, refreshSky } = environmentSky(
+    owner,
+    passes,
+    linearSky,
+    forwardOutputs(passes, extra),
+    () => sunlight3D(settings.sun),
+    current,
+  )
   refreshSky?.(lighting.sun)
   const camera = cameraFrame3D(settings, passes, width, height)
   const history = poseHistory3D()
@@ -260,7 +233,7 @@ export function physicalStages(
               ...(orthographic ? ['ORTHOGRAPHIC'] : []),
               ...(linear ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
               ...(surface.features ?? []),
-              ...(clouds && !surface.features?.includes('UNLIT') && source.features.includes('CLOUD_SHADOW')
+              ...(scattering?.clouds && !surface.features?.includes('UNLIT') && source.features.includes('CLOUD_SHADOW')
                 ? ['CLOUD_SHADOW']
                 : []),
               ...(after && source.features.includes('LATE') ? ['LATE'] : []),

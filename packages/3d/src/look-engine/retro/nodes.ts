@@ -210,6 +210,7 @@ export function retroStages(
                 features: [
                   'RETRO',
                   'DEPTH_ONLY',
+                  ...shadows.flags.filter((flag) => flag === 'SHADOW_ATLAS'),
                   ...surfaceFeatures.filter(
                     (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
                   ),

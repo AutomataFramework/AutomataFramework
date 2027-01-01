@@ -83,10 +83,13 @@ export function skyCube(owner: RenderOwner, size: number) {
   resources.set(targets, active)
   active.set(size, cube)
   cube.users++
+  let released = false
   return {
     sky: cube.sky,
     upload: cube.upload,
     destroy() {
+      if (released) return
+      released = true
       if (--cube.users) return
       active.delete(size)
       if (!active.size) resources.delete(targets)

@@ -48,17 +48,32 @@ async function image(pixels: Uint8Array, previous?: Uint8Array) {
 
 export const board = (api: Api) =>
   withOwner(api, async (owner) => {
-    const courtyard = room('dusk-exterior', false)
-    const { built } = courtyard
-    const lamps = courtyard.lamps
-    for (const lamp of lamps) Object.assign(lamp, { shadow: true })
-    for (const side of [-1, 1])
-      built.meshes.push(slab3D(side * 1.6 - 0.25, 0, 0, 0.5, 1.45, 0.5, 'slate', built.meshes.length + 1))
+    const { built, lamps } = room('dusk-exterior', false)
+    // The original opaque lanterns would stand between each lamp and the wall.
+    const meshes = built.meshes.filter(
+      ({ positions, material }) =>
+        !(['brass', 'glow', 'iron'].includes(material ?? '') && Math.abs(positions[2]! + 1.14) < 0.3),
+    )
+    for (const lamp of lamps) {
+      const { x, y } = lamp.position3D
+      const z = -1.14
+      Object.assign(lamp, {
+        shadow: true,
+        range: 5,
+        power: { ...lamp.power, physical: 24000 },
+        position3D: { x, y, z },
+      })
+      const next = built.meshes.length + meshes.length
+      meshes.push(slab3D(x - 0.06, 0, z - 0.06, 0.12, 1.35, 0.12, 'brass', next))
+      meshes.push(slab3D(x - 0.07, 1.35, z - 0.07, 0.14, 0.14, 0.14, 'glow', next + 1))
+      meshes.push(slab3D(Math.sign(x) * 1.6 - 0.25, 0, 0, 0.5, 1.45, 0.5, 'slate', next + 2))
+    }
+    built.meshes = meshes
     const graph = graphView(owner, [], () => 0)
     const options = {
       lamps,
       time: () => 0,
-      sun: { direction3D: { x: -0.65, y: 0.8, z: -0.45 }, colour: [1, 0.94, 0.83] as const, strength: 0.8 },
+      sun: { direction3D: { x: -0.65, y: 0.8, z: -0.45 }, colour: [1, 0.94, 0.83] as const, strength: 0.4 },
     }
     const grid = createLook(vintage, { ...options, water: basin }),
       studio = createLook(modern, options)
@@ -103,6 +118,25 @@ export const board = (api: Api) =>
 
     type Shading = 'retro' | 'painted' | 'physical'
     const frames = new Map<string, Uint8Array>()
+    function region(current: string, reference: string, x: number, y: number, across: number, down: number) {
+      const after = frames.get(current)!
+      const before = frames.get(reference)!
+      let lit = 0,
+        original = 0,
+        darkened = 0,
+        maxLoss = 0
+      for (let row = y; row < y + down; row++)
+        for (let column = x; column < x + across; column++) {
+          const i = (row * width + column) * 4
+          const brightness = (pixels: Uint8Array) => pixels[i]! + pixels[i + 1]! + pixels[i + 2]!
+          const loss = brightness(before) - brightness(after)
+          lit += brightness(after)
+          original += brightness(before)
+          maxLoss = Math.max(maxLoss, loss)
+          if (loss > 18) darkened++
+        }
+      return { ratio: lit / original, darkened, maxLoss }
+    }
     async function capture(lighting: Shading, name: string, changes: Partial<PassSettings>, reference?: string) {
       const preset = lighting === 'physical' ? modern : vintage
       const medium = { ...preset.passes.medium, ...changes }
@@ -110,6 +144,8 @@ export const board = (api: Api) =>
         ...preset,
         lighting,
         gridLines: 0,
+        atmosphere: lighting === 'retro' ? 'vintage-night' : preset.atmosphere,
+        painted: { vertexLamps: false, lampFalloff: 1.5 },
         passes: { ...preset.passes, medium },
         toneMap: medium.post === 'film' ? 'ACES' : 'none',
       })
@@ -143,7 +179,10 @@ export const board = (api: Api) =>
       await take('off', { sunShadow: 'off' })
       await take('map', { sunShadow: 'map' }, 'off')
       await take('cascades', { sunShadow: 'cascades' }, 'off')
-      if (lighting === 'physical') return
+      if (lighting === 'physical') {
+        await take('map-local', { sunShadow: 'map', localShadows: 2 }, 'map')
+        return
+      }
       await take('local', { sunShadow: 'cascades', localShadows: 2 }, 'cascades')
       await take('lamp-only', { sunShadow: 'off', localShadows: 2 }, 'off')
       async function water(post: 'screen' | 'film') {
@@ -163,5 +202,20 @@ export const board = (api: Api) =>
     } finally {
       graph.controls.close()
     }
-    return { api: owner.gpu.api, problems, results, remaining: [...allocated] }
+    const pillars = ['retro-lamp-only', 'painted-lamp-only', 'physical-map-local'].flatMap((key) => {
+      const reference = key.startsWith('physical') ? 'physical-map' : key.replace('lamp-only', 'off')
+      return [230, 345].map((x) => region(key, reference, x, 234, 65, 20).darkened)
+    })
+    const walls = ['retro', 'painted'].flatMap((lighting) =>
+      [170, 205, 415, 450].map((x) => region(lighting + '-lamp-only', lighting + '-off', x, 112, 20, 17).ratio),
+    )
+    // Sample inside tiles and the left column, away from mortar and real shadow boundaries.
+    const litSurfaces = [
+      region('retro-cascades', 'retro-map', 465, 282, 35, 30),
+      region('retro-cascades', 'retro-map', 601, 326, 32, 30),
+      region('painted-cascades', 'painted-map', 375, 205, 19, 20),
+      region('retro-lamp-only', 'retro-off', 110, 40, 20, 50),
+      region('retro-local', 'retro-cascades', 110, 40, 20, 50),
+    ]
+    return { api: owner.gpu.api, problems, results, remaining: [...allocated], pillars, walls, litSurfaces }
   })

@@ -128,6 +128,8 @@
   "3d/tests/engine/dual-look.spec.ts / material gallery / webgl2 repeats the vintage Medium frame",
   "3d/tests/engine/dual-look.spec.ts / material gallery / webgpu repeats the modern Medium frame",
   "3d/tests/engine/dual-look.spec.ts / material gallery / webgpu repeats the vintage Medium frame",
+  "3d/tests/engine/lamp-faces.spec.ts / webgl2 shadows only receivers behind the blocker on each lamp face",
+  "3d/tests/engine/lamp-faces.spec.ts / webgpu shadows only receivers behind the blocker on each lamp face",
   "3d/tests/engine/painted-board.spec.ts / webgl2 keeps GPU bytes and listeners flat through 100 shading switches",
   "3d/tests/engine/painted-board.spec.ts / webgl2 painted light calibrates base, shadows, falloff and lamp stages",
   "3d/tests/engine/painted-board.spec.ts / webgl2 renders the four painted board scenes",

@@ -18,6 +18,16 @@ const webgl2: GpuInfo = {
   features: new Set(),
 }
 
+test('a fitted physical sun map keeps local shadows within the WebGL2 light budget', () => {
+  const look = createLook(modern)
+  const mapped = { ...qualityPresets.medium, sunShadow: 'map' as const }
+  for (const localShadows of [0, 2, 8]) {
+    const fitted = look.fit(webgl2, { ...mapped, localShadows })
+    expect(fitted.passes.localShadows).toBe(Math.min(localShadows, qualityPresets.low.lights))
+    expect(fitted.lowered.some(({ pass }) => pass === 'localShadows')).toBe(localShadows > qualityPresets.low.lights)
+  }
+})
+
 test('each tier has a trace rule for each light and a fit decision for every pass setting', () => {
   const baseline = [
     'post',

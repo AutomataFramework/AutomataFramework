@@ -294,6 +294,7 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         if (base.mode === 'PHYSICAL') {
           for (const sun of ['SUN_MAP', 'SUN_OFF']) builds.push({ ...base, sample: [sun] })
         } else {
+          if (base.flags?.includes('DEPTH_ONLY')) builds.push({ ...base, sample: ['DEPTH_ONLY', 'SHADOW_ATLAS'] })
           const modes: string[][] = [[]]
           if (base.flags?.includes('PAINTED')) modes.push(['PAINTED'])
           if (base.flags?.includes('VERTEX_LAMPS')) modes.push(['PAINTED', 'VERTEX_LAMPS'])

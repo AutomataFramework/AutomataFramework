@@ -33,22 +33,27 @@ export const shadowInputs: readonly ShaderInput[] = [
   },
   { name: 'shadows', type: 'depth' },
 ] as const
+export type ShadowData = {
+  mode: 'map' | 'off' | 'cascades'
+  orthographic: boolean
+  lights: ReturnType<typeof physicalLightSlots>
+  shadows: TextureNode | undefined
+}
 export const shadowData = (
   input: ShaderContext['input'],
   orthographic = false,
   flags: readonly string[] = [],
   read: Rows = rows(input, 'lights'),
-) => ({
+): ShadowData => ({
   mode: flags.includes('SUN_MAP')
-    ? ('map' as const)
+    ? 'map'
     : flags.includes('SUN_OFF') || flags.includes('NO_SHADOWS')
-      ? ('off' as const)
-      : ('cascades' as const),
+      ? 'off'
+      : 'cascades',
   orthographic,
   lights: physicalLightSlots(read),
   shadows: flags.includes('NO_SHADOWS') ? undefined : imageAt(input, 'shadows'),
 })
-export type ShadowData = ReturnType<typeof shadowData>
 type Index = Node<'int'>
 
 function tileOrigin(shadows: TextureNode, size: Scalar, layer: Index) {

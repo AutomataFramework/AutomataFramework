@@ -1,3 +1,4 @@
+import { linearForward } from '../passes/forward.ts'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
 import type { Scene } from 'three/webgpu'
 import type { Steps } from './post.ts'
@@ -61,7 +62,7 @@ export function waterStage(nodes: Steps['nodes'], settings: PassSettings, view: 
 
 export function waterChoice(settings: PassSettings) {
   const features = settings.caustics ? ['CAUSTICS'] : []
-  if (settings.post === 'screen') features.push('DISPLAY')
+  if (!linearForward(settings)) features.push('DISPLAY')
   features.push(...shadowFlags(settings, settings.shadowCascades))
   return {
     features,

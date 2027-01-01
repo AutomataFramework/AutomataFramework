@@ -380,7 +380,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "1e733a2a0a14fa05dc4ea0562df846e87ef45c5ac42ee44bda64f5489f641a38"
+      "presented": "4bc830553c7f6efb4642b5fbb750277a568cd28f4a110d5fb2176831b00b9860"
     },
     "webgpu/shadows-water-board/retro-map": {
       "status": "provisional",
@@ -388,7 +388,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "bc1b53145d69f8a1f5f8d68c78870d832297cc4f5133bb793cbb3c85d81841a0"
+      "presented": "adadca2f505ca256078df21e15f75266d8f9d0fd27dfb35f669a56d9840ea93c"
     },
     "webgpu/shadows-water-board/retro-cascades": {
       "status": "provisional",
@@ -396,7 +396,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "ab8204c59d0d44fd43bc35dca903cc6735ead1041d5955835d3c383e4ea1cc29"
+      "presented": "27f6de41778ec4c651c1198805e9f93fdff69ecc7f16548212cad808846ea8b3"
     },
     "webgpu/shadows-water-board/retro-local": {
       "status": "provisional",
@@ -404,7 +404,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "d415611931a0e448975576383fc28c4850cad0b66cc3891de65e557a57a34c1d"
+      "presented": "75e179260e85180c299bfb2a1bca42ab3ab3258276d485d544a68363e8a251fe"
     },
     "webgpu/shadows-water-board/retro-lamp-only": {
       "status": "provisional",
@@ -412,7 +412,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "1e68d6b7d3452534b56b11d094c1fa9d4bdd8ad8288e87c0a0c1265dd4ed6cfa"
+      "presented": "299578b7ee50038abb85fdb97eedf73dfe4cd6cba7d033181c9f354aa3229008"
     },
     "webgpu/shadows-water-board/retro-screen-dry": {
       "status": "provisional",
@@ -420,7 +420,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "bc1b53145d69f8a1f5f8d68c78870d832297cc4f5133bb793cbb3c85d81841a0"
+      "presented": "adadca2f505ca256078df21e15f75266d8f9d0fd27dfb35f669a56d9840ea93c"
     },
     "webgpu/shadows-water-board/retro-screen-water": {
       "status": "provisional",
@@ -428,7 +428,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "e71c473047a9f562161c597238dd86a29367d250bbcfa7afb7d615f18c75f225"
+      "presented": "6e4e80357457718768e888b59ec63e01ade7b1f614bc60bca26def059d75679b"
     },
     "webgpu/shadows-water-board/retro-screen-restored": {
       "status": "provisional",
@@ -436,7 +436,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "bc1b53145d69f8a1f5f8d68c78870d832297cc4f5133bb793cbb3c85d81841a0"
+      "presented": "adadca2f505ca256078df21e15f75266d8f9d0fd27dfb35f669a56d9840ea93c"
     },
     "webgpu/shadows-water-board/retro-film-dry": {
       "status": "provisional",
@@ -444,7 +444,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "5e75216fd9839de6c773c9357649c177d6a6faa46b16622c3f034112dcaa7193"
+      "presented": "11e59aaced7386452d030461e05f2bbc0cf761b69bacf4fc6361da3d48ddcdea"
     },
     "webgpu/shadows-water-board/retro-film-water": {
       "status": "provisional",
@@ -452,7 +452,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "0539ac386dd2f1611bc07b234d2f9676019e9c84fd5d4bc5881f6d2093561224"
+      "presented": "adf30cba11bb9a06e7c062fc91a64028b9411ff9b641002bde6416f2ab802ac3"
     },
     "webgpu/shadows-water-board/retro-film-restored": {
       "status": "provisional",
@@ -460,7 +460,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "5e75216fd9839de6c773c9357649c177d6a6faa46b16622c3f034112dcaa7193"
+      "presented": "11e59aaced7386452d030461e05f2bbc0cf761b69bacf4fc6361da3d48ddcdea"
     },
     "webgpu/shadows-water-board/physical-off": {
       "status": "provisional",
@@ -468,7 +468,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "af22af7ba7ee8127b491ffa2e60313bb24f67c322aab40569224a046c8f96d26"
+      "presented": "1d8000cf561a8ad746f944813cd957b18f316e12d6c438a3284c5be00dba13f1"
     },
     "webgpu/shadows-water-board/physical-map": {
       "status": "provisional",
@@ -476,7 +476,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "989ccdb26bb6bc751897b5e9c0e501d89a5dc27a04758f98a3c6b2ef0b9fa93f"
+      "presented": "a9ee65debb6b958ba9d09c5f24c6f3ded3de12d207e87aa0de94f7711292b78f"
     },
     "webgpu/shadows-water-board/physical-cascades": {
       "status": "provisional",
@@ -484,7 +484,15 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "d2b17c752af9f2b02ed274e871581d5ed34aad57671c64bfab753c0bd991a63e"
+      "presented": "3b4edda81bfd09d9e499abc276ec2872d235fa801d65315e280943b7e6bed358"
+    },
+    "webgpu/shadows-water-board/physical-map-local": {
+      "status": "provisional",
+      "unit": "U2d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6093b96b9afbe32e65fbba1f373f75a9ae1d82ecd469e17226f035968243dc6a"
     },
     "webgpu/shadows-water-board/painted-off": {
       "status": "provisional",
@@ -492,7 +500,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "ce8bd3bdf9626189a098000a56c79a87a9dfafbcadeeeb56d37f9c14fbdee1ee"
+      "presented": "28a34e7ea7d2a76f5ed4404548763fcd49c563b8cf2374aa1ced42b8c2327bb1"
     },
     "webgpu/shadows-water-board/painted-map": {
       "status": "provisional",
@@ -500,7 +508,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "7f4e6127d24aabdc533e169612a44a6fa119b080edb62cc40d9cdd0f947851c2"
+      "presented": "c3c7871aa439e9305a35ed50e6e804906c3d9689ab3af05b379359149cff5015"
     },
     "webgpu/shadows-water-board/painted-cascades": {
       "status": "provisional",
@@ -508,7 +516,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "4dfea922b4c9e94b4c500dcddc712b2a1d8b6adad66df736eef955780628caa7"
+      "presented": "9f2d6af35b0f3bc3a70a3a984e78f911f585ccb0947a2886ea3fc5fdb6527e09"
     },
     "webgpu/shadows-water-board/painted-local": {
       "status": "provisional",
@@ -516,7 +524,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "c7a8c3e5ae01db07fe1a1be13f240ff3180743c43d12177e0ce07acb3bb00a49"
+      "presented": "53e8c29256b1727a2cd5598e83e07ae9b4979de45a264ae1906c5e108f516916"
     },
     "webgpu/shadows-water-board/painted-lamp-only": {
       "status": "provisional",
@@ -524,7 +532,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "72ed55cc8d4fe42ab3f266e624931068e7af993dd4d4a6cf32aa8b97ca8aad19"
+      "presented": "2ce87e0498912d412d8020847b6837725c49d25038498af6148e94935dfad027"
     },
     "webgpu/shadows-water-board/painted-screen-dry": {
       "status": "provisional",
@@ -532,7 +540,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "7f4e6127d24aabdc533e169612a44a6fa119b080edb62cc40d9cdd0f947851c2"
+      "presented": "c3c7871aa439e9305a35ed50e6e804906c3d9689ab3af05b379359149cff5015"
     },
     "webgpu/shadows-water-board/painted-screen-water": {
       "status": "provisional",
@@ -540,7 +548,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "93c8f96c5bbc7530019eed19f932a673374d6622e9bca817449bac34bb7bdaec"
+      "presented": "0538fb272a7181f7f61731c65cf0df9722df9716c5c4b8ed7b8499377835769a"
     },
     "webgpu/shadows-water-board/painted-screen-restored": {
       "status": "provisional",
@@ -548,7 +556,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "7f4e6127d24aabdc533e169612a44a6fa119b080edb62cc40d9cdd0f947851c2"
+      "presented": "c3c7871aa439e9305a35ed50e6e804906c3d9689ab3af05b379359149cff5015"
     },
     "webgpu/shadows-water-board/painted-film-dry": {
       "status": "provisional",
@@ -556,7 +564,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "1406e5e808a6d6bc9a60c53c9c4993ace57a028d68be4086a74e99ee4d9db455"
+      "presented": "a1589801320c99261f7d508d49a750b3deceef58aa97980ee80106f810024e46"
     },
     "webgpu/shadows-water-board/painted-film-water": {
       "status": "provisional",
@@ -564,7 +572,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "1a13c9a7f2768707ecc2726a4aa0528e915eb375746ffa9129bd20cf541830ab"
+      "presented": "40ac4ba6d42f397e37806c916ec8f6e22dc9a7ea67367de166d5767f40702b4c"
     },
     "webgpu/shadows-water-board/painted-film-restored": {
       "status": "provisional",
@@ -572,7 +580,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "1406e5e808a6d6bc9a60c53c9c4993ace57a028d68be4086a74e99ee4d9db455"
+      "presented": "a1589801320c99261f7d508d49a750b3deceef58aa97980ee80106f810024e46"
     },
     "webgl2/shadows-water-board/retro-off": {
       "status": "provisional",
@@ -580,7 +588,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "4d9bb896e934d2d0ee972c9cb5207d9e4f8f2acb6d82893c866751b39868121d"
+      "presented": "f44692b0bd6f1d6a3148f93c4af71d73bb02b1e680082182dc4d874fb2ee1790"
     },
     "webgl2/shadows-water-board/retro-map": {
       "status": "provisional",
@@ -588,7 +596,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "3ed54db3185126a735b5aa961e3075478c5d7aef4089437632fba1d10fec044a"
+      "presented": "3ed53dcb37f495954ddded341949674746b6dd3c83f2019686c2a54f775c9b94"
     },
     "webgl2/shadows-water-board/retro-cascades": {
       "status": "provisional",
@@ -596,7 +604,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "9909d3dc02b8a4539d0a4aeaf65403a2261ad363077181b1529ec1cb9a190a87"
+      "presented": "d15d56be9e0352a606d49ccc0d8fc58d7268030cee5f43baa5fc2c4062a8e087"
     },
     "webgl2/shadows-water-board/retro-local": {
       "status": "provisional",
@@ -604,7 +612,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "178587fb570e76e2ca3c608aa38aea5673a017a9767cfe56e6438cea2fdde351"
+      "presented": "afc8e97bee99dab94f34c740bb1db134a4d47106c5079b7c233404eb60a6b6a1"
     },
     "webgl2/shadows-water-board/retro-lamp-only": {
       "status": "provisional",
@@ -612,7 +620,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "69a4864ae9f6e98b86c2ae61c9ebe0a42ce7e2cf691fcf0bd9906a320e9898a3"
+      "presented": "fd1e2503ae688623490275530db9f0919c9b3fb716d0b5916fa90b208bf48977"
     },
     "webgl2/shadows-water-board/retro-screen-dry": {
       "status": "provisional",
@@ -620,7 +628,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "3ed54db3185126a735b5aa961e3075478c5d7aef4089437632fba1d10fec044a"
+      "presented": "3ed53dcb37f495954ddded341949674746b6dd3c83f2019686c2a54f775c9b94"
     },
     "webgl2/shadows-water-board/retro-screen-water": {
       "status": "provisional",
@@ -628,7 +636,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "6478eecb1f1131af40d8a5ea0354ee94b67c6b171968f36258353bf997b6680f"
+      "presented": "339055c5a628a5fc696a534a1903a7681c4e0e9d5af6068f188b00bc3c683021"
     },
     "webgl2/shadows-water-board/retro-screen-restored": {
       "status": "provisional",
@@ -636,7 +644,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "3ed54db3185126a735b5aa961e3075478c5d7aef4089437632fba1d10fec044a"
+      "presented": "3ed53dcb37f495954ddded341949674746b6dd3c83f2019686c2a54f775c9b94"
     },
     "webgl2/shadows-water-board/retro-film-dry": {
       "status": "provisional",
@@ -644,7 +652,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "7a74116382af608245ff42684f737357b0779f8335caee83ad48d62a59a3ad31"
+      "presented": "cba11684025f592e9b5de6eb9df574d67d94e605e13b74e9da3eb490117fcd52"
     },
     "webgl2/shadows-water-board/retro-film-water": {
       "status": "provisional",
@@ -652,7 +660,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "6ccc648633c308875318e2ad5f790c93e7ca06ad210ecf6249d1845a0369c9d0"
+      "presented": "83a1a702765fa11b3ba9cd1ac8e0de76c45410b0143da0bb66eceb18b1cfc5e2"
     },
     "webgl2/shadows-water-board/retro-film-restored": {
       "status": "provisional",
@@ -660,7 +668,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "7a74116382af608245ff42684f737357b0779f8335caee83ad48d62a59a3ad31"
+      "presented": "cba11684025f592e9b5de6eb9df574d67d94e605e13b74e9da3eb490117fcd52"
     },
     "webgl2/shadows-water-board/physical-off": {
       "status": "provisional",
@@ -668,7 +676,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "30a1f86123eadae4c9fdc6db13bc983265120ef455581b177c4725d34aa332b2"
+      "presented": "688604cb7542748389b1f7a1e716867bd2d07fa14a4eb16c7258922bf48f42c4"
     },
     "webgl2/shadows-water-board/physical-map": {
       "status": "provisional",
@@ -676,7 +684,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "0ca5a54173474080728cb21ba7acf26d724b6ac4e9765cf1a820b5252f819069"
+      "presented": "0e2a793bc154864e1181e472cd31d95ea25de095024e613038b24ecfb395b7dc"
     },
     "webgl2/shadows-water-board/physical-cascades": {
       "status": "provisional",
@@ -684,7 +692,15 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "3996be64ce03f4253621f393c725b01901cd7036cff349b6a92f2075fa15a33c"
+      "presented": "3dd826bba88e4be2b14a5dad58207b364b2ff60ce738d7db564c993778cd813e"
+    },
+    "webgl2/shadows-water-board/physical-map-local": {
+      "status": "provisional",
+      "unit": "U2d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "d5e1ca3a5302f8af9180129f012983f236e2acd52847af4e8d1c238e5bc05324"
     },
     "webgl2/shadows-water-board/painted-off": {
       "status": "provisional",
@@ -692,7 +708,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "ae43eabaaad7a847ac11fb9c2b475a8ee2e7cd31702ac74166418e1b3fef2041"
+      "presented": "b1c7589020644695d4997f0a662411ea9974900893a2006bc1e6a0745d2e7751"
     },
     "webgl2/shadows-water-board/painted-map": {
       "status": "provisional",
@@ -700,7 +716,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "872153b45d6a63b798c0a5927f88b06842fe43a10705506503437e5a8a8a7125"
+      "presented": "aba74ed07eb1c6c8f9c05845b11a133d3061fc560ec5a2a59ed6963e4aea56e6"
     },
     "webgl2/shadows-water-board/painted-cascades": {
       "status": "provisional",
@@ -708,7 +724,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "221ea41519f719847007494a0d0ebbc7799a4fcf0361e320535e563d6c327b16"
+      "presented": "4c38e9b393fd8634103290f840377eb6de128f38696c8b8bb45666e74411fdd4"
     },
     "webgl2/shadows-water-board/painted-local": {
       "status": "provisional",
@@ -716,7 +732,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "41cb384547ad697b78fb11d024c6fef4c416689b7aaad0b6587663a26afb271e"
+      "presented": "96f7a3ba851d742f23cac3dad7386265018dabae73c47f0cd7e9e84f4974d945"
     },
     "webgl2/shadows-water-board/painted-lamp-only": {
       "status": "provisional",
@@ -724,7 +740,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "e70b2ee868782da78497b64fad083717841626c586bc30afb516d2c488de4a20"
+      "presented": "5ecde1ebc765ada9dd03f08878291a297ffae134d66da3f6f8d6efcf95da6c2b"
     },
     "webgl2/shadows-water-board/painted-screen-dry": {
       "status": "provisional",
@@ -732,7 +748,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "872153b45d6a63b798c0a5927f88b06842fe43a10705506503437e5a8a8a7125"
+      "presented": "aba74ed07eb1c6c8f9c05845b11a133d3061fc560ec5a2a59ed6963e4aea56e6"
     },
     "webgl2/shadows-water-board/painted-screen-water": {
       "status": "provisional",
@@ -740,7 +756,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "55a49d5336b31e289178062bd844ed821a98d0ea400372ddd054d2b962f2861a"
+      "presented": "c6ef29bc4287ca874582244010bffdc5e190768ef918cc7572f0a71dba67a514"
     },
     "webgl2/shadows-water-board/painted-screen-restored": {
       "status": "provisional",
@@ -748,7 +764,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "872153b45d6a63b798c0a5927f88b06842fe43a10705506503437e5a8a8a7125"
+      "presented": "aba74ed07eb1c6c8f9c05845b11a133d3061fc560ec5a2a59ed6963e4aea56e6"
     },
     "webgl2/shadows-water-board/painted-film-dry": {
       "status": "provisional",
@@ -756,7 +772,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "94a1a4b939e9983cee392926c673dc79df7ce4e685c9085b5c918d2ce0576bfe"
+      "presented": "1d654ddca7026c15e7d4eda9ce52db09ac3d187b44ace4c72d80a08efd11a4d6"
     },
     "webgl2/shadows-water-board/painted-film-water": {
       "status": "provisional",
@@ -764,7 +780,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "5dda976db9c7d4871be983a6f9f616b0dd580677c984badceed98990878285c5"
+      "presented": "38a0995a33a2b94acc86ac53e1419ab154bf962c8308384535b55f3ca879f1ea"
     },
     "webgl2/shadows-water-board/painted-film-restored": {
       "status": "provisional",
@@ -772,7 +788,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "94a1a4b939e9983cee392926c673dc79df7ce4e685c9085b5c918d2ce0576bfe"
+      "presented": "1d654ddca7026c15e7d4eda9ce52db09ac3d187b44ace4c72d80a08efd11a4d6"
     }
   }
 }

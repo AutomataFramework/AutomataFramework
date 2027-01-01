@@ -223,10 +223,12 @@ test('U2b records all three new post combinations on each backend', () => {
 
 test('U2d records each shadow and water switch on both backends', () => {
   const { goldens } = snapshot('frames-unify-2')
+  expect(Object.keys(goldens)).toHaveLength(52)
   for (const renderer of ['webgpu', 'webgl2']) {
     for (const lighting of ['retro', 'painted', 'physical']) {
       const names = ['off', 'map', 'cascades']
-      if (lighting !== 'physical')
+      if (lighting === 'physical') names.push('map-local')
+      else
         names.push(
           'local',
           'lamp-only',
@@ -246,8 +248,8 @@ test('U2d records each shadow and water switch on both backends', () => {
           renderer,
           width: 640,
           height: 360,
-          presented: expect.stringMatching(/^[a-f0-9]{64}$/),
         })
+        expect(frame.presented, key).toMatch(/^[a-f0-9]{64}$/)
         if (name.endsWith('-restored'))
           expect(frame.presented).toBe(goldens[key.replace('-restored', '-dry')].presented)
       }

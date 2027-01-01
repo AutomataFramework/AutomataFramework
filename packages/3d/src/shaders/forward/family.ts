@@ -24,7 +24,10 @@ function forward(name: Kind) {
       const builder = retro ? modes.RETRO : modes.PHYSICAL
       if (retro === physical || !builder || (selected.includes('PAINTED') && !retro))
         throw Error('Expected one supported shading mode for ' + name)
-      return builder.build(context)
+      const result = builder.build(context)
+      if (retro && selected.includes('DEPTH_ONLY') && selected.includes('SHADOW_ATLAS'))
+        return { ...result, polygonOffset: { factor: 1, units: 1 } }
+      return result
     },
   }
   return {

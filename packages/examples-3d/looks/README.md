@@ -47,6 +47,11 @@ Set `sunShadow` to `'off'`, `'map'` or `'cascades'` on the same quality tier. A 
 Cascades use `shadowReach`, `shadowSize` and `shadowTaps`. Set `shadowCascades` to zero to disable either sun path.
 A lamp with `shadow: true` can still cast a shadow when the sun is off.
 
+With physical lighting, set `sunShadow: 'map'` and `localShadows: 2` to see the sun and two lamps cast shadows
+together. On WebGL2, a fitted map leaves room for up to four shadow-casting lamps under the Low light limit.
+The [courtyard test](../../3d/tests/engine/shadows-water-board.spec.ts) compares the floor behind each pillar
+with and without the lamp shadows.
+
 This example adds a shallow basin to a retro scene. Change `lighting` to `'painted'` for painted surfaces.
 To compare the two post-processing paths, change `post` to `'film'` and set `hdr` to `true`.
 

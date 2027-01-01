@@ -12,6 +12,9 @@ for (const api of ['webgpu', 'webgl2'] as const)
   test(api + ' shades spot cones with profiles and projected cookies', async ({ page }, info) => {
     test.setTimeout(240000)
     const errors = await openRenderPage(page, fixture)
+    const limits = await run<typeof Checks, 'limits'>(page, 'limits', api)
+    expect(limits.direct).toEqual(['DIRECT_LAMPS'])
+    expect(limits.checks, 'front, behind, zero distance, outside tile').toEqual([255, 255, 255, 255])
     const board = await run<typeof Checks, 'board'>(page, 'board', api)
     const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
     mkdirSync(directory, { recursive: true })
@@ -23,8 +26,16 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(board.api).toBe(api)
     expect(board.released).toEqual({ buffers: 0, textures: 0 })
     for (const lighting of ['physical', 'retro', 'painted']) {
-      const [point, cone, inner, outer, off, empty, profile, cookie, both, reset, sixteen, overflow] =
-        board.results.filter((row) => row.lighting === lighting)
+      const rows = board.results.filter((row) => row.lighting === lighting)
+      const [point, cone, inner, outer, off, empty, profile, cookie, both, reset, sixteen, overflow] = rows
+      if (lighting === 'physical') {
+        for (const row of rows) expect(row.clipped, row.mode).toBe(0)
+        expect(cone!.centre - profile!.centre).toBeGreaterThan(20)
+        expect(cone!.upperRight - cookie!.upperRight).toBeGreaterThan(15)
+        expect(cone!.lowerLeft - cookie!.lowerLeft).toBeGreaterThan(15)
+      }
+      expect(point!.presented, lighting).not.toBe(sixteen!.presented)
+      expect(point!.mean, lighting).toBeGreaterThan(cone!.mean)
       expect(cone!.presented).not.toBe(point!.presented)
       expect(inner!.mean).toBeGreaterThan(cone!.mean)
       expect(outer!.mean).toBeLessThan(cone!.mean)

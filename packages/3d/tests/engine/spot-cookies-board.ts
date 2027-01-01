@@ -1,5 +1,9 @@
 import { openRenderOwner } from '../../../core/src/render.ts'
-import type { Api } from '../../../core/tests/lib/shader-fixture.ts'
+import { Fn, float, int, vec3, vec4 } from 'three/tsl'
+import { spotPictures } from '../../src/light/spots/pictures.ts'
+import { lampSampler } from '../../src/shaders/spots/cookie.ts'
+import { pictureInputs, pictureLimit } from '../../src/shaders/spots/layout.ts'
+import { drawScreen, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { modern, vintage } from '../../src/look.ts'
 import { lightSchema } from '../../src/materials/light.ts'
 import { room } from './painted-board.ts'
@@ -17,8 +21,21 @@ export async function board(api: Api) {
     graph.controls.resize(width, height)
     for (const lighting of ['physical', 'retro', 'painted'] as const) {
       const preset = lighting === 'physical' ? modern : vintage
-      const high = { ...preset.passes.low, resolutionScale: 1, lights: 32, bloom: 0, antiAliasing: 'off' as const }
-      selection.setLook3D({ ...preset, lighting, gridLines: 0, passes: { ...preset.passes, high } })
+      const high = {
+        ...preset.passes.low,
+        resolutionScale: 1,
+        lights: 32,
+        clusteredLights: lighting === 'physical' && api === 'webgpu',
+        bloom: 0,
+        antiAliasing: 'off' as const,
+      }
+      selection.setLook3D({
+        ...preset,
+        atmosphere: lighting === 'physical' ? 'night' : preset.atmosphere,
+        lighting,
+        gridLines: 0,
+        passes: { ...preset.passes, high },
+      })
       for (const mode of [
         'point',
         'cone',
@@ -48,7 +65,7 @@ export async function board(api: Api) {
           position3D: { x: 0, y: 1.8, z: 1 },
           range: 6,
           colour: '#ff4222',
-          lumens: 8500,
+          lumens: lighting === 'physical' ? 32000 : 8500,
         }
         const spot = {
           ...lamp,
@@ -81,7 +98,11 @@ export async function board(api: Api) {
         // oxlint-disable-next-line no-await-in-loop -- Hash the same presented frame.
         const presented = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())).toHex()
         const red = (x: number, y = 180) => bytes[(y * width + x) * 4]!
+        let clipped = 0
+        for (let index = 0; index < bytes.length; index += 4)
+          if (bytes[index] === 255 || bytes[index + 1] === 255 || bytes[index + 2] === 255) clipped++
         results.push({
+          clipped,
           lighting,
           mode,
           presented,
@@ -102,3 +123,45 @@ export async function board(api: Api) {
   const { buffers, textures } = owner.bytes()
   return { api: owner.gpu.api, problems, results, released: { buffers: buffers + 0, textures: textures + 0 } }
 }
+
+export const limits = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const direct: string[] = []
+    const points = spotPictures(owner, { ...modern.passes.low, lights: 32, clusteredLights: false }, true)
+    points.bind(['SPOT_CONES', 'DIRECT_LAMPS'], direct, {})
+    points.destroy()
+    const features = ['LAMP_PICTURES']
+    const lampPictures = new Float32Array(pictureLimit * 4)
+    lampPictures.set([1, 1, 0, 0])
+    const lampAtlas = owner.texture('white cookie', { width: 4, height: 4, format: 'rgba8unorm', use: ['read'] })
+    lampAtlas.write(new Uint8Array(64).fill(255))
+    try {
+      const bytes = await drawScreen(
+        owner,
+        {
+          name: 'cookie projection limits',
+          features,
+          parameters: [],
+          inputs: pictureInputs,
+          build({ input }) {
+            const sample = lampSampler(input, features)!
+            return {
+              colour: Fn(() => {
+                const cone = vec4(0, 0, -3, 0.8)
+                const check = (x: number, z: number, expected: number) =>
+                  sample(int(0), cone, vec3(x, 0, z))
+                    .equal(expected)
+                    .select(float(1), float(0))
+                return vec4(check(0, 1, 1), check(0, -1, 0), check(0, 0, 0), check(1, 1, 0))
+              })(),
+            }
+          },
+        },
+        { width: 1, height: 1 },
+        { choice: { features }, inputs: { lampPictures, lampAtlas } },
+      )
+      return { direct, checks: Array.from(bytes) }
+    } finally {
+      lampAtlas.destroy()
+    }
+  })

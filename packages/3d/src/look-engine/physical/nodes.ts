@@ -10,7 +10,7 @@ import { paneSides } from '../../surfaces/world.ts'
 import { surfaceWeather } from '../../look/weather/uniforms.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
-import { drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
+import { cascadeOffset, drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
 import { materialOffset } from '../../shaders/physical/lighting/layout.ts'
 import { sceneOffset } from '../../shaders/physical/forward/layout.ts'
 import { Scene } from 'three/webgpu'
@@ -27,7 +27,6 @@ import { cameraFrame3D } from '../surface/frame.ts'
 import { lights3D } from '../../physical/lights/lights.ts'
 import { shadowFlags, shadowSettings, shadowSource } from '../../render-graph/shadows/atlas.ts'
 import { depthView, sunMatrix3D } from '../../render-graph/shadows/matrices.ts'
-import { cascadeOffset } from '../../shaders/physical/frame/layout.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
 import { poseHistory3D, surfaceKindsChanged } from '../../physical/vertices/history.ts'
 import { intersects3D } from '../../physical/lights/bounds.ts'
@@ -107,18 +106,17 @@ export function physicalStages(
   const spots = spotPictures(owner, passes, true)
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades)
-    const { inputs } = surface
-    if (surface.features) spots.bind(surface.source.features, surface.features, inputs)
-    if (command.shader === forward.scene) volume?.bind(surface.features!, inputs)
+    const { inputs, features } = surface
+    if (features) spots.bind(surface.source.features, features, inputs)
+    if (command.shader === forward.scene) volume?.bind(features!, inputs)
     if (imageLight && surface.source.features.includes('IBL')) {
-      surface.features?.push(...imageLight.features)
+      features?.push(...imageLight.features)
       Object.assign(inputs, imageLight.inputs)
     }
-    if (geometryGrid) surface.features?.push(...geometryGrid.flags(surface.source.features))
-    if (command.shader === forward.scene && bicubicLightmap(command.atlas, passes))
-      surface.features?.push('BICUBIC_LIGHTMAP')
-    if (command.shader === forward.scene && geometryGrid?.ditherFades) surface.features?.push('DITHER_FADES')
-    if (command.shader === forward.scene && geometryGrid?.blendFades) surface.features?.push('BLEND_FADES')
+    if (geometryGrid) features?.push(...geometryGrid.flags(surface.source.features))
+    if (command.shader === forward.scene && bicubicLightmap(command.atlas, passes)) features?.push('BICUBIC_LIGHTMAP')
+    if (command.shader === forward.scene && geometryGrid?.ditherFades) features?.push('DITHER_FADES')
+    if (command.shader === forward.scene && geometryGrid?.blendFades) features?.push('BLEND_FADES')
     Object.assign(inputs, {
       ...geometryGrid?.inputs,
       sky,

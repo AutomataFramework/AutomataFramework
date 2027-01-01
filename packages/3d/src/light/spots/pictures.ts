@@ -72,7 +72,7 @@ function samePicture({ cookie, profile }: Picture, prior?: Picture) {
 
 export function spotPictures(owner: RenderOwner, passes: PassSettings, physical: boolean) {
   const { lights: limit, lightCookies: enabled } = passes
-  const direct = limit > 4 && (!passes.clusteredLights || owner.gpu.api !== 'webgpu')
+  const direct = physical && limit > 4 && (!passes.clusteredLights || owner.gpu.api !== 'webgpu')
   let texture: GpuTexture | undefined
   let previous: Picture[] = []
   let cones = false
@@ -106,10 +106,8 @@ export function spotPictures(owner: RenderOwner, passes: PassSettings, physical:
     },
     bind(supported: readonly string[], features: string[], inputs: Record<string, InputValue>) {
       if (!supported.includes('SPOT_CONES') || features.includes('UNLIT')) return
-      if (cones) {
-        features.push('SPOT_CONES')
-        if (direct) features.push('DIRECT_LAMPS')
-      }
+      if (cones) features.push('SPOT_CONES')
+      if (direct) features.push('DIRECT_LAMPS')
       if (!texture || !rows) return
       features.push('LAMP_PICTURES')
       inputs.lampPictures = rows

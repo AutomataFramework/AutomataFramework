@@ -6396,6 +6396,99 @@ exports[`prefab3D editor schema 1`] = `
                 ],
                 "type": "object",
               },
+              "lightVolume3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "colour": {
+                    "items": false,
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "prefixItems": [
+                      {
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      {
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      {
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                    ],
+                    "type": "array",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "Colour",
+                      "unitless": "Linear RGB",
+                    },
+                  },
+                  "door": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Switched with door",
+                    },
+                  },
+                  "length": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 64,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Length",
+                      "unit": "metre",
+                    },
+                  },
+                  "radius": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 16,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Radius",
+                      "unit": "metre",
+                    },
+                  },
+                  "shape": {
+                    "enum": [
+                      "beam",
+                      "cone",
+                      "halo",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Shape",
+                    },
+                  },
+                  "soft": {
+                    "default": 0.5,
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Soft where it meets a surface",
+                      "unit": "metre",
+                    },
+                  },
+                  "strength": {
+                    "maximum": 16,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Strength",
+                      "unitless": "Brightness",
+                    },
+                  },
+                },
+                "required": [
+                  "shape",
+                  "length",
+                  "radius",
+                  "colour",
+                  "strength",
+                ],
+                "type": "object",
+              },
               "material3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -10645,6 +10738,91 @@ exports[`prefab3D editor schema 1`] = `
                           "x-automata": {
                             "label": "Priority",
                             "unitless": "The highest one wins",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "lightVolume3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "colour": {
+                          "items": false,
+                          "maxItems": 3,
+                          "minItems": 3,
+                          "prefixItems": [
+                            {
+                              "minimum": 0,
+                              "type": "number",
+                            },
+                            {
+                              "minimum": 0,
+                              "type": "number",
+                            },
+                            {
+                              "minimum": 0,
+                              "type": "number",
+                            },
+                          ],
+                          "type": "array",
+                          "x-automata": {
+                            "control": "vector3D",
+                            "label": "Colour",
+                            "unitless": "Linear RGB",
+                          },
+                        },
+                        "door": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Switched with door",
+                          },
+                        },
+                        "length": {
+                          "exclusiveMinimum": 0,
+                          "maximum": 64,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Length",
+                            "unit": "metre",
+                          },
+                        },
+                        "radius": {
+                          "exclusiveMinimum": 0,
+                          "maximum": 16,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Radius",
+                            "unit": "metre",
+                          },
+                        },
+                        "shape": {
+                          "enum": [
+                            "beam",
+                            "cone",
+                            "halo",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Shape",
+                          },
+                        },
+                        "soft": {
+                          "maximum": 4,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Soft where it meets a surface",
+                            "unit": "metre",
+                          },
+                        },
+                        "strength": {
+                          "maximum": 16,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Strength",
+                            "unitless": "Brightness",
                           },
                         },
                       },

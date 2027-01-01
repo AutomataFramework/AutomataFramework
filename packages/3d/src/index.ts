@@ -7,7 +7,7 @@ export { createRenderTexture, renderView, releaseView } from './views/texture.ts
 export type { SecondView } from './views/types.ts'
 export { lightVolume, type LightVolume } from './scene/volumes/light.ts'
 export { fogVolume, type FogVolume } from './scene/volumes/fog.ts'
-export { setClosedBoxes3D } from './light-volumes/node.ts'
+export { setClosedBoxes3D } from './light-volumes/closed.ts'
 export { material, lightSchema, type Light, type Material, type LinearColour } from './scene/schema-entry.ts'
 
 export * from './draw/index.ts'

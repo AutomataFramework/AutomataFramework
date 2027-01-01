@@ -1,4 +1,4 @@
-import { setClosedBoxes3D } from '../light-volumes/node.ts'
+import { setClosedBoxes3D } from '../light-volumes/closed.ts'
 import { clamp, rendererHost, type Renderer } from '@automataframework/core'
 import { targetSet, type RenderTexture } from '@automataframework/core/render'
 import { Matrix4, Vector4 } from 'three/webgpu'

@@ -11,7 +11,6 @@ import {
   Vector4,
 } from 'three/webgpu'
 import { Fn, ivec2, length, texture, textureLoad, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
-import { attachment } from '../geometry/attachment.ts'
 import { invert3D, transform, type Matrix4 as WorldMatrix } from '../geometry/matrix.ts'
 import { cameraAxes } from '../cameras/camera.ts'
 import { hasLate, lateLayers } from '../render-graph/late.ts'
@@ -19,28 +18,11 @@ import type { FrameView3D, RenderNode } from '../render-graph/types.ts'
 import type { LightVolume } from '../scene/volumes/light.ts'
 import type { Pair, Scalar } from '../shaders/shared/records.ts'
 import { beam, segment } from './beam.ts'
+import { visibleVolume } from './closed.ts'
 import { cone } from './cone.ts'
 import { halo } from './halo.ts'
 
-const closed = attachment<RenderOwner, ReadonlySet<string>>()
-
-/** Replace the doors and partitions that block presentation volumes on this view.
- * @param owner - Render owner for this view.
- * @param ids - Box identifiers to close. Pass an empty collection to open all boxes.
- */
-export function setClosedBoxes3D(owner: RenderOwner, ids: Iterable<string>): void {
-  closed.set(owner, new Set(ids))
-}
-
-export function visibleVolume(owner: RenderOwner, volume?: LightVolume) {
-  return volume &&
-    volume.strength > 0 &&
-    volume.length > 0 &&
-    volume.radius > 0 &&
-    !(volume.door && closed.get(owner)?.has(volume.door))
-    ? volume
-    : undefined
-}
+export { setClosedBoxes3D, visibleVolume } from './closed.ts'
 
 function program(owner: RenderOwner, shape: LightVolume['shape']) {
   const material = new NodeMaterial()

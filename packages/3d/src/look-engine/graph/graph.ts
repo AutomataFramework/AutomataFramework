@@ -14,6 +14,7 @@ import type { RenderType } from '@automataframework/core'
 import { lookPresets } from '../../look/appearance-settings.ts'
 import { geometryGrid } from '../features/grid.ts'
 import type { LookFeatures } from '../features/features.ts'
+import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import type { GraphContext } from '../state/state.ts'
 
 export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, context: GraphContext) {
@@ -148,17 +149,21 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
       nodes: RenderNode[],
       late: Scene,
       transparent: Scene,
+      fogShader: View['fogShader'],
       shadows: ReturnType<typeof receivers>,
       presentation?: RenderNode[],
     ) {
+      const air = fogShader ? { fogShader } : {}
       return postStages(
         owner,
         passes,
         {
           film,
+          ...air,
+          linear: linearForward(passes),
           sun: lights,
           snapped,
-          water: waterStage(nodes, passes, { film, lights: shadows.lights, transparent, sky: shadows.sky }),
+          water: waterStage(nodes, passes, { film, lights: shadows.lights, transparent, sky: shadows.sky, ...air }),
           ...(presentation && { screen: () => nodes.push(...presentation) }),
           late,
           dynamic: true,

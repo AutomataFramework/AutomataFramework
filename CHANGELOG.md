@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Sky, fog and clouds across shading modes
+
+- Choose a scattering sky, distance or height fog, and layer or volume clouds with retro, painted or physical lighting. With height fog, set `volumetricFog` to `froxel` for light shafts on WebGPU. WebGL2 uses analytic height fog and a cloud layer. Every preset still starts with a gradient sky.
+
+<!-- Public API: eac95bdc72b6b0b029fea760bd561042650a60d97da89943d479c33c769e2b2e -->
+
 ### Shadows and water across shading modes
 
 - Choose a fitted sun map, cascades or no sun shadows with `sunShadow`. Retro and painted lighting now accept shadow-casting lamps and refractive water. Pass a basin to `createLook` and switch on `refraction` for screen or film.

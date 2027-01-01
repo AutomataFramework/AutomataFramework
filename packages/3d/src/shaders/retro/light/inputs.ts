@@ -1,4 +1,5 @@
-import { shadowData } from '../../shared/shadows/filter.ts'
+import { fogReader } from '../../shared/fog.ts'
+import { shadowData, type ShadowData } from '../../shared/shadows/filter.ts'
 import { int, ivec2, textureLoad, vec3 } from 'three/tsl'
 import { cloudLight } from '../../shared/cloud.ts'
 import type { radialLighting } from '../../shared/radial.ts'
@@ -31,7 +32,7 @@ export const litInputs: readonly ShaderInput[] = [
 export function lightingInputs(context: ShaderContext | ShaderContext['input']) {
   const input = typeof context === 'function' ? context : context.input
   const flags = typeof context === 'function' ? [] : context.choice.features
-  const atlas = flags.includes('SHADOW_ATLAS')
+  const atlas: ShadowData | undefined = flags.includes('SHADOW_ATLAS')
     ? shadowData(
         () => input('shadow'),
         flags.includes('ORTHOGRAPHIC'),
@@ -43,8 +44,10 @@ export function lightingInputs(context: ShaderContext | ShaderContext['input']) 
   return {
     atlas,
     input,
-    linear: typeof context !== 'function' && context.choice.features.includes('FILM_LINEAR'),
-    share: typeof context !== 'function' && context.choice.features.includes('SUN_SHARE') ? vec3(0).toVar() : undefined,
+    fog: typeof context === 'function' ? undefined : fogReader(context),
+    sky: flags.includes('SCATTERING_SKY') ? (input('sky') as TextureNode) : undefined,
+    linear: flags.includes('FILM_LINEAR'),
+    share: flags.includes('SUN_SHARE') ? vec3(0).toVar() : undefined,
     cloud: typeof context === 'function' ? (_point: Triple, light: Scalar) => light : cloudLight(context),
     draw: rows(input, 'draw'),
     lights: retroLightSlots(rows(input, 'lights')),

@@ -68,7 +68,7 @@ export function receivers(
         ambient: tint[3]!,
       }
       const eye = camera.position3D
-      if (cube) {
+      if (cube && settings.sky === 'gradient') {
         const key = JSON.stringify(sun)
         if (key !== previous) cube.upload(sun)
         previous = key

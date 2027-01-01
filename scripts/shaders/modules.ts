@@ -1,3 +1,5 @@
+import { programFog } from '../../packages/3d/src/fog/node.ts'
+import { fogGrid } from '../../packages/3d/src/fog/grid.ts'
 import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
 import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
@@ -299,6 +301,31 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           })
       }
     }
+    const grid = api === 'webgpu' ? fogGrid(owner, 'medium', false) : undefined
+    const height = programFog()
+    const volume = grid && programFog(grid.integrated)
+    const distance = programFog(undefined, true)
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      if (base.mode === 'PHYSICAL') {
+        builds.push({ ...base, source: distance.shader(base.source), sample: [] })
+        continue
+      }
+      for (const mode of [[], ['PAINTED']]) {
+        const sky = mode.includes('PAINTED') ? mode : ['SCATTERING_SKY']
+        if (!mode.includes('PAINTED')) builds.push({ ...base, sample: sky })
+        for (const fog of volume ? [height, volume] : [height]) {
+          const source = fog.shader(base.source)
+          builds.push({ ...base, source, sample: mode })
+          builds.push({
+            ...base,
+            source,
+            sample: [...sky, 'CLOUD_SHADOW', 'FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE'],
+            targets: ['rgba16float', 'rg16float', 'rgba16float', 'rgba8unorm', 'depth24plus'],
+          })
+        }
+      }
+    }
     for (const base of Object.values(modules)) {
       if (base.mode && base.source !== family.rain) {
         builds.push({ ...base, source: shadowSource(base.source, ['NO_SHADOWS']), sample: ['NO_SHADOWS'] })
@@ -330,11 +357,11 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       [family.rain, 'PHYSICAL', 'splat'],
       [family.rain, 'RETRO', 'splat'],
     ] as const) {
-      const grid = ['VERTEX_SNAP', 'AFFINE_WARP']
+      const geometryFlags = ['VERTEX_SNAP', 'AFFINE_WARP']
       if (mode === 'RETRO')
-        builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: [...grid, 'PAINTED'] })
+        builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: [...geometryFlags, 'PAINTED'] })
       if (source !== family.rain || mode === 'PHYSICAL')
-        builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: grid })
+        builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: geometryFlags })
     }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
@@ -362,6 +389,7 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           // oxlint-disable-next-line no-await-in-loop
           lines.push(`${api} | ${entry.id} | ${await digest(vertex)} ${await digest(fragment)}`)
         }
+    grid?.destroy()
     if (api === 'webgpu') lines.push(...(await buildCompute(owner)))
     const names = new Set(Object.keys(modules).map((key) => key.split(' ')[0]!))
     return { names: [...names], lines, gpu: gpu.name }

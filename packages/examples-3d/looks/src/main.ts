@@ -93,9 +93,19 @@ async function start() {
       stage.setLook3D({ vertexSnap: 120, affineWarp: 0.75, ditherFades: true })
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
-    if (seams || distance) {
+    const scattering = query.get('sky') === 'scattering'
+    const clouds = query.get('clouds')
+    const fog = query.get('fog')
+    if (seams || distance || scattering || clouds || fog) {
       const passes = structuredClone(stage.look3D().passes)
-      for (const level of Object.values(passes)) {
+      for (const [tier, level] of Object.entries(passes)) {
+        if (tier !== 'low') {
+          if (scattering) level.sky = 'scattering'
+          if (clouds === 'layer' || clouds === 'volume') level.clouds = tier === 'medium' ? 'layer' : clouds
+          if (fog === 'froxel') level.volumetricFog = 'froxel'
+        }
+        if (fog === 'distance' || fog === 'height' || fog === 'froxel')
+          level.fogModel = fog === 'froxel' ? 'height' : fog
         if (seams) level.outlineSeams = true
         if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
       }

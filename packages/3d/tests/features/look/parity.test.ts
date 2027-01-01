@@ -131,6 +131,7 @@ function verifyGraph(passes: typeof qualityPresets.low, level: QualityLevel, blo
   const targets = new Map<string, { format: string; size?: { width: number; height: number }; scale?: number }>()
   const owner = {
     gpu: { api: 'webgpu', limits: { maxTextureSize: 16384 } },
+    programs: {},
     buffer: () => ({ destroy() {} }),
     targets: {
       add: targets.set.bind(targets),
@@ -216,6 +217,7 @@ test('individual pass cells control cascade, light, probe and target sizes', () 
     const targets = new Map<string, { size?: { width: number; height: number } }>()
     const owner = {
       gpu: { api: 'webgpu', limits: { maxTextureSize: 16384 } },
+      programs: {},
       buffer: () => ({ destroy() {} }),
       targets: { add: targets.set.bind(targets), get: () => ({ description: { width: 320, height: 180 } }) },
     } as unknown as RenderOwner

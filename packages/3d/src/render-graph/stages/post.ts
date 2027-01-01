@@ -1,13 +1,11 @@
-import type { FogView as View } from '../../fog/node.ts'
+import type { View } from './lighting/lighting.ts'
 import { filmCards, bloomChain } from '../cards/film.ts'
-
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { nativeScreen } from '../geometry/read.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { physicalBlur, physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
 import { filmCopy, filmPresent, filmTemporal } from '../../shaders/film/screen/resolve.ts'
-
 import {
   filmBloomDown,
   filmBloomUp,
@@ -17,20 +15,17 @@ import {
 } from '../../shaders/film/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/film/meter/histogram.ts'
 import type { RenderNode } from '../types.ts'
-
 import { screenNode, type Screen } from '../passes/screen.ts'
 import { finishScreen } from '../finish.ts'
 import { candidate } from './candidates.ts'
-
 import type { PassSettings } from '../../appearance/types.ts'
+
 function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, image: string) {
   const empty = new Uint32Array(65)
   const bins = owner.buffer('histogram', 'storage', empty)
   const { width, height } = owner.targets.get('bloom-down-1').description
-  const count = first.build,
-    resolve = last.build
-  const update = first.update
-  const destroy = first.destroy
+  const { build: count, update, destroy } = first
+  const resolve = last.build
   first.update = (frame) => {
     bins.write(empty)
     update?.(frame)

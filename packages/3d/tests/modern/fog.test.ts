@@ -68,9 +68,11 @@ test('the analytic horizontal limit is continuous and responds to height', () =>
   expect(reference(-0.5, 0)[0]).toBeLessThan(flat)
   expect(reference(0.5, 0)[0]).toBeGreaterThan(flat)
 })
-test('Vintage omits requested volumetric fog and keeps its own fog', () => {
+test('Retro reads the selected fog model and volumetric pass', () => {
   const passes = { ...qualityPresets.medium, volumetricFog: 'froxel' } as const
-  expect(passNotes3D(lookPresets.vintage, passes).omitted.volumetricFog?.node).toBe('volumetricFog')
+  const notes = passNotes3D(lookPresets.vintage, passes)
+  expect(notes.omitted.volumetricFog).toBeUndefined()
+  expect(notes.unread).not.toContain('volumetricFog')
   expect(passNotes3D(lookPresets.vintage, qualityPresets.medium).omitted.volumetricFog).toBeUndefined()
 })
 test('a fixed grid releases every tracked half-float volume when its graph ends', () => {

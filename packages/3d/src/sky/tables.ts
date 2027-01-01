@@ -4,8 +4,9 @@ import { earth } from './clock/blend.ts'
 import type { AtmosphereFields } from '../atmospheres/files.ts'
 
 type Scattering = NonNullable<AtmosphereFields['scattering']>
+export type SkyLook = Pick<import('../look/adapter.ts').FrameLook3D, 'air' | 'seconds' | 'lessMotion' | 'level'>
 export type SkyInput = {
-  look?: import('../look/adapter.ts').FrameLook3D | undefined
+  look?: SkyLook | undefined
   scattering: Scattering | undefined
   sun: { x: number; y: number; z: number; power: number; colour: number[] }
 }

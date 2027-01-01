@@ -40,13 +40,11 @@ const antiAliasing = {
 
 test('each preset and tier keeps its ordered trace, with lights read by retro', () => {
   const retroUnread = [
-    'sky',
     'shadowCascades',
     'shadowReach',
     'shadowSize',
     'shadowTaps',
     'clusteredLights',
-    'skyCubeSize',
     'lightFieldCoefficients',
     'specularOcclusion',
     'antiAliasing',
@@ -80,6 +78,25 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
         unread,
         omitted: retro && passes.contactShadows ? { contactShadows } : {},
       })
+    }
+  }
+})
+
+test('atmosphere overrides are read in every shading mode', () => {
+  for (const lighting of ['retro', 'painted', 'physical'] as const) {
+    const preset = lighting === 'physical' ? lookPresets.modern : lookPresets.vintage
+    const look = { ...preset, lighting }
+    const settings = {
+      sky: 'scattering',
+      skyCubeSize: 128,
+      fogModel: 'height',
+      volumetricFog: 'froxel',
+      clouds: 'volume',
+    } as const
+    const { unread, omitted } = passNotes3D(look, { ...preset.passes.high, ...settings })
+    for (const setting of Object.keys(settings)) {
+      expect(unread).not.toContain(setting)
+      expect(omitted).not.toHaveProperty(setting)
     }
   }
 })

@@ -107,6 +107,7 @@
   "sky",
   "fog",
   "clouds",
+  "render-graph/stages/atmosphere",
   "render-graph/stages",
   "look-definition",
   "filters",

@@ -68,7 +68,8 @@ function forward(name: Kind) {
       features.push(mode, ...builder.features.filter((flag) => !features.includes(flag)))
       if (!features.includes('SUN_OFF')) features.push('SUN_MAP', 'SUN_OFF', 'NO_SHADOWS', 'SHADOW_ATLAS')
       if (mode === 'RETRO') {
-        features.push('FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')
+        inputs.push({ name: 'sky', type: 'cube', feature: 'SCATTERING_SKY' })
+        features.push('SCATTERING_SKY', 'FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')
         for (const matrix of ['currentView', 'priorView'])
           inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
       } else {

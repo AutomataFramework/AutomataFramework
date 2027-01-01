@@ -1,4 +1,4 @@
-import { type Renderer, type SimulationHost } from '@automataframework/core'
+import type { Renderer, SimulationHost } from '@automataframework/core'
 import type { Detail3D } from '../built-scene/card.ts'
 import type { Model } from '../models/model.ts'
 import { store } from './load/store.ts'

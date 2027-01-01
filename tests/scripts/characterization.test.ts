@@ -221,6 +221,31 @@ test('U2b records all three new post combinations on each backend', () => {
     })
 })
 
+test('U2e records both post paths for each atmosphere on each backend', () => {
+  const { atmosphere } = snapshot('frames-unify-2')
+  const expected = ['webgpu', 'webgl2'].flatMap((renderer) =>
+    ['screen', 'film'].flatMap((post) =>
+      ['retro', 'painted', 'physical'].flatMap((lighting) => {
+        const modes =
+          lighting === 'physical'
+            ? ['height', 'distance']
+            : ['gradient', 'scattering', 'height', 'froxel', 'layer', 'volume', 'combined']
+        return modes.map((mode) => renderer + '/atmosphere-board/' + [lighting, post, mode].join('-'))
+      }),
+    ),
+  )
+  expect(Object.keys(atmosphere).toSorted()).toEqual(expected.toSorted())
+  for (const name of expected)
+    expect(atmosphere[name], name).toMatchObject({
+      status: 'provisional',
+      unit: 'U2e',
+      renderer: name.split('/')[0],
+      width: 640,
+      height: 360,
+      presented: expect.stringMatching(/^[a-f0-9]{64}$/),
+    })
+})
+
 test('U2c covers the grid on every forward program and records both backends', () => {
   const { grid } = snapshot('frames-unify-2')
   const programs: string[] = snapshot('shaders-unify')
@@ -326,7 +351,7 @@ test('unified and VC pictures name the recording unit and the hash they replace'
     const record = snapshot(file)
     const check = files.includes(file)
     if (check) expect(record.frames, file).toBeObject()
-    for (const group of ['previous', 'history', 'frames', 'goldens', 'mixes']) {
+    for (const group of ['previous', 'history', 'frames', 'goldens', 'mixes', 'atmosphere']) {
       for (const [name, picture] of Object.entries<Picture>(record[group] ?? {})) {
         const label = file + '/' + group + '/' + name
         const hash = typeof picture.frame === 'string' ? picture.frame : (picture.frame?.presented ?? picture.presented)

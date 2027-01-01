@@ -5,6 +5,14 @@ High uses a half-resolution depth search. Ultra samples at full resolution. Both
 ambient darkening before the palette and screen effects. The marks under the watchmen are contact pools
 placed by the game and stay visible at every level.
 
+At Medium or above, compare `/looks/?look=vintage` with `/looks/?look=vintage&clouds=layer`.
+The blue gradient should stay the same through gaps in the clouds.
+
+Open `/looks/?look=vintage&sky=scattering&fog=height&clouds=layer` at Medium or above.
+Add `&lighting=painted` to compare the same sky over painted surfaces. Try `fog=distance` or
+`fog=froxel`. High and Ultra also accept `clouds=volume`. WebGL2 falls back to analytic height
+fog and a cloud layer. Remove the parameters to return to the preset.
+
 Use Sky to cycle through Day, Dusk, Night and Rain. Look for the cobble texture under the lamps at Night
 and the sky reflected in puddles during Rain. The [lighting test](tests/lighting.spec.ts) checks the
 floor in both conditions and compares Day lightness between Vintage and Modern. The cobbles should
@@ -28,6 +36,11 @@ const passes = structuredClone(stage.look3D().passes)
 passes.medium = { ...passes.medium, post: 'film', hdr: true, exposure: 'reduction', contactShadows: 4 }
 stage.setLook3D({ passes, toneMap: 'ACES' })
 ```
+
+With the film settings above, open `/looks/?look=vintage&sky=scattering&fog=froxel` on WebGPU.
+Pan slowly past the roofline and check that the fog continues into the sky. Add `&lighting=painted`
+to check the same transition at night. The [atmosphere test](../../3d/tests/engine/atmosphere-board.spec.ts)
+also isolates ambient light and checks that taking a photo clears the fog history.
 
 Compare the paving at the base of a sunlit wall with `contactShadows: 0`. The
 [render test](../../3d/tests/engine/post-board.spec.ts) also checks that the sky fades toward the horizon

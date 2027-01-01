@@ -1,4 +1,4 @@
-import { type Simulation, type WorldQuery3D } from '@automataframework/core'
+import type { Simulation, WorldQuery3D } from '@automataframework/core'
 import { cameras3D, type CameraSettings } from '../camera-content/settings.ts'
 import { createFollowLookCamera, defaults, type FollowLookCamera, type FollowLookInput } from '../follow-look/state.ts'
 import { stepFollowLookCamera } from '../follow-look/follow.ts'

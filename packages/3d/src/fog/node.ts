@@ -6,15 +6,15 @@ import { Vector3, Vector4, type TextureNode, type ComputeNode } from 'three/webg
 import type { Atmosphere, PassSettings } from '../appearance/types.ts'
 import type { RenderNode } from '../render-graph/types.ts'
 import type { View } from '../render-graph/stages/lighting/lighting.ts'
-import { filmOffset } from '../shaders/physical/frame/layout.ts'
-import { probeRows } from '../shaders/physical/figures/layout.ts'
+import { filmOffset } from '../shaders/shared/layout.ts'
+import { probeRows } from '../uniform-layout/probes.ts'
 import { fogSample } from '../shaders/fog/sample.ts'
 import { fogGrid } from './grid.ts'
 import { inject } from './inject.ts'
 import { blend, integrate } from './integrate.ts'
 
-function programFog(volume?: import('three/webgpu').Texture) {
-  const { apply, parameters, picture } = fogSample(volume)
+export function programFog(volume?: import('three/webgpu').Texture, distanceOnly = false) {
+  const { apply, parameters, picture, falloff } = fogSample(volume, distanceOnly)
   const variants = attachment<ShaderSource, ShaderSource>()
   function shader(source: ShaderSource): ShaderSource {
     const held = variants.get(source)
@@ -24,7 +24,7 @@ function programFog(volume?: import('three/webgpu').Texture) {
       get inputs() {
         return source.inputs
       },
-      name: source.name + (picture ? ' froxel' : ' height fog'),
+      name: source.name + (picture ? ' froxel' : distanceOnly ? ' distance fog' : ' height fog'),
       build(context) {
         const scoped = { ...context, fog: apply }
         return source.build(scoped)
@@ -33,10 +33,14 @@ function programFog(volume?: import('three/webgpu').Texture) {
     variants.set(source, variant)
     return variant
   }
-  return { shader, parameters, picture }
+  return { shader, parameters, picture, falloff }
 }
-const bindings = attachment<RenderOwner['programs'], ReturnType<typeof programFog>>()
-export type FogView = View & {
+const fogCache = () => attachment<RenderOwner['programs'], ReturnType<typeof programFog>>()
+const volumeBindings = fogCache()
+const heightBindings = fogCache()
+const distanceBindings = fogCache()
+export type FogView = Pick<View, 'lights' | 'film' | 'orthographic' | 'fogShader'> & {
+  retro?: boolean
   samples?: { rows: Float32Array<ArrayBuffer>; update(eye: Vector3D): void } | undefined
   tier?: QualityLevel
   fog?: () => Partial<Atmosphere['fog']> | undefined
@@ -44,12 +48,16 @@ export type FogView = View & {
 }
 
 export function prepareFog(owner: RenderOwner, settings: PassSettings, view: FogView) {
-  if (settings.volumetricFog !== 'froxel') {
+  const distanceOnly = settings.fogModel === 'distance'
+  const volume = !distanceOnly && settings.volumetricFog === 'froxel'
+  if (!volume && (view.retro ? distanceOnly : !distanceOnly)) {
     delete view.fogShader
     return
   }
-  const grid = owner.gpu.api === 'webgpu' ? fogGrid(owner, view.tier ?? 'medium', !!view.orthographic) : undefined
-  const binding = bindings.get(owner.programs) ?? programFog(grid?.integrated)
+  const grid =
+    volume && owner.gpu.api === 'webgpu' ? fogGrid(owner, view.tier ?? 'medium', !!view.orthographic) : undefined
+  const bindings = grid ? volumeBindings : distanceOnly ? distanceBindings : heightBindings
+  const binding = bindings.get(owner.programs) ?? programFog(grid?.integrated, distanceOnly)
   bindings.set(owner.programs, binding)
   view.fogShader = binding.shader
   return { grid, binding }
@@ -61,6 +69,7 @@ export function atmosphere(
   view: FogView,
   nodes: RenderNode[],
   prepared: ReturnType<typeof prepareFog>,
+  lighting: Parameters<typeof inject>[3],
   sky?: RenderNode[],
 ) {
   if (!prepared) {
@@ -73,7 +82,9 @@ export function atmosphere(
     const update = forward.update
     forward.update = (frame) => {
       update?.(frame)
-      binding.parameters.value.x = view.fog?.()?.height ?? 0
+      const fog = view.fog?.()
+      binding.parameters.value.x = fog?.height ?? 0
+      binding.falloff.value = fog?.falloff ?? 0
     }
     if (sky) nodes.unshift(...sky)
     return
@@ -89,14 +100,14 @@ export function atmosphere(
   const last = new Vector3()
   const tables = sky?.[0]
   let rebuild = false
-  const shadows = settings.shadowCascades > 0
+  const shadows = settings.shadowCascades > 0 ? (view.retro ? 'shadow' : 'shadows') : undefined
   const inputs = new Map<string, TextureNode>()
-  const clusters = settings.clusteredLights
+  const clusters = !view.retro && settings.clusteredLights
   const group: RenderNode = {
     name: 'atmosphere',
     compute: 'optional',
     before: ['forward'],
-    reads: [...(shadows ? ['shadows'] : []), ...(clusters ? ['grid'] : [])],
+    reads: [...(shadows ? [shadows] : []), ...(clusters ? ['grid'] : [])],
     writes: [],
     build(context) {
       tables?.build({
@@ -116,8 +127,9 @@ export function atmosphere(
           grid,
           records.attribute,
           settings.lights,
+          lighting,
           probes?.attribute,
-          shadows ? read('shadows') : undefined,
+          shadows ? read(shadows) : undefined,
           clusters ? read('grid') : undefined,
           settings.sunShadow,
         ),
@@ -165,10 +177,10 @@ export function atmosphere(
       if (samples && probes) {
         samples.update(lens.eye.value)
         probes.write(samples.rows)
-      } else {
-        view.probe?.(lens.eye.value, probe)
+      } else if (view.probe) {
+        view.probe(lens.eye.value, probe)
         ambient.value.fromArray(probe, probeRows.constant.x).multiplyScalar(0.282095)
-      }
+      } else ambient.value.setScalar(4 * 0.282095)
       binding.parameters.value.set(height, reach, grid.depth)
       binding.picture!.value = grid.integrated
     },

@@ -6,7 +6,7 @@ import type { TextureNode } from 'three/webgpu'
 import { sharpen, gradeFilter, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
 import { frame } from '../../screen/slots.ts'
-import { fogReader } from '../../fog/sample.ts'
+import { fogReader } from '../../shared/fog.ts'
 import { worldPosition } from '../../shared/view-position.ts'
 import { filmInput, filmRows, imageAt, pictures, sizeOf } from '../../shared/screen.ts'
 

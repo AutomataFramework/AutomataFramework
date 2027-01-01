@@ -130,6 +130,21 @@ for (const [lighting, post] of [
     })
   })
 
+for (const lighting of ['retro', 'painted', 'physical'] as const)
+  test(lighting + ' keeps gradient defaults and round-trips its atmosphere overrides', () => {
+    const base = lighting === 'physical' ? files.modern : files.vintage
+    const preset = contentValue(look, { ...base, lighting })
+    for (const tier of Object.values(preset.passes)) expect(tier.sky).toBe('gradient')
+    const high =
+      lighting === 'physical'
+        ? { fogModel: 'distance' }
+        : { sky: 'scattering', fogModel: 'height', volumetricFog: 'froxel', clouds: 'volume' }
+    const selected = contentValue(look, { ...base, lighting, passes: { ...preset.passes, high } })
+    const saved = contentValue(look, JSON.parse(writeContent(look, selected)))
+    expect(saved.passes.high).toMatchObject(high)
+    expect(lookFeatures(saved, saved.passes.high).fog).toBe(lighting === 'physical' ? 'distance' : 'froxel')
+  })
+
 test('grid controls stay optional and override the pixel filter independently after reload', () => {
   for (const file of [files.vintage, files.modern]) {
     const initial = contentValue(look, file)

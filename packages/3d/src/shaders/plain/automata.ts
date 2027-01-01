@@ -1,7 +1,7 @@
 import { edgeInputs, outline } from '../screen/outline.ts'
 import { Fn, If, Loop, int, ivec2, ivec3, screenCoordinate, textureLoad, vec3, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
-import { type ShaderSource } from '@automataframework/core/render'
+import type { ShaderSource } from '@automataframework/core/render'
 
 type Integers = Node<'ivec3'>
 /** The palette colour that is nearest to a shade by the eye, with red weighed by how red both are. */

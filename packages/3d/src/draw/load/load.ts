@@ -1,5 +1,5 @@
 import { type Model, readGlb, vertices3D } from '../../models/model.ts'
-import { type OpenStage, type Renderer } from '@automataframework/core'
+import type { OpenStage, Renderer } from '@automataframework/core'
 import { splatSurface3D } from '../../surfaces/splat.ts'
 import type { BatchStore3D, Geometry } from '../../geometry/batches.ts'
 import type { meshSurface3D } from '../../surfaces/mesh.ts'

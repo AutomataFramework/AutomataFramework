@@ -127,7 +127,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
     ...files.filter((file) => file.kind === 'theme').flatMap((file) => themeProblems(file.path, file.text, file.value)),
     ...(checked ? wordProblems(io.cwd, checked, files, gated.extensions) : []),
     ...(checked ? fileProblems(files, checked, gated.extensions) : []),
-    ...volumeProblems(files),
+    ...(await volumeProblems(io.cwd, files)),
     ...(await linkProblems(io.cwd, files)),
     ...hudProblems(files, gated.extensions),
     ...ruleProblems(files, gated.extensions, io.say),

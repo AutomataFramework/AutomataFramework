@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { look } from '../../../src/scene.ts'
+import { compose, look, resolveScene } from '../../../src/scene.ts'
 import {
   cameraShake,
   contentValue,
@@ -12,6 +12,7 @@ import {
   newState,
   openRenderer,
   picking,
+  sceneLighting,
   stageCards2D,
   step,
 } from '@automataframework/core'
@@ -178,6 +179,37 @@ test('a hit shakes projection, figures and the graph together while audio, light
     const card = present()
     expect(card.position3D).toEqual({ x: 5, y: -4, z: 2 })
     expect(card.target3D).toBe(lights.focus)
+  } finally {
+    stage.release()
+  }
+})
+
+test('second views draw the current scene and clear it when the stage leaves the room', async () => {
+  let current: ReturnType<typeof resolveScene> | undefined
+  const { plan, content } = await createEngine()
+    .shared(picking, commands3D, swayState, sceneLighting)
+    .systems({ onPrepare: [(view) => stage.prepareLights(view, current)] })
+    .build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 7 })
+  const parent = {} as HTMLElement
+  using renderer = await openRenderer(plan, { parent })
+  const canvas = { style: {} } as HTMLCanvasElement
+  const stage = await openSurface3D(renderer, {
+    manifest,
+    parent,
+    canvas,
+    pixelArt: false,
+    read: async () => new Blob(),
+  })
+  const room = resolveScene({ id: 'room', kind: 'scene3D', format: 2, objects: [] })
+  const projection = compose({ x: 0, y: 0, z: 0 })
+  try {
+    for (current of [room, undefined]) {
+      stage.begin()
+      drawFrame(simulation, renderer)
+      const second = stage.views.list(projection, () => {})
+      expect(second.scene).toBe(current)
+    }
   } finally {
     stage.release()
   }

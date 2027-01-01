@@ -32,7 +32,7 @@ function chord(origin: Triple, ray: Triple, shape: Row, depth: Scalar) {
   const axial = a.lessThan(-1e-9)
   const enter = box.or(axial.and(ray.y.greaterThan(0))).select(start, start.max(lower))
   const exit = box.or(axial.and(ray.y.lessThan(0))).select(end, end.min(upper))
-  const hit = exit.greaterThan(enter).and(box.or(discriminant.greaterThanEqual(0)))
+  const hit = exit.greaterThan(enter).and(box.or(axial).or(discriminant.greaterThanEqual(0)))
   const mask = volumeMask(origin.add(ray.mul(enter.add(exit).mul(0.5))), shape)
   return hit.select(vec4(enter, exit, mask, 0), vec4(0))
 }

@@ -34,7 +34,7 @@ async function record(url: string) {
         const results = await visit(browser, url, backend, view)
         for (const { name, frame, graph } of results) {
           const target = view.game === 'corners' ? corners : { frames, graphs }
-          target.frames[name] = { status: 'provisional', unit: 'U1a', ...frame }
+          target.frames[name] = { status: 'provisional', unit: view.game === 'corners' ? 'M4B.7g' : 'U1a', ...frame }
           target.graphs[name] = graph
         }
       }

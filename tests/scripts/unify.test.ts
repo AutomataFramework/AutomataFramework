@@ -79,7 +79,7 @@ test('U1a locks every 3D game, preset, tier and recorded M4B view on both backen
       width: lowPixel ? 427 : 640,
       height: lowPixel ? 240 : 360,
       status: 'provisional',
-      unit: 'U1a',
+      unit: key.split('/')[1] === 'corners' ? 'M4B.7g' : 'U1a',
     })
     for (const field of ['presented', 'colour', 'owner', 'depth']) expect(frame[field], key).toMatch(/^[a-f0-9]{64}$/)
     const dimensions = frame.width + 'x' + frame.height

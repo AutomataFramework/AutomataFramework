@@ -2,13 +2,19 @@ import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { paintedLightStroke, readBuiltScene, readLightField } from '@automataframework/3d/scene'
 import cove from '../../examples-3d/corners/public/content/cove.json' with { type: 'json' }
-import { bakeLight, buildSurfaces, buildWorld, compileSectors, sectorsSchema } from '../src/index.ts'
+import { bakeLight, buildColliders, buildSurfaces, buildWorld, compileSectors, sectorsSchema } from '../src/index.ts'
 import { coarseBakeProfile } from '../src/environment/build.ts'
+import { bakeNavigationMesh3D } from '../src/navigation/mesh.ts'
 
-function geometry(source: unknown) {
+function compile(source: unknown) {
   const plan = compileSectors(sectorsSchema.parse(source))
   if (!plan.ok) throw Error(plan.problems[0]!.message)
-  return { world: buildWorld(plan.value), shell: buildSurfaces(plan.value).shell }
+  return plan.value
+}
+
+function geometry(source: unknown) {
+  const plan = compile(source)
+  return { world: buildWorld(plan), shell: buildSurfaces(plan).shell }
 }
 
 test('omitted and disabled corner occlusion emit no stream or extra mesh fields', () => {
@@ -27,6 +33,19 @@ test('omitted and disabled corner occlusion emit no stream or extra mesh fields'
   })
   // The revision hashes explicit author settings. Only the provenance may differ.
   expect(bytes[0]!.subarray(32)).toEqual(bytes[1]!.subarray(32))
+})
+
+test('corner occlusion subdivides visual surfaces without changing colliders or navigation', () => {
+  const source = { ...cove, navigationMesh: true }
+  const on = compile({ ...source, bake: { cornerOcclusion: true } })
+  const off = compile({ ...source, bake: { cornerOcclusion: false } })
+  function vertexCount(plan: typeof on) {
+    const { meshes } = readBuiltScene(buildSurfaces(plan).shell)
+    return meshes.reduce((count, mesh) => count + mesh.positions.length / 3, 0)
+  }
+  expect(vertexCount(on)).toBeGreaterThan(vertexCount(off))
+  expect(buildColliders(on).bodies).toEqual(buildColliders(off).bodies)
+  expect(bakeNavigationMesh3D(on)).toEqual(bakeNavigationMesh3D(off))
 })
 
 test('Node and Bun bake identical cove bytes and keep open walls and floors brighter than their joints', () => {

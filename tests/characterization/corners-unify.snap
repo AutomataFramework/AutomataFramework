@@ -3,7 +3,7 @@
   "frames": {
     "webgpu/corners/vintage/low": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
@@ -21,7 +21,7 @@
     },
     "webgpu/corners/vintage/medium": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
@@ -39,7 +39,7 @@
     },
     "webgpu/corners/vintage/high": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
@@ -59,7 +59,7 @@
     },
     "webgpu/corners/vintage/ultra": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
@@ -79,7 +79,7 @@
     },
     "webgl2/corners/vintage/low": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
@@ -96,7 +96,7 @@
     },
     "webgl2/corners/vintage/medium": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
@@ -113,7 +113,7 @@
     },
     "webgl2/corners/vintage/high": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
@@ -132,7 +132,7 @@
     },
     "webgl2/corners/vintage/ultra": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
@@ -151,7 +151,7 @@
     },
     "webgpu/corners/modern/low": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
@@ -169,7 +169,7 @@
     },
     "webgpu/corners/modern/medium": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
@@ -200,7 +200,7 @@
     },
     "webgpu/corners/modern/high": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
@@ -239,7 +239,7 @@
     },
     "webgpu/corners/modern/ultra": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
@@ -283,7 +283,7 @@
     },
     "webgl2/corners/modern/low": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
@@ -300,7 +300,7 @@
     },
     "webgl2/corners/modern/medium": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
@@ -317,7 +317,7 @@
     },
     "webgl2/corners/modern/high": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
@@ -334,7 +334,7 @@
     },
     "webgl2/corners/modern/ultra": {
       "status": "provisional",
-      "unit": "U1a",
+      "unit": "M4B.7g",
       "renderer": "webgl2",
       "width": 640,
       "height": 360,

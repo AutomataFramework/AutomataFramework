@@ -1,3 +1,4 @@
+import { sectorMeshes } from '../../built-scene/height.ts'
 import { visibilityNodes } from '../../visibility/indirect/draw.ts'
 import { retroLightmaps } from '../baked-light/filter.ts'
 import { waterStage } from '../../render-graph/stages/water.ts'
@@ -20,10 +21,10 @@ import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import type { GraphContext } from '../state/state.ts'
 
 export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, context: GraphContext) {
-  const nodes = stages(owner, features, context)
-  return context.passes.gpuCulling && !context.secondary && !context.orthographic
-    ? visibilityNodes(owner, nodes)
-    : nodes
+  let nodes = stages(owner, features, context)
+  if (context.passes.gpuCulling && !context.secondary && !context.orthographic) nodes = visibilityNodes(owner, nodes)
+  if (context.scene && !context.secondary) sectorMeshes.set(nodes, context.scene.meshes)
+  return nodes
 }
 function stages(owner: RenderType<'owner'>, features: LookFeatures, context: GraphContext) {
   const { appearance, scene, orthographic, current, secondary } = context

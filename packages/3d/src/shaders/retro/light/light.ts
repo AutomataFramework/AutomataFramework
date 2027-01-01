@@ -38,10 +38,12 @@ export function filmOutputs(
   axis: Triple,
   colour: Row,
   finish?: Finish,
+  prior = point,
 ) {
-  const motion = context.choice.features.includes('FILM_VELOCITY') ? { velocity: retroVelocity(context, point) } : {}
-  if (!context.choice.features.includes('FILM_NORMAL')) return motion
-  return { ...motion, normal: retroNormal(context.choice.features, axis, colour, data.share, finish) }
+  const { features } = context.choice
+  const motion = features.includes('FILM_VELOCITY') ? { velocity: retroVelocity(context, point, prior) } : {}
+  if (!features.includes('FILM_NORMAL')) return motion
+  return { ...motion, normal: retroNormal(features, axis, colour, data.share, finish) }
 }
 
 const lampCurve = (hardCones: boolean, exponent?: Scalar) =>

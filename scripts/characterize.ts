@@ -13,7 +13,7 @@ const lightingProgram = (line: string) =>
   / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
     line,
   )
-const geometryProgram = (line: string) => line.includes(' | DETAIL_MASK | ') || line.includes(' | visibility cull | ')
+const geometryProgram = (line: string) => / \| (DETAIL_MASK|WIND|visibility cull) \| /.test(line)
 const unifiedProgram = (line: string) =>
   / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
   line.includes(' | SCATTERING_SKY | ') ||
@@ -71,6 +71,18 @@ if (mode === '--planar' && output) {
   }
   if (Object.keys(frames).length !== 18) throw Error('Capture both planar mirror boards before recording.')
   writeFileSync(join(baseline, 'frames-m4b-5.snap'), JSON.stringify({ frames }, null, 2) + '\n')
+} else if (mode === '--particle-frames' && output) {
+  const file = join(baseline, 'frames-m4b-7.snap')
+  const snapshot = JSON.parse(readFileSync(file, 'utf8'))
+  for (const renderer of ['webgpu', 'webgl2']) {
+    const rows = JSON.parse(readFileSync(join(output, renderer + '-behaviors.json'), 'utf8'))
+    for (const { lighting, mode: behavior, presented } of rows) {
+      const key = [renderer, lighting, 'particles', behavior].join('-')
+      if (snapshot.frames[key] && snapshot.frames[key].status !== 'provisional') throw Error('Approved frame ' + key)
+      snapshot.frames[key] = { status: 'provisional', unit: 'M4B.7b', renderer, width: 640, height: 360, presented }
+    }
+  }
+  writeFileSync(file, JSON.stringify(snapshot, null, 2) + '\n')
 } else if (mode === '--times' && output) {
   const { chromium, times } = await withBuild((directory) => measure(directory, true))
   writeFileSync(output, JSON.stringify({ chromium, platform: process.platform, times }, null, 2) + '\n')

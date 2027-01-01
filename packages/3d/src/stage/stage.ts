@@ -153,11 +153,11 @@ export async function openSurface3D(
   const { owner, graph, warm, release: releaseView } = view3D
   const states = new Map<LookDefinition, LookState>()
   const backend = batchStore3D()
-  const { begin, drawing, list: batches, load } = drawing3D(renderer, backend)
+  const { begin, drawing, list: batches, load, parts } = drawing3D(renderer, backend)
   const figures = figureList(batches)
   try {
     for (const [name, type] of Object.entries(globalUniforms)) owner.globalUniforms.declare(name, type)
-    await loadLooks(states, available, owner, graph.controls, light, scene, options.read, assets)
+    await loadLooks(states, available, owner, graph.controls, light, scene, options.read, assets, parts, stage.sceneId)
     const definitions = await loadMaterials(
       owner,
       { manifest: assets, read: options.read },

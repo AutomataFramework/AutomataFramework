@@ -170,6 +170,8 @@ const drawingParts = new Set([
   'fog',
   'clouds',
   'environment',
+  'foliage',
+  'foliage/grass',
   'reflections/pyramid',
   'visibility/cull',
   'visibility/indirect',

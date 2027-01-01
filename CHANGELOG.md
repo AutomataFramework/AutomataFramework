@@ -8,9 +8,21 @@
 
 <!-- Public API: 8a78c9d355543122ef54692a7fe9b344ac70c3fdaac1f7e1776de330a5dfaa9e -->
 
+### Grass and foliage
+
+- Set `grassBlades` on a quality tier and add `foliage3D` to a sector to scatter windblown grass or model instances. All presets leave grass off. Less motion keeps plants still.
+
+<!-- Public API: 1a71216a3832d4c754621bbb573256265145caa2f23f7cc556458a0509f0ef32 -->
+
 ### Indirect mesh draws
 
 - Set `gpuCulling` to `true` at Medium or higher to cull rigid meshes on WebGPU. A stable view can skip instances hidden behind opaque surfaces. All presets leave it off. WebGL2 keeps CPU frustum and sector culling with direct draws.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### GPU particle effects
+
+- Add `trail`, `collide`, `bounce`, `pulls` or `child` inside an emitter's `gpu` block to draw ribbons, bounce off visible or baked surfaces, attract or repel particles and start bursts where sparks die. The [sparks example](docs/examples/emitters.md) shows the settings. CPU sampling stays unchanged.
 
 <!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
 

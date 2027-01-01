@@ -4,7 +4,7 @@ import type { RenderOwner } from '@automataframework/core/render'
 import { bufferKey } from '../../../src/figure-draw/parts/buffers.ts'
 import { dispose, own, type Lifetime } from '../../../src/geometry/lifetime.ts'
 import { paintedVertices, rememberColours, withoutTint } from '../../../src/geometry/vertex-colour.ts'
-import { surfaceCache } from '../../../src/render-graph/surfaces/cache.ts'
+import { plantedGeometry, surfaceCache } from '../../../src/render-graph/surfaces/cache.ts'
 
 function textures() {
   const uploads: number[][] = []
@@ -28,6 +28,21 @@ function textures() {
 }
 
 const data = new Float32Array(256)
+test('windblown instances stay out of rigid mesh culling', () => {
+  const { owner } = textures()
+  const cache = surfaceCache(owner, false)
+  const vertices = new Float32Array(33)
+  const batch = { geometry: { vertices }, uniforms: data, instances: new Float32Array(16) }
+  const command = { shader: meshShader, data, vertices, batch }
+  const rigid = cache.bind(command)
+  expect(rigid.rigid).toBe(vertices)
+  plantedGeometry.set(batch, rigid.geometry)
+  const planted = cache.bind(command)
+  expect(planted.features).toContain('WIND')
+  expect(planted.rigid).toBeUndefined()
+  cache.destroy()
+})
+
 test('cached and instanced draws share clamped vertex light until the model is released', () => {
   const lifetime: Lifetime = new Set()
   const original = own(lifetime, new Float32Array(33))

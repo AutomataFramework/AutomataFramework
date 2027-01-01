@@ -11,6 +11,7 @@ const passNotes = {
   gpuCulling: engineOnly,
   detailLevels: engineOnly,
   gpuParticles: engineOnly,
+  grassBlades: engineOnly,
   post: allLights,
   fogModel: allLights,
   sunShadow: allLights,

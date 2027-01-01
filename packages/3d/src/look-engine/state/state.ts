@@ -2,7 +2,6 @@ import type { RenderType, ScreenFilter } from '@automataframework/core'
 import { lightVolumes } from '../../light-volumes/node.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { lampFrame, shadowCount, type LookLamp } from '../../light/lamps.ts'
-import { lightColour, type Light } from '../../materials/light.ts'
 import { stockSceneFiles, overrideStockMaps } from '../../look/stock.ts'
 import { stockPalette } from '../../look/palette.ts'
 import type { BuiltScene } from '../../draw/list.ts'
@@ -11,7 +10,7 @@ import type { FrameLook3D } from '../../look/adapter.ts'
 import type { LookState } from '../../look-definition/definition.ts'
 import { defaultSplatLod } from '../../figure-draw/render/shared.ts'
 import type { PhysicalSettings } from '../surface/settings.ts'
-import type { RetroSettings, Sun } from '../grid/settings.ts'
+import type { RetroSettings } from '../grid/settings.ts'
 import type { Options } from '../grid/adapter.ts'
 import type { PhysicalLookOptions } from '../physical/look.ts'
 import { frameTiming } from '../quality/time.ts'
@@ -61,16 +60,8 @@ export function lookState(entry: Open) {
   if (owner) pending.set(owner, { state, retro })
   return state
 }
-function retroSun(light: Extract<Light, { type: 'sun' }>, lightKey: string): Sun {
-  return {
-    direction3D: light.direction3D,
-    colour: lightColour(light, 'vintage'),
-    strength: light.lux / 100000,
-    sunKey: light.sunKey ?? lightKey,
-    ...(light.shadowRadius !== undefined && { shadowRadius: light.shadowRadius }),
-  }
-}
 
+const directedSun = (sun: FrameLook3D['air']['sun']) => sun && { ...sun, direction: sun.direction3D }
 function createState(entry: Open): Runtime {
   const retro: Options = {}
   const physical: PhysicalLookOptions = {}
@@ -90,6 +81,7 @@ function createState(entry: Open): Runtime {
   let stageShadows = 0,
     version = 0,
     revision = 0
+  let stagedSceneSun: ReturnType<typeof directedSun>
   let defaultSun: PhysicalSettings['sun']
   let gridSun: RetroSettings['sun']
   let textures: LookSettings['textures'] = 'source'
@@ -147,35 +139,23 @@ function createState(entry: Open): Runtime {
       void update({ physical: open.physical })
     }
   }
-  function gridSettings({ air, key, grade, lessMotion, look, passes }: FrameLook3D) {
-    return {
-      atmosphere: air,
-      lightKey: key,
-      grade,
-      lessMotion,
-      sun: retro.sun ?? (air.sun && retroSun(air.sun, air.lightKey ?? '')),
-      edges: look.edges,
-      bloom: passes.bloom > 0,
-      textureFilter: look.textureFilter,
-      gridLines: look.gridLines ?? 0,
-      ditherFades: look.ditherFades ?? false,
-    }
-  }
   function filmSettings({ air, look }: FrameLook3D) {
     return {
-      sun: physical.sun ?? (air.sun && { ...air.sun, direction: air.sun.direction3D }),
+      sun: physical.sun ?? directedSun(air.sun),
       textureFilter: look.textureFilter,
       splatSky: look.splatSky ?? 0,
       gridLines: look.gridLines ?? 0,
     }
   }
   function configure(frame: FrameLook3D) {
+    if (currentFrame !== frame) stagedSceneSun = undefined
     currentFrame = frame
     lighting = frame.look.lighting === 'physical' ? 'physical' : 'retro'
     Object.assign(film, { passes: frame.look.passes, resolutionScale: frame.passes.resolutionScale })
     if (lighting === 'retro') {
-      Object.assign(grid, gridSettings(frame))
+      Object.assign(grid, screen!.gridSettings(retro, frame))
       gridSun = grid.sun
+      if (stagedSceneSun) grid.sun = screen!.retroSun(stagedSceneSun, grid.atmosphere.lightKey ?? '')
       if (textures !== frame.look.textures) {
         textures = frame.look.textures
         grid.textures = pictures(textures)
@@ -184,6 +164,7 @@ function createState(entry: Open): Runtime {
     }
     Object.assign(film, filmSettings(frame))
     defaultSun = film.sun
+    if (stagedSceneSun) film.sun = stagedSceneSun
     film.film = { ...physical.film, ...studio!.filmFromLook(frame) }
     if (filmTextures !== frame.look.textures) {
       filmTextures = frame.look.textures
@@ -200,20 +181,34 @@ function createState(entry: Open): Runtime {
     selected = true,
   ) {
     const features = lookFeatures(appearance, passes, owner.gpu)
+    const sceneSun = () => (secondary && !secondary().named ? stagedSceneSun : undefined)
     let view = grid
     let effects = film
     if (features.shading === 'physical') {
       if (secondary) {
         effects = Object.create(film, {
+          sun: { get: () => sceneSun() ?? filmSettings(secondary()).sun },
           film: { get: () => ({ ...physical.film, ...studio!.filmFromLook(secondary()) }) },
         })
         if (!selected)
-          Object.assign(effects, filmSettings(secondary()), { materials: materialsFor(appearance.textures) })
+          Object.assign(effects, {
+            textureFilter: appearance.textureFilter,
+            splatSky: appearance.splatSky ?? 0,
+            gridLines: appearance.gridLines ?? 0,
+            materials: materialsFor(appearance.textures),
+          })
       } else assets ??= studio!.physicalAssets(owner, passes, film, scene)
     } else if (secondary && !selected) {
       const maps = pictures(appearance.textures)
-      view = { ...screen!.retroDefaults, ...retro, ...gridSettings(secondary()), textures: maps }
+      view = { ...screen!.retroDefaults, ...retro, ...screen!.gridSettings(retro, secondary()), textures: maps }
     }
+    if (secondary && features.shading !== 'physical')
+      view = screen!.viewGrid(view, secondary, () => {
+        const sun = sceneSun()
+        return sun
+          ? screen!.retroSun(sun, secondary().air.lightKey ?? '')
+          : screen!.gridSettings(retro, secondary()).sun
+      })
     const nodes = entry.build(owner, features, {
       stages: features.shading === 'physical' ? studio! : screen!,
       appearance,
@@ -295,9 +290,10 @@ function createState(entry: Open): Runtime {
     },
     stageLights(lights, cards) {
       const sun = lights.find((light) => light.type === 'sun')
+      stagedSceneSun = directedSun(sun)
       const limit = currentFrame?.passes.lights
       if (lighting === 'retro') {
-        grid.sun = sun ? retroSun(sun, grid.atmosphere.lightKey ?? '') : gridSun
+        grid.sun = sun ? screen!.retroSun(sun, grid.atmosphere.lightKey ?? '') : gridSun
         grid.shadows = (currentFrame?.passes.shadowCascades ?? 1) > 0 && (sun ?? grid.sun)?.shadow !== false
         grid.staged = lamps.retro.select(
           lights,
@@ -309,7 +305,7 @@ function createState(entry: Open): Runtime {
         )
         return
       }
-      if (sun) film.sun = { ...sun, direction: sun.direction3D }
+      if (stagedSceneSun) film.sun = stagedSceneSun
       else if (defaultSun) film.sun = defaultSun
       else delete film.sun
       const { time, lessMotion } = film.film ?? {}

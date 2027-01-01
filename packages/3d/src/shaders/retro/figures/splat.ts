@@ -2,7 +2,7 @@ import { filmOutputs } from '../light/light.ts'
 import { paintInput, vertexLighting } from '../../painted/light.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { figureTint } from '../../shared/slots.ts'
-import { Fn, attribute, varying, vec4 } from 'three/tsl'
+import { Fn, attribute, varying, vec3, vec4 } from 'three/tsl'
 import type { ShaderSource } from '@automataframework/core/render'
 import { indexedSplat, levelMask, rowInputs } from '../../shared/splat-rows.ts'
 import { splatColour } from '../../splat/footprint.ts'
@@ -29,10 +29,12 @@ export const buildRetroSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'
       movedNormal,
     )
     const tint = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
+    const albedo = context.choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
     const colour = Fn(() => {
       const finish = splatColour(local, tint.a, filter, mask, point?.sorted)
       if (depthOnly) return vec4(0)
       const surface = layerOverlays(context, tint.rgb.mul(figureTint(data.draw)))
+      albedo?.assign(surface.base)
       return finish(
         figureColour(
           vertexLighting(data, context.choice.features, vertexPoint, axis),
@@ -48,6 +50,6 @@ export const buildRetroSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'
       )
     })()
     const outputs = filmOutputs(context, data, world, axis, colour)
-    return { position, centre, priorPoint: vertexPoint, colour, outputs }
+    return { position, centre, priorPoint: vertexPoint, colour, albedo, outputs }
   },
 }

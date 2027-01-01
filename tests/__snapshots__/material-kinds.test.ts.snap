@@ -261,6 +261,42 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "unit": "share",
       },
     },
+    "overlay": {
+      "additionalProperties": false,
+      "properties": {
+        "blend": {
+          "default": "none",
+          "enum": [
+            "none",
+            "add",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "Blend",
+          },
+        },
+        "fresnel": {
+          "default": false,
+          "type": "boolean",
+          "x-automata": {
+            "label": "Fresnel rim",
+          },
+        },
+        "strengthSlot": {
+          "maximum": 15,
+          "minimum": 0,
+          "type": "integer",
+          "x-automata": {
+            "label": "Strength slot",
+            "unitless": "Instance uniform index",
+          },
+        },
+      },
+      "type": "object",
+      "x-automata": {
+        "label": "Flat colour overlay",
+      },
+    },
     "params": {
       "additionalProperties": {
         "$ref": "#/$defs/__schema0",

@@ -1,6 +1,7 @@
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { cacheCascades } from '../../shadows/static/cache.ts'
+import { probeVolume } from '../../global-light/probes/volume.ts'
 import { ownerDraw } from '../../render-graph/order/owners.ts'
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
@@ -37,9 +38,9 @@ import type { Command3D } from '../../retro/scene/scene.ts'
 import { rain3D } from '../../retro/scene/rain.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
+export { gridSettings, retroSun, viewGrid } from '../grid/adapter.ts'
 export { retroDefaults } from '../grid/settings.ts'
 export const sources = [sprite, sceneShader, decal, meshShader, splat, rain] as const
-
 export function retroStages(
   owner: RenderOwner,
   settings: RetroSettings & { staged?: readonly import('../../light/lamps.ts').LookLamp[] },
@@ -68,6 +69,7 @@ export function retroStages(
   lightmap?: (mesh: BuiltScene['meshes'][number]) => Command3D['baked'],
 ): RenderNode[] {
   const weather = surfaceWeather(owner)
+  const volume = probeVolume(owner, passes, settings.lightField)
   const light = environmentLight(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
@@ -113,7 +115,12 @@ export function retroStages(
           destination?.water ? 'clear-and-water' : reflected ? 'reflection-blend' : 'forward',
           capsuleBlock(setup.capsuleShadows, shadows.lights),
         )
-  const outputs = destination?.outputs ?? ['owner']
+  const { outputs = ['owner'], features: solidFeatures = [] } = destination ?? {}
+  if (passes?.globalLight === 'screen') {
+    targets.add('albedo', { format: 'rg16float' })
+    outputs.splice(-1, 0, 'albedo')
+    solidFeatures.push('SCREEN_ALBEDO')
+  }
   const froxel = passes?.fogModel === 'height' && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
   const film = passes?.post === 'film'
   const linearSky = film && (passes.hdr || froxel)
@@ -160,7 +167,9 @@ export function retroStages(
       cache.begin()
       for (const pool of pools) pool.begin()
       const look = current?.()
-      const probe = light((look?.air ?? settings.atmosphere).environment)
+      const atmosphere = look?.air ?? settings.atmosphere
+      volume?.update(atmosphere.lightKey)
+      const probe = light(atmosphere.environment)
       const paint = paintFrame(look?.look)
       const time = settings.time?.() ?? 0
       weather(
@@ -186,7 +195,7 @@ export function retroStages(
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
-        const surface = cache.bind(command)
+        const surface = cache.bind(command, !!passes?.grassBlades)
         const { geometry, source, inputs, id, castsShadow, features = [] } = surface
         const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
         if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
@@ -196,15 +205,10 @@ export function retroStages(
           Object.assign(inputs, probe.inputs)
         }
         addSpecularFeatures(features, source, passes)
+        if (source === sceneShader) volume?.bind(features, inputs)
         const painted = paint(source.features, features, !!inputs.painted)
-        if (
-          !probe &&
-          passes?.sky === 'scattering' &&
-          !features.includes('PAINTED') &&
-          source !== rain &&
-          source.features.includes('SCATTERING_SKY')
-        )
-          features.push('SCATTERING_SKY')
+        const scattering = !probe && passes?.sky === 'scattering' && !features.includes('PAINTED')
+        if (scattering && source !== rain && accepts('SCATTERING_SKY')) features.push('SCATTERING_SKY')
         if (after && source.features.includes('LATE')) features.push('LATE')
         if (geometryGrid) features.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
@@ -223,7 +227,7 @@ export function retroStages(
         const stencil = command.batch && batchStencil.get(command.batch)
         for (const cull of paneSides(!after && source === sceneShader && draw[mapRows.transmission.x]! > 0)) {
           const shader = shadowSource(fog?.fogShader?.(source) ?? source, shadows.flags)
-          const output = destination ? (after || command.blend ? destination.linear : destination.features) : []
+          const output = after || command.blend ? (destination?.linear ?? []) : solidFeatures
           const choice = { features: ['RETRO', ...shadows.flags, ...features, ...output] }
           const program = owner.programs.program(
             shader,
@@ -244,13 +248,8 @@ export function retroStages(
             setInputs(mesh, valuesForDraw)
             if (!after && !command.blend) ownerDraw(owner, mesh, surface, valuesForDraw, shader, choice)
           }
-          if (
-            !after &&
-            views.length &&
-            castsShadow !== false &&
-            !command.blend &&
-            source.features.includes('DEPTH_ONLY')
-          ) {
+          const casterVisible = !after && views.length && castsShadow !== false && !command.blend
+          if (casterVisible && source.features.includes('DEPTH_ONLY')) {
             const depth = shadows.depth(source, features, shadowOnly === 'front')
             for (const [index, projection] of views.entries()) {
               if (!projection || (index < setup.shadowCascades && settings.shadows === false)) continue
@@ -285,6 +284,7 @@ export function retroStages(
       screen?.update(frame, time)
     },
     destroy() {
+      volume?.destroy()
       shadows.destroy()
       for (const pool of pools) pool.destroy()
       backdrop?.material.dispose()

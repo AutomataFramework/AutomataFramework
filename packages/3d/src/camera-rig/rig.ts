@@ -13,6 +13,7 @@ import {
   type Subject,
   type WorldQuery3D,
 } from '@automataframework/core'
+import { presentation } from '../camera-physical/schema.ts'
 import { camerasKind, type CameraSettings } from '../camera-content/settings.ts'
 import { conflicting, type CameraRequest3D, type CameraRig, type CameraPose } from '../camera-content/requests.ts'
 import { path3D, lastPlace } from '../camera-content/path.ts'
@@ -86,7 +87,7 @@ export const cameraState3D = createCameraRigState<
       }
     return {
       id,
-      destination: () => ({ id: settings, mode: goal.mode, pose: end }),
+      destination: () => ({ id: settings, mode: goal.mode, pose: end, ...presentation(config) }),
       blend(previous, startTick) {
         if (goal.mode === 'photo') return
         const hand = rig.back ?? request

@@ -44,7 +44,7 @@ function draw(record: ReturnType<typeof viewRecord>, into: RenderTexture, view: 
   const { camera, look, filters = [], cutAt, clip } = view
   const near = cutAt === undefined ? camera.near : clamp(camera.position3D.y - cutAt, camera.near, camera.far)
   if (!(near < camera.far)) throw RangeError('Cut the view before the far plane.')
-  const shot = { ...camera, near }
+  const shot = { ...camera, near, ...(view.atmosphere && { atmosphere: view.atmosphere }) }
   const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
   if (clip) {
     // Replace the zero-depth plane, preserving the opposite far corner in clip space.

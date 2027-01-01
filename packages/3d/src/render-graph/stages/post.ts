@@ -1,4 +1,5 @@
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
+import { screenLight } from '../../global-light/screen/bounce.ts'
 import { reflectionNodes } from '../../reflections/screen/nodes.ts'
 import type { View } from './lighting/lighting.ts'
 import { filmCards, bloomChain } from '../cards/film.ts'
@@ -78,9 +79,10 @@ export function postStages(
     nodes.push(row)
     return row
   }
-  const image = resolveImage({ owner, add, nodes, settings, view })
+  const steps = { owner, add, nodes, settings, view }
+  const image = resolveImage(steps)
   if (view.screen) view.screen(nodes, image, view.late!)
-  else finishFrame({ owner, nodes, settings, view, add }, image)
+  else finishFrame(steps, image)
   return nodes
 }
 
@@ -91,11 +93,8 @@ export type Steps = {
   view: PostView
   add: (screen: Screen, scale?: number, history?: boolean) => RenderNode
 }
-function ambientLight(
-  add: Steps['add'],
-  { film, sun }: PostView,
-  { ambientOcclusion, contactShadows, capsuleShadows, reflections }: PassSettings,
-) {
+function ambientLight(add: Steps['add'], { film, sun }: PostView, settings: PassSettings) {
+  const { ambientOcclusion, contactShadows, capsuleShadows, reflections } = settings
   const capsules = capsuleBlock(capsuleShadows, sun)
   if (ambientOcclusion === 'off' && !contactShadows && !capsules) return
   const features = ['NORMALS']
@@ -161,6 +160,7 @@ function resolveImage({ owner, add, nodes, settings, view }: Steps) {
     image = 'copy'
   }
   if (settings.refraction) image = view.water!(add, image)
+  if (!view.screen) image = screenLight(owner, settings, nodes, image, view.orthographic, film)
   if (antiAliasing === 'temporal') {
     add(
       {

@@ -26,7 +26,7 @@ export function geometryFor(source: Batch['geometry'], splat: boolean, needsSkin
   return geometry
 }
 /** The reader puts one centre and three axes in a row, or one expanded triangle corner. */
-function buildGeometry(
+export function buildGeometry(
   { vertices, skin }: Batch['geometry'],
   splat: boolean,
   needsSkin: boolean,

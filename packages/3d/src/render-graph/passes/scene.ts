@@ -11,9 +11,11 @@ import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { batchPass } from '../../figure-draw/render/pass.ts'
 import { viewCamera } from '../geometry/camera.ts'
-import type { FrameView3D, ScenePass } from '../types.ts'
+import type { FrameView3D, RenderNode, ScenePass } from '../types.ts'
 
 export const clearSplats: ScenePass = { name: 'sorted splats', draws: 'clear' }
+export const cullSolids = attachment<RenderNode, (scene: Scene, frame: FrameView3D) => (() => void) | undefined>()
+export const beforeSolid = attachment<FrameView3D, (scene: Scene) => (() => void) | undefined>()
 export const afterSolid = attachment<FrameView3D, () => void>()
 function draw(
   owner: RenderOwner,
@@ -29,12 +31,14 @@ function draw(
       : undefined
   if (pass.scene) {
     prepare?.(pass.scene)
+    const restore = owners && beforeSolid.get(frame)?.(pass.scene)
     const previous = owner.renderer.lighting
     try {
       if (pass.lighting) owner.renderer.lighting = pass.lighting
       if (owners) owners.draw(pass.scene, camera, frame.draws)
       else owner.renderer.render(pass.scene, camera)
     } finally {
+      restore?.()
       owner.renderer.lighting = previous
     }
     return

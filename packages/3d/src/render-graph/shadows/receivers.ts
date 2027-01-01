@@ -70,9 +70,7 @@ export function receivers(
             'RETRO',
             'DEPTH_ONLY',
             ...flags.filter((flag) => flag === 'SHADOW_ATLAS'),
-            ...features.filter(
-              (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
-            ),
+            ...features.filter((feature) => ['WIND', 'INSTANCES', 'LINEAR', 'ORTHOGRAPHIC'].includes(feature)),
           ],
         },
         front ? { cull: 'back' } : {},

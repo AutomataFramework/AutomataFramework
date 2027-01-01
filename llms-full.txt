@@ -776,6 +776,26 @@ The default of `0` searches every swatch, as 2D always does.
 [Reproduce](../guides.md#reproduce-a-picture) state [`looks-and-filters`](states.json) from [`looks`](../../packages/examples-3d/looks/src/main.ts)
 with `automata shot --tick 0 --size computer --file looks-and-filters.png`.
 
+## Plant a meadow
+
+Add this component to an outdoor sector in a `sectors3D` file.
+
+```json
+{
+  "components": {
+    "foliage3D": { "model": "grass", "density": 40, "seed": 7, "sway": 0.5 }
+  }
+}
+```
+
+Set `passes.low.grassBlades` to 2000 in your look to see the meadow on Low. Each quality tier starts at zero.
+The budget covers the whole scene in sector order. Set a budget on each tier you use.
+
+The built-in grass blade grows from the floor and avoids holes. To plant a custom mesh, use the id of a
+`model3D` asset and place the roots at local height zero. A mesh named `grass` takes precedence over the built-in blade.
+Wind direction and speed come from the atmosphere. Set sway to zero to keep a patch still.
+Plants never block movement.
+
 # Materials and lights
 
 ![The material gallery under one set of lights](pictures/materials-and-lights.png)

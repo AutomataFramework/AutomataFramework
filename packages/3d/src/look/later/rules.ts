@@ -1,4 +1,4 @@
-import { allLights, laterNotes } from './notes.ts'
+import { allLights, engineOnly, laterNotes } from './notes.ts'
 import type { LookSettings, PassSettings } from '../../appearance/types.ts'
 
 type OptionalLookKey = {
@@ -24,7 +24,7 @@ export const traceTable: Record<Setting, Row> = {
   gridLines: allLights,
   edges: allLights,
   outlineSeams: allLights,
-  bloomKeys: { plain: 'unread', engine: 'read' },
+  bloomKeys: engineOnly,
   vertexSnap: allLights,
   affineWarp: allLights,
   ditherFades: allLights,

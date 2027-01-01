@@ -9,6 +9,7 @@ import { sceneVertex } from '../../src/physical/vertices/vertices.ts'
 import { lightingMode } from '../../src/shaders/physical/lighting/layout.ts'
 import { sceneOffset } from '../../src/shaders/physical/forward/layout.ts'
 import { probeVolume } from '../../src/global-light/probes/volume.ts'
+import { forwardOutputs } from '../../src/render-graph/passes/forward.ts'
 import { screenLight } from '../../src/global-light/screen/bounce.ts'
 import { qualityPresets } from '../../src/appearance/passes.ts'
 import type { RenderNode } from '../../src/render-graph/types.ts'
@@ -81,7 +82,14 @@ test('per-pixel probe pivots keep sky visibility in the vertex stream', () => {
   expect(command!.vertices[sceneVertex.skyOrIrradiance]).toBeCloseTo(0.2)
 })
 
-test('screen lighting owns only colour, depth and its private targets', () => {
+test('only screen lighting adds diffuse colour alongside film and picking outputs', () => {
+  const passes = qualityPresets.ultra
+  for (const globalLight of ['baked', 'probes'] as const)
+    expect(forwardOutputs({ ...passes, globalLight }, true)).toEqual(['velocity', 'normal', 'owner'])
+  expect(forwardOutputs({ ...passes, globalLight: 'screen' }, true)).toEqual(['velocity', 'normal', 'albedo', 'owner'])
+})
+
+test('screen lighting reads receiver colour and disposes its private targets', () => {
   const nodes: RenderNode[] = []
   const outputs: string[] = []
   const owner = {
@@ -105,7 +113,7 @@ test('screen lighting owns only colour, depth and its private targets', () => {
   expect(screenLight(owner, passes, nodes, 'colour')).toBe('indirect')
   expect(outputs).toEqual(['indirect'])
   const node = nodes[0]!
-  expect(node.reads).toEqual(['colour', 'depth'])
+  expect(node.reads).toEqual(['colour', 'depth', 'albedo'])
   const target = spyOn(RenderTarget.prototype, 'dispose')
   try {
     node.build({ owner, read: () => texture(new Texture()) } as unknown as Parameters<RenderNode['build']>[0])

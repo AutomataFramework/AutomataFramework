@@ -410,6 +410,20 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           : [['SCREEN_NORMAL'], ['HDR', 'CONTACT']]
       for (const flags of samples) builds.push({ ...base, sample: [...flags, 'REFLECTIVE'] })
     }
+    if (api === 'webgpu') {
+      for (const base of Object.values(modules)) {
+        if (![family.scene, family.mesh, family.splat, family.sprite].includes(base.source)) continue
+        const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR', 'CONTACT']]
+        for (const mode of modes)
+          builds.push({
+            ...base,
+            sample: [...mode, 'SCREEN_ALBEDO'],
+            targets: mode.includes('HDR')
+              ? ['rgba16float', 'rg16float', 'rgba16float', 'rg16float', 'rgba8unorm', 'depth24plus']
+              : ['rgba8unorm', 'rg16float', 'rgba8unorm', 'depth24plus'],
+          })
+      }
+    }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
     for (const { source, targets, geometry, state, variants, sample, mode, flags } of builds)

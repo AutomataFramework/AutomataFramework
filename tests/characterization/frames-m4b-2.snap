@@ -846,7 +846,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "063ec9d090b7bd70d821f5858c1cafb5f5079320cee0c0e604e581b045a93c18"
+      "presented": "602da195b241eacf9c18e92d410c70b779f11e04f62b362d28593f8194236ddf"
     },
     "webgpu-global-light-physical-orthographic-default": {
       "status": "provisional",
@@ -878,7 +878,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "e7414612e84cfc815bef6989a10492cffaab4bc5c0435207919162202986fbf9"
+      "presented": "54dd108047a804a13cc3a05790703104bb171b8a7e3a5bc65819088efff32676"
     },
     "webgpu-global-light-retro-perspective-default": {
       "status": "provisional",
@@ -910,7 +910,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "c13396d433f87d96ea5c66ed473d40ab19f5d796a6cc04d72f249fe03baa3703"
+      "presented": "446335c035ebf8485381934a976ab25d1212dabe91112965e7ee694657c2a905"
     },
     "webgpu-global-light-retro-orthographic-default": {
       "status": "provisional",
@@ -942,7 +942,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "c8d4d225394b11bcc7b562e46204070d79ba47b9b9fc29eb782713a752704e60"
+      "presented": "e11fceb51a53bd2b7c309e46504f1167c9c4ab5dbea4ee0ecf997defa406e53d"
     },
     "webgpu-global-light-painted-perspective-default": {
       "status": "provisional",
@@ -974,7 +974,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "1badbd76121aa53ad8c13d3e6b58ca940f980036b51cbf40f2e073e0758ce3e3"
+      "presented": "34a6bbe559d0b7a30aff6bf23baa8d6425406d6ec7e5175fef53e72d0585ad41"
     },
     "webgpu-global-light-painted-orthographic-default": {
       "status": "provisional",
@@ -1006,7 +1006,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "4c78125fac6c17b30b2cd1594cb5dfe05f05f50253a4843201452f43d5f90c04"
+      "presented": "ec9aa23b390a7b1ab7ca8c7175f64d227be7c753095d685cda97548a95e68926"
     },
     "webgl2-global-light-physical-perspective-default": {
       "status": "provisional",

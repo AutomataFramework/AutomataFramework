@@ -105,6 +105,7 @@ export function forwardChoice(settings: PassSettings, source: ShaderSource, shad
     if (linearForward(settings)) features.push('HDR')
     else if (settings.ambientOcclusion !== 'off' || settings.reflections === 'screen') features.push('SCREEN_NORMAL')
     if (settings.reflections === 'screen' && source.features.includes('REFLECTIVE')) features.push('REFLECTIVE')
+    if (settings.globalLight === 'screen' && source.features.includes('SCREEN_ALBEDO')) features.push('SCREEN_ALBEDO')
     if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
     addSpecularFeatures(features, source, settings)
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
@@ -259,7 +260,11 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
     targets.add(name, {
       history: name === 'owner' && !!view.snapped && settings.antiAliasing === 'temporal',
       format:
-        name === 'velocity' ? 'rg16float' : name === 'normal' && settings.contactShadows ? 'rgba16float' : 'rgba8unorm',
+        name === 'velocity' || name === 'albedo'
+          ? 'rg16float'
+          : name === 'normal' && settings.contactShadows
+            ? 'rgba16float'
+            : 'rgba8unorm',
     })
   const { scene, update, destroy } = surfaces(owner, settings, view)
   const reads = shadowCascades || local ? ['shadows'] : []

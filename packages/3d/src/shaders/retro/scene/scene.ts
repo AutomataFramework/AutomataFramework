@@ -97,6 +97,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
   const skyAccess =
     indirect || choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
+  const receiver = choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
     const maps = mappedSurface(input, draw, uv, axis, tangent)
@@ -145,6 +146,10 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       })
     })
     base.assign(wetColour(base, wet.w))
+    if (receiver) {
+      const diffuse = sceneDraw.hasPicture.equal(0).select(tint, base)
+      receiver.assign(diffuse.mul(metal.oneMinus()))
+    }
     const stockMaterial = maps.enabled.or(sceneDraw.hasPicture.equal(0))
     const filtered = choice.features.includes('SPECULAR_AA')
       ? specularFootprint(wetRoughness(rough, wet.w), normal, axis)
@@ -213,6 +218,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     position,
     priorPoint: place,
     colour,
+    albedo: receiver,
     outputs: filmOutputs(context, data, world, shaded ?? axis, colour, finishData),
   }
 }

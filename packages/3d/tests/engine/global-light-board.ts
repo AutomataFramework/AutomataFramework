@@ -85,14 +85,25 @@ async function wallSamples(owner: RenderOwner, field: ReturnType<typeof rooms>['
   }
 }
 
-function patch(bytes: Uint8Array, x: number, size: number) {
+function patch(bytes: Uint8Array, x: number, size: number, top = 130, bottom = 230) {
   const sum = [0, 0, 0]
-  for (let y = 130; y < 230; y++)
+  for (let y = top; y < bottom; y++)
     for (let i = x; i < x + size; i++) {
       const start = (y * width + i) * 4
       for (let channel = 0; channel < 3; channel++) sum[channel]! += bytes[start + channel]!
     }
-  return sum.map((value) => value / (100 * size))
+  return sum.map((value) => value / ((bottom - top) * size))
+}
+
+function floorSample(bytes: Uint8Array) {
+  // Stay inside the lit half of the floor in both projections.
+  const left = 10,
+    size = 280,
+    top = 310
+  let clipped = 0
+  for (let y = top; y < height; y++)
+    for (let x = left; x < left + size; x++) if (bytes[(y * width + x) * 4] === 255) clipped++
+  return { colour: patch(bytes, left, size, top, height), clipped: clipped / ((height - top) * size) }
 }
 
 async function capture(owner: RenderOwner, mapped: boolean) {
@@ -187,6 +198,9 @@ async function capture(owner: RenderOwner, mapped: boolean) {
             lit: patch(bytes, 210, 70),
             dark: patch(bytes, 360, 70),
             edge: patch(bytes, 410, 64),
+            floor: floorSample(bytes),
+            lowerWall: patch(bytes, 60, 180, 255, 285),
+            upperWall: patch(bytes, 60, 180, 0, 30),
           })
         }
       }

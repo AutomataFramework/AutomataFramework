@@ -109,7 +109,12 @@ export function retroStages(
           destination?.water ? 'water' : reflected ? 'reflected' : 'colour',
           destination?.water ? 'clear-and-water' : reflected ? 'reflection-blend' : 'forward',
         )
-  const outputs = destination?.outputs ?? ['owner']
+  const { outputs = ['owner'], features: solidFeatures = [] } = destination ?? {}
+  if (passes?.globalLight === 'screen') {
+    targets.add('albedo', { format: 'rg16float' })
+    outputs.splice(-1, 0, 'albedo')
+    solidFeatures.push('SCREEN_ALBEDO')
+  }
   const froxel = passes?.fogModel === 'height' && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
   const film = passes?.post === 'film'
   const linearSky = film && (passes.hdr || froxel)
@@ -216,7 +221,7 @@ export function retroStages(
         const stencil = command.batch && batchStencil.get(command.batch)
         for (const cull of paneSides(!after && source === sceneShader && draw[mapRows.transmission.x]! > 0)) {
           const shader = shadowSource(fog?.fogShader?.(source) ?? source, shadows.flags)
-          const output = destination ? (after || command.blend ? destination.linear : destination.features) : []
+          const output = after || command.blend ? (destination?.linear ?? []) : solidFeatures
           const choice = { features: ['RETRO', ...shadows.flags, ...features, ...output] }
           const program = owner.programs.program(
             shader,

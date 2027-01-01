@@ -139,21 +139,20 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
     const normal = movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3'))
     const axis = varying(normal)
-    const fade = context.choice.features.includes('CARD')
-      ? glancingFade(
-          normal,
-          context.choice.features.includes('ORTHOGRAPHIC')
-            ? parallelBack(clipTransform(data.draw))
-            : atmosphereSlots(data.draw).eye.sub(vertexPoint),
-        )
-      : undefined
+    const eye = () =>
+      context.choice.features.includes('ORTHOGRAPHIC')
+        ? parallelBack(clipTransform(data.draw))
+        : atmosphereSlots(data.draw).eye.sub(vertexPoint)
+    const fade = context.choice.features.includes('CARD') ? glancingFade(normal, eye()) : undefined
     const uv = warp(position, context)
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
+    const albedo = context.choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
     const fragment = Fn(() => {
       const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
       const late = context.choice.features.includes('LATE')
       if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
       const surface = layerOverlays(context, pigment.mul(texel.rgb))
+      albedo?.assign(surface.base)
       const colour = figureColour(
         vertexLighting(data, context.choice.features, vertexPoint, normal),
         world,
@@ -169,6 +168,6 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
     })()
     const outputs = { ...filmOutputs(context, data, world, axis, fragment), ...box?.outputs }
-    return { position, priorPoint: vertexPoint, colour: fragment, outputs }
+    return { position, priorPoint: vertexPoint, colour: fragment, albedo, outputs }
   },
 }

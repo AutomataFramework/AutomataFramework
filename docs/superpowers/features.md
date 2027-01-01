@@ -407,6 +407,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Outline a mesh, show it behind a wall and flash one instance | `packages/3d/tests/engine/material-passes-board.spec.ts` | "draws a hull, occluded silhouette and shared flash" |
+| Locate a broken material chain | `packages/tools/tests/features/check/material-passes.test.ts` | "three links fit, a fourth names every file and line" |
 | Draw through a stencil mask on either backend | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c masks the same square on WebGPU and WebGL2" |
 | Share a light, tint a batch of boxes and capture a still grade | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c batches 100 tints, shares light and repeats debanding on" |
 | Grade a stage and inspect independent LCD histories in three flat panes | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25 grades 2D bytes without a tone curve and keeps three LCD histories separate" |
@@ -596,6 +598,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Turn the camera in /modern/?look=modern&fog=froxel&hdr=false. Compare the wood and sky with HDR while temporal AA, occlusion and contact shadows are active. | `packages/3d/tests/modern/fog.spec.ts` | "froxel fog preserves LDR surface brightness and motion with extra targets" |
 | In /modern/?look=modern&fog=froxel&sky=scattering&hdr=false, check that fog covers the sky on WebGL2 and in LDR with extra render targets. | `packages/3d/tests/modern/fog.spec.ts` | "froxel fog covers LDR scattering sky before FXAA and with extra targets" |
 | Move the sun across the gradient sky. Check its bright side with clouds off, layered and volumetric on WebGPU. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds keep the gradient sun on the same side in all three modes" |
+| U2f unified engine gate. Check the two-column trace table for shading-specific rules. | `tests/architecture/no-locked-feature.test.ts` | "only plain and engine select trace rules" |
+| U2f matrix guard. Build and destroy each shading and switch combination on both backends and check every input has a writer. | `tests/looks/matrix.test.ts` | "engine graph" |
+| Open /modern/?station=one-engine and switch presets at the One engine station. | `packages/examples-3d/modern/tests/modern.spec.ts` | "one engine opens directly with cross-preset switches" |
+| Compare lighting and post in /looks/?station=one-engine. | `packages/examples-3d/looks/tests/looks.spec.ts` | "one engine switches shading and post in the courtyard" |
 | Open /modern/?look=modern&sky=scattering&clouds=volume at High. Compare the layer and volume across viewport sizes. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds shade sunlight and reproject over resize" |
 | Open /modern/?sky=scattering at Medium or above and move the sun. | `packages/3d/tests/modern/sky.spec.ts` | "rebuilds the scattering sky only when the sun or air changes" |
 | Open /modern/?time=day at Medium or above and follow the sun for one minute. | `packages/3d/tests/modern/clock.spec.ts` | "time of day moves the scattering sky from morning to noon to sunset" |
@@ -614,6 +620,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Press Walk past the Box in [/modern/](/modern/) to watch the Bay through a panning camera. Press Walk again to return. | `packages/examples-3d/modern/tests/modern.spec.ts` | 'Live Bay monitor on ' + backend |
 | Switch shading in place and compare painted light in a stone room, at dusk, on a figure and on a calibration wall. | `packages/3d/tests/engine/painted-board.spec.ts` | "renders the four painted board scenes" |
 | Check ambient scatter in a sunless film sky, then turn off the light and verify that a photo clears the remaining fog history. | `packages/3d/tests/engine/atmosphere-board.spec.ts` | "film sky scatters ambient light and retains froxel history until a photo" |
+| Compare a red pillar over polished and matte floors with reflections off, on and backed by an HDR panorama. Contact shadows preserve the reflected side face and the reflection fades at the screen edge. Try `/looks/?reflections=screen` at High or Ultra. | `packages/3d/tests/engine/reflections-board.spec.ts` | "reflects the pillar only on the smooth floor" |
 | Approach a mesh in physical, retro and painted lighting. Check complementary coverage and the pixel change on each of eight frames on both renderers. | `packages/3d/tests/engine/detail-levels-board.spec.ts` | "tiles both mesh levels on every step of a slow approach" |
 | Light a glossy metal sphere and a matte sphere with a two-colour HDR panorama. Turn it 180 degrees, raise its strength, switch to EXR and restore the default sky. Compare physical, retro and painted lighting on both backends. | `packages/3d/tests/engine/environment-board.spec.ts` | "lights metal and matte surfaces from both float formats" |
 | Switch the same courtyard between gradient and scattering skies, distance, height and froxel fog, and layer and volume clouds. Check floor lighting, brighter clouds and the original sky colour through gaps on both backends. | `packages/3d/tests/engine/atmosphere-board.spec.ts` | "switches sky, fog and clouds in the courtyard" |

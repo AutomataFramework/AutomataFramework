@@ -11,6 +11,7 @@ import {
   Vector4,
 } from 'three/webgpu'
 import { Fn, ivec2, length, texture, textureLoad, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
+import { attachment } from '../geometry/attachment.ts'
 import { invert3D, transform, type Matrix4 as WorldMatrix } from '../geometry/matrix.ts'
 import { cameraAxes } from '../cameras/camera.ts'
 import { hasLate, lateLayers } from '../render-graph/late.ts'
@@ -21,7 +22,7 @@ import { beam, segment } from './beam.ts'
 import { cone } from './cone.ts'
 import { halo } from './halo.ts'
 
-const closed = new WeakMap<RenderOwner, ReadonlySet<string>>()
+const closed = attachment<RenderOwner, ReadonlySet<string>>()
 
 /** Replace the doors and partitions that block presentation volumes on this view.
  * @param owner - Render owner for this view.

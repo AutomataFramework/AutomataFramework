@@ -106,8 +106,6 @@ export {
   playAnimation3D,
   setAnimation3D,
   clipMarker3D,
-} from '@automataframework/core'
-export {
   type Effector3D,
   type EffectorShape3D,
   setEffector3D,

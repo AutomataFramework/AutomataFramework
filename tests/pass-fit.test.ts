@@ -38,6 +38,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'gpuParticles',
     'lightmapFilter',
     'detailLevels',
     'paletteTable',
@@ -234,6 +235,25 @@ test('mesh levels are optional on every tier of both renderers', () => {
       expect(look.start.passes[tier].detailLevels).toBe(false)
       for (const gpu of [webgpu, webgl2])
         expect(look.fit(gpu, { ...qualityPresets[tier], detailLevels }).passes.detailLevels).toBe(true)
+    }
+  }
+})
+
+test('particle budgets are opt-in and require compute', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const ceiling = { low: 0, medium: 4096, high: 16384, ultra: 65536 }[tier]
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].gpuParticles).toBe(0)
+    expect(schema.parse({}).gpuParticles).toBe(0)
+    for (const gpuParticles of [-1, 0.5, ceiling + 1]) expect(schema.safeParse({ gpuParticles }).success).toBe(false)
+    const { gpuParticles } = schema.parse({ gpuParticles: ceiling })
+    const requested = { ...qualityPresets[tier], gpuParticles }
+    for (const look of [plainLook(), createLook(vintage), createLook(modern)]) {
+      expect(look.fit(webgpu, requested).passes.gpuParticles).toBe(ceiling)
+      const fitted = look.fit(webgl2, requested)
+      expect(fitted.passes.gpuParticles).toBe(0)
+      if (ceiling)
+        expect(fitted.lowered.find((row) => row.pass === 'gpuParticles')).toMatchObject({ from: ceiling, to: 0 })
     }
   }
 })

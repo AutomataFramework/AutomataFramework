@@ -8,8 +8,28 @@ import { isObject } from '../lib/json.ts'
 const nameSchema = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const length = 'Pixels in 2D or metres in 3D'
 const speed = z.number().min(0).max(100)
+const position = z.tuple([z.number(), z.number(), z.number()])
+const pull = z.strictObject({
+  position3D: field(position, { label: 'Position', unit: 'metre', control: 'vector3D' }),
+  strength: field(z.number().min(-100).max(100), { label: 'Strength', unit: 'metrePerSecondSquared' }),
+  radius: field(z.number().positive().max(64), { label: 'Radius', unit: 'metre' }),
+})
+const trail = z.strictObject({
+  points: field(z.int().min(2).max(16), { label: 'Trail points', unit: 'count' }),
+  width: field(z.number().positive().max(1), { label: 'Width', unit: 'metre' }),
+})
 const schema = z.strictObject({
   ...envelope('emitter', 1, nameSchema),
+  gpu: z
+    .strictObject({
+      count: field(z.int().min(1).max(65536), { label: 'Count on the GPU', unit: 'count' }),
+      trail: trail.optional(),
+      collide: field(z.enum(['none', 'depth', 'height']).default('none'), { label: 'Collide with' }),
+      bounce: field(z.number().min(0).max(1).default(0.3), { label: 'Bounce', unit: 'share' }),
+      child: field(nameSchema.optional(), { label: 'Emitter started when one dies' }),
+      pulls: field(z.array(pull).max(4).optional(), { label: 'Pull points', control: 'path3D' }),
+    })
+    .optional(),
   seed: field(z.int().min(0).max(2147483647), { label: 'Seed', unitless: 'Initial random state' }),
   count: field(z.int().min(1).max(256), { label: 'Count', unit: 'count' }),
   life: field(z.number().positive().max(10), { label: 'Life', unit: 'second' }),
@@ -22,9 +42,7 @@ const schema = z.strictObject({
     .refine(({ least, most }) => least <= most, { path: ['least'], message: 'must be no greater than speed.most' }),
   spread: field(z.number().min(0).max(180), { label: 'Spread', unit: 'degree', control: 'angle' }),
   direction: field(
-    z
-      .tuple([z.number(), z.number(), z.number()])
-      .refine((axis) => axis.some((part) => part !== 0), 'give at least one nonzero coordinate'),
+    position.refine((axis) => axis.some((part) => part !== 0), 'give at least one nonzero coordinate'),
     { label: 'Direction', unitless: 'Only the direction counts', control: 'vector3D' },
   ),
   gravity: field(z.number().min(-100).max(100), { label: 'Gravity', unitless: length + ' per second squared' }),

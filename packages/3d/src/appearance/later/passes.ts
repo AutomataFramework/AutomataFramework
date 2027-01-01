@@ -4,6 +4,7 @@ import { z } from 'zod'
 export type LaterPasses = {
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
+  gpuParticles: number
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
   /** Selects keyed screen grading or the film post-processing chain. */
@@ -22,6 +23,7 @@ export type LaterPasses = {
 
 export const laterDefaults: LaterPasses = {
   detailLevels: false,
+  gpuParticles: 0,
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
@@ -32,6 +34,7 @@ export const laterDefaults: LaterPasses = {
   lightmapFilter: 'bilinear',
   clouds: 'off',
 }
+const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
@@ -43,6 +46,7 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'layer'])
         : z.enum(['off', 'layer', 'volume'])
   return {
+    gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), { label: 'GPU particles', unit: 'count' }),
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
@@ -71,6 +75,7 @@ export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
 const supported: Record<keyof LaterPasses, Capability> = {
   detailLevels: () => true,
+  gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,

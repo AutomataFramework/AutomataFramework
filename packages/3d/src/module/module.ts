@@ -20,7 +20,6 @@ import {
   sceneActions,
   sceneLighting,
   feelParticles,
-  particlesAt3D,
   createAssetServer,
   loadAssetBundle,
   group,
@@ -34,7 +33,8 @@ import {
   type SimulationView,
   type ShaderModule,
 } from '@automataframework/core'
-import { commands3D, drawScene, drawBox, queue } from '../draw/commands.ts'
+import { drawParticles } from '../particles/draw.ts'
+import { commands3D, drawScene, queue } from '../draw/commands.ts'
 import { camerasKind } from '../camera-content/settings.ts'
 import { beginClips3D, stepClips3D } from '../animation/animation.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
@@ -146,17 +146,12 @@ function begin(simulation: SimulationView, renderer: Renderer, options: ModuleOp
   faceFromRig(simulation, renderer)
   const weather = simulation.shared(sceneLighting).weather
   if (weather) stage.views.pipelines.setWeather(weather.id, weather.strength)
-  for (const { file, time, impact } of feelParticles(renderer)) {
-    const origin = impact.position3D
-    if (!origin) continue
-    for (const { position3D, size, colour } of particlesAt3D(file, time))
-      drawBox(renderer, {
-        material: file.material,
-        color: colour,
-        scale3D: { x: size, y: size, z: size },
-        position3D: { x: origin.x + position3D.x, y: origin.y + position3D.y, z: origin.z + position3D.z },
-      })
-  }
+  drawParticles(
+    renderer,
+    feelParticles(renderer),
+    stage.views.pipelines.passes().gpuParticles,
+    stage.views.pipelines.lessMotion(),
+  )
   const scene = subjects?.movedScene(simulation) ?? stage.scene
   const drawing = renderer.shared(commands3D)
   const prepared = prepareRig(simulation, renderer, scene, options.cameraQuery3D, options.photoCamera)

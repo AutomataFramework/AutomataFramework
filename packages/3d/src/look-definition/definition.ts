@@ -1,3 +1,4 @@
+import { fitLater } from '../appearance/later/passes.ts'
 import { fit as fitPasses } from '../look-engine/fit/fit.ts'
 import type { LookLamp, lampFrame } from '../light/lamps.ts'
 import type { Light } from '../materials/light.ts'
@@ -106,7 +107,7 @@ export function defineLook3D(
   start: LookSettings,
   scene: BuiltScene | undefined,
   open: (view: ViewControls, scene: BuiltScene | null, owner: RenderOwner) => Promise<LookState>,
-  fit: Fit = (_, passes) => ({ passes, lowered: [] }),
+  fit: Fit = (gpu, passes) => (passes.gpuParticles ? fitLater(gpu, passes) : { passes, lowered: [] }),
 ): LookDefinition {
   const states = new WeakMap<RenderOwner, LookState>()
   let binding: typeof import('../material-draw/bind.ts').materialBinding | undefined

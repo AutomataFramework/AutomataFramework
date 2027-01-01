@@ -1,3 +1,5 @@
+import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
+import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
 import { programFog } from '../../packages/3d/src/fog/node.ts'
 import { fogGrid } from '../../packages/3d/src/fog/grid/grid.ts'
 import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
@@ -224,23 +226,28 @@ async function buildCompute(owner: RenderOwner) {
   const grid = owner.buffer('grid', 'storage', new Uint32Array(4096 * 8))
   const bins = owner.buffer('histogram', 'storage', new Uint32Array(65))
   const scene = owner.texture('scene', { width: 8, height: 8, format: 'rgba8unorm', use: ['read'], filter: 'linear' })
+  const particles = particleBuffers(owner, 64)
   const steps = [
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit)),
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit, true)),
     countLight(scene.texture, bins.attribute, 4, 4),
     resolveLight(bins.attribute),
+    spawn(particles).step,
+    move(particles).step,
   ]
   const { _nodes } = owner.renderer as unknown as {
     _nodes: { getForCompute(step: (typeof steps)[number]): { computeShader: string } }
   }
   await owner.renderer.compileComputeAsync(steps)
-  return Promise.all(
+  const result = await Promise.all(
     steps.map(async (kernel) => {
       const { computeShader } = _nodes.getForCompute(kernel)
       if (!computeShader) throw Error('No compute shader for ' + kernel.name)
       return 'webgpu | ' + kernel.name + ' | ' + (await digest(computeShader))
     }),
   )
+  particles.destroy()
+  return result
 }
 
 /** Builds every module with every choice, and gives one line for each program with the hashes of its two texts. */

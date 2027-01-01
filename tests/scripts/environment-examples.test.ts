@@ -17,7 +17,7 @@ import { join } from 'node:path'
 import { buildEnvironment, isBuiltFresh } from '../../packages/world-builder/src/index.ts'
 import { needsPair, selectedFiles } from '../../scripts/playwright-setup-3d.ts'
 import { bake } from '../../scripts/characterization/bakes.ts'
-import { buildExamples, prepareCrate } from '../../scripts/environment-examples.ts'
+import { buildExamples, prepareCrate, prepareGallery } from '../../scripts/environment-examples.ts'
 
 test('plain Node loads environment and crate sources before core is built', () => {
   const run = `
@@ -210,7 +210,8 @@ test('absent means equal bytes for every baked example, including props and the 
         recursive: true,
         filter: (file) => !file.endsWith('built'),
       })
-      expect(buildEnvironment(cwd, undefined, coarseBakeProfile).ok, path).toBe(true)
+      const result = name === 'tinted-glass' ? prepareGallery(cwd) : buildEnvironment(cwd, undefined, coarseBakeProfile)
+      expect(result.ok, path).toBe(true)
     }
     const bytes = readFileSync(join(cwd, 'public', ...parts))
     expect(bake(path, bytes), path).toEqual({ digest: digests[path], stamps: stamps[path] })

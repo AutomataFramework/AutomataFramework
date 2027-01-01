@@ -33,15 +33,21 @@ test('U1a locks every 3D game, preset, tier and recorded M4B view on both backen
   games.push('sample-3d', 'starter-3d')
   const { frames, chromium } = snapshot('frames')
   const { graphs } = snapshot('graphs')
-  const corners = snapshot('corners')
-  expect(corners.chromium).toBe(chromium)
-  for (const [section, originals] of Object.entries({ frames, graphs })) {
-    const additions = Object.keys(corners[section])
-    expect(additions).toHaveLength(16)
-    for (const key of additions) {
-      expect(key.split('/')[1]).toBe('corners')
-      expect(originals).not.toHaveProperty(key)
-      originals[key] = corners[section][key]
+  const units = new Map([
+    ['corners', 'M4B.7g'],
+    ['tinted-glass', 'M4B.2f'],
+  ])
+  for (const game of units.keys()) {
+    const supplement = snapshot(game)
+    expect(supplement.chromium).toBe(chromium)
+    for (const [section, originals] of Object.entries({ frames, graphs })) {
+      const additions = Object.keys(supplement[section])
+      expect(additions).toHaveLength(16)
+      for (const key of additions) {
+        expect(key.split('/')[1]).toBe(game)
+        expect(originals).not.toHaveProperty(key)
+        originals[key] = supplement[section][key]
+      }
     }
   }
   expect(chromium).toMatch(/^\d+\./)
@@ -79,7 +85,7 @@ test('U1a locks every 3D game, preset, tier and recorded M4B view on both backen
       width: lowPixel ? 427 : 640,
       height: lowPixel ? 240 : 360,
       status: 'provisional',
-      unit: key.split('/')[1] === 'corners' ? 'M4B.7g' : 'U1a',
+      unit: units.get(key.split('/')[1]!) ?? 'U1a',
     })
     for (const field of ['presented', 'colour', 'owner', 'depth']) expect(frame[field], key).toMatch(/^[a-f0-9]{64}$/)
     const dimensions = frame.width + 'x' + frame.height

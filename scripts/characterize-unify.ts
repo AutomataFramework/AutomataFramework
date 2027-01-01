@@ -20,11 +20,17 @@ async function record(url: string) {
   const browser = await chromium.launch(chromium3DLaunchOptions(process.platform, ''))
   const frames: Record<string, unknown> = {}
   const graphs: Record<string, unknown> = {}
-  const corners = {
+  const supplement = () => ({
     chromium: browser.version(),
     frames: {} as Record<string, unknown>,
     graphs: {} as Record<string, unknown>,
-  }
+  })
+  const corners = supplement()
+  const glass = supplement()
+  const additions = new Map([
+    ['corners', { unit: 'M4B.7g', target: corners }],
+    ['tinted-glass', { unit: 'M4B.2f', target: glass }],
+  ])
   try {
     const scenes = views(games().filter((name) => name !== 'starter' && name !== 'shell'))
     for (const view of scenes) {
@@ -33,13 +39,13 @@ async function record(url: string) {
         // oxlint-disable-next-line no-await-in-loop -- use one GPU at a time.
         const results = await visit(browser, url, backend, view)
         for (const { name, frame, graph } of results) {
-          const target = view.game === 'corners' ? corners : { frames, graphs }
-          target.frames[name] = { status: 'provisional', unit: view.game === 'corners' ? 'M4B.7g' : 'U1a', ...frame }
+          const { target, unit } = additions.get(view.game) ?? { target: { frames, graphs }, unit: 'U1a' }
+          target.frames[name] = { status: 'provisional', unit, ...frame }
           target.graphs[name] = graph
         }
       }
     }
-    return { frames: { chromium: browser.version(), frames }, graphs: { graphs }, corners }
+    return { frames: { chromium: browser.version(), frames }, graphs: { graphs }, corners, 'tinted-glass': glass }
   } finally {
     await browser.close()
   }

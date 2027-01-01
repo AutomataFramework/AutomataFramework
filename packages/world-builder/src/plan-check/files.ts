@@ -1,9 +1,16 @@
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { join, sep } from 'node:path'
-import type { Entry, Result } from '@automataframework/core'
+import { material, type Material } from '@automataframework/3d/scene'
+import { contentValue, type Entry, type Result } from '@automataframework/core'
 import { listing, pictureClasses } from '../plan/listing.ts'
 import { checkSectors, type CompiledSectors } from './check.ts'
-export type PlanSource = { entry: Entry; bytes: Buffer; plan: CompiledSectors; pictures: Record<string, string> }
+export type PlanSource = {
+  entry: Entry
+  bytes: Buffer
+  plan: CompiledSectors
+  materials: Record<string, Material>
+  pictures: Record<string, string>
+}
 function read(root: string, path: string) {
   if (!lstatSync(root).isDirectory()) throw Error()
   const target = realpathSync(join(root, path))
@@ -22,16 +29,24 @@ export function readPlan(cwd: string, entry: Entry): Result<PlanSource> {
   const checked = checkSectors(bytes.toString(), entry)
   if (!checked.ok) return checked
   const plan = checked.value
-  const assets = plan.decals.length
-    ? listing.parse(JSON.parse(read(join(cwd, 'public'), 'automata.json').toString())).assets
-    : []
+  const root = join(cwd, 'public')
+  const manifest =
+    plan.decals.length || plan.bake?.tintedShadows === true
+      ? listing.parse(JSON.parse(read(root, 'automata.json').toString()))
+      : undefined
+  const materials: Record<string, Material> = Object.create(null)
+  if (plan.bake?.tintedShadows === true)
+    for (const item of manifest!.content)
+      if (item.kind === 'material3D')
+        materials[item.id] = contentValue(material, JSON.parse(read(root, item.path).toString()))
   return {
     ok: true,
     value: {
       entry,
       bytes,
       plan,
-      pictures: pictureClasses(assets),
+      materials,
+      pictures: pictureClasses(manifest?.assets),
     },
   }
 }

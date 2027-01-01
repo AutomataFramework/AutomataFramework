@@ -74,6 +74,11 @@
     "shell": {
       "tickMs": 0.14916666659216085,
       "frameMs": 3.266666665673256
+    },
+    "tinted-glass": {
+      "tickMs": 0.004166666666666667,
+      "frameMs": 76.86666665474574,
+      "platform": "darwin"
     }
   }
 }

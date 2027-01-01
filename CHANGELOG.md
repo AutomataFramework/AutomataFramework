@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Tinted baked shadows
+
+- Set `bake.tintedShadows` to `true` on a sector plan and rebuild. Sunlight and lamps shine through glass using the material colour and the fraction of light that passes through (`1 - opacity`). Supply material files through the game manifest or pass `materials` to `bakeLight`. Plans that omit the setting keep their existing baked files.
+
+<!-- Public API: 64107507c7dc1e96e933538a9808dbf7025f73d52cbafc526a3411e8dfb198f3 -->
+
 ### Baked corner light
 
 - Set `bake.cornerOcclusion` to `true` in a sector plan and rebuild the environment. Modern and Vintage use one byte per vertex to darken ambient light near adjoining surfaces. Plans without the setting keep their original baked files.

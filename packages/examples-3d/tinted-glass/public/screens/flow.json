@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "flow",
+  "uid": "uid://ee2csj0rlg995",
+  "kind": "flow",
+  "start": "menu",
+  "screens": {
+    "menu": {
+      "screen": "menu",
+      "on": {
+        "new-game": "play",
+        "settings": "settings"
+      }
+    },
+    "pause": {
+      "screen": "pause",
+      "on": {
+        "back": "play",
+        "main-menu": "menu",
+        "resume": "play",
+        "settings": "settings"
+      }
+    },
+    "play": {
+      "play": true,
+      "hud": "hud",
+      "on": {
+        "pause": "pause"
+      }
+    },
+    "settings": {
+      "screen": "settings",
+      "on": {}
+    }
+  }
+}

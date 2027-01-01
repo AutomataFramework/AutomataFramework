@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "page",
+  "uid": "uid://elfb64p7md6cc",
+  "kind": "page",
+  "gpuWarning": false,
+  "turnSideways": false,
+  "flashingWarning": false,
+  "topBar": {
+    "source": "https://github.com/AutomataFramework/AutomataFramework/tree/main/packages/examples-3d/tinted-glass"
+  },
+  "pressToStart": true,
+  "controlsBanner": "paged"
+}

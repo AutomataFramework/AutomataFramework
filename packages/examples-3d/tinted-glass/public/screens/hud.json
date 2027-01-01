@@ -1,0 +1,20 @@
+{
+  "format": 2,
+  "id": "hud",
+  "uid": "uid://e8cr0tmje687k",
+  "kind": "hud",
+  "items": [
+    {
+      "id": "text-1",
+      "choices": [
+        "modern",
+        "vintage"
+      ],
+      "shows": "stage.look",
+      "label": "style",
+      "where": "top-left",
+      "type": "text",
+      "as": "words"
+    }
+  ]
+}

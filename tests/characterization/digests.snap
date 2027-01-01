@@ -250,5 +250,12 @@
   "props/built/public/models/quay/lod1.glb": "9e4a9303732ee3a216aaae69a4998d82cd2ceda0053faf7e678bb3e90aec089e",
   "props/built/public/models/quay/manifest.json": "919c4a5964f64ba25ceea37ab71966fc28b6eceebc6bc18e0f0ea6a17479672d",
   "props/built/public/models/quay/model.glb": "5587632dd812ded6d4db41c56c480bf30cb81cb5455d43bd28e23b4b440085bd",
-  "props/built/public/models/quay/normal-depth.png": "8b602aba01ba4b714ef9ab90523eff731527ff00a62f9bd3d4c9c749d448eeb1"
+  "props/built/public/models/quay/normal-depth.png": "8b602aba01ba4b714ef9ab90523eff731527ff00a62f9bd3d4c9c749d448eeb1",
+  "tinted-glass/built/gallery/anatomy.glb": "8a1e937b65eea212f49f3cd4ebf3b9e5c7f3d8e49622db06468f679437f029aa",
+  "tinted-glass/built/gallery/colliders.json": "1737b289c61921f4576da0ca36d08c11083dabda5cd3be57326593e4fc6a2063",
+  "tinted-glass/built/gallery/light.bin": "3f19a492b31193938d1df3b388a6c53fcf63eafdc608ca92147d02d83dd82baa",
+  "tinted-glass/built/gallery/manifest.json": "ed4b8bbb730d659334cf1c4d9b7f3d3d6ba1ca2e60b1274a36b3d0bd784915c4",
+  "tinted-glass/built/gallery/opaque.bin": "622e7127860391b4846998f2a91104e2014758bc4f7c781933b8d15e13828e27",
+  "tinted-glass/built/gallery/shell.glb": "39458de5b3224a85dd539a41bbd313f68bf9d9127072d370a18e28955b353e9e",
+  "tinted-glass/built/gallery/world.json": "6616db359ad2ba3707a3fd4e9b776720fca35cbae85d0daf365c38a316d30dca"
 }

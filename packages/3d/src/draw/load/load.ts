@@ -1,3 +1,4 @@
+import { attachLevels } from './levels.ts'
 import { type Model, readGlb, vertices3D } from '../../models/model.ts'
 import type { OpenStage, Renderer } from '@automataframework/core'
 import { splatSurface3D } from '../../surfaces/splat.ts'
@@ -19,6 +20,7 @@ export function modelStore3D(renderer: Renderer, backend: BatchStore3D) {
       bytes: new Uint8Array([255, 255, 255, 255]),
     }))
     const mesh = model.meshes.map((part) => backend.createGeometry({ vertices: vertices3D(part), texture }))
+    attachLevels(model, mesh)
     models.set(id, { preferred: 'mesh', mesh })
   }
   store(renderer).cards = ({ id, impostor }, bytes) => {
@@ -85,7 +87,10 @@ export async function loadModels3D(
       if ('splats' in value) {
         splats ??= splatSurface3D(backend)
         prepared.splat = value.splats.map(splats.prepareModel)
-      } else prepared.mesh = await surface.prepareModel(value, asset.path)
+      } else {
+        prepared.mesh = await surface.prepareModel(value, asset.path)
+        attachLevels(value, prepared.mesh)
+      }
     }
     // oxlint-disable-next-line no-await-in-loop
     await upload(primary)

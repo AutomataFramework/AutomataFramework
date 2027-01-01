@@ -14,7 +14,7 @@ for (const [entry, signatures] of Object.entries(publicApi('declarations'))) {
     const declaration = signature.slice(split + 2).trim()
     const note =
       entry === '@automataframework/3d' && title === 'PassSettings'
-        ? '\nClouds default to `off`. Medium permits `layer`. High and Ultra also permit `volume`, which falls back to `layer` on WebGL2. Set `atmosphere3D.clouds` to control cover, base and thickness in metres, density and shadow strength. Retro, painted and physical lighting draw clouds and their shadows with either post pass. All presets use a gradient sky. Medium and higher tiers can set `sky` to `scattering`. Choose `distance` or `height` for `fogModel`. With height fog, `volumetricFog: "froxel"` uses the sun and local lights on WebGPU. WebGL2 uses analytic height fog.\n'
+        ? '\nSet `detailLevels: true` to select prepared meshes within one pixel of projected error. All tiers default to off. Import static models with `asset prepare --levels 1` through `--levels 3` or set `import.levels` in the asset settings. Changes blend over eight frames. Clouds default to `off`. Medium permits `layer`. High and Ultra also permit `volume`, which falls back to `layer` on WebGL2. Set `atmosphere3D.clouds` to control cover, base and thickness in metres, density and shadow strength. Retro, painted and physical lighting draw clouds and their shadows with either post pass. All presets use a gradient sky. Medium and higher tiers can set `sky` to `scattering`. Choose `distance` or `height` for `fogModel`. With height fog, `volumetricFog: "froxel"` uses the sun and local lights on WebGPU. WebGL2 uses analytic height fog.\n'
         : ''
     return '\n### `' + title + '`\n\n```typescript\n' + declaration + '\n```\n' + note
   })

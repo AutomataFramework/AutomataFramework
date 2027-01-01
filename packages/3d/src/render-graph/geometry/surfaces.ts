@@ -263,7 +263,9 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     if (mesh.geometry.hasAttribute('cornerOcclusion') && source.features.includes('CORNER_OCCLUSION'))
       features.push('CORNER_OCCLUSION')
     if (mesh.details) inputs.details = mesh.details
-    const paint = !physical && paintedVertices.get(vertices)
+    const paint = paintedVertices.get(vertices)
+    if (paint && batch && source.features.includes('PAINTED_LIGHT') && !features.includes('UNLIT'))
+      features.push('PAINTED_LIGHT')
     if (paint) inputs.painted = paintedRecords(held && batch ? bufferKey.get(batch.geometry)! : vertices, paint)
     if (rows) {
       inputs.boneRows = poseUniforms(rows, batch)

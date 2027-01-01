@@ -32,6 +32,7 @@ export async function painted(api: 'webgpu' | 'webgl2', model: number[]) {
   }
   const plaster = { ...stockMaterial('plaster'), maps: {} }
   const scene = { meshes: [panel, ...swatches], surfaces: { materials: { plaster }, pictures: {} } }
+  let lampsOnly = false
   const game = defineGame({
     modules: [
       module3D({
@@ -61,7 +62,7 @@ export async function painted(api: 'webgpu' | 'webgl2', model: number[]) {
               position3D: { x: 3 + index, y: 1, z: 1 },
               scale3D: { x: 0.4, y: 0.4, z: 0.4 },
               owner: index + 1,
-              material,
+              material: lampsOnly && material === 'light' ? 'off' : material,
             })
         },
       ],
@@ -132,9 +133,20 @@ export async function painted(api: 'webgpu' | 'webgl2', model: number[]) {
   }
   const pictures: Record<string, Awaited<ReturnType<typeof picture>>> = {}
   for (const vertexLight of modes) {
-    stage.setLook({ vertexLight, gridLines: 0 })
+    // The 0c lamps-only control predates imported light in retro. Capture that control and the lit material separately.
+    lampsOnly = vertexLight === 'lamps'
+    stage.setLook({
+      lighting: vertexLight === 'painted' || vertexLight === 'both' ? 'painted' : 'retro',
+      painted: { vertexLamps: vertexLight === 'both' || vertexLight === 'lamps' },
+      gridLines: 0,
+    })
     // oxlint-disable-next-line no-await-in-loop -- each read belongs to the current look
     pictures[vertexLight] = await picture()
+    if (lampsOnly) {
+      lampsOnly = false
+      // oxlint-disable-next-line no-await-in-loop -- compare the same lighting with the stream enabled.
+      pictures.litLamps = await picture()
+    }
   }
   draw()
   const before = memory(owner)

@@ -20,7 +20,8 @@ function forward(name: Kind) {
       const retro = selected.includes('RETRO')
       const physical = selected.includes('PHYSICAL')
       const builder = retro ? modes.RETRO : modes.PHYSICAL
-      if (retro === physical || !builder) throw Error('Expected one supported shading mode for ' + name)
+      if (retro === physical || !builder || (selected.includes('PAINTED') && !retro))
+        throw Error('Expected one supported shading mode for ' + name)
       return builder.build(context)
     },
   }

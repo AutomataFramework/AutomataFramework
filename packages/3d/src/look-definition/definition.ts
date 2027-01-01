@@ -91,11 +91,14 @@ export const definitionOf = (look: LookDefinition) => definitions.get(look)
 export function definePreset(
   preset: LookSettings,
   scene: BuiltScene | undefined,
+  lightings: readonly Lighting[],
   open: Parameters<typeof defineLook3D>[3],
 ) {
-  return defineLook3D(preset.id, preset, scene, open, (gpu, passes, lighting) =>
-    fitPasses(gpu, passes, lighting === 'physical' ? 'physical' : 'retro'),
+  const definition = defineLook3D(preset.id, preset, scene, open, (gpu, passes, lighting) =>
+    fitPasses(gpu, passes, lighting === 'physical' ? 'physical' : lighting === 'painted' ? 'painted' : 'retro'),
   )
+  definitions.get(definition)!.lightings = lightings
+  return definition
 }
 
 export function defineLook3D(
@@ -120,7 +123,7 @@ export function defineLook3D(
     material(material, owner) {
       const state = states.get(owner)
       if (!binding || !state) throw Error('Open ' + name + ' on this render owner first.')
-      return binding(material, (state.lighting ?? start.lighting) === 'physical', owner)
+      return binding(material, state.lighting ?? start.lighting, owner)
     },
   }
   definitions.set(look, {

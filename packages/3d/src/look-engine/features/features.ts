@@ -36,7 +36,7 @@ export function lookFeatures(look: LookSettings, passes: PassSettings, gpu?: Ren
   const entry = look.filters.find(({ name, on }) => on && name === 'pixel')
   const pixel = entry && pixelSchema.parse(entry.settings)
   return {
-    shading: physical ? 'physical' : 'retro',
+    shading: physical ? 'physical' : look.lighting === 'painted' ? 'painted' : 'retro',
     encode: physical && passes.hdr ? 'linear' : 'display',
     sky: passes.sky,
     fog: !physical ? 'distance' : passes.volumetricFog === 'froxel' ? 'froxel' : 'height',

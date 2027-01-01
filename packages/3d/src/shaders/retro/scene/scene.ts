@@ -29,7 +29,7 @@ import type { Row } from '../../shared/records.ts'
 import type { TextureNode } from 'three/webgpu'
 import { bayerThreshold, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import { parallelEye } from '../../shared/view-position.ts'
-import { paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
+import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
 import { skyLight, peak, retroGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface } from './finish.ts'
@@ -155,6 +155,7 @@ export const buildRetroScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'
   inputs: [
     ...inputs,
     paintedInput,
+    paintInput,
     { name: 'details', type: 'texture' },
     { name: 'bumps', type: 'texture' },
     { name: 'roughnessMap', type: 'texture' },
@@ -162,7 +163,7 @@ export const buildRetroScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'
   build: (context) => sceneProgram(context, false),
 }
 export const buildRetroDecal: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
-  features: ['PIXEL_GRID', 'ORTHOGRAPHIC', 'CLOUD_SHADOW'],
-  inputs,
+  features: ['PIXEL_GRID', 'ORTHOGRAPHIC', 'CLOUD_SHADOW', 'PAINTED', 'VERTEX_LAMPS'],
+  inputs: [...inputs, paintInput],
   build: (context) => sceneProgram(context, true),
 }

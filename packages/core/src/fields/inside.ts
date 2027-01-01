@@ -7,11 +7,16 @@ export type Definition = {
   options?: readonly ZodType[]
   defaultValue?: unknown
   getter?: () => ZodType
-} & Partial<Record<'element' | 'valueType' | 'catchall' | 'rest' | 'innerType' | 'in', ZodType | null>>
+} & Partial<Record<'element' | 'valueType' | 'catchall' | 'rest' | 'innerType' | 'in' | 'out', ZodType | null>>
 export function insideOf(schema: ZodType | null | undefined, value: unknown) {
   return schema ? definitionOf(selectedSchema(schema, value)) : undefined
 }
-export const definitionOf = (schema: ZodType) => schema.def as unknown as Definition
+export function definitionOf(schema: ZodType): Definition {
+  const definition = schema.def as unknown as Definition
+  if (definition.type === 'pipe' && definition.in?.def.type === 'transform' && definition.out)
+    return definitionOf(definition.out)
+  return definition
+}
 
 /** What says what is inside this value: the schema within any wrappers, or the form of a union that takes the value. */
 export function selectedSchema(schema: ZodType, value: unknown): ZodType {

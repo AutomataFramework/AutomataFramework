@@ -23,18 +23,47 @@
   "passes": {
     "low": {
       "bloom": 1,
+      "antiAliasing": "off",
+      "waves": 0,
+      "exposure": "off",
       "pixelRatio": 1.5
     },
     "medium": {
+      "clusteredLights": false,
       "bloom": 1,
+      "antiAliasing": "off",
+      "hdr": false,
+      "refraction": false,
+      "waves": 0,
+      "exposure": "off",
       "pixelRatio": 2
     },
     "high": {
+      "localShadows": 0,
+      "clusteredLights": false,
+      "contactShadows": 0,
+      "specularOcclusion": false,
       "bloom": 1,
+      "antiAliasing": "off",
+      "hdr": false,
+      "refraction": false,
+      "caustics": false,
+      "waves": 0,
+      "exposure": "off",
       "pixelRatio": 2
     },
     "ultra": {
+      "localShadows": 0,
+      "clusteredLights": false,
+      "contactShadows": 0,
+      "specularOcclusion": false,
       "bloom": 1,
+      "antiAliasing": "off",
+      "hdr": false,
+      "refraction": false,
+      "caustics": false,
+      "waves": 0,
+      "exposure": "off",
       "pixelRatio": 2.5
     }
   },

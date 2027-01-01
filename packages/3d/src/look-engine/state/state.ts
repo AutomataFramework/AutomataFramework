@@ -35,9 +35,11 @@ type Open = ({ retro: Options; stages: Retro } | { physical: PhysicalLookOptions
   owner?: Owner
   built?: BuiltScene | null
   filter?: ScreenFilter
+  alternate?: (() => Promise<Open>) | undefined
   build(owner: Owner, features: LookFeatures, context: GraphContext): ReturnType<LookState['nodes']>
 }
 type Runtime = LookState & {
+  single?: boolean
   settings: RetroSettings
   update(changes: Changes): Promise<void>
   frameTime?: ReturnType<Physical['frameTiming']>['frameTime']
@@ -80,8 +82,8 @@ function createState(entry: Open): Runtime {
   const filters: ScreenFilter[] = []
   const sources: NonNullable<LookState['sources']>[number][] = []
   let palette: ReturnType<typeof stockPalette>
-  let scene: BuiltScene | null = null
-  let gridScene: BuiltScene | null = null
+  let scene = entry.built ?? null
+  let gridScene = scene
   let assets: ReturnType<Physical['physicalAssets']> | undefined
   let currentFrame: FrameLook3D | undefined
   let lighting: keyof typeof lamps = 'retro' in entry ? 'retro' : 'physical'
@@ -97,19 +99,17 @@ function createState(entry: Open): Runtime {
   async function bake() {
     const current = ++revision
     const { lightField, bakedMeshes } = physical
-    const maps =
-      bakedMeshes ??
-      (lightField?.lightmaps && scene ? await studio!.regionLightmaps(lightField, scene.meshes) : undefined)
+    let maps = bakedMeshes
+    if (!maps && lightField?.lightmaps && scene) maps = await studio!.regionLightmaps(lightField, scene.meshes)
     if (current !== revision) return
     if (maps) film.bakedMeshes = maps
     else delete film.bakedMeshes
     version++
   }
   function materialsFor(mode: LookSettings['textures'] | undefined) {
-    const source = physical.materials ?? {}
-    const result = { ...source }
+    const result = { ...physical.materials }
     if (mode === 'palette')
-      for (const [name, texture] of Object.entries(physical.palette ?? {})) result[name] = { ...source[name], texture }
+      for (const [name, texture] of Object.entries(physical.palette ?? {})) result[name] = { ...result[name], texture }
     return result
   }
   const pictures = (mode: LookSettings['textures']) =>
@@ -183,8 +183,7 @@ function createState(entry: Open): Runtime {
   }
   function configure(frame: FrameLook3D) {
     currentFrame = frame
-    const features = lookFeatures(frame.look, frame.passes)
-    lighting = features.shading === 'physical' ? 'physical' : 'retro'
+    lighting = frame.look.lighting === 'physical' ? 'physical' : 'retro'
     if (lighting === 'retro') {
       Object.assign(grid, gridSettings(frame))
       gridSun = grid.sun
@@ -209,7 +208,7 @@ function createState(entry: Open): Runtime {
     owner: Owner,
     appearance: LookSettings,
     passes: PassSettings,
-    orthographic: boolean,
+    orthographic = false,
     secondary?: () => FrameLook3D,
     selected = true,
   ) {
@@ -225,18 +224,14 @@ function createState(entry: Open): Runtime {
           Object.assign(effects, filmSettings(secondary()), { materials: materialsFor(appearance.textures) })
       } else assets ??= studio!.physicalAssets(owner, passes, film, scene)
     } else if (secondary && !selected) {
-      view = {
-        ...screen!.retroDefaults,
-        ...retro,
-        ...gridSettings(secondary()),
-        textures: pictures(appearance.textures),
-      }
+      const maps = pictures(appearance.textures)
+      view = { ...screen!.retroDefaults, ...retro, ...gridSettings(secondary()), textures: maps }
     }
     return entry.build(owner, features, {
       stages: features.shading === 'physical' ? studio! : screen!,
       appearance,
       passes,
-      scene: features.shading === 'retro' ? gridScene : scene,
+      scene: features.shading === 'physical' ? scene : gridScene,
       retro: view,
       physical: effects,
       assets: secondary ? undefined : assets,
@@ -246,7 +241,7 @@ function createState(entry: Open): Runtime {
     })
   }
   const state: Runtime = {
-    nodes: (owner, appearance, passes, orthographic = false) => graph(owner, appearance, passes, orthographic),
+    nodes: graph,
     get settings() {
       return grid
     },
@@ -256,7 +251,7 @@ function createState(entry: Open): Runtime {
     register,
     update,
     get lighting() {
-      return lighting
+      return currentFrame?.look.lighting ?? lighting
     },
     get lampFrame() {
       return lamps[lighting]
@@ -268,11 +263,17 @@ function createState(entry: Open): Runtime {
     environment: (lightField) =>
       update({ ...(screen && { retro: { lightField } }), ...(studio && { physical: { lightField } }) }),
     async prepare(current, read, manifest) {
+      if (entry.alternate && (!studio || !screen)) {
+        const lightField = retro.lightField ?? physical.lightField
+        register(await entry.alternate())
+        if (lightField) await state.environment?.(lightField)
+        state.single = true
+      }
       if (manifest && filters.length) {
         palette ??= stockPalette(manifest)
         if (palette) filters[1] = await palette
       }
-      const shared = screen && studio
+      const shared = screen && studio && !state.single
       scene = await stockSceneFiles(current, read, shared ? undefined : retro.textures)
       gridScene = shared ? overrideStockMaps(scene, current, retro.textures) : scene
       await bake()
@@ -325,6 +326,5 @@ function createState(entry: Open): Runtime {
     },
   }
   register(entry)
-  scene = gridScene = entry.built ?? null
   return state
 }

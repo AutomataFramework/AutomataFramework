@@ -11,6 +11,7 @@ const ceilings = {
   '3d/look-engine/graph': 180,
   '3d/look-engine/retro': 330,
   '3d/look-engine/physical': 330,
+  '3d/shaders/retro/figures': 300,
   '3d/render-graph/stages': 481,
   '3d/look-definition': 160,
   '3d/stage/pipeline-select': 175,

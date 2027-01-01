@@ -6,7 +6,7 @@ import { rendererFolders } from '../lib/renderer-folders.ts'
 
 const shaders = { vintage: 'function sceneProgram(', modern: 'function studioLobe(' }
 
-async function gameBundle(look: string, definition: string) {
+async function gameBundle(look: string, definition: string, probe = false) {
   // Resolve through the example game's installed package exports, including the built shaders.
   const input = resolve('packages/examples-3d/game.ts').replaceAll('\\', '/')
   const path = look === 'vintageLowPixel as low' ? '@game/look' : '@automataframework/3d/look'
@@ -21,22 +21,49 @@ async function gameBundle(look: string, definition: string) {
     build: {
       write: false,
       minify: false,
-      rolldownOptions: { input, tsconfig: false, preserveEntrySignatures: 'strict' },
+      rolldownOptions: { input, tsconfig: false, preserveEntrySignatures: 'strict', output: { codeSplitting: !probe } },
     },
     plugins: [
       singleLook(),
       {
         name: 'single-look',
         resolveId: (id) => (id === input ? input : null),
-        load: (id) =>
-          id === input
-            ? `import {module3D} from '@automataframework/3d'\n${entry}\nexport const renderer = module3D({ looks: [${definition}] })`
-            : null,
+        load(id) {
+          if (id !== input) return
+          if (probe)
+            return `${entry}
+            export { definitionOf } from '../3d/dist/look-definition/definition.js'
+            export { selectLook3D } from '../3d/dist/stage/pipeline-select/select.js'
+            export const look = ${definition}`
+          return `import {module3D} from '@automataframework/3d'\n${entry}\nexport const renderer = module3D({ looks: [${definition}] })`
+        },
       },
     ],
   })
   if (!('output' in game)) throw Error('Expected a single game build')
   return game.output.filter((item) => item.type === 'chunk')
+}
+
+for (const [preset, supported, stripped] of [
+  ['vintage', ['retro', 'painted'], 'physical'],
+  ['modern', ['physical'], 'retro'],
+] as const) {
+  test(
+    preset + ' falls back when the game requests a stripped lighting',
+    async () => {
+      const [chunk] = await gameBundle(preset, 'make(' + preset + ')', true)
+      const url = URL.createObjectURL(new Blob([chunk!.code], { type: 'text/javascript' }))
+      const { look, definitionOf, selectLook3D } = await import(url).finally(() => URL.revokeObjectURL(url))
+      const record = definitionOf(look)
+      const state = await record.load({}, {}, null)
+      const selection = selectLook3D([look], new Map([[look, state]]), preset)
+      selection.setLook3D({ lighting: stripped })
+      expect(record.lightings).toEqual(supported)
+      expect(state.lighting).toBe(look.lighting)
+      expect(selection.lowered()).toMatchObject([{ pass: 'lighting', from: stripped, to: look.lighting }])
+    },
+    30000,
+  )
 }
 
 test('RST-45 single-look games never bundle the other renderer', async () => {

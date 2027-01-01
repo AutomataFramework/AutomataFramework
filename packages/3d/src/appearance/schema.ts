@@ -1,9 +1,10 @@
-import { vertexLight } from './later/vertex.ts'
+import { painted } from './later/vertex.ts'
 import { envelope, field, kind, recordId, uniqueIds, gradeSchema } from '@automataframework/core'
 import { z } from 'zod'
 import { id, linear } from '../materials/colour.ts'
 import { lightProblems, lightSchema } from '../materials/light.ts'
-import { files } from '../look-presets/files.ts'
+import { fromLegacy, inheritPasses } from './later/defaults.ts'
+export { removedScreen } from './later/defaults.ts'
 import { atmosphereFields, fogFields, skies } from '../atmospheres/files.ts'
 import { pixelSchema } from './pixel.ts'
 import { passes } from './passes.ts'
@@ -95,53 +96,20 @@ const lookSchema = z.strictObject({
   toneMap: field(z.enum(['none', 'ACES', 'AgX']), { label: 'Tone map' }),
   filters: z.array(filterSchema).superRefine(uniqueIds),
   passes,
-  vertexLight,
+  painted: painted.optional(),
   gridLines: field(z.int().nonnegative().optional(), { label: 'Grid lines', unit: 'pixel' }),
   jitter: field(z.boolean().optional(), { label: 'Camera jitter' }),
   ditherFades: field(z.boolean().optional(), { label: 'Dither fades' }),
   splatSky: field(share.optional(), { label: 'Splat sky', unit: 'share' }),
 })
 
-const record = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value)
-const { modern, vintage, ...grades } = files
-const levels = ['low', 'medium', 'high', 'ultra'] as const
-// Keep the old file key readable here without reintroducing it in the M4A.0 source scan.
-export const removedScreen = 'hy'.concat('bridScreen')
-function fromLegacy(raw: unknown) {
-  if (!record(raw) || !('preset' in raw) || !('id' in raw)) return raw
-  const { [removedScreen]: _screen, ...value } = raw
-  if ('lighting' in value && 'atmosphere' in value) return value
-  const { mood, filter, grade, lessMotion: _motion, bloom, shadowCascades, resolutionScale, ...rest } = value
-  const { uid: _uid, ...base }: typeof modern & { passes?: typeof vintage.passes } =
-    value.preset === 'vintage' ? vintage : modern
-  const lighting = value.lighting ?? base.lighting
-  const presetAtmosphere =
-    mood === undefined ? base.atmosphere : lighting === 'retro' ? 'vintage-' + String(mood) : mood
-  const changes: Record<string, unknown> = {}
-  if (bloom !== undefined) changes.bloom = bloom ? 1 : 0
-  if (shadowCascades !== undefined && shadowCascades !== 'tier') changes.shadowCascades = shadowCascades
-  if (resolutionScale !== undefined) changes.resolutionScale = resolutionScale
-  const legacy = Object.keys(changes).length
-    ? { passes: Object.fromEntries(levels.map((level) => [level, { ...base.passes?.[level], ...changes }])) }
-    : {}
-  const selected =
-    typeof filter === 'string' && Object.hasOwn(grades, filter) ? grades[filter as keyof typeof grades] : undefined
-  const settings = { ...selected?.filters[0]?.settings, ...(record(grade) ? grade : base.filters[0]?.settings) }
-  return {
-    ...base,
-    lighting,
-    atmosphere: presetAtmosphere,
-    filters: [{ id: 'grade', name: 'grade', on: true, settings }],
-    ...legacy,
-    ...rest,
-  }
-}
 /** Validates 3D look presets and their lighting and filter settings. */
 export const look = kind<LookSettings>({
   name: 'look3D',
   format: 1,
   path: 'content/{id}.json',
-  schema: lookSchema as z.ZodType<LookSettings>,
+  schema: Object.assign(z.preprocess(inheritPasses, lookSchema), {
+    shape: lookSchema.shape,
+  }) as z.ZodType<LookSettings>,
   fromLegacy,
 })

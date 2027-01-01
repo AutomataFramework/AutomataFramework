@@ -1,19 +1,28 @@
 import { expect, expectTypeOf, test } from 'bun:test'
 import type { RenderType } from '@automataframework/core'
 import { lookPresets } from '@automataframework/3d'
-import {
-  createLook,
-  modern,
-  vintage,
-  vintageLowPixel,
-  vintageHighPixel,
-  type LookControls,
-  type LookOptions,
-  type Sun,
-} from '@automataframework/3d/look'
+import type { LookControls, LookOptions, Sun } from '@automataframework/3d/look'
+import { createLook, modern, vintage, vintageLowPixel, vintageHighPixel } from '@automataframework/3d/look'
 import type { Options as RetroOptions } from '../../packages/3d/src/look-engine/grid/adapter.ts'
 import type { PhysicalLookOptions } from '../../packages/3d/src/look-engine/physical/look.ts'
 import { definitionOf, type ViewControls } from '../../packages/3d/src/look-definition/definition.ts'
+import { selectLook3D } from '../../packages/3d/src/stage/pipeline-select/select.ts'
+
+test('frame time follows the live lighting when a vintage look switches in place', async () => {
+  let controls!: LookControls
+  const look = createLook(vintage, { ready: (value) => (controls = value) })
+  const state = await definitionOf(look)!.load({} as RenderType<'owner'>, {} as ViewControls, null)
+  await state.prepare!(null, async () => new Blob())
+  const selection = selectLook3D([look], new Map([[look, state]]), 'vintage')
+  selection.setLook3D({ lighting: 'physical' })
+  state.activate!('medium', true, () => 0)
+  for (let frame = 0; frame < 4; frame++) controls.frameTime(40)
+  expect(state.scale!()).toBeLessThan(1)
+  const scale = state.scale!()
+  selection.setLook3D({ lighting: 'painted' })
+  for (let frame = 0; frame < 4; frame++) controls.frameTime(40)
+  expect(state.scale!()).toBe(scale)
+})
 
 test('the public options cover both adapters with one clock and lamp list', () => {
   type AdapterKeys = keyof PhysicalLookOptions | keyof RetroOptions

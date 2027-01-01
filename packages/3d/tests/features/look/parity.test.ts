@@ -89,8 +89,21 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         resolutionScale: 'dynamic',
         minimumScale: old.minimumScale,
         lineScale: 1,
+        ...(id === 'vintage' && {
+          localShadows: 0,
+          contactShadows: 0,
+          specularOcclusion: false,
+          clusteredLights: false,
+          antiAliasing: 'off',
+          hdr: false,
+          refraction: false,
+          caustics: false,
+          waves: 0,
+          exposure: 'off',
+        }),
       })
-      verifyGraph(passes, level, id === 'vintage' ? 1 : old.bloom)
+      if (id === 'vintage') verifyGraph({ ...qualityPresets[level], bloom: passes.bloom }, level, 1)
+      verifyGraph(passes, level, id === 'vintage' ? 1 : old.bloom, id === 'vintage')
       expect(passes).not.toHaveProperty('pixelRatio')
     }
   }
@@ -99,8 +112,19 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
 const steps = (name: string, count: number) => Array.from({ length: count }, (_, index) => name + '-' + (index + 1))
 
 // Collect the actual target allocations and pass order without opening a GPU.
-function verifyGraph(passes: typeof qualityPresets.low, level: QualityLevel, bloom: number) {
-  const old = modernTiers[level]
+function verifyGraph(passes: typeof qualityPresets.low, level: QualityLevel, bloom: number, retro = false) {
+  const old = retro
+    ? {
+        ...modernTiers[level],
+        localShadows: 0,
+        clustered: false,
+        refraction: false,
+        taa: false,
+        exposure: 'off',
+        hdr: false,
+        colour: 'rgba8unorm',
+      }
+    : modernTiers[level]
   const targets = new Map<string, { format: string; size?: { width: number; height: number }; scale?: number }>()
   const owner = {
     gpu: { api: 'webgpu', limits: { maxTextureSize: 16384 } },
@@ -124,7 +148,8 @@ function verifyGraph(passes: typeof qualityPresets.low, level: QualityLevel, blo
     ...steps('shadow-local', local),
     'forward',
     ...(old.gtao === 'off' ? [] : ['ambient-occlusion', 'blur-x', 'blur-y']),
-    ...(old.refraction ? ['colour-copy', 'clear-and-water'] : []),
+    ...(old.refraction || old.gtao !== 'off' ? ['colour-copy'] : []),
+    ...(old.refraction ? ['clear-and-water'] : []),
     ...(old.taa ? ['temporal-aa'] : []),
     ...(old.exposure === 'reduction' ? ['exposure'] : []),
     ...steps('bloom-down', bloom),
@@ -139,7 +164,7 @@ function verifyGraph(passes: typeof qualityPresets.low, level: QualityLevel, blo
   expect(targets.get('colour')?.format).toBe(old.colour)
   expect(targets.get('grid')?.size?.height).toBe(old.clustered ? 32 * Math.ceil(old.lights / 32) : undefined)
   expect(targets.get('occlusion')?.scale).toBe(old.gtao === 'off' ? undefined : old.gtao === 'half' ? 0.5 : 1)
-  expect(targets.has('meter')).toBe(old.exposure !== 'areas')
+  expect(targets.has('meter')).toBe(old.exposure !== 'areas' && old.exposure !== 'off')
   for (let index = 1; index <= bloom; index++) {
     expect(targets.get('bloom-down-' + index)?.scale).toBe(2 ** -index)
     expect(targets.get('bloom-up-' + index)?.scale).toBe(2 ** -index)

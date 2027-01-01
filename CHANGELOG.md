@@ -6,7 +6,14 @@
 
 - Set `bake.coplanarCull` to `true` on a sector plan and rebuild. Where static faces share a plane, the lower ID wins. The builder removes fully covered triangles and recesses partially covered ones by one millimetre. Collision and navigation geometry stay unchanged. Leave the setting out or use `false` to keep the previous rendering.
 
-<!-- Public API: 9429b0141c0d3cbff19297de05b676418109054a58f03a7b3458c17cb41cc4da -->
+<!-- Public API: 709eb58764ce57de154b725c96f060576bed943bced6ec9ce9aa55687fa57c6b -->
+
+### Painted lighting and pass defaults
+
+- Switch shading with `stage.setLook3D({ lighting: 'painted' })`. Set `painted.base`, `shadow`, `lampGain`, `lampFalloff` and `vertexLamps` to tune the light. Retro and painted looks inherit missing passes from Vintage. Physical looks inherit the quality presets.
+- Replace `vertexLight` in code with the lighting switch or use `painted: { vertexLamps: true }` for vertex lamps under retro lighting. Format 1 files upgrade on load. Imported vertex light now works in all three engine modes.
+
+<!-- Public API: 2a6df00f09035bf93514f47456759f865f60eb5a22d5ce39fc4fc8fb1073878c -->
 
 ### Tinted baked shadows
 

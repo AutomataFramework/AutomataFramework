@@ -79,11 +79,16 @@ test('Plain uploads built meshes once, refreshes opacity and releases every buff
   expect(backend.bytes()).toBe(0)
 })
 
-test('WebGL2 offers Modern Low even when the Vintage file requests bloom', () => {
+test('WebGL2 offers all retro and painted tiers and limits physical shading to Low on the same definition', () => {
   const gpu = { api: 'webgl2' } as RenderOwner['gpu']
   const selection = selectLook3D([createLook(modernPreset)], new Map(), 'vintage', undefined, gpu)
   expect(selection.current()).toBe('modern')
   expect(selection.look3D().lighting).toBe('retro')
+  expect(selection.look3D().passes.low.bloom).toBe(1)
+  expect(selection.qualities()).toEqual(['low', 'medium', 'high', 'ultra'])
+  selection.setLook3D({ lighting: 'painted' })
+  expect(selection.qualities()).toEqual(['low', 'medium', 'high', 'ultra'])
+  selection.setLook3D({ lighting: 'physical' })
   expect(selection.look3D().passes.low.bloom).toBe(1)
   expect(selection.qualities()).toEqual(['low'])
 })

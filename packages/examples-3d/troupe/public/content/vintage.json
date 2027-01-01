@@ -21,14 +21,46 @@
     }
   ],
   "passes": {
+    "low": {
+      "bloom": 0,
+      "antiAliasing": "off",
+      "waves": 0,
+      "exposure": "off"
+    },
     "medium": {
-      "bloom": 0
+      "clusteredLights": false,
+      "bloom": 0,
+      "antiAliasing": "off",
+      "hdr": false,
+      "refraction": false,
+      "waves": 0,
+      "exposure": "off"
     },
     "high": {
-      "bloom": 0
+      "localShadows": 0,
+      "clusteredLights": false,
+      "contactShadows": 0,
+      "specularOcclusion": false,
+      "bloom": 0,
+      "antiAliasing": "off",
+      "hdr": false,
+      "refraction": false,
+      "caustics": false,
+      "waves": 0,
+      "exposure": "off"
     },
     "ultra": {
-      "bloom": 0
+      "localShadows": 0,
+      "clusteredLights": false,
+      "contactShadows": 0,
+      "specularOcclusion": false,
+      "bloom": 0,
+      "antiAliasing": "off",
+      "hdr": false,
+      "refraction": false,
+      "caustics": false,
+      "waves": 0,
+      "exposure": "off"
     }
   },
   "gridLines": 360

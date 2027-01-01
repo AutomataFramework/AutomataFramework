@@ -15,9 +15,10 @@ import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
-import { paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
+import type { Settings } from '../../painted/light.ts'
+import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
 import { unitDirection, retroGrade } from '../light/light.ts'
-import { lightingInputs, litInputs, type Lighting, type Rows, type Scalar, type Triple } from '../light/inputs.ts'
+import { lightingInputs, litInputs, type Rows, type Scalar, type Triple } from '../light/inputs.ts'
 
 export const figureInputs: readonly ShaderInput[] = [
   ...litInputs,
@@ -89,7 +90,7 @@ export const barkGrain = Fn(([lit, world]: [Triple, Triple]) => {
   return mix(vec3(dot(lit, vec3(0.25, 0.65, 0.1))), lit, 0.3).mul(grain)
 })
 export function figureColour(
-  data: Lighting,
+  data: Settings,
   world: Triple,
   axis: Triple,
   pigment: Triple,
@@ -130,7 +131,7 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
     'CARD',
     'CLOUD_SHADOW',
   ],
-  inputs: [...figureInputs, pixelInput, paintedInput, { name: 'picture', type: 'texture' }],
+  inputs: [...figureInputs, pixelInput, paintedInput, paintInput, { name: 'picture', type: 'texture' }],
   build(context) {
     const { position, data, world, vertexPoint, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }

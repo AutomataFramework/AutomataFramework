@@ -177,10 +177,12 @@ const choices = (features: readonly string[]) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
     if (
-      set.some((name) => ['PAINTED_LIGHT', 'VERTEX_LAMPS', 'CLOUD_SHADOW'].includes(name)) &&
+      set.some((name) => ['PAINTED', 'PAINTED_LIGHT', 'VERTEX_LAMPS', 'CLOUD_SHADOW'].includes(name)) &&
       set.some((name) => name === 'DEPTH_ONLY' || name === 'UNLIT')
     )
       return false
+    if (set.includes('VERTEX_LAMPS') && !features.includes('PAINTED_LIGHT') && !set.includes('PAINTED')) return false
+    if (set.includes('PAINTED') && set.includes('PHYSICAL')) return false
     if (set.includes('CARD') && !set.includes('LATE')) return false
     if (
       set.includes('RADIAL') &&

@@ -43,12 +43,14 @@ for (const api of ['webgpu', 'webgl2'] as const) {
         expect(errors).toEqual([])
         expect(switching.api).toBe(api)
         expect(switching.samples).toHaveLength(100)
+        expect(switching.baseline).toHaveLength(3)
+        expect(switching.readback).toBeGreaterThan(0)
         for (const sample of switching.baseline) {
           expect(sample.textures).toBeGreaterThan(0)
           expect(sample.listeners).toBeGreaterThan(0)
         }
         for (const [index, sample] of switching.samples.entries())
-          expect(sample, String(index)).toEqual(switching.baseline[index % 2])
+          expect(sample, String(index)).toEqual(switching.baseline[index % 3])
       })
     },
   )

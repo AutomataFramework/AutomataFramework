@@ -1,6 +1,6 @@
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { cloudMap } from '../../clouds/shadow.ts'
-import { vertexLightMode } from '../../look/later/notes.ts'
+import { paintFrame } from '../../painted/settings.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'
 import { lateCards, lateState } from '../../render-graph/late.ts'
@@ -155,6 +155,7 @@ export function retroStages(
       cache.begin()
       for (const pool of pools) pool.begin()
       const look = current?.()
+      const paint = paintFrame(look?.look)
       const time = settings.time?.() ?? 0
       weather(
         settings.atmosphere,
@@ -190,17 +191,14 @@ export function retroStages(
           !surfaceFeatures.includes('CLOUD_SHADOW')
         )
           surfaceFeatures.push('CLOUD_SHADOW')
-        const mode = vertexLightMode(look?.look)
-        if (source.features.includes('VERTEX_LAMPS') && !surfaceFeatures.includes('UNLIT')) {
-          if (mode === 'lamps' || mode === 'both') surfaceFeatures.push('VERTEX_LAMPS')
-          if ((mode === 'painted' || mode === 'both') && inputs.painted) surfaceFeatures.push('PAINTED_LIGHT')
-        }
+        const painted = paint(source.features, surfaceFeatures, !!inputs.painted)
         if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
         if (pixelGrid && source.features.includes('PIXEL_GRID')) surfaceFeatures.push('PIXEL_GRID')
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
           ...inputs,
+          ...(painted && { paintControls: painted }),
           ...(pixelGrid && { pixelGrid }),
           draw,
           lights,

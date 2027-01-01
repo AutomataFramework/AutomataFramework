@@ -1,7 +1,7 @@
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
 import type { View } from '../../render-graph/stages/lighting/lighting.ts'
-import { retroAtmosphere } from '../../render-graph/sky/atmosphere.ts'
+import { retroAtmosphere } from '../../render-graph/stages/atmosphere/atmosphere.ts'
 import { paintFrame } from '../../painted/settings.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'

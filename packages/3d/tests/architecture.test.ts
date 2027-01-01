@@ -142,6 +142,7 @@ const drawingParts = new Set([
   'sky',
   'fog',
   'clouds',
+  'render-graph/stages/atmosphere',
   'render-graph/stages',
   'render-graph/shadows',
   'render-graph/sky',

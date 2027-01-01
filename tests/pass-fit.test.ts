@@ -269,3 +269,14 @@ test('particle budgets are opt-in and require compute', () => {
     }
   }
 })
+
+test('plain lighting fits other passes independently of the particle budget', () => {
+  const look = plainLook()
+  for (const gpuParticles of [0, 128]) {
+    const request = { ...qualityPresets.medium, gpuParticles, sky: 'scattering' as const }
+    const fitted = look.fit(webgl2, request)
+    expect(fitted.passes.sky).toBe('gradient')
+    expect(fitted.lowered).toContainEqual(expect.objectContaining({ pass: 'sky', from: 'scattering', to: 'gradient' }))
+    expect(look.fit(webgpu, request)).toEqual({ passes: request, lowered: [] })
+  }
+})

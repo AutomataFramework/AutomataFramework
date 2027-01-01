@@ -1,3 +1,5 @@
+import { drawBox } from '../../src/draw/commands.ts'
+import { figureOffset } from '../../src/shaders/shared/layout.ts'
 import { expect, test } from 'bun:test'
 import { createSimulationHost, type Emitter } from '@automataframework/core'
 import type { RenderOwner } from '@automataframework/core/render'
@@ -94,3 +96,31 @@ for (const api of ['webgpu', 'webgl2'])
     graph.destroy()
     expect(bytes).toBe(0)
   })
+
+test('all particles belong to the burst and leave the next draw its owner', () => {
+  using host = createSimulationHost()
+  const renderer = fixtureRenderer(host)
+  const drawing = drawing3D(renderer, batchStore3D())
+  drawing.begin()
+  drawParticles(renderer, [{ file: { ...file, count: 24 }, time, impact }], 0, false)
+  drawBox(renderer, impact)
+  const [burst, next] = drawing.list(frame(64, 64).draws.projection, () => {}).solid.draws
+  const owners = burst!.instances!.filter((_, index) => index % 16 === 15)
+  expect(Array.from(owners)).toEqual(Array(24).fill(1))
+  expect(next!.uniforms[figureOffset.owner]).toBe(2)
+})
+
+test('CPU bursts resume after the first lifetime and stay absent between repeats', () => {
+  using host = createSimulationHost()
+  const renderer = fixtureRenderer(host)
+  const drawing = drawing3D(renderer, batchStore3D())
+  function sample(tick: number) {
+    drawing.begin()
+    drawParticles(renderer, [{ file: { ...file, repeat: 2 }, time: { ...time, tick }, impact }], 8, false)
+    return drawing.list(frame(64, 64).draws.projection, () => {}).solid.draws
+  }
+  expect(sample(61)).toHaveLength(0)
+  const repeated = sample(136)
+  expect(repeated).toHaveLength(1)
+  expect(repeated[0]!.instances![7]).toBe(1.5)
+})

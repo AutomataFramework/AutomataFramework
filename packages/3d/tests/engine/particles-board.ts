@@ -4,6 +4,7 @@ import { drawBox } from '../../src/draw/commands.ts'
 import { drawing3D } from '../../src/draw/draw.ts'
 import { batchStore3D } from '../../src/geometry/batches.ts'
 import { modern, vintage } from '../../src/look.ts'
+import { particleViews } from './particle-views.ts'
 import { drawParticles } from '../../src/particles/draw.ts'
 import { fixtureRenderer } from '../lib/renderer.ts'
 import { courtyard, height, picture, width } from './courtyard.ts'
@@ -28,6 +29,8 @@ const sparks: Emitter = {
 }
 const time = { startTick: 7, tick: 31, tickProgress: 0.25 }
 const origin = { x: 0, y: 1.25, z: 2 }
+
+export const views = () => particleViews(sparks)
 
 export const board = (api: Api) =>
   withOwner(api, async (owner) => {

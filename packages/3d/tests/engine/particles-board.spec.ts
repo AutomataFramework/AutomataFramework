@@ -21,6 +21,18 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     expect(backend).toBe(api)
     expect(errors).toEqual([])
     expect(problems).toEqual([])
+    if (api === 'webgpu') {
+      const views = await run<typeof Checks, 'views'>(page, 'views', api)
+      expect(views.gpu).toBe(views.cpu)
+      expect(views.cloud).not.toBe(views.cpu)
+      for (const view of [views.low, views.medium]) {
+        expect(view).toEqual({ image: views.cloud, bytes: views.bytes, compute: false })
+      }
+      expect(views.rebuilt).toBe(views.cloud)
+      expect(views.together).not.toBe(views.cloud)
+      expect(views.released).toBe(views.baseline)
+      expect(errors).toEqual([])
+    }
     for (const lighting of ['physical', 'retro', 'painted']) {
       const [empty, boxes, cpu, still, gpu, repeat, frozen, hidden, idle] = results.filter(
         (row) => row.lighting === lighting,

@@ -23,6 +23,7 @@ type FigureDraw = {
   data: Pick<FigureBatch, 'figure' | 'joints' | 'layerMask' | 'tag'>
 }
 type Shape =
+  | { boxes(batch: Batch, projection: Matrix4): void }
   | keyof typeof shapes
   | { parts: Batch['geometry'][] }
   | FigureDraw

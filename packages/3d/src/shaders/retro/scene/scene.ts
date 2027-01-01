@@ -200,7 +200,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       view,
       filtered?.rough,
       access,
-      local ? sky : undefined,
+      local && ((ray, fallback) => local(world, ray, filtered?.rough ?? rough, fallback)),
     ).toVar()
     return grade(finish.rgb, finish.a)
   })()

@@ -1,5 +1,4 @@
-import { sceneProbes } from '../light/probes/trace.ts'
-import { sceneStrokes } from '../light/paint/scene.ts'
+import { sceneLighting } from '../light/probes/inputs.ts'
 import { validatePlacements } from '../asset-place/place.ts'
 import { failure } from './failure.ts'
 import { existsSync, lstatSync, readFileSync } from 'node:fs'
@@ -8,7 +7,6 @@ import type { Result } from '@automataframework/core'
 import { z } from 'zod'
 import { builtReader, coarseBakeProfile, outputWriter } from '../environment/build.ts'
 import { bakeLight, keepBake } from '../light-bake/seam/baker.ts'
-import { readMaterials } from '../plan-check/files.ts'
 
 type Io = { cwd: string; say(line: string): void }
 const missing = () => failure('Build the sector geometry before baking light.')
@@ -48,18 +46,8 @@ export const environmentLight = {
         const { geometry: assets } = validatePlacements(io.cwd, { sectors: world.sectors, assets: placed })
         const coarse =
           existsSync(join(folder, 'manifest.json')) && JSON.parse(read('manifest.json').toString()).profile === 'coarse'
-        const reflectionProbes = sceneProbes(io.cwd, name)
-        const materials = reflectionProbes.length || world.bake?.tintedShadows ? readMaterials(root) : {}
-        const paintedLight = sceneStrokes(io.cwd, name)
-        const geometry = {
-          materials,
-          reflectionProbes,
-          paintedLight,
-          world,
-          shell,
-          assets,
-          ...(anatomy && { anatomy }),
-        }
+        const lighting = sceneLighting(io.cwd, name, world.bake?.tintedShadows)
+        const geometry = { ...lighting, world, shell, assets, ...(anatomy && { anatomy }) }
         const profile = coarse ? coarseBakeProfile : undefined
         // oxlint-disable-next-line no-await-in-loop -- release each plan's atlases before tracing the next.
         const bytes = keep ? await keepBake(geometry, profile, join(folder, 'bake')) : bakeLight(geometry, profile)

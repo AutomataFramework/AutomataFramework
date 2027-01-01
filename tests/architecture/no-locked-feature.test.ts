@@ -15,12 +15,14 @@ test('only plain and engine select trace rules', () => {
   }
 })
 
-test('only plain skips the reflection fallback note', () => {
+test('only plain ignores reflections and only planar needs a fallback note', () => {
   for (const reflections of ['probes', 'planar'] as const) {
     for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
       const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, reflections })
       expect(notes.unread.includes('reflections')).toBe(lighting === 'plain')
-      expect(notes.omitted.reflections?.node).toBe(lighting === 'plain' ? undefined : reflections + '-reflections')
+      if (reflections === 'planar' && lighting !== 'plain')
+        expect(notes.omitted.reflections?.node).toBe('planar-reflections')
+      else expect(notes.omitted.reflections).toBeUndefined()
     }
   }
 })

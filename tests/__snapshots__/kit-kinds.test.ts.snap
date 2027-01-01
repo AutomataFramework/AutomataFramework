@@ -6609,6 +6609,7 @@ exports[`prefab3D editor schema 1`] = `
                     "type": "integer",
                     "x-automata": {
                       "label": "Priority",
+                      "unitless": "Higher blends last",
                     },
                   },
                   "size3D": {
@@ -11006,6 +11007,7 @@ exports[`prefab3D editor schema 1`] = `
                           "type": "integer",
                           "x-automata": {
                             "label": "Priority",
+                            "unitless": "Higher blends last",
                           },
                         },
                         "size3D": {

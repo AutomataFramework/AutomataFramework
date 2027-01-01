@@ -139,6 +139,8 @@
   "3d/tests/engine/environment-board.spec.ts / webgpu lights metal and matte surfaces from both float formats",
   "3d/tests/engine/fog-volumes-board.spec.ts / webgl2 blends local fog in the courtyard",
   "3d/tests/engine/fog-volumes-board.spec.ts / webgpu blends local fog in the courtyard",
+  "3d/tests/engine/foliage-board.spec.ts / webgl2 keeps a windy meadow still with less motion",
+  "3d/tests/engine/foliage-board.spec.ts / webgpu keeps a windy meadow still with less motion",
   "3d/tests/engine/gpu-culling-board.spec.ts / webgl2 preserves every visible pixel while walking around an occluder",
   "3d/tests/engine/gpu-culling-board.spec.ts / webgpu preserves every visible pixel while walking around an occluder",
   "3d/tests/engine/grid-board.spec.ts / webgl2 aligns snapped motion, ordered coverage and palette output",

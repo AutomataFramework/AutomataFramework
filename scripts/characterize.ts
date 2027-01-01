@@ -12,7 +12,7 @@ const lightingProgram = (line: string) =>
   / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
     line,
   )
-const geometryProgram = (line: string) => line.includes(' | DETAIL_MASK | ') || line.includes(' | visibility cull | ')
+const geometryProgram = (line: string) => / \| (DETAIL_MASK|WIND|visibility cull) \| /.test(line)
 const unifiedProgram = (line: string) =>
   / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
   line.includes(' | SCATTERING_SKY | ') ||

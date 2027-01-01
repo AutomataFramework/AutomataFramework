@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Grass and foliage
+
+- Set `grassBlades` on a quality tier and add `foliage3D` to a sector to scatter windblown grass or model instances. All presets leave grass off. Less motion keeps plants still.
+
+<!-- Public API: 1a71216a3832d4c754621bbb573256265145caa2f23f7cc556458a0509f0ef32 -->
+
 ### Indirect mesh draws
 
 - Set `gpuCulling` to `true` at Medium or higher to cull rigid meshes on WebGPU. A stable view can skip instances hidden behind opaque surfaces. All presets leave it off. WebGL2 keeps CPU frustum and sector culling with direct draws.

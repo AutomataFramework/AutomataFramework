@@ -25,9 +25,10 @@ test('only plain skips the reflection fallback note', () => {
   }
 })
 
-test('only plain leaves the compute particle budget unread', () => {
+test('only plain leaves culling, particles and grass unread', () => {
   for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
-    const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, gpuParticles: 4096 })
-    expect(notes.unread.includes('gpuParticles')).toBe(lighting === 'plain')
+    const settings = { gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 }
+    const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, ...settings })
+    for (const key of Object.keys(settings)) expect(notes.unread.includes(key), key).toBe(lighting === 'plain')
   }
 })

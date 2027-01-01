@@ -1,3 +1,4 @@
+import { attachment } from '../../geometry/attachment.ts'
 import { mesh as meshShader, scene as sceneShader } from '../../shaders/forward/family.ts'
 import { passOf } from '../../material-draw/passes/chain.ts'
 import { bindPass } from '../../material-draw/passes/draw.ts'
@@ -56,6 +57,8 @@ export type Surface = ReturnType<typeof bindPass> & {
 export function clearState({ features, stencil }: Surface) {
   return features?.includes('SORTED') ? splatBlend : { blend: 'over' as const, ...(stencil && { stencil }) }
 }
+export const plantedGeometry = attachment<Batch, BufferGeometry>()
+
 export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const live = liveBuffers()
   const sprites = spritePool(owner)
@@ -206,17 +209,23 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     }
     return { geometry, details: records(extra) }
   }
-  function bind(command: Command): Surface {
+  function bind(command: Command, wind = false): Surface {
     const { vertices, shader: source, data, batch, rows, prior } = command
     const cloth = batch && drawnCloth(batch)
     const features: string[] = []
+    if (wind && batch && cloth && cardLayer.get(batch.geometry) && source.features.includes('WIND'))
+      features.push('WIND')
     if (batch?.shading === 'unlit') features.push('UNLIT')
     if (batch && cardLayer.get(batch.geometry)?.afterFinish) features.push('CARD')
     let mesh = meshes.get(vertices)
     const indexed = batch && buffers.bind(batch, features)
     if (indexed) mesh = indexed
     const cards = batch && spriteBatch.get(batch)
-    if (cards) {
+    const plants = batch && plantedGeometry.get(batch)
+    if (plants) {
+      features.push('INSTANCES', 'WIND')
+      mesh = { geometry: plants }
+    } else if (cards) {
       if (!physical && cards.items[0]?.stageEye) features.push('ORTHOGRAPHIC')
       if (!cards.nearest) features.push('LINEAR')
       if (cards.items[0]!.radial && source.features.includes('RADIAL')) features.push('RADIAL')
@@ -310,6 +319,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         : source
     const rigid = batch
       ? bound === meshShader &&
+        !features.includes('WIND') &&
         !batch.joints &&
         !batch.geometry.live &&
         !batch.geometry.skin &&

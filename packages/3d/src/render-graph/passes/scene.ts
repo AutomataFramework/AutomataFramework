@@ -1,3 +1,4 @@
+import { depthLayers } from '../building.ts'
 import { solidOwners } from '../order/owners.ts'
 import type { CardLayer } from '../late.ts'
 import { orderedCards } from '../order/pass.ts'
@@ -137,6 +138,8 @@ export function scenePass(
         renderer.setRenderTarget(current)
         renderer.autoClear = !!background
         if (background) renderer.setClearColor(background, clear?.[3] ?? 1)
+        const layers = colour === null && pass.scene && depthLayers.get(pass.scene)
+        if (layers) return layers.render(view)
         batches?.begin()
         if (layer) return layer.draw(view, frame)
         if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view, batches, owners))

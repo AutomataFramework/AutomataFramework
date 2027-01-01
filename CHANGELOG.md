@@ -7,7 +7,20 @@
 - Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.
 - Choose `projection: "triplanar"` for steep or curved surfaces and `tiling: "broken"` for large areas. Physical, retro and painted lighting keep the original UVs and plain tiling by default.
 
-<!-- Public API: c7abd0e3d501dafaedd608702c8f55474709974c04c8d523a341b6bbabbe8ab8 -->
+<!-- Public API: ae3f34caa66d859ad31af92264a3bc7ad5fd13a64a53d3b42112871500a9cbb8 -->
+
+### Lens filters and edge smoothing
+
+- Register `chromaticAberrationFilter()` or `lensFlareFilter()` and raise strength above zero to enable the effect. Less motion disables chromatic aberration.
+- Choose off, light or strong debanding in a 3D grade. Existing boolean settings keep their appearance. Edge anti-aliasing works with both screen and film presentation. All preset defaults stay the same.
+
+<!-- Public API: 6566159dd5604ee6d3303667da787ebd35bf12e6cbafc6813811e9cf7260f259 -->
+
+### Static, soft and capsule sun shadows
+
+- Enable `staticSunShadow` to reuse static depth and inspect `staticCasters` on each cascade. Set `softShadows` from High to soften distant shadows or `capsuleShadows` from Medium to ground posed figures. All three are off in every preset.
+
+<!-- Public API: 3f22cd126c862ecd6c036a2060e8ef2a5c97399ec0efe77383060162fe7a0511 -->
 
 ### Camera atmospheres and exposure
 

@@ -1,5 +1,5 @@
 import { painted } from './later/vertex.ts'
-import { envelope, field, kind, recordId, uniqueIds, gradeSchema } from '@automataframework/core'
+import { envelope, field, kind, recordId, uniqueIds, gradeSchema as baseGrade } from '@automataframework/core'
 import { z } from 'zod'
 import { id, linear } from '../materials/colour.ts'
 import { lightProblems, lightSchema } from '../materials/light.ts'
@@ -13,6 +13,9 @@ const number = z.number()
 const share = number.min(0).max(1)
 const gain = (label: string) => field(number.nonnegative(), { label, unitless: 'Light gain' })
 const colour = (label: string) => field(linear, { label, control: 'vector3D', unitless: 'Linear RGB' })
+const gradeSchema = baseGrade.extend({
+  deband: field(z.union([z.boolean(), z.enum(['off', 'light', 'strong'])]).optional(), { label: 'Deband' }),
+})
 const air = z.strictObject({
   ...envelope('atmosphere3D', 1, id),
   ...atmosphereFields,

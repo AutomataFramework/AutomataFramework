@@ -16,6 +16,7 @@ export function receivers(
   lamps: readonly LookLamp[],
   nodes: RenderNode[],
   water: boolean,
+  cache?: (owner: RenderOwner, lights: Float32Array) => Parameters<typeof shadowNodes>[7],
 ) {
   const { shadowSize, shadowTaps, shadowCascades, shadowReach, localShadows, skyCubeSize } = settings
   const local = shadowCount(lamps, localShadows)
@@ -23,11 +24,20 @@ export function receivers(
   const lights = new Float32Array(lightLength(settings.lights) * floatsPerRow)
   const cube = water ? skyCube(owner, skyCubeSize) : undefined
   const pools: ReturnType<typeof meshPool>[] = []
-  shadowNodes(owner, nodes, settings, local, 'shadow', () => {
-    const scene = new Scene()
-    pools.push(meshPool(scene))
-    return { scene }
-  })
+  shadowNodes(
+    owner,
+    nodes,
+    settings,
+    local,
+    'shadow',
+    () => {
+      const scene = new Scene()
+      pools.push(meshPool(scene))
+      return { scene }
+    },
+    1,
+    cache?.(owner, lights),
+  )
   const flags = shadowFlags(settings, pools.length, true)
   // The extra cascade rows would exceed the WebGL2 fragment uniform limit on skinned draws.
   const records = flags.includes('SHADOW_ATLAS')
@@ -52,6 +62,20 @@ export function receivers(
     lights,
     pools,
     flags,
+    depth(source: import('@automataframework/core/render').ShaderSource, features: string[], front: boolean) {
+      return owner.programs.program(
+        source,
+        {
+          features: [
+            'RETRO',
+            'DEPTH_ONLY',
+            ...flags.filter((flag) => flag === 'SHADOW_ATLAS'),
+            ...features.filter((feature) => ['WIND', 'INSTANCES', 'LINEAR', 'ORTHOGRAPHIC'].includes(feature)),
+          ],
+        },
+        front ? { cull: 'back' } : {},
+      )
+    },
     bindings,
     sky: cube?.sky,
     destroy() {
@@ -93,7 +117,7 @@ export function receivers(
         } else {
           const radius = shadowReach * 2 ** index
           lights[lightRows.radii.x + index] = radius
-          view = cascade3D(eye, sun, radius, shadowSize)
+          view = cascade3D(camera.projection.type === 'orthographic' ? camera.target3D : eye, sun, radius, shadowSize)
           lights.set(view, cascadeOffset(index))
         }
         return clipTransform(view, owner.renderer.coordinateSystem)

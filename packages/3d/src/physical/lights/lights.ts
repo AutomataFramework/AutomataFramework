@@ -1,6 +1,6 @@
 import { packLamps } from '../../light/lamps.ts'
 import { cameraAxes, type CameraView } from '../../render-graph/geometry/camera.ts'
-import { add3D, scale3D } from '@automataframework/core'
+import { add3D, length3D, scale3D } from '@automataframework/core'
 import {
   lightRows,
   lightLength,
@@ -96,9 +96,11 @@ export function lights3D(passes: PassSettings, settings: Partial<PhysicalSetting
       data.set([back.x, back.y, back.z, depth / 16], lightRows.back.x)
       data.set([centre.x, centre.y, centre.z], lightRows.centre.x)
       if (!caps.cascades) return []
-      const radius = (Math.sqrt(width * width + height * height + depth * depth) / 2) * (1 + 2 / caps.shadowSize)
+      // Keep the cluster grid at full depth, but spend shadow texels near the subject.
+      const extent = { x: width / 2, y: height / 2, z: passes.shadowReach }
+      const radius = length3D(extent) * (1 + 2 / caps.shadowSize)
       data[lightOffset.cascadeRadius] = radius
-      const matrix = cascade3D(centre, sun, radius, caps.shadowSize)
+      const matrix = cascade3D(camera.target3D, sun, radius, caps.shadowSize)
       data.set(matrix, cascadeOffset(0))
       return [matrix]
     }

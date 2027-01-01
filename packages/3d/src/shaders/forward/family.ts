@@ -119,7 +119,7 @@ function forward(name: Kind) {
     link(mode: Mode, builder: Builder) {
       Object.defineProperty(modes, mode, { value: builder })
       features.push(mode, ...builder.features.filter((flag) => !features.includes(flag)))
-      if (!features.includes('SUN_OFF')) features.push('SUN_MAP', 'SUN_OFF', 'NO_SHADOWS', 'SHADOW_ATLAS')
+      if (!features.includes('SUN_OFF')) features.push('SUN_MAP', 'SUN_OFF', 'NO_SHADOWS', 'SHADOW_ATLAS', 'SOFT_SUN')
       if (mode === 'RETRO') {
         inputs.push({ name: 'sky', type: 'cube', feature: 'SCATTERING_SKY' })
         features.push('SCATTERING_SKY', 'FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')

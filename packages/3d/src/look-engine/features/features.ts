@@ -20,7 +20,7 @@ export type LookFeatures = {
   ditherFades: boolean
   post: 'screen' | 'film'
   bloom: number
-  antiAliasing: 'off' | 'fast' | 'temporal'
+  antiAliasing: PassSettings['antiAliasing']
   ambientOcclusion: 'off' | 'half' | 'full'
   edges: boolean
 }
@@ -53,7 +53,7 @@ export function lookFeatures(look: LookSettings, passes: PassSettings, gpu?: Ren
     ditherFades: look.ditherFades ?? false,
     post: passes.post,
     bloom: passes.bloom,
-    antiAliasing: film ? passes.antiAliasing : 'off',
+    antiAliasing: film || passes.antiAliasing === 'edges' ? passes.antiAliasing : 'off',
     ambientOcclusion: passes.ambientOcclusion,
     edges: look.edges,
   }

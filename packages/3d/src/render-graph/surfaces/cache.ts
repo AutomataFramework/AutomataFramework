@@ -46,6 +46,7 @@ type Command = {
 export type Surface = ReturnType<typeof bindPass> & {
   rigid?: Float32Array | undefined
   linked: boolean
+  fixed?: boolean
   shadowOnly?: Batch['geometry']['shadowOnly']
   stencil?: import('../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
@@ -343,6 +344,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         !batchStencil.get(batch)
       : source === sceneShader
     return {
+      fixed: !batch,
       rigid: rigid ? vertices : undefined,
       shadowOnly: batch?.geometry.shadowOnly,
       ...(indexed && { castsShadow: false }),

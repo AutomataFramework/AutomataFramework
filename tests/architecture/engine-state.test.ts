@@ -45,7 +45,7 @@ function ambientState(program: ReturnType<typeof parseSync>['program']) {
 
 test('rendering modules keep mutable state on owners', () => {
   const paths =
-    /^(global-light|visibility|particles|material-draw\/passes|detail-levels|look-engine|retro|physical|painted|film|render-graph\/(stages|shadows|sky|surfaces)|sky|fog|fog-volumes|clouds|environment|foliage|shaders\/surface\/wind|reflections|water|pixel-grid)\//
+    /^(global-light|visibility|particles|shadows|material-draw\/passes|detail-levels|look-engine|retro|physical|painted|film|render-graph\/(stages|shadows|sky|surfaces)|sky|fog|fog-volumes|clouds|environment|foliage|shaders\/surface\/wind|reflections|water|pixel-grid)\//
   const files = sources.filter((file) => paths.test(file))
   expect(files.length).toBeGreaterThan(0)
   expect(files.some((path) => path.startsWith('painted/'))).toBe(true)

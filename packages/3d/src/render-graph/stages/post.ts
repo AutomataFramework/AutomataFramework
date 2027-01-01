@@ -1,3 +1,4 @@
+import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
 import { screenLight } from '../../global-light/screen/bounce.ts'
 import { reflectionNodes } from '../../reflections/screen/nodes.ts'
 import type { View } from './lighting/lighting.ts'
@@ -92,32 +93,32 @@ export type Steps = {
   view: PostView
   add: (screen: Screen, scale?: number, history?: boolean) => RenderNode
 }
-function ambientLight(
-  add: Steps['add'],
-  { film, sun }: PostView,
-  { ambientOcclusion, contactShadows, reflections }: PassSettings,
-) {
-  if (ambientOcclusion === 'off' && !contactShadows) return
+function ambientLight(add: Steps['add'], { film, sun }: PostView, settings: PassSettings) {
+  const { ambientOcclusion, contactShadows, capsuleShadows, reflections } = settings
+  const capsules = capsuleBlock(capsuleShadows, sun)
+  if (ambientOcclusion === 'off' && !contactShadows && !capsules) return
   const features = ['NORMALS']
-  if (contactShadows) features.push('CONTACT')
+  if (contactShadows || capsules) features.push('CONTACT')
   if (ambientOcclusion === 'off') features.push('CONTACT_ONLY')
   else if (reflections === 'screen') features.push('REFLECTIVE')
   const scale = ambientOcclusion === 'half' ? 0.5 : 1
-  add(
+  const node = add(
     {
       name: 'ambient-occlusion',
-      source: physicalOcclusion,
+      source: capsules?.source ?? physicalOcclusion,
       output: 'occlusion',
       inputs: {
         depth: 'depth',
         normals: 'normal',
+        ...(capsules && { capsules: capsules.data, owners: 'owner' }),
         film,
-        ...(contactShadows && { sun }),
+        ...((contactShadows || capsules) && { sun }),
       },
       choice: { features, parameters: { steps: contactShadows } },
     },
     scale,
   )
+  capsules?.bind(node)
   if (ambientOcclusion === 'off') return
   add({ name: 'blur-x', source: physicalBlur, output: 'horizontal', inputs: { image: 'occlusion' } }, scale)
   add(
@@ -136,23 +137,25 @@ function ambientLight(
 function resolveImage({ owner, add, nodes, settings, view }: Steps) {
   const { film } = view
   const { ambientOcclusion, antiAliasing } = settings
-  const occluded = ambientOcclusion !== 'off' || settings.contactShadows > 0
-  ambientLight(add, view, settings)
+  const screen = view.retro && view.screen
+  const direct = settings.contactShadows > 0 || (!screen && settings.capsuleShadows > 0)
+  const occluded = ambientOcclusion !== 'off' || direct
+  if (!screen) ambientLight(add, view, settings)
   let image = settings.reflections === 'screen' ? reflectionNodes(owner, nodes, view, settings) : 'colour'
   if (settings.refraction || occluded) {
     add({
       name: 'colour-copy',
       source: filmCopy,
       output: 'copy',
-      inputs: occluded
-        ? {
-            image,
-            normal: 'normal',
-            occlusion: ambientOcclusion === 'off' ? 'occlusion' : 'ambient',
-            ...(settings.contactShadows && { contact: 'occlusion' }),
-          }
-        : { image },
-      choice: { features: occluded ? (settings.contactShadows ? ['OCCLUSION', 'CONTACT'] : ['OCCLUSION']) : [] },
+      inputs: {
+        image,
+        ...(occluded && {
+          normal: 'normal',
+          occlusion: ambientOcclusion === 'off' ? 'occlusion' : 'ambient',
+          ...(direct && { contact: 'occlusion' }),
+        }),
+      },
+      choice: { features: occluded ? (direct ? ['OCCLUSION', 'CONTACT'] : ['OCCLUSION']) : [] },
     })
     image = 'copy'
   }

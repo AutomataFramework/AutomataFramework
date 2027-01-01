@@ -35,7 +35,9 @@ export const traceTable: Record<Setting, Row> = {
   shadowReach: cascades,
   localShadows: allLights,
   shadowSize: cascades,
-  shadowTaps: cascades,
+  shadowTaps: lit((passes) =>
+    passes.sunShadow === 'cascades' || (passes.sunShadow === 'map' && passes.softShadows) ? 'read' : 'unread',
+  ),
   lights: allLights,
   clusteredLights: allLights,
   skyCubeSize: allLights,
@@ -48,7 +50,7 @@ export const traceTable: Record<Setting, Row> = {
   ),
   bloom: allLights,
   antiAliasing: lit((passes) =>
-    passes.post === 'film'
+    passes.post === 'film' || passes.antiAliasing === 'edges'
       ? 'read'
       : passes.antiAliasing === 'temporal'
         ? {

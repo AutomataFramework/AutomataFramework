@@ -192,7 +192,7 @@ export function graphView(
     const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
     const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock)
     output = effects.output
-    const passesInOrder = [...particleNodes(particles, lighting === 'physical'), ...nodes, ...effects.nodes]
+    const passesInOrder = [...particleNodes(particles, lighting === 'physical', nodes), ...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
     const early = head.map((node) => ({ ...node, before: [...passesInOrder, ...extra].map((pass) => pass.name) }))
     graph = buildGraph(owner, [...passesInOrder, ...last], [...early, ...extra], now, materialStencil, effects.warm)

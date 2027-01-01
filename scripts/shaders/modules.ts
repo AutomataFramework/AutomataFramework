@@ -1,4 +1,7 @@
 import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
+import { depthFloor, ground } from '../../packages/3d/src/particles/compute/collide.ts'
+import { heightPicture } from '../../packages/3d/src/built-scene/height.ts'
+import { trail } from '../../packages/3d/src/particles/compute/trail.ts'
 import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
 import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
 import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
@@ -233,6 +236,14 @@ async function buildCompute(owner: RenderOwner) {
   const particles = particleBuffers(owner, 64)
   const pyramid = owner.texture('depth-half', { width: 4, height: 4, format: 'rgba16float', use: ['read', 'storage'] })
   const depth = owner.texture('depth', { width: 8, height: 8, format: 'depth24plus', use: ['read', 'target'] })
+  const ribbon = particleBuffers(owner, 64, 6)
+  const strip = trail(owner, ribbon, { points: 6, width: 0.09 })
+  const gpu = { count: 64, bounce: 0.6, collide: 'none' as const }
+  const field: import('@automataframework/core').Emitter['gpu'] = {
+    ...gpu,
+    pulls: [{ position3D: [0, 1.55, 0], strength: 9, radius: 4 }],
+  }
+  const floor = ground(owner, heightPicture([{ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 1]) }]))
   const steps = [
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit)),
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit, true)),
@@ -240,6 +251,11 @@ async function buildCompute(owner: RenderOwner) {
     resolveLight(bins.attribute),
     spawn(particles).step,
     move(particles).step,
+    move(particles, { gravity: 0, gpu: field }).step,
+    move(particles, { gravity: 0, gpu: { ...gpu, collide: 'depth' } }, depthFloor(depth.texture)).step,
+    move(particles, { gravity: 0, gpu: { ...gpu, collide: 'height' } }, floor).step,
+    move(ribbon, undefined, undefined, particles).step,
+    strip.step,
     visibilityStep(depth, pyramid, true),
     visibilityKernel(
       owner.buffer('bounds', 'storage', new Float32Array(header + stride), 4).attribute,
@@ -270,6 +286,9 @@ async function buildCompute(owner: RenderOwner) {
       return 'webgpu | ' + kernel.name + ' | ' + (await digest(computeShader))
     }),
   )
+  strip.destroy()
+  ribbon.destroy()
+  floor.destroy()
   particles.destroy()
   return result
 }

@@ -205,6 +205,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | [Seek through overlapping bursts](../examples/emitters.md) in 2D and 3D | `packages/core/tests/features/emitters/particles.spec.ts` | "A-25f browser seeks match the particle bits from Node in 2D and 3D" |
 | Keep 1,000 sampled times byte-identical across runtimes | `packages/core/tests/features/emitters/particles.test.ts` | "the original 1000 samples keep every bit in both dimensions" |
 | Share [GPU sparks](../examples/emitters.md) across cameras and fall back to instanced boxes | `packages/3d/tests/engine/particles-board.spec.ts` | "draws one particle batch per burst and honours motion settings" |
+| Bounce, trail and pull [GPU sparks](../examples/emitters.md) and emit children | `packages/3d/tests/engine/particle-behaviors-board.spec.ts` | "keeps sparks above the floor, trails their paths, pulls them and starts children at death" |
 | Find a missing picture on the right line | `packages/tools/tests/features/check/emitter.test.ts` | "check locates a missing emitter material and suggests the listed picture" |
 
 ## Simulation-owned stores

@@ -40,8 +40,8 @@ export function picture(bytes: Uint8Array) {
   }
 }
 
-export async function courtyard(owner: RenderOwner, files?: Appearance) {
-  const { built, lamps } = room('dusk-exterior', false)
+export async function courtyard(owner: RenderOwner, files?: Appearance, scene = room('dusk-exterior', false)) {
+  const { built, lamps } = scene
   built.surfaces.materials.glow!.emissiveStrength = 6
   const graph = graphView(owner, [], () => 0)
   const options = { lamps, time: () => 0 }

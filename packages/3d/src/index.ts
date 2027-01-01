@@ -1,3 +1,5 @@
+export { addEnvironmentLoaders, type EnvironmentMap } from './environment/loaders.ts'
+export { filterEnvironment, type FilteredEnvironment } from './environment/filter.ts'
 export { selectDetail, detailAssets, boxEdges } from './built-scene/card.ts'
 export { addImpostor, addModel } from './draw/models.ts'
 export * from './module/index.ts'

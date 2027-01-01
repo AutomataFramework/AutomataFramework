@@ -1,4 +1,5 @@
 import type { QualityLevel } from '@automataframework/core'
+import { floatTargets } from '../../appearance/later/passes.ts'
 import { definitionOf, type LookDefinition, type LookState } from '../../look-definition/definition.ts'
 import { puddleClock } from '../../look/weather/clock.ts'
 import { adaptLook3D, type Appearance, type FrameLook3D } from '../../look/adapter.ts'
@@ -73,6 +74,14 @@ export function selectLook3D(
       weather,
       clock,
     )
+    if (gpu && adapted.air.environment && !floatTargets(gpu))
+      fitted = {
+        ...fitted,
+        lowered: [
+          ...fitted.lowered,
+          { pass: 'environment', from: 'rgba16float', to: 'rgba8unorm', reason: 'environment lowered' },
+        ],
+      }
     state.configure(adapted)
   }
   function setLook3D(change: string | LookChanges) {

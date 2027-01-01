@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Image-based lighting from float panoramas
+
+- Set `atmosphere3D.environment.map` to an HDR or EXR panorama. Use `strength` to adjust the light and `turn` to rotate it about the vertical axis in degrees. Physical, retro and painted lighting share the map. The visible sky and baked lighting stay unchanged.
+
+<!-- Public API: 1056aa93daca1aa0162d17833ee84efd9275958295b644ac5d8a868ec6816aee -->
+
 ### Sky, fog and clouds across shading modes
 
 - Choose a scattering sky, distance or height fog, and layer or volume clouds with retro, painted or physical lighting. With height fog, set `volumetricFog` to `froxel` for light shafts on WebGPU. WebGL2 uses analytic height fog and a cloud layer. Every preset still starts with a gradient sky.

@@ -46,6 +46,7 @@ import { cameraComponents } from '../cameras/targets.ts'
 import { prefabKind, prop, blueprint, material } from '../scene/schema-entry.ts'
 import { sectorsKinds } from '../scene/sectors/sectors.ts'
 import type { ResolvedScene } from '../scene/resolve.ts'
+import { loadEnvironments } from '../scene-loading/environment.ts'
 import { readAppearance } from '../look/read.ts'
 import { look as lookKind, atmosphere } from '../look/appearance-settings.ts'
 import { scene3D } from './scene.ts'
@@ -304,6 +305,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         },
         stage,
       )
+      await loadEnvironments(stage, appearance.atmospheres, manifest, read)
       const { installViews } = await import('../views/view.ts')
       installViews(stage, renderer)
       if (cards?.stage) {

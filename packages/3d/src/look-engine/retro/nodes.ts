@@ -1,4 +1,5 @@
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
+import { environmentLight } from '../../environment/filter.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
 import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import { retroAtmosphere } from '../../render-graph/stages/atmosphere/atmosphere.ts'
@@ -61,6 +62,7 @@ export function retroStages(
   },
 ): RenderNode[] {
   const weather = surfaceWeather(owner)
+  const light = environmentLight(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
   const cache = surfaceCache(owner, false)
@@ -146,6 +148,7 @@ export function retroStages(
       cache.begin()
       for (const pool of pools) pool.begin()
       const look = current?.()
+      const probe = light((look?.air ?? settings.atmosphere).environment)
       const paint = paintFrame(look?.look)
       const time = settings.time?.() ?? 0
       weather(
@@ -185,8 +188,13 @@ export function retroStages(
           !surfaceFeatures.includes('CLOUD_SHADOW')
         )
           surfaceFeatures.push('CLOUD_SHADOW')
+        if (probe && source.features.includes('IBL')) {
+          surfaceFeatures.push(...probe.features)
+          Object.assign(inputs, probe.inputs)
+        }
         const painted = paint(source.features, surfaceFeatures, !!inputs.painted)
         if (
+          !probe &&
           passes?.sky === 'scattering' &&
           !surfaceFeatures.includes('PAINTED') &&
           source !== rain &&

@@ -1,7 +1,7 @@
 import type { ShaderSource } from '@automataframework/core/render'
 import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
 import { bayerThreshold } from '@automataframework/core/render'
-import { Discard, Fn, screenCoordinate, vec4 } from 'three/tsl'
+import { Discard, Fn, screenCoordinate } from 'three/tsl'
 import { figureOpacity } from '../shared/slots.ts'
 import { rows, type Row, type Triple } from '../shared/records.ts'
 import { lightLimit } from '../shared/lamps.ts'
@@ -37,8 +37,14 @@ function forward(name: Kind) {
         const original = result.position as Row
         const position = snap(result.centre ?? original, context)
         result.position = result.centre ? original.add(position.sub(result.centre)) : position
-        if (result.outputs?.velocity && result.priorPoint && !selected.includes('UNLIT'))
-          result.outputs = { ...result.outputs, velocity: snappedVelocity(context, position, result.priorPoint) }
+        if (result.outputs?.velocity && result.priorPoint && !selected.includes('UNLIT')) {
+          const snapped = snappedVelocity(context, position, result.priorPoint)
+          const velocity =
+            selected.includes('PIXEL_GRID') && !selected.includes('VERTEX_SNAP')
+              ? (context.input('pixelGrid') as Row).z.greaterThan(0).select(snapped, result.outputs.velocity as Row)
+              : snapped
+          result.outputs = { ...result.outputs, velocity }
+        }
       }
       if (name !== 'scene' && selected.includes('DITHER_FADES')) {
         const ink = result.colour as Row
@@ -46,7 +52,7 @@ function forward(name: Kind) {
         result.colour = Fn(() => {
           const colour = ink.toVar()
           Discard(opacity.oneMinus().greaterThan(bayerThreshold(screenCoordinate.xy)))
-          return vec4(colour.rgb, 1)
+          return colour
         })()
       }
       return result

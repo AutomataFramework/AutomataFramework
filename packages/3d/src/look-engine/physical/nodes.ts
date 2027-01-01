@@ -233,7 +233,7 @@ export function physicalStages(
       const surface = prepared ?? bind(command)
       if (faded && geometryGrid?.ditherFades) {
         surface.features?.push('DITHER_FADES')
-        command.blend = !!surface.features?.includes('SORTED')
+        if (shader !== forward.sprite) command.blend = !!surface.features?.includes('SORTED')
       }
       const { inputs, geometry, source } = surface
       const visible = viewGeometry(command.batch, geometry)

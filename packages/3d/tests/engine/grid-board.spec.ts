@@ -38,6 +38,14 @@ for (const api of ['webgpu', 'webgl2'] as const)
       expect(pictures.get(name)!.colours).toBeGreaterThan(3)
       expect(pictures.get(name)!.colours).toBeLessThanOrEqual(56)
     }
+    for (const [kind, check] of Object.entries(board.figuresFaded)) {
+      expect.soft(check.samples, kind).toBeGreaterThan(1000)
+      expect.soft(check.errors, kind).toBe(0)
+    }
+    for (const [look, motion] of Object.entries(board.jitter)) {
+      expect.soft(motion.stationary, look).toBeLessThan(0.01)
+      expect.soft(motion.pan, look).toBeLessThan(0.01)
+    }
     expect(board.shift).toBeLessThan(0)
     expect(board.errors).toBe(0)
     expect(board.exposed).toBeGreaterThan(300)

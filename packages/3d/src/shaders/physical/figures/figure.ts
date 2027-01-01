@@ -101,6 +101,7 @@ export function figureResult(
   const surface = layerOverlays(context, base)
   base = surface.base
   const normal = splat ? unitNormal(axis) : normalize(axis)
+  const alpha = context.choice.features.includes('DITHER_FADES') ? float(1) : figureOpacity(draw)
   if (context.choice.features.includes('UNLIT'))
     return surfaceResult(context, data, {
       point,
@@ -108,7 +109,7 @@ export function figureResult(
       normal,
       rough: float(0),
       colour: base,
-      alpha: figureOpacity(draw),
+      alpha,
     })
   const sky = splat ? splatSky(draw) : float(0)
   const lit = illuminateModern(data, {
@@ -129,7 +130,7 @@ export function figureResult(
     normal,
     rough: finish?.rough ?? surface.rough ?? rough,
     colour: finish ? colour.add(finish.emission) : colour,
-    alpha: figureOpacity(draw),
+    alpha,
   })
 }
 export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {

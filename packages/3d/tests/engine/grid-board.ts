@@ -1,4 +1,9 @@
-import { DataUtils } from 'three/webgpu'
+import type { Batch } from '../../src/geometry/batches.ts'
+import { batchFloats } from '../../src/shaders/shared/layout.ts'
+import { place3D } from '../../src/surfaces/surfaces.ts'
+import { spriteDraws } from '../../src/sprites/submit.ts'
+import { translucent } from '../../src/figure-draw/splats/split.ts'
+import { DataUtils, InstancedBufferAttribute } from 'three/webgpu'
 import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { projection } from '../../src/cameras/camera.ts'
 import { createLook, vintage, modern } from '../../src/look.ts'
@@ -56,6 +61,49 @@ function coverage(opaque: Readback, clear: Readback, faded: Readback, blended: R
   return { visible, samples, errors, blendedSamples }
 }
 
+function figures(matrix: Float32Array<ArrayBuffer>) {
+  const position3D = { x: 0, y: 2.3, z: 2 }
+  const light = { sunDirection3D: { x: 0, y: 0, z: 1 }, ambient: 1 }
+  const atlas = { width: 1, height: 1, bytes: Uint8Array.of(32, 240, 64, 128) }
+  const sprite = spriteDraws(new Map([['green', atlas]]), new Map())(
+    { picture: 'green', sprite: { position3D, cutout: 0, pixelsPerUnit: 0.5 } },
+    { position3D },
+    8,
+    [],
+    matrix,
+    light,
+  )
+  function batch(pass: 'mesh' | 'splat', vertices: Float32Array<ArrayBuffer>): Batch {
+    const draw: Batch = { geometry: { program: { pass }, vertices }, uniforms: new Float32Array(batchFloats) }
+    place3D(draw, { position3D }, matrix, light, 9)
+    return draw
+  }
+  const triangle = [
+    [-2, -1],
+    [2, -1],
+    [0, 2],
+  ].flatMap((point) => point.concat(0, 0, 0, 1, 0, 0, 0, 1, 0))
+  const mesh = batch('mesh', Float32Array.from(triangle))
+  const splat = batch('splat', Float32Array.of(0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.1, 0, 1, 0, 0.6))
+  translucent.set(splat, { order: new InstancedBufferAttribute(new Uint32Array([0]), 1) })
+  return { mesh, splat, sprite }
+}
+
+function figureCoverage(background: Uint8Array, full: Uint8Array, faded: Uint8Array) {
+  let samples = 0,
+    errors = 0
+  for (let y = 120; y < 240; y++)
+    for (let x = 260; x < 380; x++) {
+      const offset = (y * width + x) * 4
+      const same = (left: Uint8Array, right: Uint8Array) =>
+        left.subarray(offset, offset + 4).every((value, index) => value === right[offset + index])
+      if (same(full, background)) continue
+      samples++
+      if (!same(faded, (x + y) % 2 ? full : background)) errors++
+    }
+  return { samples, errors }
+}
+
 export const gridBoard = (api: Api) =>
   withOwner(api, async (owner) => {
     let opacity = 1
@@ -87,12 +135,15 @@ export const gridBoard = (api: Api) =>
     graph.sync(selection, 'medium')
     const results = []
     owner.renderer.frameAutoUpdate = false
-    const draw = (x = 0) => {
+    const draw = (x = 0, figure?: Batch, weight = 1) => {
       owner.renderer.updateFrame()
       const shot = { position3D: { x, y: 2.3, z: 6 }, target3D: { x, y: 2.3, z: 0 } }
       const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
-      const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
-      graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
+      const program = figure?.geometry.program ?? { pass: 'mesh' as const }
+      const draws = figure ? [figure] : []
+      const solid = { background: [0, 0, 0, 1], draws: weight === 1 ? draws : [], program }
+      const faded = weight < 1 ? [{ draws, weight, program, distance: 4, owner: 9 }] : []
+      graph.draw({ solid, projection: matrix, faded }, shot, { postSolid() {}, beforePresent() {} })
       return matrix
     }
     async function capture(name: string) {
@@ -133,6 +184,23 @@ export const gridBoard = (api: Api) =>
       const faded = await fade(0.5, true)
       results.push(await capture('fade-on'))
       opacity = 1
+      const batches = figures(draw())
+      const colour = () => owner.read(owner.targets.get('colour'))
+      const background = await colour()
+      const compareFigure = async (kind: keyof typeof batches) => {
+        const batch = batches[kind]
+        draw(0, batch)
+        const full = await colour()
+        draw(0, batch, 0.5)
+        const pixels = await colour()
+        results.push(await capture('fade-' + kind))
+        return figureCoverage(background, full, pixels)
+      }
+      const figuresFaded = {
+        mesh: await compareFigure('mesh'),
+        splat: await compareFigure('splat'),
+        sprite: await compareFigure('sprite'),
+      }
       const pixel = { id: 'pixel', name: 'pixel', on: true, settings: { fit: 'nearest' } }
       const snap = { id: 'palette', name: 'paletteSnap', on: true, settings: { palette: 'automata56' } }
       for (const [name, textures, filters, paletteTable] of [
@@ -201,7 +269,44 @@ export const gridBoard = (api: Api) =>
         }
         exposed++
       }
+      // A warp-only pan stays fractional. Snapped vertices move exactly one virtual cell.
+      async function checkMotion(lighting: 'physical' | 'retro' | 'painted', warpOnly: boolean) {
+        temporal.setLook3D('modern')
+        temporal.setLook3D({
+          lighting,
+          jitter: true,
+          passes: { ...passes, medium: film },
+          ...(warpOnly
+            ? { gridLines: height, filters: [{ ...pixel, settings: { fit: 'nearest', snap: false, warp: 0.5 } }] }
+            : grid),
+        })
+        const view = draw()
+        const sample = async (pan: number, expected: number) => {
+          draw(pan)
+          const values = await half('velocity')
+          let error = 0
+          for (let x = 280; x < 360; x++) {
+            const offset = 2 * (180 * width + x)
+            const dx = DataUtils.fromHalfFloat(values[offset]!) * width
+            const dy = DataUtils.fromHalfFloat(values[offset + 1]!) * height
+            error = Math.max(error, Math.abs(dx - expected), Math.abs(dy))
+          }
+          return error
+        }
+        const stationary = await sample(0, 0)
+        const distance = warpOnly ? 2.5 : width / columns
+        const pan = await sample((distance * 2 * (6 - 2.1 / 2)) / (width * view[0]!), -distance)
+        return { stationary, pan }
+      }
+      const jitter = {
+        physical: await checkMotion('physical', false),
+        retro: await checkMotion('retro', false),
+        retroWarp: await checkMotion('retro', true),
+        paintedWarp: await checkMotion('painted', true),
+      }
       return {
+        jitter,
+        figuresFaded,
         trail,
         exposed,
         api: owner.gpu.api,

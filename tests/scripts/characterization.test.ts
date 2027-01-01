@@ -243,19 +243,23 @@ test('U2c covers the grid on every forward program and records both backends', (
       'retro-on',
       'painted-on',
       'fade-on',
+      'fade-mesh',
+      'fade-splat',
+      'fade-sprite',
       'grid-exact',
       'grid-table',
       'temporal-pan',
     ]) {
       const key = renderer + '/grid-board/' + picture
-      expect(grid[key], key).toMatchObject({
+      const frame = grid[key]
+      expect(frame, key).toMatchObject({
         status: 'provisional',
         unit: 'U2c',
         renderer,
         width: 640,
         height: 360,
-        presented: expect.stringMatching(/^[a-f0-9]{64}$/),
       })
+      expect(frame.presented, key).toMatch(/^[a-f0-9]{64}$/)
     }
   }
 })

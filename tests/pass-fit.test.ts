@@ -18,6 +18,28 @@ const webgl2: GpuInfo = {
   features: new Set(),
 }
 
+test('spot pictures need Medium and more than eight spare texture units', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).lightCookies).toBe(false)
+    expect(qualityPresets[tier].lightCookies).toBe(false)
+    expect(schema.safeParse({ lightCookies: true }).success).toBe(tier !== 'low')
+  }
+  const request = { ...qualityPresets.medium, lightCookies: true }
+  for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
+    for (const gpu of [webgpu, webgl2]) {
+      expect(look.fit(gpu, request).passes.lightCookies).toBe(true)
+      const fit = (spareTextureUnits: number) => {
+        const limits = { ...gpu.limits, spareTextureUnits }
+        return look.fit({ ...gpu, limits }, request)
+      }
+      expect(fit(9).passes.lightCookies).toBe(true)
+      expect(fit(8).passes.lightCookies).toBe(false)
+      expect(fit(8).lowered).toContainEqual(expect.objectContaining({ pass: 'lightCookies', from: true, to: false }))
+    }
+  }
+})
+
 test('GPU culling requires Medium, compute and indirect instance offsets', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
     const schema = passes.unwrap().shape[tier]
@@ -80,6 +102,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'lightCookies',
     'gpuParticles',
     'reflections',
     'lightmapFilter',
@@ -121,6 +144,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
   for (const key of [
     'detailLevels',
     'gpuCulling',
+    'lightCookies',
     'gpuParticles',
     'grassBlades',
     'lightmapFilter',

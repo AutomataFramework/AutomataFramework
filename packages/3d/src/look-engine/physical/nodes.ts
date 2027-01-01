@@ -1,3 +1,4 @@
+import { spotPictures } from '../../light/spots/pictures.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
 import { environmentLight } from '../../environment/filter.ts'
@@ -101,11 +102,11 @@ export function physicalStages(
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
   let imageLight: ReturnType<typeof environment>
-  let cones = false
+  const spots = spotPictures(owner, passes, true)
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades)
     const { inputs } = surface
-    if (cones && surface.source.features.includes('SPOT_CONES')) surface.features?.push('SPOT_CONES')
+    if (surface.features) spots.bind(surface.source.features, surface.features, inputs)
     if (imageLight && surface.source.features.includes('IBL')) {
       surface.features?.push(...imageLight.features)
       Object.assign(inputs, imageLight.inputs)
@@ -166,6 +167,7 @@ export function physicalStages(
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
+  first.droppedLampPictures = spots.dropped
   const refresh = first.update
   const close = first.destroy
   first.update = (frame) => {
@@ -179,11 +181,7 @@ export function physicalStages(
     film.set(values)
     const look = current?.()
     const next = environment(look?.air.environment)
-    const spots =
-      settings.points?.some(({ axis3D: axis }, index) => index < passes.lights && !!(axis.x || axis.y || axis.z)) ??
-      false
-    if (next !== imageLight || cones !== spots) {
-      cones = spots
+    if (spots.update(settings.points) || next !== imageLight) {
       imageLight = next
       built.length = 0
     }
@@ -308,6 +306,7 @@ export function physicalStages(
     currentSurfaces?.clear()
     cards.destroy()
     pool.destroy()
+    spots.destroy()
     close?.()
     destroy()
     if (!assets) cache.destroy()

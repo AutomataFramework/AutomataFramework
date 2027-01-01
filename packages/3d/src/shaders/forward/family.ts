@@ -1,3 +1,4 @@
+import { pictureInputs } from '../spots/layout.ts'
 import { growth } from '../geometry/grow.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
@@ -35,7 +36,8 @@ function forward(name: Kind) {
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
   if (name !== 'rain') {
-    features.push('SPOT_CONES')
+    features.push('SPOT_CONES', 'LAMP_PICTURES', 'DIRECT_LAMPS')
+    inputs.push(...pictureInputs)
     features.push('IBL', 'PROBE', 'MANUAL_PROBE', 'PANORAMA')
     inputs.push(
       { name: 'probe', type: 'vec4', feature: 'IBL' },

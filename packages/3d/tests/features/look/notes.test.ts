@@ -93,6 +93,7 @@ test('atmosphere, culling, particle and grass overrides are read in every shadin
       volumetricFog: 'froxel',
       clouds: 'volume',
       gpuCulling: true,
+      lightCookies: true,
       gpuParticles: 4096,
       grassBlades: 2000,
     } as const
@@ -173,6 +174,7 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
     unread: [
       'gpuCulling',
       'detailLevels',
+      'lightCookies',
       'gpuParticles',
       'grassBlades',
       'materialPasses',

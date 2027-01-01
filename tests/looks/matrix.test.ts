@@ -14,6 +14,7 @@ import { createRenderGraph3D } from '../../packages/3d/src/render-graph/executio
 const switches = {
   gpuCulling: [false, true],
   detailLevels: [false, true],
+  lightCookies: [false, true],
   gpuParticles: [0, 4096],
   grassBlades: [0, 2000],
   lightmapFilter: ['bilinear', 'bicubic'],

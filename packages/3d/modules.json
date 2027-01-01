@@ -71,6 +71,7 @@
   "shaders/sky",
   "shaders/physical/frame",
   "light",
+  "light/spots",
   "shaders/film/meter",
   "shaders/physical/compute",
   "shaders/physical/shadow",

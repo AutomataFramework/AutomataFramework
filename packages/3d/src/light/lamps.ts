@@ -25,6 +25,10 @@ export type LookLamp = {
   readonly lamp: 'exterior' | 'interior' | 'none'
   readonly shadow: boolean
   readonly flicker?: { readonly amount: number; readonly speed: number; readonly seed: number }
+  /** Strength samples from the axis to the outer half-angle. */
+  readonly profile?: readonly number[]
+  /** Rectangular rows of projected strengths, starting at the top left. */
+  readonly cookie?: readonly (readonly number[])[]
   readonly reserved: readonly [number, number]
 }
 
@@ -64,7 +68,12 @@ function localLamp(light: Exclude<Light, { type: 'sun' }>): LookLamp {
     ...lantern(position3D, lamp ?? 'none', lumens, range, lightColour(light, 'modern')),
     id,
     shadow: !!shadow,
-    ...(light.type === 'spot' && { axis3D: normalize3D(light.direction3D), cone: light.cone }),
+    ...(light.type === 'spot' && {
+      axis3D: normalize3D(light.direction3D),
+      cone: light.cone,
+      ...(light.cookie && { cookie: light.cookie }),
+      ...(light.profile && { profile: light.profile }),
+    }),
     ...(flicker && { flicker: { ...flicker, seed: flicker.seed ?? 0 } }),
   }
 }

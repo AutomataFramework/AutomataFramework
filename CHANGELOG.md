@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Spot lights
+
+- Physical lighting now uses the inner and outer cone angles. At Medium and above, set `lightCookies` to project a grayscale `cookie` or apply an angular `profile` in any lit look. All presets leave pictures off. The trace names spots that exceed the sixteen-picture limit.
+
+<!-- Public API: 5e9e190e8d9ede5b24b69fed089f02d259683486e3e97cfc42c194ec7793efa8 -->
+
 ### Grass and foliage
 
 - Set `grassBlades` on a quality tier and add `foliage3D` to a sector to scatter windblown grass or model instances. All presets leave grass off. Less motion keeps plants still.

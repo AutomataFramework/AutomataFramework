@@ -1,3 +1,4 @@
+import { spotPictures } from '../../light/spots/pictures.ts'
 import { ownerDraw } from '../../render-graph/order/owners.ts'
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
@@ -26,7 +27,7 @@ import { setInputs, setOwner, type RenderOwner } from '@automataframework/core/r
 import { environment as sceneEnvironment } from '../grid/grid.ts'
 import type { BuiltScene } from '../../draw/list.ts'
 import { passes3D, prepareMaterial3D } from '../../retro/figures/order.ts'
-import { environmentFlag, lighting3D } from '../../retro/light/sun.ts'
+import { atmosphereSun, environmentFlag, lighting3D } from '../../retro/light/sun.ts'
 import type { RetroSettings } from '../grid/settings.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/surfaces/cache.ts'
@@ -82,6 +83,7 @@ export function retroStages(
     clear = new Scene()
   const nodes: RenderNode[] = []
   const setup = shadowSettings(passes ?? { ...qualityPresets.low, sunShadow: 'map' }, orthographic)
+  const spots = spotPictures(owner, setup, false)
   const shadows = receivers(owner, setup, settings.staged ?? settings.pointLights ?? [], nodes, !!destination?.water)
   const opaque = meshPool(solid)
   const transparent = meshPool(clear)
@@ -124,18 +126,7 @@ export function retroStages(
         lessMotion: !!settings.lessMotion,
         level: 'medium',
       },
-    () => {
-      const sun = settings.sun ?? settings.atmosphere.sun
-      if (sun && 'type' in sun) return { ...sun, direction: sun.direction3D }
-      return (
-        sun && {
-          direction: sun.direction3D,
-          linearColour: sun.colour,
-          lux: sun.lux ?? sun.strength * 100000,
-          ambient: settings.atmosphere.ambientStrength,
-        }
-      )
-    },
+    () => atmosphereSun(settings),
     () => settings.atmosphere.fog,
   )
   const { sky, clouds, fog } = airPass
@@ -163,7 +154,7 @@ export function retroStages(
         photo ? look?.still : look?.grown,
         settings.lessMotion,
       )
-      const lights = lighting3D(settings, camera.target3D, time, shadows.slots, setup.localShadows)
+      const lights = lighting3D(settings, camera.target3D, time, shadows.slots, setup.localShadows, spots.update)
       const sun = retroLightRows.sunDirectionStrength
       if (destination) {
         const matrix = destination.update(frame, lights.subarray(sun.x, sun.x + 4))
@@ -182,6 +173,7 @@ export function retroStages(
       function submit(command: Command3D, after = false) {
         const surface = cache.bind(command, !!passes?.grassBlades)
         const { geometry, source, inputs, id, castsShadow, features = [] } = surface
+        spots.bind(source.features, features, inputs)
         const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
         if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
         if (clouds && !features.includes('UNLIT') && accepts('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
@@ -289,6 +281,7 @@ export function retroStages(
       screen?.update(frame, time)
     },
     destroy() {
+      spots.destroy()
       shadows.destroy()
       for (const pool of pools) pool.destroy()
       backdrop?.material.dispose()
@@ -316,6 +309,7 @@ export function retroStages(
   })
   airPass.insert(nodes)
   const first = nodes.find((node) => !node.when)!
+  first.droppedLampPictures = spots.dropped
   const update = first.update
   first.update = (frame) => {
     lifecycle.update(frame)

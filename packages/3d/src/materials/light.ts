@@ -1,9 +1,26 @@
-import { clamp, sceneFields, normalize3D, type ContentPath, type ContentProblem } from '@automataframework/core'
+import { clamp, field, sceneFields, normalize3D, type ContentPath, type ContentProblem } from '@automataframework/core'
 import { z } from 'zod'
 import { channels, checkSwatch, temperature, type LinearColour } from './colour.ts'
 
-/** Validates the fields of a scene light. */
-export const { lightSchema } = sceneFields
+const [point, spot, area, sunlight] = sceneFields.lightSchema.options
+const strength = field(z.number().min(0).max(1), { label: 'Strength', unit: 'share' })
+const row = z.array(strength).min(1).max(256)
+const mask = z
+  .array(row)
+  .min(1)
+  .max(256)
+  .refine((lines) => lines.every((line) => line.length === lines[0]!.length), 'Cookie rows must have equal widths.')
+
+/** Validates scene lights, including optional grayscale pictures on spots. */
+export const lightSchema = z.discriminatedUnion('type', [
+  point,
+  spot.extend({
+    profile: field(row.optional(), { label: 'Strength from axis to outer angle', unit: 'share' }),
+    cookie: field(mask.optional(), { label: 'Projected mask', unit: 'share' }),
+  }),
+  area,
+  sunlight,
+])
 
 type LightValue<Value> = Value extends object
   ? Omit<Value, 'id' | 'linearColour'> & { readonly id: string; linearColour?: LinearColour | undefined }

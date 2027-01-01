@@ -19,7 +19,30 @@ export async function board(api: Api) {
       const preset = lighting === 'physical' ? modern : vintage
       const high = { ...preset.passes.low, resolutionScale: 1, lights: 32, bloom: 0, antiAliasing: 'off' as const }
       selection.setLook3D({ ...preset, lighting, gridLines: 0, passes: { ...preset.passes, high } })
-      for (const mode of ['point', 'cone', 'inner', 'outer'] as const) {
+      for (const mode of [
+        'point',
+        'cone',
+        'inner',
+        'outer',
+        'off',
+        'empty',
+        'profile',
+        'cookie',
+        'both',
+        'reset',
+        'sixteen',
+        'overflow',
+      ] as const) {
+        const pictured = ['profile', 'cookie', 'both', 'off'].includes(mode)
+        const overflow = mode === 'sixteen' || mode === 'overflow'
+        if (mode === 'empty')
+          selection.setLook3D({ passes: { ...preset.passes, high: { ...high, lightCookies: true } } })
+        // Exercise the renderer's picture cap independently of the four-light WebGL2 physical preset.
+        if (overflow && selection.passes().lights < 17) {
+          const passes = { ...selection.passes(), lights: 32 }
+          selection.state()!.configure!({ ...selection.frameLook()!, passes })
+          graph.sync({ ...selection, passes: () => passes }, 'high')
+        } else graph.sync(selection, 'high')
         const lamp = {
           id: 'beam',
           position3D: { x: 0, y: 1.8, z: 1 },
@@ -30,11 +53,28 @@ export async function board(api: Api) {
         const spot = {
           ...lamp,
           type: 'spot',
+          ...(pictured && mode !== 'cookie' && { profile: [0, 0, 1, 1, 1] }),
+          ...(pictured &&
+            mode !== 'profile' && {
+              cookie: [
+                [1, 1, 0, 0],
+                [1, 1, 0, 0],
+                [0, 0, 1, 1],
+                [0, 0, 1, 1],
+              ],
+            }),
           direction3D: { x: 0, y: 0, z: -1 },
           cone: { inner: mode === 'inner' ? 0.8 : 0.97, outer: mode === 'outer' ? 0.95 : 0.77 },
         }
         const light = lightSchema.parse(mode === 'point' ? { ...lamp, type: 'point' } : spot)
-        selection.state()!.stageLights!([light], [])
+        const lights = [light]
+        if (overflow) {
+          lights[0] = lightSchema.parse({ ...spot, cookie: [[0]] })
+          const count = mode === 'overflow' ? 16 : 15
+          for (let index = 0; index < count; index++)
+            lights.push(lightSchema.parse({ ...spot, id: 'a-' + index, lumens: 0, profile: [1] }))
+        }
+        selection.state()!.stageLights!(lights, [])
         graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
         // oxlint-disable-next-line no-await-in-loop -- Read the current lamp before replacing it.
         const bytes = await graph.readScreen()
@@ -46,7 +86,12 @@ export async function board(api: Api) {
           mode,
           presented,
           ...picture(bytes),
-          samples: [320, 360, 390, 410, 440, 460].map((x) => red(x)),
+          centre: red(320),
+          upperLeft: red(275, 145),
+          upperRight: red(365, 145),
+          lowerLeft: red(275, 215),
+          lowerRight: red(365, 215),
+          dropped: graph.trace().flatMap((row) => row.droppedLampPictures ?? []),
         })
       }
     }

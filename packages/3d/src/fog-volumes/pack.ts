@@ -1,4 +1,4 @@
-import type { Vector3D } from '@automataframework/core'
+import { distance3D, type Vector3D } from '@automataframework/core'
 import { invert3D } from '../geometry/matrix.ts'
 import type { ResolvedScene } from '../scene/resolve.ts'
 import type { FogVolume } from '../scene/volumes/fog.ts'
@@ -23,8 +23,8 @@ export function packVolumes(scene: ResolvedScene | undefined, eye: Vector3D, lim
     const sizes = [x, shape === 'sphere' ? x : y, shape === 'box' ? z : x]
     if (!inverse || sizes.some((extent) => extent <= 0)) return []
     const centre = shape === 'cone' ? -y / 2 : 0
-    const delta = (axis: number, value: number) => matrix[12 + axis]! + centre * matrix[4 + axis]! - value
-    const distance = Math.hypot(delta(0, eye.x), delta(1, eye.y), delta(2, eye.z))
+    const coordinate = (axis: number) => matrix[12 + axis]! + centre * matrix[4 + axis]!
+    const distance = distance3D(eye, { x: coordinate(0), y: coordinate(1), z: coordinate(2) })
     return [{ id, inverse, sizes, volume, distance }]
   })
   active.sort((a, b) => a.distance - b.distance || byId(a.id, b.id))

@@ -7,8 +7,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
-const sunUpgrade = (line: string) =>
-  / \| (SOFT_SUN|CAPSULES|bone and contact occlusion|bone shadow resolve) \| /.test(line)
+const sunUpgrade = (line: string) => / \| (SOFT_SUN|CAPSULES|bone and contact occlusion) \| /.test(line)
 const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
   / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(

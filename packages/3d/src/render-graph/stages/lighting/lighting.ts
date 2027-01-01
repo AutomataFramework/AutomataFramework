@@ -106,9 +106,11 @@ export function forwardChoice(settings: PassSettings, source: ShaderSource, shad
   if (shadow) features.push('DEPTH_ONLY')
   else {
     if (linearForward(settings)) features.push('HDR')
-    else if (settings.ambientOcclusion !== 'off' || settings.reflections === 'screen') features.push('SCREEN_NORMAL')
+    else if (settings.capsuleShadows || settings.ambientOcclusion !== 'off' || settings.reflections === 'screen')
+      features.push('SCREEN_NORMAL')
     if (settings.reflections === 'screen' && source.features.includes('REFLECTIVE')) features.push('REFLECTIVE')
-    if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
+    if ((settings.contactShadows || settings.capsuleShadows) && source.features.includes('CONTACT'))
+      features.push('CONTACT')
     addSpecularFeatures(features, source, settings)
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
       features.push('OCCLUSION')
@@ -272,7 +274,11 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
     targets.add(name, {
       history: name === 'owner' && !!view.snapped && settings.antiAliasing === 'temporal',
       format:
-        name === 'velocity' ? 'rg16float' : name === 'normal' && settings.contactShadows ? 'rgba16float' : 'rgba8unorm',
+        name === 'velocity'
+          ? 'rg16float'
+          : name === 'normal' && (settings.contactShadows || settings.capsuleShadows)
+            ? 'rgba16float'
+            : 'rgba8unorm',
     })
   const { scene, update, destroy } = surfaces(owner, settings, view)
   const reads = shadowCascades || local ? ['shadows'] : []

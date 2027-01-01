@@ -22,7 +22,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "e5212bcb0279dc866a6b16b7c0a8e76b53d6542eaa094bc3a695be4be699750a"
+      "presented": "6971496e419e47f5374996388e5aef701db6c9e114668712d577bc5a06270a75"
     },
     "webgpu/sun-shadows-board/physical-perspective-capsule": {
       "status": "provisional",
@@ -30,7 +30,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "a8207363efa6b50ad74432779d334e48ca44da9a485aaa410fa347d6ee100761"
+      "presented": "9e65e39a49dccda4f588b241344199e26528a78507e61c98fd9e7b28701411b5"
     },
     "webgpu/sun-shadows-board/physical-parallel-off": {
       "status": "provisional",
@@ -38,7 +38,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "f5fb113d5b18995b739bcea3f22f15f0942ccaaba7c3f9cbc187b1e04ac2832d"
+      "presented": "0bcdafdcd09c679cc267b46d88d4b7c5861d43da9a0b5ca0d69d3fff5d4cf84f"
     },
     "webgpu/sun-shadows-board/physical-parallel-static": {
       "status": "provisional",
@@ -46,7 +46,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "f5fb113d5b18995b739bcea3f22f15f0942ccaaba7c3f9cbc187b1e04ac2832d"
+      "presented": "0bcdafdcd09c679cc267b46d88d4b7c5861d43da9a0b5ca0d69d3fff5d4cf84f"
     },
     "webgpu/sun-shadows-board/physical-parallel-soft": {
       "status": "provisional",
@@ -54,7 +54,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "36065cee93f747d260ada459b5e065a740984be406e67af108abc72f4d1693cc"
+      "presented": "21230cba60762becd52eb90fd45276ee02d84506c8682b7dee33b5028ffef9e7"
     },
     "webgpu/sun-shadows-board/physical-parallel-capsule": {
       "status": "provisional",
@@ -62,7 +62,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "974b61e95dfbe281e258df5fdfac8d83308fd86445638f71730bbcd16e65bc6e"
+      "presented": "0f50e93bc4ecc4556a30c9a8d24a1063eb1e7937613d7f39dc7b1420f33cc24b"
     },
     "webgpu/sun-shadows-board/retro-perspective-off": {
       "status": "provisional",
@@ -86,7 +86,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "6d149cc27b708b603109d8c70a5361f92f0ba0c72687110a56132f369fd7e98f"
+      "presented": "415fce9f8fcf1721b319f1b32582a9ccfde54d70170c6081d86a0e28540f4be8"
     },
     "webgpu/sun-shadows-board/retro-perspective-capsule": {
       "status": "provisional",
@@ -94,7 +94,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "1fab024af4a19e11fe4a6f4b7eb35b83bdc790b4e593905dc28327983c0c5096"
+      "presented": "bc501142154be42e8b894437ede00493f21403238bb487a51f5ea5ffcf410e1a"
     },
     "webgpu/sun-shadows-board/retro-parallel-off": {
       "status": "provisional",
@@ -102,7 +102,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "5f6fed5d632b89cfa1c2c0228bd244cce8ceed66a31f46c76732fd380f5e486e"
+      "presented": "f10ad3cc8861d77b98cff8e58a66e3d0503dcd069493a180555375f5bc7f9e64"
     },
     "webgpu/sun-shadows-board/retro-parallel-static": {
       "status": "provisional",
@@ -110,7 +110,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "5f6fed5d632b89cfa1c2c0228bd244cce8ceed66a31f46c76732fd380f5e486e"
+      "presented": "f10ad3cc8861d77b98cff8e58a66e3d0503dcd069493a180555375f5bc7f9e64"
     },
     "webgpu/sun-shadows-board/retro-parallel-soft": {
       "status": "provisional",
@@ -118,7 +118,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "78b1423a3aa3d0394ccd1653fd7c7b76dabfe63f62b97e38043001589167c1c3"
+      "presented": "f778accec94f17da3a2848fffcb53106879f0234323a77de6aacc63ea611aac6"
     },
     "webgpu/sun-shadows-board/retro-parallel-capsule": {
       "status": "provisional",
@@ -126,7 +126,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "e7abd17b3047ec44d55c6bf9d55d451db7d183c42710f09efe9ae57407f132f4"
+      "presented": "1456e69558ae6d7f68e72abef76d9af4b53dbac4b27ee6b2952a698b982bcfcb"
     },
     "webgpu/sun-shadows-board/painted-perspective-off": {
       "status": "provisional",
@@ -150,7 +150,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "2d1622bfb1fb21c3aca5a4f3cf1630cf8564f2f38a80bbe3fbf3a71b706e9f9e"
+      "presented": "417ab8d5fc86d0dea77f490e64ad5806317646cffa403b0cedfb1a55b926301d"
     },
     "webgpu/sun-shadows-board/painted-perspective-capsule": {
       "status": "provisional",
@@ -158,7 +158,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "a7182ea2dcb2ea56102be2a761f481f2fabdbaef48a1e81c5c8cdf69e653707c"
+      "presented": "d154a45fff7d499a38084929c5e5c7756872a46f34c846d26cdc0c8ee31f1b12"
     },
     "webgpu/sun-shadows-board/painted-parallel-off": {
       "status": "provisional",
@@ -166,7 +166,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "33636efb5bcbce0128adb5443d9940fdadc109b18c0ffcac02d1fee190ec0581"
+      "presented": "88cc6357313b245604173dc033af11c6316a897b61fc5ebaa2e68542fe06da4f"
     },
     "webgpu/sun-shadows-board/painted-parallel-static": {
       "status": "provisional",
@@ -174,7 +174,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "33636efb5bcbce0128adb5443d9940fdadc109b18c0ffcac02d1fee190ec0581"
+      "presented": "88cc6357313b245604173dc033af11c6316a897b61fc5ebaa2e68542fe06da4f"
     },
     "webgpu/sun-shadows-board/painted-parallel-soft": {
       "status": "provisional",
@@ -182,7 +182,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "02be1e4b9202db53474edb35b1760385fc96aa5fbd6d6e39acab783c3b212b80"
+      "presented": "69f5bd7aae1f75760a73d66e65918ea16a8e0a7f55f883202c4bb4b4acd4f283"
     },
     "webgpu/sun-shadows-board/painted-parallel-capsule": {
       "status": "provisional",
@@ -190,7 +190,7 @@
       "renderer": "webgpu",
       "width": 480,
       "height": 320,
-      "presented": "df505471b84ee6a5aeddb832d4b4f3c4d68f84c0a87ebfb74acb72ceccbfc671"
+      "presented": "219efefd82e927bb05babb6232e182bb2f41057630761eb56c781524fbfd26b1"
     },
     "webgl2/sun-shadows-board/physical-perspective-off": {
       "status": "provisional",
@@ -214,7 +214,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "d5530cecac9762593059eff8c8e4cee434c17054527102bc9e17ddc6b686f32c"
+      "presented": "53b885f369052de2e421203cfcd26abc974d80a2b01dd990936fc9e7e2cc6774"
     },
     "webgl2/sun-shadows-board/physical-perspective-capsule": {
       "status": "provisional",
@@ -222,7 +222,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "9b03979a67682a88b69f5561ee18061b9400a72aa47f3fad423402ada8f980cd"
+      "presented": "bab104436edba5a725cbb9fb3a69197153a651c65a67bb293c91fad78b6a66c0"
     },
     "webgl2/sun-shadows-board/physical-parallel-off": {
       "status": "provisional",
@@ -230,7 +230,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "f91a02df85f85bdb3f70757db89e0fb2a78d160973af058e6449a51dba7e5776"
+      "presented": "484e4b6a1919ab68a93d2bdf7e152f96fb60b9c63374705c4b751fff71b25054"
     },
     "webgl2/sun-shadows-board/physical-parallel-static": {
       "status": "provisional",
@@ -238,7 +238,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "f91a02df85f85bdb3f70757db89e0fb2a78d160973af058e6449a51dba7e5776"
+      "presented": "484e4b6a1919ab68a93d2bdf7e152f96fb60b9c63374705c4b751fff71b25054"
     },
     "webgl2/sun-shadows-board/physical-parallel-soft": {
       "status": "provisional",
@@ -246,7 +246,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "a5656fab88ce5473a9e37006c1e9e6eadfeff7752870f2bb6199b9b79af285ec"
+      "presented": "34aec361b1fb25ff36ad1e1ebd0d4bb03b329d3654c561d559dcbcc5f315d0ed"
     },
     "webgl2/sun-shadows-board/physical-parallel-capsule": {
       "status": "provisional",
@@ -254,7 +254,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "5c87e76f9981fc0119187d3b2c3447bd1a940a152b14f1711b834d7fd44563c5"
+      "presented": "ebccb1f70aea53dee3486030e8ff99e9b5dac4c4252ebd35f0117f0ad8a3b9b9"
     },
     "webgl2/sun-shadows-board/retro-perspective-off": {
       "status": "provisional",
@@ -278,7 +278,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "bee58964f0f26e9ed1fd05738d2052b4175da52690c594e5375302b5dee390f0"
+      "presented": "7741c64c2b55d2fb60aa0a892d589ab8aa57b719f875ad364ea5315586bc0426"
     },
     "webgl2/sun-shadows-board/retro-perspective-capsule": {
       "status": "provisional",
@@ -286,7 +286,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "1ad308bd3c188197ebcb7059eb866ac515b9425c4555f5d9716688e4d5464e53"
+      "presented": "7c9a8208dcaee2f71905668ff18277940d750d4ae4c4ecfe302a43c11f2da06b"
     },
     "webgl2/sun-shadows-board/retro-parallel-off": {
       "status": "provisional",
@@ -294,7 +294,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "f35c1256010e22c758d59533346d6956aa22179103c828bd7d71cbadc7fc1e6a"
+      "presented": "cbd514c31bf8892c02fd7dd69e5b88bfb5da3152020ed92d229346ffe9fd0442"
     },
     "webgl2/sun-shadows-board/retro-parallel-static": {
       "status": "provisional",
@@ -302,7 +302,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "f35c1256010e22c758d59533346d6956aa22179103c828bd7d71cbadc7fc1e6a"
+      "presented": "cbd514c31bf8892c02fd7dd69e5b88bfb5da3152020ed92d229346ffe9fd0442"
     },
     "webgl2/sun-shadows-board/retro-parallel-soft": {
       "status": "provisional",
@@ -310,7 +310,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "1de897ef80dd9e29567791c5eac7808e9610b7e2e1240839061e6be204075ce5"
+      "presented": "430b502c635a20fc29022d1ecb006df4efdb3c44ec6670fc4acb3840e7f684d0"
     },
     "webgl2/sun-shadows-board/retro-parallel-capsule": {
       "status": "provisional",
@@ -318,7 +318,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "d5ea98192cfbc03b7574cba9a0729018589c49e2ccd8eadf29a2436da3d5d319"
+      "presented": "2379c08668bddea3fbb15811656840c058530b1ca80723cd48d32195fcf12b56"
     },
     "webgl2/sun-shadows-board/painted-perspective-off": {
       "status": "provisional",
@@ -342,7 +342,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "2d1622bfb1fb21c3aca5a4f3cf1630cf8564f2f38a80bbe3fbf3a71b706e9f9e"
+      "presented": "417ab8d5fc86d0dea77f490e64ad5806317646cffa403b0cedfb1a55b926301d"
     },
     "webgl2/sun-shadows-board/painted-perspective-capsule": {
       "status": "provisional",
@@ -350,7 +350,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "1f4f9adf3dcec04fb41409fd3d0cae6ed33014344da14f4aa27e3886f848d920"
+      "presented": "ceb61d999360968fa23526bd041c31b7bdc3aa6465274066c2892a6e3c380f7c"
     },
     "webgl2/sun-shadows-board/painted-parallel-off": {
       "status": "provisional",
@@ -358,7 +358,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "077052013b43fe2e23f34a81e31e2b308278613d13ebd2cba8831efae77f97d5"
+      "presented": "a2c4e1abc512818b661ba117d25a6f7dc0a2c93ee1fe9fc8527c9f0266b047d3"
     },
     "webgl2/sun-shadows-board/painted-parallel-static": {
       "status": "provisional",
@@ -366,7 +366,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "077052013b43fe2e23f34a81e31e2b308278613d13ebd2cba8831efae77f97d5"
+      "presented": "a2c4e1abc512818b661ba117d25a6f7dc0a2c93ee1fe9fc8527c9f0266b047d3"
     },
     "webgl2/sun-shadows-board/painted-parallel-soft": {
       "status": "provisional",
@@ -374,7 +374,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "02be1e4b9202db53474edb35b1760385fc96aa5fbd6d6e39acab783c3b212b80"
+      "presented": "69f5bd7aae1f75760a73d66e65918ea16a8e0a7f55f883202c4bb4b4acd4f283"
     },
     "webgl2/sun-shadows-board/painted-parallel-capsule": {
       "status": "provisional",
@@ -382,7 +382,7 @@
       "renderer": "webgl2",
       "width": 480,
       "height": 320,
-      "presented": "8a7957082f153c08ea0ba4c8d30be1db8e2a077faeb1cee0c17c2bf7bc346d5a"
+      "presented": "bbd362c407d504076bf2c88ca2cc279ba0d1b9418954fdcf4004fd5affa950ba"
     }
   }
 }

@@ -87,6 +87,7 @@ export function laterFields(tier: QualityLevel) {
     }),
     capsuleShadows: field(z.int().min(0).max(capsuleLimits[tier]).default(0), {
       label: 'Bone shadows',
+      unit: 'count',
     }),
     materialPasses: field(z.int().min(0).max(links[tier]).default(0), {
       label: 'Additional material passes',

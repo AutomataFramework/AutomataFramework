@@ -119,7 +119,7 @@ export function receivers(
         } else {
           const radius = shadowReach * 2 ** index
           lights[lightRows.radii.x + index] = radius
-          view = cascade3D(eye, sun, radius, shadowSize)
+          view = cascade3D(camera.projection.type === 'orthographic' ? camera.target3D : eye, sun, radius, shadowSize)
           lights.set(view, cascadeOffset(index))
         }
         return clipTransform(view, owner.renderer.coordinateSystem)

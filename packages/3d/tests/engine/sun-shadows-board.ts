@@ -149,6 +149,8 @@ export const board = (api: Api) =>
         const second = draw()
         const pixels = await graph.readScreen()
         const ids = await owner.read(owner.targets.get('owner'))
+        let selfShadow = 0
+        let figurePixels = 0
         let green = 0,
           red = 0
         if (changes.contactShadows || changes.capsuleShadows) {
@@ -166,6 +168,10 @@ export const board = (api: Api) =>
             contact = values.slice()
           }
           for (let i = 0; i < values.length; i += 4) {
+            if (ids[i] === 9 && ids[i + 1] === 0) {
+              figurePixels++
+              if (values[i + 1] !== 255) selfShadow++
+            }
             if (values[i + 1]! < 250) green++
             if (values[i]! !== 255) red++
           }
@@ -181,6 +187,9 @@ export const board = (api: Api) =>
         const key = [lighting, parallel ? 'parallel' : 'perspective', name].join('-')
         return {
           key,
+          ...measureShadows(pixels, parallel),
+          figurePixels,
+          selfShadow,
           textureBytes: owner.bytes().textures,
           first,
           second,
@@ -215,3 +224,19 @@ export const board = (api: Api) =>
     }
     return { api: owner.gpu.api, samples, results, channelChecks }
   })
+
+// Sample the same strips of floor at each projection. Average across rows to suppress stone texture.
+function measureShadows(pixels: Uint8Array, parallel: boolean) {
+  const red = (x: number, y: number) => pixels[4 * (width * y + x)]!
+  const strip = (x: number, y: number, length: number) =>
+    Array.from({ length }, (_, i) => [-2, -1, 0, 1, 2].reduce((sum, dy) => sum + red(x + i, y + dy), 0) / 5)
+  const slab = parallel ? strip(317, 192, 36) : strip(296, 185, 36)
+  const step = parallel ? strip(167, 178, 14) : strip(189, 174, 14)
+  const foot = parallel ? strip(248, 222, 10) : strip(248, 215, 10)
+  const face = Array.from({ length: 36 }, (_, row) =>
+    Array.from({ length: 10 }, (_pixel, column) => red(235 + column, 166 + row)),
+  )
+  const cap = strip(236, 158, 8)
+  const floor = parallel ? strip(386, 140, 48) : strip(368, 160, 48)
+  return { slab, step, foot, face, cap, floor }
+}

@@ -33,7 +33,13 @@ export const shadowInputs: readonly ShaderInput[] = [
   },
   { name: 'shadows', type: 'depth' },
 ] as const
-export type SunFilter = typeof filtered
+export type SunFilter = (...args: [...Parameters<typeof filtered>, gradient: Pair]) => Scalar
+
+// Light-space depth change per unit of texture uv, including the flipped vertical axis.
+export function receiverSlope(view: Node<'mat4'>, normal: Triple, scale: number) {
+  const axis = view.mul(vec4(normal, 0)).xyz
+  return axis.xy.mul(vec2(-scale, scale)).div(axis.z.abs().max(0.000001).mul(axis.z.lessThan(0).select(-1, 1)))
+}
 export type ShadowData = {
   sunFilter?: SunFilter | undefined
   mode: 'map' | 'off' | 'cascades'
@@ -99,8 +105,10 @@ function cascade({ lights, shadows, sunFilter }: ShadowData, index: Index, point
   const clip = view.mul(vec4(point.add(normal.mul(texel.mul(slope).mul(0.85))), 1)).toVar()
   const uv = clip.xy.mul(vec2(0.5, -0.5)).add(0.5)
   const reference = clip.z.sub(float(0.11).div(size)).toVar()
-  const filter = sunFilter ?? filtered
-  return filter(shadows!, size, tileOrigin(shadows!, size, index), uv, reference, width)
+  const origin = tileOrigin(shadows!, size, index)
+  return sunFilter
+    ? sunFilter(shadows!, size, origin, uv, reference, width, receiverSlope(view, normal, 0.125))
+    : filtered(shadows!, size, origin, uv, reference, width)
 }
 export const sunlight = (data: ShadowData, point: Triple, normal: Triple) =>
   Fn(() => {

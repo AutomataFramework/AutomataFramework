@@ -23,6 +23,7 @@ export function finishScreen(
       ...(grid && { grid }),
       depth: 'depth',
       ...(edges && { owners: 'owner', film }),
+      ...(capsules && { normal: 'normal' }),
       ...(occlusion && { occlusion: 'occlusion' }),
     },
     choice: { features: grid ? ['LINE_DISTANCE'] : features },

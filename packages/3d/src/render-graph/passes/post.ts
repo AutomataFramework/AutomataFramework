@@ -57,7 +57,7 @@ export function screenPost(
         name: 'ambient-occlusion',
         source: capsules?.source ?? physicalOcclusion,
         output: 'occlusion',
-        inputs: { depth: 'depth', film, ...sizes, ...(capsules && { capsules: capsules.data }) },
+        inputs: { depth: 'depth', film, ...sizes, ...(capsules && { capsules: capsules.data, owners: 'owner' }) },
         choice: { features: orthographic ? ['ORTHOGRAPHIC', ...occlusionFeatures] : occlusionFeatures },
       }),
     )

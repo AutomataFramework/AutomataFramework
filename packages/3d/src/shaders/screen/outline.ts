@@ -1,3 +1,4 @@
+import { sunShare } from './sun.ts'
 import { Fn, Loop, dot, float, ivec2, mix, screenCoordinate, screenUV, textureLoad, vec2, vec3, vec4 } from 'three/tsl'
 import type { ShaderSource, ShaderContext } from '@automataframework/core/render'
 import { unpackOwnerNode } from '@automataframework/core/render'
@@ -73,6 +74,7 @@ export const screenFinish: ShaderSource = {
     { name: 'image', type: 'texture' },
     { name: 'depth', type: 'depth' },
     { name: 'occlusion', type: 'texture', feature: 'OCCLUSION' },
+    { name: 'normal', type: 'texture', feature: 'CAPSULES' },
     ...edgeInputs,
   ],
   build: (context) => finish(context, context.choice.features),
@@ -88,6 +90,7 @@ export function makeRetroFinish(features: string[]): ShaderSource {
       { name: 'image', type: 'texture' },
       ...(features.includes('OCCLUSION') ? [{ name: 'occlusion', type: 'texture' } as const] : []),
       { name: 'depth', type: 'depth' },
+      ...(features.includes('CAPSULES') ? [{ name: 'normal', type: 'texture' } as const] : []),
       ...(features.includes('EDGES') ? [{ name: 'owners', type: 'texture' } as const, filmInput] : []),
     ],
     build: (context) => finish(context, features),
@@ -121,7 +124,12 @@ function finish(context: ShaderContext, features: readonly string[]) {
         const edge = adjacent.sub(here).greaterThan(here.oneMinus().mul(0.05))
         const uv = vec2(edge.x.select(centre.x, point.x), edge.y.select(centre.y, point.y)).div(sizeOf(occlusion))
         const sample = occlusion.sample(uv).level(float(0))
-        const red = features.includes('CAPSULES') ? sample.r.mul(sample.g) : sample.r
+        const red = sample.r
+        if (features.includes('CAPSULES')) {
+          const surface = textureLoad(imageAt(input, 'normal'), pixel)
+          const loss = sunShare(surface).mul(surface.w.greaterThan(0).select(sample.g.oneMinus(), 0))
+          colour = colour.mul(loss.oneMinus())
+        }
         const factor = here.lessThan(1).select(mix(1, red, 0.6), 1)
         colour = colour.mul(factor)
       }

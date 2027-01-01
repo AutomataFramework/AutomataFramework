@@ -11,6 +11,7 @@ export function linearForward(settings: PassSettings) {
 export function forwardOutputs(settings: PassSettings, extra: boolean) {
   const outputs = ['owner']
   if (settings.hdr || extra) outputs.unshift('velocity', 'normal')
-  else if (settings.ambientOcclusion !== 'off' || settings.reflections === 'screen') outputs.unshift('normal')
+  else if (settings.capsuleShadows || settings.ambientOcclusion !== 'off' || settings.reflections === 'screen')
+    outputs.unshift('normal')
   return outputs
 }

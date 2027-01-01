@@ -138,7 +138,11 @@ for (const [tier, limit] of Object.entries({ low: 0, medium: 8, high: 16, ultra:
     expect(schema.parse(changes)).toMatchObject(changes)
     const requested = { ...qualityPresets[level], ...changes }
     for (const look of [createLook(vintage), createLook(modern)])
-      for (const gpu of [webgpu, webgl2]) expect(look.fit(gpu, requested).passes).toMatchObject(changes)
+      for (const gpu of [webgpu, webgl2]) {
+        const fitted = look.fit(gpu, requested).passes
+        expect(fitted).toMatchObject(changes)
+        if (softShadows) expect(fitted.shadowTaps).toBe(requested.shadowTaps)
+      }
   })
 }
 

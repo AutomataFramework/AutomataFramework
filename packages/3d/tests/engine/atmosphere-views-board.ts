@@ -136,8 +136,14 @@ export async function board(api: 'webgpu' | 'webgl2') {
 
       scene.objects[0]!.world[12] = mode === 'inside' ? 0 : mode === 'fade' ? 1 : 4
       main = mode === 'reverse' ? { ...shot(0), atmosphere: yard.id } : shot(0)
-      if (mode === 'bright') main = { ...main, physical: { aperture: 4, shutter: 1 / 125, sensitivity: 200 } }
-      if (mode === 'dark') main = { ...main, physical: { aperture: 32, shutter: 1 / 500, sensitivity: 100 } }
+      if (mode === 'bright') {
+        const aperture = lighting === 'retro' ? 10 : 8
+        main = { ...main, physical: { aperture, shutter: 1 / 250, sensitivity: 100 } }
+      }
+      if (mode === 'dark') {
+        const aperture = lighting === 'painted' ? 13 : 16
+        main = { ...main, physical: { aperture, shutter: 1 / 320, sensitivity: 100 } }
+      }
       draw()
       draw()
       const [bytes, feed] = await Promise.all([stage.readScreen3D(), monitor.read()])

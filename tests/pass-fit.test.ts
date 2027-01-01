@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { GpuInfo } from '../packages/core/src/render.ts'
 import { passes, qualityPresets } from '../packages/3d/src/appearance/passes.ts'
-import { passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
+import { selectLook3D } from '../packages/3d/src/stage/pipeline-select/select.ts'
+import { frameNotes, passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
 import { plainLook } from '../packages/3d/src/look-definition/definition.ts'
 import { createLook, modern, vintage, vintageHighPixel, vintageLowPixel } from '../packages/3d/src/look.ts'
 
@@ -31,6 +32,16 @@ test('motion blur requires a floating-point velocity target and keeps the author
     expect(result.passes.motionBlur).toBe('off')
     expect(result.lowered).toContainEqual(expect.objectContaining({ pass: 'motionBlur', from: 'always', to: 'off' }))
   }
+})
+
+test('a second view reports its own motion reduction without changing the main view', () => {
+  const main = selectLook3D([createLook(modern)], new Map(), 'modern', undefined, webgpu)
+  main.setLook3D({ passes: { ...modern.passes, ultra: { ...modern.passes.ultra, motionBlur: 'always' } } })
+  main.frame('low', true)
+  const second = { ...main, ...main.forView(undefined, 'ultra', []) }
+  const notes = (view: typeof main) => frameNotes(view.look3D(), view, view.quality(), false, false).omitted
+  expect(notes(second).motionBlur?.reason).toMatch(/less motion/i)
+  expect(notes(main).motionBlur).toBeUndefined()
 })
 
 test('GPU culling requires Medium, compute and indirect instance offsets', () => {

@@ -8,13 +8,14 @@ import { fixtureRenderer } from '../lib/renderer.ts'
 import { courtyard, height, picture, width } from './courtyard.ts'
 import { room } from './painted-board.ts'
 
-export const board = (api: Api) =>
+export const openSky = (api: Api) => board(api, true)
+export const board = (api: Api, sky = false) =>
   withOwner(api, async (owner) => {
     using host = createSimulationHost()
     const renderer = fixtureRenderer(host)
     const drawing = drawing3D(renderer, batchStore3D())
     const scene = room('calibration', true)
-    scene.built.meshes.splice(2)
+    scene.built.meshes.splice(sky ? 0 : 2)
     const { graph, selection, matrix, shot, problems, readHalf } = await courtyard(owner, undefined, scene)
     selection.frame('ultra', false)
     graph.sync(selection, 'ultra')
@@ -22,6 +23,7 @@ export const board = (api: Api) =>
     const results = []
     try {
       for (const lighting of ['physical', 'retro', 'painted'] as const) {
+        if (sky && lighting !== 'physical') continue
         const preset = lighting === 'physical' ? modern : vintage
         async function capture(mode: string, motionBlur?: 'photo' | 'always' | 'off', shutter?: number) {
           selection.frame('ultra', mode === 'reduced')
@@ -32,7 +34,7 @@ export const board = (api: Api) =>
             ...(temporal && { post: 'film' as const, hdr: true }),
             antiAliasing: temporal ? ('temporal' as const) : ('off' as const),
             resolutionScale: 1,
-            bloom: 0,
+            bloom: mode.startsWith('temporal-bloom') ? 3 : 0,
           }
           selection.setLook3D({ ...preset, lighting, gridLines: 0, edges: false, passes: { ...preset.passes, ultra } })
           // Hold exposure constant as the shutter changes.
@@ -50,11 +52,17 @@ export const board = (api: Api) =>
             const list = drawing.list(matrix, () => {})
             graph.draw(list, camera, { postSolid() {}, beforePresent() {} }, undefined, undefined, photo)
           }
-          draw(mode === 'static' ? 0 : -0.55)
+          draw(sky || mode === 'static' ? 0 : -0.55)
+          if (mode === 'resize') {
+            // Reallocate the targets without rebuilding the compiled graph.
+            owner.targets.resize(width / 2, height / 2)
+            owner.targets.resize(width, height)
+          }
           draw(0)
           const bytes = await graph.readScreen()
           const native = mode === 'play' || mode === 'baseline' ? assetDigest((await graph.read()).colour) : undefined
-          const trace = graph.trace().find(({ node }) => node === 'motion-blur')
+          const passes = graph.trace()
+          const trace = passes.find(({ node }) => node === 'motion-blur')
           let invalid = 0
           if (trace?.draws && selection.passes().hdr) {
             const half = await readHalf('blurred')
@@ -75,11 +83,17 @@ export const board = (api: Api) =>
             invalid,
             allocated: owner.bytes(),
             draws: trace?.draws,
+            hdr: selection.passes().hdr,
+            chain: passes
+              .filter(({ node }) => ['temporal-aa', 'motion-blur', 'bloom-down-1', 'composite'].includes(node))
+              .map(({ node, draws }) => [node, draws]),
             reason: trace?.reason,
             effective: selection.passes().motionBlur,
           }
         }
         async function sequence() {
+          if (sky)
+            return [await capture('baseline'), await capture('static', 'always'), await capture('resize', 'always')]
           return [
             await capture('baseline'),
             await capture('off', 'off'),
@@ -91,6 +105,8 @@ export const board = (api: Api) =>
             await capture('reduced', 'always'),
             await capture('temporal-off', 'off'),
             await capture('temporal', 'always'),
+            await capture('temporal-bloom-off', 'off'),
+            await capture('temporal-bloom-play', 'photo'),
             await capture('reference', 'off', 1 / 30),
             await capture('slow', 'always', 1 / 30),
             await capture('fast', 'always', 1 / 500),

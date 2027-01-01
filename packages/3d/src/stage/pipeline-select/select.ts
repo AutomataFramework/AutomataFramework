@@ -139,13 +139,14 @@ export function selectLook3D(
       if (!look) throw Error('Unknown second view look "' + name + '".')
       const source = look === selected ? settings : look.start
       const passes = source.passes[quality]
-      const budget = motionPreference(fit(passes, look, source), lessMotion).passes
-      const frame = frameFor(look, source, quality, budget)
+      const result = motionPreference(fit(passes, look, source), lessMotion)
+      const frame = frameFor(look, source, quality, result.passes)
       return {
         frameLook: () => frame,
         selected: () => look,
         state: () => states.get(look),
-        passes: () => budget,
+        passes: () => result.passes,
+        lowered: () => result.lowered,
         look3D: () => ({ ...source, filters }),
         quality: () => quality,
       }

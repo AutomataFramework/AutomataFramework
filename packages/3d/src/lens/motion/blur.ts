@@ -2,7 +2,7 @@ import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js'
 import { screenUV, vec2 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
-import { bypass } from '../../render-graph/geometry/read.ts'
+import { bypass, currentPicture } from '../../render-graph/geometry/read.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 import type { PhysicalCamera } from '../../camera-physical/schema.ts'
 
@@ -12,14 +12,15 @@ export const motionGather: ShaderSource = {
   parameters: [],
   inputs: [
     { name: 'image', type: 'texture' },
+    { name: 'depth', type: 'texture' },
     { name: 'velocity', type: 'texture' },
     { name: 'exposureTime', type: 'f32' },
   ],
   build({ input }) {
     const image = input('image') as TextureNode
     const delta = (input('velocity') as TextureNode).sample(screenUV).xy
-    // Sky and pixels without valid history carry the out-of-view velocity (2, 2).
-    const valid = delta.x.abs().max(delta.y.abs()).lessThan(1)
+    const depth = (input('depth') as TextureNode).sample(screenUV).r
+    const valid = depth.lessThan(1).and(delta.x.abs().max(delta.y.abs()).lessThan(1))
     const span = valid.select(delta.mul(input('exposureTime') as Node<'float'>), vec2(0))
     return { colour: motionBlur(image, span) }
   },
@@ -34,20 +35,18 @@ function shutterScale(lens: PhysicalCamera | undefined, elapsed: number) {
 type Gather = { name: string; source: ShaderSource; output: string; inputs: Record<string, string | number> }
 export function motionPass(add: (screen: Gather) => RenderNode, image: string, mode: 'off' | 'photo' | 'always') {
   if (mode === 'off') return image
-  const inputs = { image, velocity: 'velocity', exposureTime: 0.5 }
+  const inputs = { image, depth: 'depth', velocity: 'velocity', exposureTime: 0.5 }
   const node = add({ name: 'motion-blur', source: motionGather, inputs, output: 'blurred' })
   const { build } = node
   let route: (active: boolean) => void
   let last: number | undefined
   node.build = (context) => {
-    const source = context.read(image) as TextureNode
     const output = context.read('blurred') as TextureNode
-    const target = output.value
     const skipped = { output: 'blurred', source: image }
     route = (active) => {
       if (active) bypass.delete(context.owner)
       else bypass.set(context.owner, skipped)
-      output.value = active ? target : source.value
+      output.value = currentPicture(context.owner, 'blurred').texture
     }
     node.destroy = () => bypass.delete(context.owner)
     return build(context)

@@ -54,7 +54,7 @@ export function figureVertex(
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(skin))
   const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
   const rest = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
-  const previous = box || moved ? rest : priorVertex(context, skin, place, rest)
+  const previous = box || moved ? rest : priorVertex(context, skin, place, delta, rest)
   const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind, previous })
   return {
     data,

@@ -194,7 +194,7 @@ export function retroStages(
         lights.subarray(retroLightRows.sunProjection.x, sun.x),
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
-      const remember = history?.()
+      const models = history?.()
       function submit(command: Command3D, after = false) {
         const surface = cache.bind(command, !!passes?.grassBlades)
         const { geometry, source, inputs, id, castsShadow, features = [] } = surface
@@ -214,9 +214,9 @@ export function retroStages(
         if (geometryGrid) features.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
-        if (remember && !after && !command.blend && command.shader === meshShader) {
+        if (models && !after && !command.blend && command.shader === meshShader) {
           features.push('MOTION_MODEL')
-          inputs.priorModel = remember(draw)
+          inputs.priorModel = models.remember(draw)
         }
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
           ...inputs,
@@ -277,6 +277,7 @@ export function retroStages(
       pass.drawFaded(draws.faded)
       pass.finish(submit)
       pass.late((command) => submit(command, true))
+      models?.finish()
       for (const pool of pools) pool.finish()
       if (orthographic) {
         for (let channel = 0; channel < 3; channel++) clearColour[channel] = draws.solid.background[channel]!

@@ -47,15 +47,17 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
   const surface = context.choice.features.includes('REFLECTIVE')
     ? reflectionSurface(normal, rough, fragment.metal ?? float(0), data.direct, fogged)
     : undefined
+  const screenVelocity = () =>
+    context.choice.features.includes('UNLIT')
+      ? vec4(2, 2, 0, 1)
+      : vec4(velocity(draw, film, point, prior, data.orthographic), 0, 1)
   if (!context.choice.features.includes('HDR')) {
     const clip = clipTransform(draw).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
     const deband = context.choice.features.includes('DEBAND')
     const grade = (value: Triple) => gradeFilter.tone(filmRows(context.input), value, uv, deband)
     const colour = display(fogged, alpha, grade)
-    const motion = context.choice.features.includes('SCREEN_VELOCITY')
-      ? { velocity: vec4(velocity(draw, film, point, prior, data.orthographic), 0, 1) }
-      : undefined
+    const motion = context.choice.features.includes('SCREEN_VELOCITY') ? { velocity: screenVelocity() } : undefined
     if (!context.choice.features.includes('SCREEN_NORMAL')) return motion ? { colour, outputs: motion } : { colour }
     // On a display target the removable sunlight is the difference after tone mapping.
     const direct = data.direct && colour.rgb.sub(grade(fogged.sub(data.direct).max(0)))
@@ -70,9 +72,7 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
     colour: linear(fogged, alpha),
     outputs: {
       // An out-of-view history coordinate excludes this pixel from temporal anti-aliasing.
-      velocity: context.choice.features.includes('UNLIT')
-        ? vec4(2, 2, 0, 1)
-        : vec4(velocity(draw, film, point, prior, data.orthographic), 0, 1),
+      velocity: screenVelocity(),
       normal:
         surface ??
         (data.direct ? packLight(normal, rough, data.direct, fogged) : vec4(normal.mul(0.5).add(0.5), rough)),

@@ -27,6 +27,15 @@ for (const api of ['webgpu', 'webgl2'] as const)
   test(api + ' gathers motion only for the selected camera shots', async ({ page }, info) => {
     test.setTimeout(240000)
     const errors = await openRenderPage(page, fixture)
+    const sky = await run<typeof Checks, 'openSky'>(page, 'openSky', api)
+    expect(sky.problems).toEqual([])
+    expect(sky.released).toEqual({ buffers: 0, textures: 0 })
+    const [baselineSky, still, resized] = sky.results
+    for (const row of [still!, resized!]) {
+      expect(row.draws).toBe(1)
+      expect(row.invalid).toBe(0)
+      expect(row.presented, 'open sky ' + row.mode).toBe(baselineSky!.presented)
+    }
     const board = await run<typeof Checks, 'board'>(page, 'board', api)
     const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
     mkdirSync(directory, { recursive: true })
@@ -53,6 +62,18 @@ for (const api of ['webgpu', 'webgl2'] as const)
         expect(find(mode).draws).toBe(1)
         expect(difference(baseline.png, find(mode).png), lighting + mode).toBeGreaterThan(1000)
       }
+      const play = find('temporal-bloom-play')
+      expect(play.draws).toBe(0)
+      const low = api === 'webgl2' && lighting === 'physical'
+      expect(play.hdr).toBe(!low)
+      if (!low)
+        expect(play.chain).toEqual([
+          ['temporal-aa', 1],
+          ['motion-blur', 0],
+          ['bloom-down-1', 1],
+          ['composite', 1],
+        ])
+      expect(play.presented, lighting + ' bloom bypass').toBe(find('temporal-bloom-off').presented)
       expect(find('temporal').draws).toBe(1)
       expect(difference(find('temporal-off').png, find('temporal').png)).toBeGreaterThan(1000)
       const reference = find('reference').png

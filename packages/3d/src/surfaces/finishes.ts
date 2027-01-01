@@ -77,7 +77,7 @@ export async function loadFinishes(
         definitions?.get(entry.id) ?? contentValue(material, JSON.parse(await (await read(entry.path)).text()))
       const finish: Finish = {
         file,
-        custom: !!(file.shader || file.nextPass),
+        custom: !!(file.shader || file.nextPass || file.grow || file.depth || file.faces !== 'front'),
         shading: file.shading,
         opacity: file.opacity,
         tint: channels(file.colour),

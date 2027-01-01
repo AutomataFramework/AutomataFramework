@@ -60,10 +60,10 @@ function makeMesh(owner: RenderOwner, { custom, stencil, draws }: Group) {
   return mesh
 }
 
-export function prepareMaterials(owner: RenderOwner, list: DrawList, limit = 0, budget = Infinity) {
+export function prepareMaterials(owner: RenderOwner, list: DrawList, limit: number, budget: number, lighting: string) {
   const entries = materialLibrary.get(owner.programs)
   if (!entries?.size) return
-  const passes = expandPasses(list, entries, limit, budget)
+  const passes = lighting === 'plain' ? undefined : expandPasses(list, entries, limit, budget)
   const groups = new Map<Custom, Map<Batch['geometry'], Group>>()
   const marked: Batch[] = []
   const originals = new Map<Batch, Batch['geometry']>()
@@ -102,7 +102,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList, limit = 0, 
   const meshes: Mesh[] = []
   function release() {
     list.solid = solid
-    passes.release()
+    passes?.release()
     vertexLightRequested.delete(list)
     for (const [batch, geometry] of originals) batch.geometry = geometry
     for (const batch of marked) batchStencil.delete(batch)
@@ -119,7 +119,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList, limit = 0, 
     if (meshes.length) list.solid = { ...solid, draws: remaining }
     const stencil = marked.length > 0
     if (stencil || meshes.length) prepared.set(list, meshes)
-    return { stencil, release, dropped: passes.dropped }
+    return { stencil, release, dropped: !!passes?.dropped }
   } catch (error) {
     release()
     throw error

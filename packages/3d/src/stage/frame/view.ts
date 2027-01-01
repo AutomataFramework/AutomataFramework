@@ -76,6 +76,7 @@ export function graphView(
   let releaseScene: (() => void) | undefined
   let level: QualityLevel = 'medium'
   let selection: ReturnType<typeof selectLook3D>
+  const activeLighting = () => selection.frameLook()?.look.lighting ?? selection.selected().lighting
   let frameTargets: FrameTargets
   let material: NodeMaterial
   let quad: QuadMesh
@@ -103,7 +104,7 @@ export function graphView(
   const readScreen = () => owner.read(targets.get(output()))
   let phase: 'postSolid' | 'final' = 'final'
   async function read() {
-    const lighting = selection.frameLook()?.look.lighting ?? selection.selected().lighting
+    const lighting = activeLighting()
     const { width, height } = targets
     const [colour, labels, packed] = await Promise.all([
       nativeColour.get(owner)?.(phase) ??
@@ -126,7 +127,7 @@ export function graphView(
     const look = selection.selected()
     const state = selection.state()
     const settings = selection.look3D()
-    const lighting = selection.frameLook()?.look.lighting ?? look.lighting
+    const lighting = activeLighting()
     const passes = selection.passes()
     const film = passes.post === 'film' && ['physical', 'retro', 'painted'].includes(lighting)
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
@@ -252,13 +253,9 @@ export function graphView(
     trace: () => {
       const traces = graph?.trace() ?? []
       if (!traces.length) return traces
-      const { unread, omitted } = passNotes3D(
-        { ...selection.look3D(), lighting: selection.frameLook()?.look.lighting ?? selection.selected().lighting },
-        selection.passes(),
-        qualityPresets[level],
-        takingPhoto,
-        droppedPasses,
-      )
+      const look = { ...selection.look3D(), lighting: activeLighting() }
+      const defaults = qualityPresets[level]
+      const { unread, omitted } = passNotes3D(look, selection.passes(), defaults, takingPhoto, droppedPasses)
       const rows = [...traces]
       rows[0] = {
         ...rows[0]!,
@@ -293,7 +290,8 @@ export function graphView(
       camera?: PhotoSettings,
     ) {
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
-      const materials = prepareMaterials(owner, draws, selection.passes().materialPasses, drawLimits[level])
+      const limit = selection.passes().materialPasses
+      const materials = prepareMaterials(owner, draws, limit, drawLimits[level], activeLighting())
       materialStencil = !!materials?.stencil
       droppedPasses = !!materials?.dropped
       try {

@@ -12,7 +12,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
     test(api + ' ' + look + ' draws a hull, occluded silhouette and shared flash', async ({ page }, info) => {
       test.setTimeout(180000)
       const errors = await openRenderPage(page, new URL('./material-passes-board.ts', import.meta.url))
-      const { renderer, width, height, frames } = await page.evaluate(
+      const { renderer, width, height, frames, motion } = await page.evaluate(
         ({ backend, preset }) => (globalThis as unknown as { checks: typeof Checks }).checks.board(backend, preset),
         { backend: api, preset: look },
       )
@@ -33,6 +33,14 @@ for (const api of ['webgpu', 'webgl2'] as const)
       expect(hull.draws).toBe(frames.off.draws + 1)
       expect(wall.draws).toBe(frames['wall-only'].draws + 1)
       expect(flash.draws).toBe(frames.off.draws + 1)
+      if (look === 'modern') {
+        expect(motion!.samples).toBeGreaterThan(100)
+        expect(motion!.moving).toBe(0)
+      }
+      expect(frames['zero-normal'].presented).toBe(frames.off.presented)
+      expect(frames['skinned-hull'].pickedEdge).toBeUndefined()
+      expect(frames['skinned-hull'].picked).toBe('1')
+      expect(frames['skinned-wall'].picked).toBe('1')
       expect(hull.pickedEdge).toBeUndefined()
       expect(hull.picked).toBe('1')
       expect(wall.picked).toBe(frames['wall-only'].picked)

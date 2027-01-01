@@ -5,6 +5,7 @@ import {
   type RenderOwner,
   type ShaderSource,
 } from '@automataframework/core/render'
+import { attachment } from '../../geometry/attachment.ts'
 import type { Batch } from '../../geometry/batches.ts'
 import type { Material } from '../../materials/material.ts'
 import { passSource } from '../../shaders/material/pass.ts'
@@ -12,13 +13,19 @@ import { materialChain, passOf, type Library } from './chain.ts'
 
 type PipelineEntry = ReturnType<typeof pipelineEntry>
 
-function stateFor({ faces, depth, stencil }: Material): DrawState {
+const states = attachment<Material, DrawState>()
+function stateFor(material: Material): DrawState {
+  const cached = states.get(material)
+  if (cached) return cached
+  const { faces, depth, stencil } = material
   const cull = faces === 'both' ? 'none' : faces === 'back' ? 'front' : 'back'
-  return {
+  const state: DrawState = {
     cull,
     ...(stencil && { stencil }),
     ...(depth && { depth: { test: depth.test === 'nearer' || depth.test, write: depth.write } }),
   }
+  states.set(material, state)
+  return state
 }
 
 export function bindPass(

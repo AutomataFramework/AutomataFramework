@@ -59,8 +59,14 @@ export function pose(
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(matrix))
   const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
   const world = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
-  const prior =
-    !moved && !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : world
+  let prior = world
+  if (!moved && !box && choice.features.includes('HDR')) {
+    const previous = previousModel(draw)
+    const joints = skin('priorRows')
+    prior = growVertex(context, previous.mul(joints).mul(place), () =>
+      mat3(previous).inverse().transpose().mul(mat3(joints)).mul(attribute<'vec3'>('normal', 'vec3')),
+    )
+  }
   const view = projection(context, data)
   return {
     data,

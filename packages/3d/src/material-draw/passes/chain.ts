@@ -23,13 +23,14 @@ export const passOf = attachment<
 export function materialChain(entries: Library, first: Entry, limit: number) {
   const chain = [first]
   let next = first.material.nextPass
-  while (next && chain.length <= Math.min(3, limit)) {
+  while (next) {
     const entry = entries.get(next)
     if (!entry || chain.includes(entry)) break
+    if (chain.length > Math.min(3, limit)) return { chain, dropped: true }
     chain.push(entry)
     next = entry.material.nextPass
   }
-  return { chain, dropped: !!next }
+  return { chain, dropped: false }
 }
 
 export function expandPasses(list: DrawList, entries: Library, limit: number, budget: number) {

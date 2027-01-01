@@ -1,11 +1,20 @@
 import { expect, test } from 'bun:test'
 import type { Renderer } from '@automataframework/core'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
+import { Matrix4 } from 'three/webgpu'
+import { drawing3D } from '../src/draw/draw.ts'
+import { drawBox } from '../src/draw/commands.ts'
+import { geometryFor } from '../src/figure-draw/render/geometry.ts'
+import { batchStore3D } from '../src/geometry/batches.ts'
+import { meshRays } from '../src/picking/meshes.ts'
+import { fixtureRenderer } from './lib/renderer.ts'
+import { manifest } from './lib/blockout/game.ts'
 import { material } from '../src/materials/material.ts'
 import { passes } from '../src/appearance/passes.ts'
 import { lookPresets } from '../src/look/appearance-settings.ts'
 import { materialChain, expandPasses, passOf } from '../src/material-draw/passes/chain.ts'
 import { bindPass } from '../src/material-draw/passes/draw.ts'
+import { prepareMaterials } from '../src/material-draw/instances.ts'
 import { materialLibrary } from '../src/material-draw/library.ts'
 import { warmLooks } from '../src/stage/pipelines/warm.ts'
 import { mesh } from '../src/shaders/forward/programs.ts'
@@ -46,8 +55,62 @@ test('link order is stable and a cycle cannot draw the same material twice', () 
   expect(materialChain(library, base, 3)).toEqual({ chain: [base, rim, wash], dropped: false })
   const loop = new Map(library)
   loop.set('wash', entry('wash', { nextPass: 'base' }))
-  expect(materialChain(loop, base, 3).chain).toHaveLength(3)
+  expect(materialChain(loop, base, 3)).toEqual({ chain: [base, rim, loop.get('wash')!], dropped: false })
+  expect(materialChain(new Map(), base, 0)).toEqual({ chain: [base], dropped: false })
+  expect(materialChain(loop, base, 2).dropped).toBe(false)
   expect(materialChain(library, base, 1)).toEqual({ chain: [base, rim], dropped: true })
+})
+
+test('plain lighting ignores links and standalone growth even with a positive pass budget', () => {
+  const list = frame(16, 16).draws
+  const owner = { programs: {} } as RenderOwner
+  materialLibrary.set(owner.programs, library)
+  const batch = { geometry: { vertices: new Float32Array(33) }, material: 'rim', uniforms: new Float32Array(48) }
+  list.solid.draws = [batch]
+  const prepared = prepareMaterials(owner, list, 1, 3, 'plain')!
+  expect(prepared.dropped).toBe(false)
+  expect(list.solid.draws).toEqual([batch])
+  expect(passOf.get(list.solid.draws[0]!)).toBeUndefined()
+  prepared.release()
+})
+
+const ray = (x: number) => ({ origin3D: { x, y: 0, z: 2 }, direction3D: { x: 0, y: 0, z: -1 } })
+
+test('standalone effects preserve box owners and the original surface beside instanced boxes', async () => {
+  const renderer = fixtureRenderer()
+  const drawing = drawing3D(renderer, batchStore3D())
+  const files = [entry('grown', { grow: 0.2 }), entry('deep', { depth: {} }), entry('inside', { faces: 'back' })]
+  const entries = new Map(files.map((file) => [file.material.id, file]))
+  const content = files.map(({ material: { id } }) => ({ id, kind: 'material3D', path: id + '.json' }))
+  await drawing.load(
+    { manifest: { ...manifest, content }, read: async () => new Blob() },
+    new Map(files.map(({ material: file }) => [file.id, file])),
+  )
+  drawing.begin()
+  const materials = ['grown', 'deep', 'inside', undefined]
+  for (const [index, name] of materials.entries())
+    for (const side of [0, 1]) {
+      const x = index * 4 + side * 2
+      drawBox(renderer, {
+        position3D: { x, y: 0, z: 0 },
+        owner: 10 + x,
+        shading: 'lit',
+        ...(name && { material: name }),
+      })
+    }
+  const list = drawing.list(Float32Array.from(new Matrix4().elements), () => {})
+  expect(list.solid.draws).toHaveLength(7)
+  const expanded = expandPasses(list, entries, 0, 10)
+  const geometry = geometryFor(list.solid.draws[0]!.geometry, false, false)
+  const pick = meshRays(list, new Matrix4())
+  for (let x = 0; x < 16; x += 2) {
+    const result = pick.originalHit(ray(x), 10 + x)
+    expect(result.id).toBe(10 + x)
+    expect(result.hit?.position3D.z).toBeCloseTo(0.5)
+    if (x < 12) expect(pick.originalHit(ray(x + 0.6), 10 + x).id).toBe(0)
+  }
+  expanded.release()
+  geometry.dispose()
 })
 
 test('links stay adjacent, share instance values, respect the draw budget and leave shadow and picking geometry alone', () => {
@@ -63,6 +126,7 @@ test('links stay adjacent, share instance values, respect the draw budget and le
     expect(batch.geometry).toBe(geometry)
     const features: string[] = []
     const surface = bindPass(batch, mesh, features, {})
+    expect(bindPass(batch, mesh, [], {}).passState).toBe(surface.passState)
     expect(surface.castsShadow).toBe(batch.material === 'base' ? undefined : false)
     expect(features).toEqual(batch.material === 'rim' ? ['GROW'] : [])
     if (batch.material === 'wash')

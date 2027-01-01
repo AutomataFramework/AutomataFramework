@@ -1,4 +1,5 @@
 import { probeLight } from '../../surface/probes.ts'
+import { radiance } from '../../shared/radiance.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -16,6 +17,7 @@ import {
   Fn,
   If,
   attribute,
+  float,
   dot,
   int,
   mix,
@@ -87,6 +89,9 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     index = int(vertexIndex).mul(2)
   const tangent = varying(read(index).xyz),
     info = varying(read(index.add(1))).setInterpolation('flat')
+  const finishData = choice.features.includes('REFLECTIVE')
+    ? { rough: float(1).toVar(), metal: sceneDraw.metallic }
+    : undefined
   const baked =
     !indirect && choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
@@ -130,6 +135,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     ).toVar()
     normal.assign(wet.xyz)
     shaded?.assign(normal)
+    finishData?.rough.assign(wetRoughness(rough, wet.w).max(0.004))
     // Exposed paving absorbs rain before the first puddles have filled.
     const rain = (globals('surfaceRain') as Row).x
     If(rain.greaterThan(0).and(axis.y.greaterThan(0.7)).and(transmission.equal(0)), () => {
@@ -159,7 +165,9 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
     const sky =
       settings.probe?.(reflect(view.negate(), filtered?.direction ?? normal), filtered?.rough ?? rough) ??
-      sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
+      (finishData && data.sky
+        ? radiance(data.sky, reflect(view.negate(), filtered?.direction ?? normal), (filtered?.rough ?? rough).mul(5))
+        : sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1)))
     const lowSun = air.lowSun.mul(smoothstep(0.15, 0.45, data.lights.sunDirectionStrength.w))
     const gain = mix(0.72, lift.mul(0.5).add(0.22), lowSun)
     const highlight = energy.div(energy.add(0.3)).mul(gain)
@@ -169,6 +177,12 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const reflection = access ? environment.mul(access) : environment
     const reflected = metal.mul(mix(lift.mul(0.85).add(0.15), 1, lowSun))
     const lit = base.mul(settings.paint ? irradiance : mix(diffuse, reflection, reflected)).toVar()
+    if (finishData && settings.paint) {
+      const skyWeight = smoothstep(0.35, 0.6, finishData.rough)
+        .oneMinus()
+        .mul(mix(0.04, 0.35, metal))
+      lit.assign(mix(lit, sky, skyWeight))
+    }
     If(properties.z.greaterThan(0), () => {
       // Keep the hue of the light when its brightest channel exceeds the display range.
       const emission = sceneDraw.colour.mul(properties.z).add(base.mul(irradiance).mul(properties.y)).toVar()
@@ -195,7 +209,12 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     ).toVar()
     return grade(finish.rgb, finish.a)
   })()
-  return { position, priorPoint: place, colour, outputs: filmOutputs(context, data, world, shaded ?? axis, colour) }
+  return {
+    position,
+    priorPoint: place,
+    colour,
+    outputs: filmOutputs(context, data, world, shaded ?? axis, colour, finishData),
+  }
 }
 export const buildRetroScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: ['PIXEL_GRID', ...vertexFeatures, 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'CLOUD_SHADOW'],

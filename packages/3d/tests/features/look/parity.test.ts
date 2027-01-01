@@ -71,6 +71,7 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         volumetricFog: 'off',
         clouds: 'off',
         globalLight: 'baked',
+        reflections: 'off',
         detailLevels: false,
         specularAntiAliasing: false,
         paletteTable: 0,

@@ -1,26 +1,30 @@
 import type { LaterPasses } from '../../appearance/later/passes.ts'
 
-export const allLights = { plain: 'read', retro: 'read', physical: 'read' } as const
-export const laterNotes = {
-  detailLevels: { plain: 'unread', retro: 'read', physical: 'read' },
+export const allLights = { plain: 'read', engine: 'read' } as const
+const passNotes = {
+  detailLevels: { plain: 'unread', engine: 'read' },
   post: allLights,
   fogModel: allLights,
   sunShadow: allLights,
   views: allLights,
-  materialPasses: { plain: 'unread', retro: 'read', physical: 'read' },
+  materialPasses: { plain: 'unread', engine: 'read' },
   volumetricFog: {
     plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),
-    physical: 'read',
-    retro: 'read',
+    engine: 'read',
   },
-  fogVolumes: { plain: 'unread', retro: 'read', physical: 'read' },
-  lightmapFilter: { plain: 'unread', retro: 'read', physical: 'read' },
-  specularAntiAliasing: { plain: 'unread', retro: 'read', physical: 'read' },
-  clouds: { plain: 'unread', retro: 'read', physical: 'read' },
-  globalLight: { plain: 'unread', retro: 'read', physical: 'read' },
-  sky: { plain: 'unread', retro: 'read', physical: 'read' },
-  painted: { plain: 'unread', retro: 'read', physical: 'unread' },
+  fogVolumes: { plain: 'unread', engine: 'read' },
+  reflections: { plain: 'unread', engine: 'read' },
+  lightmapFilter: { plain: 'unread', engine: 'read' },
+  specularAntiAliasing: { plain: 'unread', engine: 'read' },
+  clouds: { plain: 'unread', engine: 'read' },
+  globalLight: { plain: 'unread', engine: 'read' },
+  sky: { plain: 'unread', engine: 'read' },
 } as const satisfies Record<
-  keyof LaterPasses | 'painted',
-  Record<'plain' | 'retro' | 'physical', 'read' | 'unread' | ((passes: LaterPasses) => unknown)>
+  keyof LaterPasses,
+  Record<'plain' | 'engine', 'read' | 'unread' | ((passes: LaterPasses) => unknown)>
 >
+
+export const laterNotes = {
+  ...passNotes,
+  painted: { plain: 'unread', engine: 'read' },
+} as const

@@ -94,3 +94,26 @@ test('a nested external instance inherits its outer scale and accepts a cancelli
   const balanced = file({ id: 'room', objects: [{ ...lamp, overrides }] })
   expect(await volumeProblems(process.cwd(), [balanced, lantern, bulb])).toEqual([])
 })
+
+function checkVolumes(kind: string, ...objects: unknown[]) {
+  return volumeProblems(process.cwd(), [file({ id: 'hall', objects }, kind)])
+}
+
+for (const kind of ['scene3D', 'prefab3D'])
+  test(kind + ' checks for a lamp where visible shafts overlap fog in world space', async () => {
+    const fogVolume3D = { shape: 'box', size3D: { x: 1, y: 1, z: 1 } }
+    const lightVolume3D = { shape: 'cone', radius: 1, length: 4 }
+    const mist = { id: 'mist', components: { fogVolume3D } }
+    const shaft = { id: 'shaft', components: { lightVolume3D } }
+    const lamp = { id: 'lamp', components: { light3D: {} } }
+    expect(await checkVolumes(kind, { id: 'both', components: { fogVolume3D, lightVolume3D } })).toHaveLength(1)
+    const warnings = await checkVolumes(kind, mist, shaft)
+    expect(warnings[0]?.message).toContain('makes no light')
+    expect(warnings[0]?.fix).toContain('light3D')
+    expect(await checkVolumes(kind, mist, shaft, lamp)).toEqual([])
+    const parent = { id: 'arch', position3D: { x: 1.5, y: 3, z: 0 } }
+    const child = { ...shaft, parent: 'arch' }
+    expect(await checkVolumes(kind, parent, child, mist, lamp)).toHaveLength(1)
+    parent.position3D.x = 3
+    expect(await checkVolumes(kind, parent, child, mist)).toEqual([])
+  })

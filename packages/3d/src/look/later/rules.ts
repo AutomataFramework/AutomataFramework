@@ -8,8 +8,8 @@ export type Setting = keyof PassSettings | OptionalLookKey | 'edges' | 'toneMap'
 export type MissingInput = { node: string; input?: string; reason?: string }
 type Note = 'read' | 'unread' | { omitted: MissingInput; unread: boolean }
 type Rule = Note | ((passes: PassSettings, defaults?: PassSettings) => Note)
-type Row = Record<'plain' | 'retro' | 'physical', Rule>
-const lit = (rule: Rule): Row => ({ plain: 'read', retro: rule, physical: rule })
+type Row = { plain: Rule; engine: Rule }
+const lit = (rule: Rule): Row => ({ plain: 'read', engine: rule })
 const film = lit((passes) => (passes.post === 'film' ? 'read' : 'unread'))
 const cascades = lit((passes) => (passes.sunShadow === 'cascades' ? 'read' : 'unread'))
 const water: Rule = (passes) => (passes.refraction ? 'read' : 'unread')
@@ -24,7 +24,7 @@ export const traceTable: Record<Setting, Row> = {
   gridLines: allLights,
   edges: allLights,
   outlineSeams: allLights,
-  bloomKeys: { plain: 'unread', retro: 'read', physical: 'read' },
+  bloomKeys: { plain: 'unread', engine: 'read' },
   vertexSnap: allLights,
   affineWarp: allLights,
   ditherFades: allLights,
@@ -37,13 +37,9 @@ export const traceTable: Record<Setting, Row> = {
   shadowSize: cascades,
   shadowTaps: cascades,
   lights: allLights,
-  clusteredLights: { plain: 'read', retro: 'unread', physical: 'read' },
+  clusteredLights: allLights,
   skyCubeSize: allLights,
-  lightFieldCoefficients: {
-    plain: 'read',
-    retro: (passes) => (passes.globalLight === 'probes' ? 'read' : 'unread'),
-    physical: 'read',
-  },
+  lightFieldCoefficients: allLights,
   ambientOcclusion: allLights,
   contactShadows: lit((passes, defaults) =>
     passes.post === 'screen' && (!defaults || passes.contactShadows)
@@ -69,11 +65,9 @@ export const traceTable: Record<Setting, Row> = {
   refraction: allLights,
   caustics: lit(water),
   waves: lit(water),
-  specularOcclusion: {
-    plain: 'read',
-    retro: (passes) => (passes.specularAntiAliasing ? 'read' : 'unread'),
-    physical: (passes) => (passes.specularAntiAliasing || passes.ambientOcclusion !== 'off' ? 'read' : 'unread'),
-  },
+  specularOcclusion: lit((passes) =>
+    passes.specularAntiAliasing || passes.ambientOcclusion !== 'off' ? 'read' : 'unread',
+  ),
   exposure: lit((passes) =>
     passes.post === 'screen'
       ? 'unread'
@@ -82,7 +76,7 @@ export const traceTable: Record<Setting, Row> = {
         : 'read',
   ),
   jitter: film,
-  splatSky: { plain: 'read', retro: 'unread', physical: 'read' },
+  splatSky: allLights,
   toneMap: film,
   pixelRatio: allLights,
   resolutionScale: allLights,

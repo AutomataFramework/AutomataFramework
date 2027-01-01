@@ -35,7 +35,8 @@ test('the lower id wins in either order, including coverage across a diagonal', 
   const hidden = face('a', [a, b, d])
   const partial = face('z', [point(1, 1), point(3, 1), point(1, 3)])
   const loser = face('z', [...hidden.points, ...partial.points])
-  const visible = { ...partial, points: partial.points.map(({ x, y }) => point(x, y, -0.001)) }
+  const visible = resolveCoplanar([winner, partial])[1]!
+  expect(visible.points.some(({ z }) => z === -0.001)).toBe(true)
   expect(resolveCoplanar([hidden, winner])).toEqual([winner])
   expect(resolveCoplanar([winner, loser])).toEqual([winner, visible])
   expect(resolveCoplanar([loser, winner])).toEqual([visible, winner])
@@ -80,13 +81,56 @@ test('adjacent sectors retain both back-to-back walls without shifting a vertex'
   expect(buildSurfaces(on).shell).toEqual(buildSurfaces(off).shell)
 })
 
-test('static pieces cull a covered triangle and recess only the partial triangle by id', () => {
-  const wall = face('wall', [point(0, 0), point(2, 0), point(0, 2), point(2, 0), point(2, 2), point(0, 2)])
-  const meshes = [new Float32Array([0, 0, 0, 2, 0, 0, 2, 1, 0, 0, 0, 0, 2, 1, 0, 0, 2, 0])]
+test('static pieces remove fully covered triangles only when their id wins', () => {
+  const wall = face('wall', [point(0, 0), point(2, 0), point(0, 2)])
+  const meshes = [new Float32Array([0, 0, 0, 2, 0, 0, 0, 2, 0])]
   expect(resolveCoplanar([wall], [{ id: 'z', meshes }])).toEqual([wall])
-  expect(resolveCoplanar([wall], [{ id: 'a', meshes }])).toEqual([
-    face('wall', [point(2, 0, -0.001), point(2, 2, -0.001), point(0, 2, -0.001)]),
-  ])
+  expect(resolveCoplanar([wall], [{ id: 'a', meshes }])).toEqual([])
+})
+
+test('only the overlap recedes, preserving wall edges and interpolated UVs across both diagonals', () => {
+  const wall = face('wall', [point(0, 0), point(2, 0), point(0, 2), point(2, 0), point(2, 2), point(0, 2)])
+  wall.uv = wall.points.flatMap(({ x, y }) => [5 - 2 * y, 3 * x + 1])
+  const meshes = [new Float32Array([0.5, 0.5, 0, 1.5, 0.5, 0, 1.5, 1.5, 0, 0.5, 0.5, 0, 1.5, 1.5, 0, 0.5, 1.5, 0])]
+  const { points, uv } = resolveCoplanar([wall], [{ id: 'panel', meshes }])[0]!
+  expect(points).toEqual(expect.arrayContaining(wall.points))
+  expect(uv).toEqual(points.flatMap(({ x, y }) => [5 - 2 * y, 3 * x + 1]))
+  let exposed = 0,
+    recessed = 0
+  for (let index = 0; index < points.length; index += 3) {
+    const triangle = points.slice(index, index + 3)
+    const a = triangle[0]!,
+      b = triangle[1]!,
+      c = triangle[2]!
+    const area = ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2
+    expect(area).toBeGreaterThan(0)
+    expect(triangle.every(({ z }) => z === a.z)).toBe(true)
+    if (a.z === 0) {
+      expect(
+        (['x', 'y'] as const).some(
+          (axis) => triangle.every((p) => p[axis] <= 0.5) || triangle.every((p) => p[axis] >= 1.5),
+        ),
+      ).toBe(true)
+      exposed += area
+    } else {
+      expect(a.z).toBe(-0.001)
+      expect(triangle.every(({ x, y }) => x >= 0.5 && x <= 1.5 && y >= 0.5 && y <= 1.5)).toBe(true)
+      recessed += area
+    }
+  }
+  expect(exposed).toBe(3)
+  expect(recessed).toBe(1)
+})
+
+test('a wall and its neighbour share every cut along their common edge', () => {
+  const wall = face('wall', [point(0, 0), point(4, 0), point(4, 4)])
+  const side = { ...face('side', [point(4, 4), point(4, 0), point(4, 0, 4)]), normal: point(-1, 0) }
+  const panel = face('panel', [point(2, 1), point(3, 1), point(3, 1.5)])
+  const [front, next] = resolveCoplanar([wall, side, panel])
+  const edge = (surface: typeof wall) =>
+    new Set(surface.points.filter(({ x, z }) => x === 4 && z === 0).map(({ y }) => y))
+  expect(edge(front!)).toEqual(edge(next!))
+  expect(next!.uv).toEqual(next!.points.flatMap(({ x, y }) => [x, y]))
 })
 
 function compile(coplanarCull?: boolean, sectors = inlay.sectors) {
@@ -119,7 +163,7 @@ test('false equals omission, and enabling the cull only moves the rendered wall'
       .positions.filter((_, i) => i % 3 === 2)
   }
   expect(depths(off, 'room-0')).toEqual(new Float32Array(6))
-  expect(depths(on, 'room-0')).toEqual(new Float32Array(6).fill(-0.001))
+  expect(new Set(depths(on, 'room-0'))).toEqual(new Set([0, Math.fround(-0.001)]))
   const moving = { ...on, assets: on.assets.map((item) => ({ ...item, moving: true })) }
   expect(buildSurfaces(on, [], preparePlacements(cwd, moving).staticPieces).shell).toEqual(geometry(off).shell)
 })
@@ -188,7 +232,7 @@ test('Node and Bun bake identical coplanar shells, lighting and metadata', () =>
     const expected = Object.fromEntries(files(cwd))
     const wall = (file: string) => readBuiltScene(expected[file]!).meshes.find((mesh) => mesh.owner === 3)!
     const depth = (file: string) => wall(file).positions.filter((_, index) => index % 3 === 2)
-    expect(depth('inlay/shell.glb')).toEqual(new Float32Array(6).fill(-0.001))
+    expect(new Set(depth('inlay/shell.glb'))).toEqual(new Set([0, Math.fround(-0.001)]))
     expect(depth('unculled.glb')).toEqual(new Float32Array(6))
     rmSync(join(cwd, 'public/built'), { recursive: true })
     execFileSync(

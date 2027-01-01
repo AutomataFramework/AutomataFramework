@@ -84,7 +84,7 @@ function layerProblem(file: string, error: unknown): Problem {
       : 'Check the prepared models, kits and pictures.'
   return { file, line: 1, message, fix: 'Check the plan and prepare its assets again.' }
 }
-const shellVersion = (plan: Source['plan']) => (plan.bake?.coplanarCull ? 6 : 5)
+const shellVersion = (plan: Source['plan']) => (plan.bake?.coplanarCull ? 7 : 5)
 function manifest(
   { entry: { id, path }, bytes, plan, pictures, kits, sources, palette }: Source,
   outputs: { path: string; sha256: string }[],

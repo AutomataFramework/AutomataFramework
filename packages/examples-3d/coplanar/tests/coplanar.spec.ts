@@ -43,7 +43,28 @@ async function sweep() {
         if (owner[index] === 3) wall++
         light += colour[4 * index]! + colour[4 * index + 1]! + colour[4 * index + 2]!
       }
-    samples.push({ panel, wall, mean: light / (3 * 3200) })
+    let floor = 0,
+      sides = 0,
+      gaps = 0,
+      peak = 0
+    function boundary(index: number, neighbour: number) {
+      const other = owner[neighbour]
+      if (other === 1) floor++
+      else if (other === 4 || other === 6) sides++
+      else if (other === 0) gaps++
+      else return
+      for (const pixel of [index, neighbour]) {
+        const start = 4 * pixel
+        peak = Math.max(peak, colour[start]!, colour[start + 1]!, colour[start + 2]!)
+      }
+    }
+    for (let index = 0; index < owner.length; index++) {
+      if (owner[index] !== 3) continue
+      if (index % width) boundary(index, index - 1)
+      if (index % width !== width - 1) boundary(index, index + 1)
+      if (index + width < owner.length) boundary(index, index + width)
+    }
+    samples.push({ panel, wall, mean: light / (3 * 3200), floor, sides, gaps, peak })
   }
   return samples
 }
@@ -90,6 +111,13 @@ test('the inlay stays steady in Modern and Vintage during a camera sweep', async
   const off = await compare('off')
   expect(errors).toEqual([])
   for (const look of ['modern', 'vintage'] as const) {
+    for (const [index, sample] of on[look].entries()) {
+      expect(sample.floor).toBeGreaterThan(0)
+      expect(sample.sides).toBeGreaterThan(0)
+      expect(sample.gaps).toBe(0)
+      expect(sample.peak).toBeLessThanOrEqual(200)
+      expect(sample.peak).toBeLessThanOrEqual(off[look][index]!.peak + 10)
+    }
     expect(on[look].every(({ panel }) => panel === 3200)).toBe(true)
     expect(range(on[look].map(({ mean }) => mean))).toBeLessThan(5)
     expect(range(off[look].map(({ wall }) => wall))).toBeGreaterThan(800)

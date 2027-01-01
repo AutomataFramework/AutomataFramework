@@ -1,5 +1,5 @@
-import { cross, length3D, normalize3D, scale3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { coverage, hasArea } from './find.ts'
+import { cross, dot, length3D, normalize3D, scale3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { coverage, hasArea, stitch, type Polygon } from './find.ts'
 
 type Span = { id: string; points: Vector3D[]; normal: Vector3D; uv: number[] }
 
@@ -36,20 +36,57 @@ export function resolveCoplanar<Surface extends Span>(
     .filter(({ normal, points }) => length3D(normal) >= 0.5 && hasArea(points))
     .toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 
-  return spans.flatMap((span) => {
+  const cuts = new Map<Vector3D, Surface>()
+  const partitioned = spans.map((span) => {
     const winners = faces.filter((face) => face.id < span.id)
-    if (!winners.length) return [span]
+    const triangles: Polygon[] = []
+    const offset = scale3D(span.normal, 0.001)
+    function emit(polygon: Polygon, recess: boolean) {
+      for (let index = 2; index < polygon.length; index++) {
+        const triangle = [polygon[0]!, polygon[index - 1]!, polygon[index]!]
+        if (!hasArea(triangle.map((vertex) => vertex.point))) continue
+        triangles.push(
+          recess ? triangle.map(({ point, u, v }) => ({ point: subtract3D(point, offset), u, v })) : triangle,
+        )
+      }
+    }
+    for (let start = 0; start < span.points.length; start += 3) {
+      const triangle = span.points.slice(start, start + 3).map((point, index) => ({
+        point,
+        u: span.uv[(start + index) * 2]!,
+        v: span.uv[(start + index) * 2 + 1]!,
+      }))
+      const { remaining, covered } = coverage(triangle, span.normal, winners)
+      if (!remaining.length) continue
+      if (!covered.length) {
+        triangles.push(triangle)
+        continue
+      }
+      for (const polygon of remaining) {
+        for (const vertex of polygon) if (!triangle.includes(vertex)) cuts.set(vertex.point, span)
+        emit(polygon, false)
+      }
+      for (const polygon of covered) emit(polygon, true)
+    }
+    return { span, triangles }
+  })
+
+  return partitioned.flatMap(({ span, triangles }) => {
+    if (!triangles.length) return []
     const points: Vector3D[] = []
     const uv: number[] = []
-    const normal = span.normal
-    const offset = scale3D(normal, 0.001)
-    for (let start = 0; start < span.points.length; start += 3) {
-      const triangle = span.points.slice(start, start + 3)
-      const result = coverage({ points: triangle, normal }, winners)
-      if (result === 'covered') continue
-      for (const point of triangle) points.push(result === 'partial' ? subtract3D(point, offset) : point)
-      uv.push(...span.uv.slice(start * 2, start * 2 + 6))
+    const shared = []
+    for (const [point, source] of cuts) {
+      if (source === span || Math.abs(dot(span.normal, source.normal)) < 1 - 1e-8) shared.push(point)
     }
-    return points.length ? [{ ...span, points, uv }] : []
+    for (const triangle of triangles) {
+      for (const part of stitch(triangle, shared)) {
+        for (const { point, u, v } of part) {
+          points.push(point)
+          uv.push(u, v)
+        }
+      }
+    }
+    return [{ ...span, points, uv }]
   })
 }

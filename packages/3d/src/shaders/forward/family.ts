@@ -13,7 +13,7 @@ type Kind = 'scene' | 'decal' | 'pond' | 'mesh' | 'splat' | 'sprite' | 'rain'
 
 function forward(name: Kind) {
   const modes: Modes = {}
-  const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION'] : []
+  const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP'] : []
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   const source: ShaderSource = {

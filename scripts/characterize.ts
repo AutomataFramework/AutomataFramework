@@ -39,6 +39,7 @@ const changedProgram = (line: string) => {
 }
 const parallelComposite = (line: string) =>
   line.includes(' | modern composite | ') && line.includes(' | ORTHOGRAPHIC | ')
+const lightmap = (line: string) => / \| (BAKED|BICUBIC)_LIGHTMAP \| /.test(line)
 const cloud = (line: string) => line.includes(' | CLOUD_SHADOW | ')
 const pixel = (line: string) => line.includes(' | vintage pixel | ') || line.includes(' | PIXEL_GRID | ')
 const paletteVariant = (line: string) =>
@@ -78,8 +79,10 @@ if (mode === '--times' && output) {
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
-      check('shaders-unify', programs.filter(unifiedProgram))
-      const priorPrograms = programs.filter((line) => !unifiedProgram(line))
+      check('shaders-m4b-2', programs.filter(lightmap))
+      const existing = programs.filter((line) => !lightmap(line))
+      check('shaders-unify', existing.filter(unifiedProgram))
+      const priorPrograms = existing.filter((line) => !unifiedProgram(line))
       const shaders = priorPrograms.filter((line) => !paintedProgram(line))
       check('states', states)
       check('plain-data', findings)

@@ -1,3 +1,4 @@
+import { retroLightmaps } from '../baked-light/filter.ts'
 import { waterStage } from '../../render-graph/stages/water.ts'
 import { shadowSettings } from '../../render-graph/shadows/atlas.ts'
 import type { receivers } from '../../render-graph/shadows/receivers.ts'
@@ -95,6 +96,7 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     features.post === 'film' || features.water
       ? retroDestination(owner, shadowSettings(passes, orthographic), context, grid.snap)
       : undefined,
+    retroLightmaps(context.retro, context.physical, passes),
   )
 }
 

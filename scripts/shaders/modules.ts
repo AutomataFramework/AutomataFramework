@@ -273,6 +273,12 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       const retro = base.mode === 'RETRO'
       const painted = retro && base.flags?.includes('PAINTED')
       for (const mode of painted ? [[], ['PAINTED']] : [[]]) {
+        if (base.source === family.scene) {
+          const flags = retro ? [...mode, 'BAKED_LIGHTMAP'] : []
+          if (retro) builds.push({ ...base, sample: flags })
+          builds.push({ ...base, sample: [...flags, 'BICUBIC_LIGHTMAP'] })
+          if (!retro) builds.push({ ...base, sample: ['HDR', 'BICUBIC_LIGHTMAP'] })
+        }
         const grid = [...mode, 'VERTEX_SNAP', 'AFFINE_WARP']
         builds.push({ ...base, sample: grid })
         if (base.mode === 'PHYSICAL') {

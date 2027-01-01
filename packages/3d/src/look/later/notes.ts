@@ -12,6 +12,7 @@ export const laterNotes = {
     retro: 'read',
   },
   fogVolumes: { plain: 'unread', retro: 'read', physical: 'read' },
+  lightmapFilter: { plain: 'unread', retro: 'read', physical: 'read' },
   clouds: { plain: 'unread', retro: 'read', physical: 'read' },
   sky: { plain: 'unread', retro: 'read', physical: 'read' },
   painted: { plain: 'unread', retro: 'read', physical: 'unread' },

@@ -101,6 +101,8 @@ export function physicalStages(
     const surface = cache.bind(command)
     const { inputs } = surface
     if (geometryGrid) surface.features?.push(...geometryGrid.flags(surface.source.features))
+    if (command.shader === forward.scene && passes.lightmapFilter === 'bicubic' && command.atlas !== neutral3D)
+      surface.features?.push('BICUBIC_LIGHTMAP')
     if (command.shader === forward.scene && geometryGrid?.ditherFades) surface.features?.push('DITHER_FADES')
     if (command.shader === forward.scene && geometryGrid?.blendFades) surface.features?.push('BLEND_FADES')
     Object.assign(inputs, {

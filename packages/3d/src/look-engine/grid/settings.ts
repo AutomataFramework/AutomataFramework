@@ -2,7 +2,7 @@ import { defaultSplatLod } from '../../figure-draw/render/shared.ts'
 import { atmospherePresets, type Atmosphere } from '../../scene.ts'
 import type { SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
-import type { ContactPool, LightField, TextureSource } from '../../index.ts'
+import type { BuiltMesh, ContactPool, LightField, TextureSource } from '../../index.ts'
 
 /** One local light shared by both looks. */
 export type PointLight = import('../../light/lamps.ts').LookLamp
@@ -44,6 +44,8 @@ export type RetroSettings = {
   edges: boolean
   bloom: boolean
   splatLod: SplatLod3D
+  lightmap?: TextureSource
+  bakedMeshes?: ReadonlyMap<BuiltMesh, TextureSource> | undefined
   lightField?: LightField | undefined
   textures?: Readonly<Record<string, TextureSource>>
 }

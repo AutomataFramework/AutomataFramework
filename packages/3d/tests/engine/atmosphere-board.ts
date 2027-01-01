@@ -1,4 +1,11 @@
 import { float, screenUV, vec3, vec4 } from 'three/tsl'
+import { projection } from '../../src/cameras/camera.ts'
+import { adaptLook3D } from '../../src/look/adapter.ts'
+import { lookFeatures } from '../../src/look-engine/features/features.ts'
+import { lookNodes } from '../../src/look-engine/graph/graph.ts'
+import * as stages from '../../src/look-engine/retro/nodes.ts'
+import { createRenderGraph3D } from '../../src/render-graph/execution/graph.ts'
+import { frame } from '../features/render-graph/frame.ts'
 import { fogSample } from '../../src/shaders/fog/sample.ts'
 import { drawScreen, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { vintage, modern } from '../../src/look.ts'
@@ -146,4 +153,71 @@ export const board = (api: Api) =>
       graph.controls.close()
     }
     return { api: owner.gpu.api, problems, results, ramp: Array.from(ramp) }
+  })
+
+export const nightFog = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const view = frame(64, 64)
+    const camera = { ...view.camera, projection: { type: 'perspective' as const, fieldOfView: 70 } }
+    view.draws.projection.set(projection(camera, [64, 64], { left: 0, top: 0, right: 64, bottom: 64 }))
+    owner.renderer.setSize(64, 64, false)
+    const results = []
+    for (const lighting of ['retro', 'painted'] as const) {
+      for (const hdr of [false, true]) {
+        owner.targets.destroy()
+        owner.targets.resize(64, 64)
+        const appearance = { ...vintage, lighting, edges: false, toneMap: 'none' as const }
+        const look = adaptLook3D(appearance, 'medium', false)
+        const passes: PassSettings = {
+          ...look.passes,
+          post: 'film',
+          hdr,
+          exposure: 'off',
+          antiAliasing: 'off',
+          bloom: 0,
+          fogModel: 'height',
+          volumetricFog: 'froxel',
+        }
+        look.passes = passes
+        const atmosphere = {
+          ...look.air,
+          ambientStrength: 0.5,
+          daylight: [0, 0, 0] as const,
+          fog: { ...look.air.fog, colour: [0.6, 0, 0] as const, density: 2, falloff: 0, scatter: 1 },
+        }
+        look.air = atmosphere
+        const nodes = lookNodes(owner, lookFeatures(appearance, passes), {
+          stages,
+          appearance,
+          passes,
+          scene: null,
+          retro: { ...stages.retroDefaults, atmosphere },
+          physical: { splatLod: stages.retroDefaults.splatLod },
+          assets: undefined,
+          orthographic: false,
+          secondary: false,
+          current: () => look,
+        })
+        const graph = createRenderGraph3D(owner, nodes)
+        async function sky(photo = false) {
+          graph.run({ ...view, camera, photo })
+          const bytes = await owner.read(owner.targets.get('screen'))
+          const offset = (10 * 64 + 32) * 4
+          return Array.from(bytes.slice(offset, offset + 3))
+        }
+        try {
+          // oxlint-disable-next-line no-await-in-loop -- Change only the ambient light between frames.
+          const lit = await sky()
+          atmosphere.ambientStrength = 0
+          // oxlint-disable-next-line no-await-in-loop -- Read the history before a photo resets it.
+          const blended = await sky()
+          // oxlint-disable-next-line no-await-in-loop -- The photo samples the dark volume without history.
+          const dark = await sky(true)
+          results.push({ lighting, hdr, lit, blended, dark })
+        } finally {
+          graph.destroy()
+        }
+      }
+    }
+    return results
   })

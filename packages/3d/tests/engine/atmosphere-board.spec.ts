@@ -85,3 +85,17 @@ for (const api of ['webgpu', 'webgl2'] as const)
       }
     }
   })
+
+test('film sky scatters ambient light and retains froxel history until a photo', async ({ page }) => {
+  const errors = await openRenderPage(page, fixture)
+  const results = await run<typeof Checks, 'nightFog'>(page, 'nightFog', 'webgpu')
+  expect(errors).toEqual([])
+  for (const { lighting, hdr, lit, blended, dark } of results) {
+    const name = lighting + (hdr ? ' HDR' : ' LDR')
+    expect(lit[0]!, name).toBeGreaterThan(80)
+    expect(Math.max(lit[1]!, lit[2]!), name).toBeLessThan(20)
+    expect(blended[0]!, name).toBeGreaterThan(lit[0]! * 0.8)
+    expect(blended[0]!, name).toBeLessThan(lit[0]!)
+    expect(Math.max(...dark), name).toBeLessThan(10)
+  }
+})

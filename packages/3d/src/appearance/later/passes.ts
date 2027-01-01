@@ -29,6 +29,8 @@ export type LaterPasses = {
   /** Widen highlights from screen-space normal variation. Available from medium quality. */
   specularAntiAliasing: boolean
   clouds: 'off' | 'layer' | 'volume'
+  /** Use baked lighting, sample nearby probes per pixel or trace indirect light on screen. */
+  globalLight: 'baked' | 'probes' | 'screen'
 }
 
 export const laterDefaults: LaterPasses = {
@@ -47,6 +49,7 @@ export const laterDefaults: LaterPasses = {
   lightmapFilter: 'bilinear',
   specularAntiAliasing: false,
   clouds: 'off',
+  globalLight: 'baked',
   reflections: 'off',
 }
 const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
@@ -63,6 +66,12 @@ export function laterFields(tier: QualityLevel) {
       : tier === 'medium'
         ? z.enum(['off', 'layer'])
         : z.enum(['off', 'layer', 'volume'])
+  const globalLight: z.ZodType<LaterPasses['globalLight'], LaterPasses['globalLight']> =
+    tier === 'ultra'
+      ? z.enum(['baked', 'probes', 'screen'])
+      : tier === 'high'
+        ? z.enum(['baked', 'probes'])
+        : z.literal('baked')
   const reflections: z.ZodType<LaterPasses['reflections'], LaterPasses['reflections']> =
     tier === 'low'
       ? z.literal('off')
@@ -105,6 +114,7 @@ export function laterFields(tier: QualityLevel) {
       label: 'Specular anti-aliasing',
     }),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
+    globalLight: field(globalLight.default('baked'), { label: 'Global light' }),
     reflections: field(reflections.default('off'), { label: 'Reflections' }),
   }
 }
@@ -112,6 +122,8 @@ export function laterFields(tier: QualityLevel) {
 type Capability = (gpu: RenderType<'gpu'>) => boolean
 export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
+export const supportsScreenLight: Capability = (gpu) =>
+  gpu.api === 'webgpu' && gpu.features.has('rg11b10ufloat-renderable')
 export const canCull: Capability = (gpu) => gpu.api === 'webgpu' && gpu.features.has('indirect-first-instance')
 const supported: Record<keyof LaterPasses, Capability> = {
   grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
@@ -126,6 +138,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
+  globalLight: supportsScreenLight,
   sky: floatTargets,
   reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
@@ -137,7 +150,7 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   const lowered = []
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
-      to = pass === 'clouds' ? 'layer' : laterDefaults[pass]
+      to = pass === 'clouds' ? 'layer' : pass === 'globalLight' ? 'probes' : laterDefaults[pass]
     if (pass === 'reflections' && from !== 'screen') continue
     if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {

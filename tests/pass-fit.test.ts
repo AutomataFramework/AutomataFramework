@@ -9,7 +9,7 @@ const webgpu: GpuInfo = {
   api: 'webgpu',
   name: 'WebGPU',
   limits: { maxTextureSize: 8192, maxColourTargets: 8, storageBuffers: 8 },
-  features: new Set(['float32-filterable', 'indirect-first-instance']),
+  features: new Set(['float32-filterable', 'indirect-first-instance', 'rg11b10ufloat-renderable']),
 }
 const webgl2: GpuInfo = {
   api: 'webgl2',
@@ -80,6 +80,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'globalLight',
     'gpuParticles',
     'reflections',
     'lightmapFilter',
@@ -233,6 +234,41 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
     expect(schema.safeParse({ clouds: 'layer' }).success).toBe(tier !== 'low')
     expect(schema.safeParse({ clouds: 'volume' }).success).toBe(tier === 'high' || tier === 'ultra')
   })
+
+for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
+  test(tier + ' defaults to baked light and limits indirect lighting', () => {
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].globalLight).toBe('baked')
+    expect(schema.parse({}).globalLight).toBe('baked')
+    expect(schema.safeParse({ globalLight: 'probes' }).success).toBe(tier === 'high' || tier === 'ultra')
+    expect(schema.safeParse({ globalLight: 'screen' }).success).toBe(tier === 'ultra')
+    expect(schema.safeParse({ globalLight: 'off' }).success).toBe(false)
+  })
+
+test('screen light needs renderable packed float targets on WebGPU', () => {
+  expect(traceTable.globalLight).toEqual({ plain: 'unread', engine: 'read' })
+  for (const look of [createLook(modern), createLook(vintage)]) {
+    const settings = { globalLight: 'screen', gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 } as const
+    const request = { ...qualityPresets.ultra, ...settings }
+    expect(look.fit(webgpu, request).passes).toMatchObject(settings)
+    const limited = look.fit({ ...webgpu, features: new Set(['float32-filterable']) }, request)
+    expect(limited.passes.globalLight).toBe('probes')
+    expect(limited.lowered).toContainEqual(
+      expect.objectContaining({ pass: 'globalLight', from: 'screen', to: 'probes' }),
+    )
+    expect(passNotes3D(vintage, limited.passes).unread).not.toContain('lightFieldCoefficients')
+    const result = look.fit(webgl2, request)
+    expect(result.passes).toMatchObject({
+      globalLight: 'probes',
+      gpuCulling: false,
+      gpuParticles: 0,
+      grassBlades: 2000,
+    })
+    expect(result.lowered.filter((row) => row.pass === 'globalLight')).toMatchObject([{ from: 'screen', to: 'probes' }])
+    for (const globalLight of ['baked', 'probes'] as const)
+      expect(look.fit(webgl2, { ...request, globalLight }).passes.globalLight).toBe(globalLight)
+  }
+})
 
 test('cloud shadows reach both lights and only the march needs compute', () => {
   expect(traceTable.clouds).toEqual({ plain: 'unread', engine: 'read' })

@@ -22,6 +22,7 @@ export const buildPhysicalSprite: Pick<ShaderSource, 'features' | 'inputs' | 'bu
     return {
       position,
       priorPoint: place,
+      albedo: texel.rgb,
       colour: vec4(result.colour.rgb, texel.a),
       outputs: { ...result.outputs, ...outputs },
     }

@@ -135,7 +135,7 @@ export function figureResult(
     ? lit.add(base.mul(splatTransmission(draw)).mul(normal.y.negate().max(0)).mul(lights.ambientStrength))
     : lit
   const rough = splat ? splatTransmission(draw).greaterThan(0).select(float(0), float(0.52)) : float(0.52)
-  return surfaceResult(context, data, {
+  const result = surfaceResult(context, data, {
     point,
     prior,
     normal,
@@ -143,6 +143,7 @@ export function figureResult(
     colour: finish ? colour.add(finish.emission) : colour,
     alpha,
   })
+  return { ...result, albedo: base }
 }
 export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: [

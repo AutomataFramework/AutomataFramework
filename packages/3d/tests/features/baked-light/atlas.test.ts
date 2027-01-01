@@ -118,7 +118,7 @@ test('every baked region matches the original RGBA pixels in both readers', asyn
       createHash('sha256')
         .update(await checkAtlas(tinted[0]!))
         .digest('hex'),
-    ).toBe('58b2f1a46a94e7fef92070259d112a2cc5d6fbece88106df3e23c7ceb1d3a225')
+    ).toBe('bddc68d8dffa74b639ddf2318d00ff1530e7c15b28fc3b1d5e5251f97cb960d9')
     const maps = files.filter((file) => file !== cove && file !== gallery).flatMap(regions)
     expect(maps).toHaveLength(48)
     const hash = createHash('sha256')

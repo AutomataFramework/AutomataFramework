@@ -3,10 +3,7 @@
   "id": "tinted-glass",
   "uid": "uid://acq1bm2hc7dnl",
   "name": "Tinted glass",
-  "size": [
-    640,
-    360
-  ],
+  "size": [640, 360],
   "look3D": "modern",
   "languages": [
     "en"
@@ -69,15 +66,15 @@
     },
     {
       "id": "glass",
+      "uid": "uid://fd1rrepl7is12",
       "kind": "material3D",
-      "path": "content/glass.json",
-      "uid": "uid://fd1rrepl7is12"
+      "path": "content/glass.json"
     },
     {
       "id": "enamel",
+      "uid": "uid://ci9aegmimclnc",
       "kind": "material3D",
-      "path": "content/enamel.json",
-      "uid": "uid://ci9aegmimclnc"
+      "path": "content/enamel.json"
     }
   ],
   "assets": []

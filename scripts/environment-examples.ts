@@ -10,7 +10,8 @@ hook?.deregister()
 export { buildEnvironment, coarseBakeProfile }
 export const galleryProfile = {
   ...coarseBakeProfile,
-  lamps: [{ position3D: { x: 2, y: 7.3, z: -3 }, colour: [9700, 9700, 9700] }],
+  // Isolate the transmitted pool from sparse probes on the frame and noisy bounce samples on split walls.
+  lamps: [{ position3D: { x: 2, y: 7.3, z: -3 }, colour: [9700, 9700, 9700], directSurfaceOnly: true }],
   sunKeys: [{ name: 'day', direction: { x: 0, y: 1, z: 0 }, colour: [0, 0, 0], sky: [0, 0, 0] }],
 } satisfies Parameters<typeof bakeLight>[1]
 export function prepareGallery(source: string) {

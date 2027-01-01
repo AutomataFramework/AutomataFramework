@@ -213,19 +213,13 @@ export function outputWriter(cwd: string, id: string) {
 }
 
 function write(cwd: string, input: Source, profile: Profile) {
-  const { plan } = input
+  const { plan, materials, geometry: positions, paintedLight } = input
   const save = outputWriter(cwd, plan.id)
   const world = buildWorld(plan)
   const { shell } = buildSurfaces(plan)
   const { names, assets, splats, bodies } = input
   const colliders = buildColliders(plan)
-  const geometry: LightInput = {
-    world,
-    shell,
-    materials: input.materials,
-    assets: input.geometry,
-    paintedLight: input.paintedLight,
-  }
+  const geometry: LightInput = { world, shell, materials, assets: positions, paintedLight }
   if (plan.anatomy.length || plan.decals.length) {
     const result = checkedAnatomy3D(plan, input.entry.path, input.pictures, input.kits)
     if (!result.ok) return result

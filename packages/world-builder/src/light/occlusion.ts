@@ -1,5 +1,5 @@
 import { cross, dot, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
-import type { Crossing, Filters } from './tint/tint.ts'
+import { faceFilters, transmission, type Crossing, type Filters } from './tint/tint.ts'
 import type { BuiltScene } from '@automataframework/3d/scene'
 
 export function vertex3D(values: Float32Array, index: number) {
@@ -12,6 +12,7 @@ export function along(origin: Vector3D, direction: Vector3D, distance: number) {
     z: origin.z + direction.z * distance,
   }
 }
+type Assets = readonly Float32Array[]
 type Face = { id: number; a: Vector3D; ab: Vector3D; ac: Vector3D; normal: Vector3D; min: Vector3D; max: Vector3D }
 type Hit = { normal: Vector3D; position3D: Vector3D; distance: number }
 /** Tests whether geometry blocks a light ray. */
@@ -79,28 +80,18 @@ export function lightOcclusion(scene: BuiltScene, assets: readonly Float32Array[
   return bakeOcclusion(scene, assets, anatomy).cast
 }
 
-export function bakeOcclusion(
-  scene: BuiltScene,
-  assets: readonly Float32Array[] = [],
-  anatomy?: Uint8Array,
-  filters?: Filters,
-) {
+export function bakeOcclusion(scene: BuiltScene, assets: Assets = [], anatomy?: Uint8Array, filters?: Filters) {
   const faces: Face[] = []
   const moving = movingOwners(anatomy)
   const fixed = scene.meshes.filter((mesh) => !moving.has(mesh.owner) && !mesh.material?.startsWith('decal-'))
-  const transmission = filters && new Map<number, Crossing['filter']>()
-  for (const { positions, material } of [
-    ...fixed,
-    ...assets.map((points) => ({ positions: points, material: undefined })),
-  ]) {
-    const filter = material && filters?.[material]
+  const table = filters && faceFilters(fixed, filters)
+  for (const positions of [...fixed.map((mesh) => mesh.positions), ...assets]) {
     for (let index = 0; index < positions.length; index += 9) {
       const a = vertex3D(positions, index),
         b = vertex3D(positions, index + 3),
         c = vertex3D(positions, index + 6)
       const ab = subtract3D(b, a),
         ac = subtract3D(c, a)
-      if (filter) transmission?.set(faces.length, filter)
       faces.push({
         id: faces.length,
         a,
@@ -121,16 +112,10 @@ export function bakeOcclusion(
   function build(group: Face[]): number {
     const node = next
     next += 8
-    const min = bounds(
-      group.map((face) => face.min),
-      Math.min,
-      Infinity,
-    )
-    const max = bounds(
-      group.map((face) => face.max),
-      Math.max,
-      -Infinity,
-    )
+    const minima = group.map((face) => face.min)
+    const maxima = group.map((face) => face.max)
+    const min = bounds(minima, Math.min, Infinity)
+    const max = bounds(maxima, Math.max, -Infinity)
     nodes.set([min.x, max.x, min.y, max.y, min.z, max.z], node)
     if (group.length > 3) {
       const [left, right] = partition(group)
@@ -225,7 +210,7 @@ export function bakeOcclusion(
       }
     }
     if (hit < 0 || !into) return false
-    if (transmission) into.filter = transmission.get(hit)
+    if (table) into.filter = table.get(hit)
     const normal = normals[hit]!
     const flip = dot(normal, direction) > 0
     into.normal.x = flip ? 0 - normal.x : normal.x
@@ -244,7 +229,5 @@ export function bakeOcclusion(
   }
   cast.shadow = (origin: Vector3D, direction: Vector3D, limit: number) => traverse(origin, direction, limit)
   cast.closest = (origin: Vector3D, direction: Vector3D, into: Hit) => traverse(origin, direction, Infinity, into)
-  const crossing = (origin: Vector3D, direction: Vector3D, into: Crossing, limit: number) =>
-    traverse(origin, direction, limit, into)
-  return { cast, crossing }
+  return { cast, transmit: table && transmission(traverse) }
 }

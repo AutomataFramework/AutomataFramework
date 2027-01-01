@@ -7,7 +7,7 @@ import { clamp, type Vector3D } from '@automataframework/core'
 import { contains2D } from '../plan/polygon-geometry.ts'
 import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
 import type { buildWorld } from './world.ts'
-import { filters, transmission } from '../light/tint/tint.ts'
+import { filters } from '../light/tint/tint.ts'
 import { bakeOcclusion } from '../light/occlusion.ts'
 import { bakeSky } from '../light/sky.ts'
 import { settings, traceProbe, type LightOptions } from '../light/trace.ts'
@@ -63,15 +63,11 @@ function grid(world: World, spacing: number) {
         positions.push({ x, y, z })
       }
     }
+    const horizontal = sector.loop2D.map(([x]) => x)
+    const depth = sector.loop2D.map(([, z]) => z)
     for (const step of [spacing, spacing / 2]) {
-      const xs = coordinates(
-        sector.loop2D.map((point) => point[0]),
-        step,
-      )
-      const zs = coordinates(
-        sector.loop2D.map((point) => point[1]),
-        step,
-      )
+      const xs = coordinates(horizontal, step)
+      const zs = coordinates(depth, step)
       if (xs.length * zs.length > 1000000) throw Error('Increase the probe spacing.')
       for (const x of xs)
         for (const z of zs) {
@@ -102,11 +98,8 @@ function grid(world: World, spacing: number) {
 export function bakeLight(input: LightInput, options: LightOptions = {}) {
   const scene = readBuiltScene(input.shell, input.anatomy ? { anatomy: input.anatomy } : {})
   const tint = input.world.bake?.tintedShadows === true ? filters(input.materials) : undefined
-  const { cast, crossing } = bakeOcclusion(scene, input.assets, input.anatomy, tint)
-  const settingsForBake = settings.parse(options)
-  const config = tint
-    ? { ...settingsForBake, tintedShadows: true as const, transmit: transmission(crossing) }
-    : settingsForBake
+  const { cast, transmit } = bakeOcclusion(scene, input.assets, input.anatomy, tint)
+  const config = { ...settings.parse(options), transmit }
   const { sky, bentNormals } = bakeSky(scene, cast)
   const paint = paintStream(scene, input.world, input.paintedLight, sky.length)
   const corners = input.world.bake?.cornerOcclusion ? cornerStream(scene, cast, sky.length) : undefined

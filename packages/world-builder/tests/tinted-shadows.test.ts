@@ -13,7 +13,17 @@ import {
   prepareCrate,
   prepareGallery,
 } from '../../../scripts/environment-examples.ts'
-import { bakeLight, buildEnvironment, buildWorld, compileSectors, lightHash, sectorsSchema } from '../src/index.ts'
+import { bakeOcclusion } from '../src/light/occlusion.ts'
+import { filters } from '../src/light/tint/tint.ts'
+import {
+  bakeLight,
+  buildEnvironment,
+  buildSurfaces,
+  buildWorld,
+  compileSectors,
+  lightHash,
+  sectorsSchema,
+} from '../src/index.ts'
 import pane from '../../examples-3d/tinted-glass/public/content/glass.json' with { type: 'json' }
 import gallery from '../../examples-3d/tinted-glass/public/content/gallery.json' with { type: 'json' }
 
@@ -27,6 +37,40 @@ function project(directory: string, name: string) {
   })
   return cwd
 }
+
+function windowPane() {
+  const plan = compileSectors(sectorsSchema.parse(gallery))
+  if (!plan.ok) throw Error(plan.problems[0]!.message)
+  return readBuiltScene(buildSurfaces(plan.value).shell).meshes.find(
+    (mesh) => mesh.material === 'glass' && mesh.normals[2] === 1,
+  )!
+}
+
+test('stacked panes multiply their filters once each and stop at the lamp', () => {
+  const first = windowPane()
+  const second = {
+    ...first,
+    material: 'amber',
+    positions: first.positions.map((value, index) => (index % 3 === 2 ? value - 1 : value)),
+  }
+  const glass = contentValue(material, pane)
+  const palette = filters({
+    glass: { ...glass, opacity: 0.5, linearColour: [1, 0.5, 0.25] },
+    amber: { ...glass, opacity: 0.25, linearColour: [1, 0.75, 0.5] },
+  })
+  const { transmit } = bakeOcclusion({ meshes: [first, second] }, [], undefined, palette)
+  const origin = { x: 3, y: 2, z: 1 }
+  const ray = { x: 0, y: 0, z: -1 }
+  expect(transmit!(origin, ray, 2, [1, 1, 1], true)).toEqual([0.5, 0.25, 0.125])
+  expect(transmit!(origin, ray, Infinity, [1, 1, 1], true)).toEqual([0.375, 0.140625, 0.046875])
+})
+
+test('stock glass without glass.json transmits its default finish once at grazing incidence', () => {
+  const { transmit } = bakeOcclusion({ meshes: [windowPane()] }, [], undefined, filters())
+  const origin = { x: 1.1, y: 2, z: -0.11999 }
+  const ray = { x: Math.sqrt(1 - 1e-10), y: 0, z: -1e-5 }
+  expect(transmit!(origin, ray, 3, [1, 1, 1], true)).toEqual([0.39 * 0.78, 0.61 * 0.78, 0.7 * 0.78])
+})
 
 test('absent means equal bytes and stamps for all existing example environments', () => {
   const directory = mkdtempSync(join(tmpdir(), 'unchanged-bakes-'))
@@ -105,7 +149,26 @@ test('Node and Bun bake identical gallery bytes and only the enabled pane lights
     const world = buildWorld(disabled.value)
     const off = bakeLight({ world, shell, anatomy }, galleryProfile)
     expect(off).toEqual(new Uint8Array(opaque))
-    const floor = readBuiltScene(shell).meshes.find((mesh) => mesh.owner === world.owners['room-floor'])!
+    const { meshes } = readBuiltScene(shell)
+    const floor = meshes.find((mesh) => mesh.owner === world.owners['room-floor'])!
+    const field = readLightField(bytes)
+    // Only the room floor should gain light. The wooden frame samples probes instead of a chart.
+    const unlit = readLightField(opaque)
+    expect(field.coefficients).toEqual(unlit.coefficients)
+    expect(field.indirectCoefficients).toEqual(unlit.indirectCoefficients)
+    const room = readRgba(field.lightmaps![floor.lightmapRegion!]!)
+    for (const mesh of meshes) {
+      if (mesh === floor) continue
+      const u = mesh.lightmapUV.filter((_, index) => index % 2 === 0)
+      const v = mesh.lightmapUV.filter((_, index) => index % 2 === 1)
+      const left = Math.floor(Math.min(...u) * 2048)
+      const right = Math.ceil(Math.max(...u) * 2048)
+      const bottom = Math.ceil(Math.max(...v) * 2048)
+      let brightest = 0
+      for (let y = Math.floor(Math.min(...v) * 2048); y < bottom; y++)
+        for (let x = left; x < right; x++) brightest = Math.max(brightest, room.pixels[4 * (y * room.width + x)]!)
+      expect(brightest, mesh.material).toBe(0)
+    }
     expect(floor.material).toBe('enamel')
     function sample(data: Uint8Array) {
       const atlas = readRgba(readLightField(data).lightmaps![floor.lightmapRegion!]!)

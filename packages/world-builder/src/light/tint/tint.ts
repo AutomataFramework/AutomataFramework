@@ -1,5 +1,5 @@
 import type { Vector3D } from '@automataframework/core'
-import type { LinearColour, Material } from '@automataframework/3d/scene'
+import type { BuiltMesh, LinearColour, Material } from '@automataframework/3d/scene'
 
 export type Filters = Readonly<Record<string, LinearColour>>
 export type Crossing = { position3D: Vector3D; normal: Vector3D; distance: number; filter?: LinearColour | undefined }
@@ -22,19 +22,38 @@ export function filters(materials: Readonly<Record<string, Material>> = {}) {
   return result
 }
 
-export function transmission(closest: (origin: Vector3D, ray: Vector3D, into: Crossing, limit: number) => boolean) {
+// The BVH retains input face ids. Asset triangles follow these meshes and are always opaque.
+export function faceFilters(meshes: readonly BuiltMesh[], palette: Filters) {
+  const table = new Map<number, LinearColour>()
+  let start = 0
+  for (const { positions, material } of meshes) {
+    const end = start + positions.length / 9
+    const filter = material && palette[material]
+    if (filter) for (let face = start; face < end; face++) table.set(face, filter)
+    start = end
+  }
+  return table
+}
+
+type Closest = (origin: Vector3D, ray: Vector3D, limit: number, into: Crossing) => boolean
+export function transmission(closest: Closest) {
   const hit: Crossing = { position3D: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: 0 }, distance: 0 }
   const output: [number, number, number] = [0, 0, 0]
   return (origin: Vector3D, ray: Vector3D, limit: number, colour: LinearColour, throughGlassOnly: boolean) => {
     let light = colour
-    while (closest(origin, ray, hit, limit)) {
+    while (closest(origin, ray, limit, hit)) {
       if (!hit.filter) return
       output[0] = light[0] * hit.filter[0]
       output[1] = light[1] * hit.filter[1]
       output[2] = light[2] * hit.filter[2]
       light = output
       origin = hit.position3D
-      limit -= hit.distance
+      // Clear the pane even at grazing incidence without extending the ray beyond a lamp.
+      const bias = 1e-5
+      origin.x += ray.x * bias
+      origin.y += ray.y * bias
+      origin.z += ray.z * bias
+      limit -= hit.distance + bias
     }
     if (!throughGlassOnly || light === output) return light
   }

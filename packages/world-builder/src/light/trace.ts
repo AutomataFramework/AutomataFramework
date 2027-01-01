@@ -17,7 +17,8 @@ const sun = z.object({
   colour,
   sky: colour,
 })
-const lampSchema = z.object({ position3D: vector, colour, radius: z.number().nonnegative().default(0) })
+const radius = z.number().nonnegative().default(0)
+const lampSchema = z.object({ position3D: vector, colour, radius, directSurfaceOnly: z.boolean().optional() })
 export const settings = z.object({
   seed: z.int().default(7),
   samples: z.int().positive().default(64),
@@ -36,8 +37,7 @@ export const settings = z.object({
 })
 /** Configures sampling for a lighting bake. */
 export type LightOptions = z.input<typeof settings>
-type Settings = z.output<typeof settings> &
-  ({ tintedShadows?: false } | { tintedShadows: true; transmit: ReturnType<typeof transmission> })
+type Settings = z.output<typeof settings> & { transmit?: ReturnType<typeof transmission> | undefined }
 
 function vector3D(): Vector3D {
   return { x: 0, y: 0, z: 0 }
@@ -51,9 +51,7 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
   const result = new Float64Array(surface ? 3 : 27)
   const basis = new Float64Array(9)
   const sunRay = normalize3D(key.direction)
-  const primary = vector3D(),
-    bounce = vector3D(),
-    lampRay = vector3D()
+  const [primary, bounce, lampRay] = [vector3D(), vector3D(), vector3D()]
   const hit = { normal: vector3D(), position3D: vector3D(), distance: 0 }
   const shadow = cast.shadow ?? ((origin: Vector3D, ray: Vector3D, limit: number) => !!cast(origin, ray, limit))
   let seed = 0,
@@ -123,12 +121,10 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
     if (cosine <= 0) return
     // The renderer supplies unobstructed direct sun on surfaces.
     const throughGlassOnly = !!surface && !normal && ray === sunRay
-    const rgb =
-      options.tintedShadows === true
-        ? options.transmit(origin, ray, distance, sourceColour, throughGlassOnly)
-        : shadow(origin, ray, distance)
-          ? undefined
-          : sourceColour
+    if (!options.transmit && shadow(origin, ray, distance)) return
+    const rgb = options.transmit
+      ? options.transmit(origin, ray, distance, sourceColour, throughGlassOnly)
+      : sourceColour
     if (!rgb) return
     if (!normal) project(ray, rgb[0], rgb[1], rgb[2], weight)
     else {
@@ -139,10 +135,10 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
   }
   function direct(origin: Vector3D, normal?: Vector3D, directSun?: Float64Array) {
     red = green = blue = 0
-    if (normal || !surface || options.tintedShadows === true) source(origin, normal, sunRay, key.colour, Infinity, 1)
+    if (normal || !surface || options.transmit) source(origin, normal, sunRay, key.colour, Infinity, 1)
     directSun?.set(result)
-    for (let i = 0; i < options.lamps.length; i++) {
-      const lamp = options.lamps[i]!
+    for (const lamp of options.lamps) {
+      if (lamp.directSurfaceOnly && (normal || !surface)) continue
       const count = lamp.radius && !normal ? options.samples : 1
       for (let sample = 0; sample < count; sample++) {
         if (lamp.radius) {
@@ -164,15 +160,9 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
     blue = visible ? key.sky[2] : 0
   }
   function gather(origin: Vector3D, ray: Vector3D, remaining: number) {
-    if (!remaining) {
-      sky(ray.y > 0 && !shadow(origin, ray, Infinity))
-      return
-    }
+    if (!remaining) return sky(ray.y > 0 && !shadow(origin, ray, Infinity))
     const found = cast.closest ? (cast.closest(origin, ray, hit) ? hit : undefined) : cast(origin, ray)
-    if (!found) {
-      sky(ray.y > 0)
-      return
-    }
+    if (!found) return sky(ray.y > 0)
     const { position3D, normal } = found
     const point = hit.position3D
     point.x = position3D.x + normal.x * 1e-5

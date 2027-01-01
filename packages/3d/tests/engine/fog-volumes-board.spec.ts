@@ -45,8 +45,17 @@ for (const api of ['webgpu', 'webgl2'] as const)
       if (mode === 'cone') expect(row.lower, name).toBeGreaterThan(row.upper + 50)
       if (mode === 'box')
         expect(row.dropped, name).toEqual(path === 'froxel' ? ['far-8'] : ['far-8', 'far-7', 'far-6', 'far-5', 'far-4'])
-      if (mode === 'replace') expect(row.window - reference.window, name).toBeGreaterThan(10)
-      else {
+      if (mode === 'replace') {
+        expect(row.window - reference.window, name).toBeGreaterThan(10)
+        const clear = find('off')
+        for (const point of ['sky', 'pillar'] as const) {
+          const outer = reference[point]
+          const span = clear[point].green - outer.green
+          const fraction = span ? (row[point].green - outer.green) / span : 0
+          const expected = outer.red + fraction * (clear[point].red - outer.red)
+          expect(Math.abs(row[point].red - expected), name + ' ' + point).toBeLessThan(2)
+        }
+      } else {
         const redness = (sample: typeof row) => sample.centre[0]! - sample.centre[1]!
         expect(redness(row) - redness(reference), name).toBeGreaterThan(80)
       }

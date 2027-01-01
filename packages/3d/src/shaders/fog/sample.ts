@@ -54,7 +54,11 @@ export function blendFog(base: Row, colour: Triple, local: Row, shape: Row, mask
   const extra = local.w.mul(mask)
   const total = base.w.add(extra)
   const sum = vec4(mix(base.rgb, tint, extra.div(total.max(1e-8))), total)
-  return shape.z.equal(1).select(mix(base, vec4(tint, local.w), mask), sum)
+  const replacedDensity = mix(base.w, local.w, mask)
+  const replacedColour = replacedDensity
+    .greaterThan(1e-6)
+    .select(mix(base.rgb.mul(base.w), tint.mul(local.w), mask).div(replacedDensity.max(1e-6)), base.rgb)
+  return shape.z.equal(1).select(vec4(replacedColour, replacedDensity), sum)
 }
 
 export function fogSample(volume?: Texture, distanceOnly = false, volumes?: typeof analytic) {

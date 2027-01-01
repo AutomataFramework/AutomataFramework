@@ -99,7 +99,13 @@ export const board = (api: Api) =>
               }
               return pixels
             }
+            function sample(x: number, y: number) {
+              const offset = 4 * (y * width + x)
+              return { red: bytes[offset]!, green: bytes[offset + 1]! }
+            }
             results.push({
+              sky: sample(320, 40),
+              pillar: sample(140, 200),
               upper: redWidth(155),
               lower: redWidth(260),
               lighting,

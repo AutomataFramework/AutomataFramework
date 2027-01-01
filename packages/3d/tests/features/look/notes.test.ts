@@ -81,7 +81,7 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
   }
 })
 
-test('atmosphere overrides are read in every shading mode', () => {
+test('atmosphere, culling, particle and grass overrides are read in every shading mode', () => {
   for (const lighting of ['retro', 'painted', 'physical'] as const) {
     const preset = lighting === 'physical' ? lookPresets.modern : lookPresets.vintage
     const look = { ...preset, lighting }
@@ -92,6 +92,9 @@ test('atmosphere overrides are read in every shading mode', () => {
       fogVolumes: 8,
       volumetricFog: 'froxel',
       clouds: 'volume',
+      gpuCulling: true,
+      gpuParticles: 4096,
+      grassBlades: 2000,
     } as const
     const { unread, omitted } = passNotes3D(look, { ...preset.passes.high, ...settings })
     for (const setting of Object.keys(settings)) {
@@ -167,7 +170,19 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
     expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({ unread: [], omitted: {} })
   }
   expect(passNotes3D({ ...settings, lighting: 'plain' }, mixed)).toEqual({
-    unread: ['detailLevels', 'materialPasses', 'fogVolumes', 'lightmapFilter', 'specularAntiAliasing', 'clouds', 'sky'],
+    unread: [
+      'gpuCulling',
+      'detailLevels',
+      'gpuParticles',
+      'grassBlades',
+      'materialPasses',
+      'fogVolumes',
+      'reflections',
+      'lightmapFilter',
+      'specularAntiAliasing',
+      'clouds',
+      'sky',
+    ],
     omitted: {},
   })
 })

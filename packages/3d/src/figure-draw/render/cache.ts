@@ -6,7 +6,7 @@ import type { GpuTexture, RenderOwner } from '@automataframework/core/render'
 import type { BufferGeometry } from 'three/webgpu'
 import { keeper3D } from '../../geometry/lifetime.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
-import { geometryFor } from './geometry.ts'
+import { geometryFor, instanceGeometry } from './geometry.ts'
 import { textureWrap } from '../../draw/load/wrapping.ts'
 
 const white: TextureSource = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
@@ -29,6 +29,8 @@ export function batchCache(owner: RenderOwner) {
     const cards = spriteBatch.get(batch)
     if (cards) return sprites.geometry(cards)
     if (rows) {
+      const computed = instanceGeometry.get(rows)
+      if (computed) return computed
       const result = geometryFor(source, splat, skinned, rows)
       instances.push(result)
       return result

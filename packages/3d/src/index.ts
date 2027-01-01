@@ -5,6 +5,9 @@ export { addImpostor, addModel } from './draw/models.ts'
 export * from './module/index.ts'
 export { createRenderTexture, renderView, releaseView } from './views/texture.ts'
 export type { SecondView } from './views/types.ts'
+export { lightVolume, type LightVolume } from './scene/volumes/light.ts'
+export { fogVolume, type FogVolume } from './scene/volumes/fog.ts'
+export { setClosedBoxes3D } from './light-volumes/closed.ts'
 export { material, lightSchema, type Light, type Material, type LinearColour } from './scene/schema-entry.ts'
 
 export * from './draw/index.ts'
@@ -103,8 +106,6 @@ export {
   playAnimation3D,
   setAnimation3D,
   clipMarker3D,
-} from '@automataframework/core'
-export {
   type Effector3D,
   type EffectorShape3D,
   setEffector3D,

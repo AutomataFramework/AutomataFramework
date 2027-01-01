@@ -28,12 +28,12 @@ function forward(name: Kind) {
     name === 'scene'
       ? ['SNOW', 'CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION']
       : []
-  features.push(...geometryInputs.map(({ feature }) => feature))
+  features.push('REFLECTIVE', ...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   if (name === 'mesh') {
     inputs.push(growth)
     features.push(growth.feature)
-    features.push('DETAIL_MASK')
+    features.push('DETAIL_MASK', 'WIND')
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
   if (name !== 'rain') {

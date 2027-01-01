@@ -101,7 +101,7 @@ export function physicalStages(
   let snow = false
   let imageLight: ReturnType<typeof environment>
   function bind(command: Command3D) {
-    const surface = cache.bind(command)
+    const surface = cache.bind(command, !!passes.grassBlades)
     const { inputs } = surface
     if (snow) weather.bindSnow(surface)
     if (imageLight && surface.source.features.includes('IBL')) {

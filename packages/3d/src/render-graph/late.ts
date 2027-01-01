@@ -1,7 +1,10 @@
 import type { Camera, Scene } from 'three/webgpu'
+import { attachment } from '../geometry/attachment.ts'
 import type { FrameView3D, NodeContext, RenderNode, ScenePass } from './types.ts'
 
 export type CardLayer = { draw(camera: Camera, frame: FrameView3D): number; destroy(): void }
+export type LateLayer = CardLayer & { active(frame: FrameView3D): boolean }
+export const lateLayers = attachment<Pick<RenderNode, 'name'>, LateLayer>()
 export const lateState = { blend: 'over', depth: { test: true, write: false } } as const
 export const noLateDraw = 'no late draw'
 const cardPass = Symbol('late cards')

@@ -92,6 +92,7 @@ export function retroStages(
   targets.add('depth', { format: 'depth24plus' })
   targets.add('owner', { format: 'rgba8unorm', history: !!geometryGrid?.snap && passes?.antiAliasing === 'temporal' })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
+  const reflected = passes?.reflections === 'screen'
   const screen =
     destination && passes?.post === 'film'
       ? undefined
@@ -103,8 +104,8 @@ export function retroStages(
           gridLines,
           late,
           viewport,
-          destination?.water ? 'water' : 'colour',
-          destination?.water ? 'clear-and-water' : 'forward',
+          destination?.water ? 'water' : reflected ? 'reflected' : 'colour',
+          destination?.water ? 'clear-and-water' : reflected ? 'reflection-blend' : 'forward',
         )
   const outputs = destination?.outputs ?? ['owner']
   const froxel = passes?.fogModel === 'height' && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
@@ -176,7 +177,7 @@ export function retroStages(
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
-        const surface = cache.bind(command)
+        const surface = cache.bind(command, !!passes?.grassBlades)
         const { geometry, source, inputs, id, castsShadow, features = [] } = surface
         const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
         if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
@@ -249,9 +250,7 @@ export function retroStages(
                   'RETRO',
                   'DEPTH_ONLY',
                   ...shadows.flags.filter((flag) => flag === 'SHADOW_ATLAS'),
-                  ...features.filter(
-                    (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
-                  ),
+                  ...features.filter((feature) => ['WIND', 'INSTANCES', 'LINEAR', 'ORTHOGRAPHIC'].includes(feature)),
                 ],
               },
               shadowOnly === 'front' ? { cull: 'back' } : {},

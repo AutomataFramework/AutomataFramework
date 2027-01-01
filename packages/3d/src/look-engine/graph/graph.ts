@@ -1,3 +1,4 @@
+import { visibilityNodes } from '../../visibility/indirect/draw.ts'
 import { retroLightmaps } from '../baked-light/filter.ts'
 import { waterStage } from '../../render-graph/stages/water.ts'
 import { shadowSettings } from '../../render-graph/shadows/atlas.ts'
@@ -19,8 +20,13 @@ import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import type { GraphContext } from '../state/state.ts'
 
 export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, context: GraphContext) {
+  const nodes = stages(owner, features, context)
+  return context.passes.gpuCulling && !context.secondary && !context.orthographic
+    ? visibilityNodes(owner, nodes)
+    : nodes
+}
+function stages(owner: RenderType<'owner'>, features: LookFeatures, context: GraphContext) {
   const { appearance, scene, orthographic, current, secondary } = context
-  // The two stage sets fuse sky, fog and clouds into different passes. Keep their recorded order.
   const passes = {
     ...context.passes,
     post: features.post,
@@ -52,29 +58,21 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
       features.post === 'screen'
         ? (nodes, image, late) => {
             const frame = current()!
-            const settings = {
+            const post = {
               atmosphere: frame.air,
               grade: frame.grade,
               lessMotion: frame.lessMotion,
               bloom: passes.bloom > 0,
               edges: features.edges,
             }
-            const screen = screenPost(
-              owner,
-              settings,
-              passes,
-              orthographic,
-              features.pixelGrid,
-              late,
-              undefined,
-              image,
-              nodes.at(-1)!.name,
-            )
+            const last = nodes.at(-1)!.name,
+              lines = features.pixelGrid
+            const screen = screenPost(owner, post, passes, orthographic, lines, late, undefined, image, last)
             const first = screen.nodes.find((node) => !node.when)!
             const refresh = first.update
             first.update = (view) => {
               const next = current()!
-              Object.assign(settings, { atmosphere: next.air, grade: next.grade, lessMotion: next.lessMotion })
+              Object.assign(post, { atmosphere: next.air, grade: next.grade, lessMotion: next.lessMotion })
               screen.update(view, context.physical.film?.time ?? next.seconds)
               refresh?.(view)
             }
@@ -93,7 +91,7 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     appearance.gridLines === undefined && !secondary ? lookPresets.vintage.gridLines : features.pixelGrid,
     current,
     grid,
-    features.post === 'film' || features.water
+    features.post === 'film' || features.water || passes.reflections === 'screen'
       ? retroDestination(owner, shadowSettings(passes, orthographic), context, grid.snap)
       : undefined,
     retroLightmaps(context.retro, passes),
@@ -103,11 +101,9 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
 function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, context: GraphContext, snapped: boolean) {
   const { targets } = owner
   const { current, appearance, orthographic } = context
-  const screen = passes.post === 'screen'
-  if (screen) passes = { ...passes, ambientOcclusion: 'off' }
+  if (passes.post === 'screen') passes = { ...passes, ambientOcclusion: 'off' }
   const { contactShadows, antiAliasing, ambientOcclusion } = passes
   const temporal = antiAliasing === 'temporal'
-  const normals = contactShadows > 0 || ambientOcclusion !== 'off'
   const linear = linearForward(passes) ? ['FILM_LINEAR'] : []
   const features = [...linear]
   const outputs: string[] = []
@@ -116,8 +112,9 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
     outputs.push('velocity')
     targets.add('velocity', { format: 'rg16float' })
   }
-  if (normals) {
+  if (passes.reflections === 'screen' || contactShadows > 0 || ambientOcclusion !== 'off') {
     features.push('FILM_NORMAL')
+    if (passes.reflections === 'screen') features.push('REFLECTIVE')
     if (contactShadows) features.push('SUN_SHARE')
     outputs.push('normal')
     targets.add('normal', { format: contactShadows ? 'rgba16float' : 'rgba8unorm' })
@@ -161,6 +158,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
         passes,
         {
           film,
+          retro: true,
           ...air,
           linear: linearForward(passes),
           sun: lights,

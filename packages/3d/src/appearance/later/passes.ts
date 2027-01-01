@@ -6,6 +6,11 @@ export type LaterPasses = {
   materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
+  /** Use compute to cull rigid meshes and issue indirect draws. */
+  gpuCulling: boolean
+  gpuParticles: number
+  /** Maximum number of decorative plants across all sectors. */
+  grassBlades: number
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
   /** Selects keyed screen grading or the film post-processing chain. */
@@ -18,6 +23,8 @@ export type LaterPasses = {
   fogVolumes: number
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
+  /** Screen hits replace environment light on smooth surfaces. */
+  reflections: 'off' | 'probes' | 'screen' | 'planar'
   lightmapFilter: 'bilinear' | 'bicubic'
   /** Widen highlights from screen-space normal variation. Available from medium quality. */
   specularAntiAliasing: boolean
@@ -26,6 +33,9 @@ export type LaterPasses = {
 
 export const laterDefaults: LaterPasses = {
   detailLevels: false,
+  gpuCulling: false,
+  gpuParticles: 0,
+  grassBlades: 0,
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
@@ -37,7 +47,10 @@ export const laterDefaults: LaterPasses = {
   lightmapFilter: 'bilinear',
   specularAntiAliasing: false,
   clouds: 'off',
+  reflections: 'off',
 }
+const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
+export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
 export const drawLimits = { low: 150, medium: 300, high: 600, ultra: 2000 } as const
 const links = { low: 1, medium: 2, high: 3, ultra: 3 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
@@ -50,8 +63,22 @@ export function laterFields(tier: QualityLevel) {
       : tier === 'medium'
         ? z.enum(['off', 'layer'])
         : z.enum(['off', 'layer', 'volume'])
+  const reflections: z.ZodType<LaterPasses['reflections'], LaterPasses['reflections']> =
+    tier === 'low'
+      ? z.literal('off')
+      : tier === 'medium'
+        ? z.enum(['off', 'probes'])
+        : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
+    gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Indirect mesh culling',
+    }),
+    gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
+      label: 'Compute particles',
+      unit: 'count',
+    }),
+    grassBlades: field(z.int().min(0).max(bladeLimits[tier]).default(0), { label: 'Grass blades', unit: 'count' }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
@@ -78,14 +105,19 @@ export function laterFields(tier: QualityLevel) {
       label: 'Specular anti-aliasing',
     }),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
+    reflections: field(reflections.default('off'), { label: 'Reflections' }),
   }
 }
 
 type Capability = (gpu: RenderType<'gpu'>) => boolean
 export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
+export const canCull: Capability = (gpu) => gpu.api === 'webgpu' && gpu.features.has('indirect-first-instance')
 const supported: Record<keyof LaterPasses, Capability> = {
+  grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
+  gpuCulling: canCull,
+  gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,
@@ -95,6 +127,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,
+  reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
 }
@@ -105,6 +138,7 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
       to = pass === 'clouds' ? 'layer' : laterDefaults[pass]
+    if (pass === 'reflections' && from !== 'screen') continue
     if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {
       // Keep the opt-in distinct from the original off path on the fallback renderer.
@@ -112,7 +146,12 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
       continue
     }
     Object.assign(passes, { [pass]: to })
-    lowered.push({ pass, from, to, reason: gpu.name + ' cannot draw ' + pass + '.' })
+    const reason =
+      pass === 'gpuCulling'
+        ? gpu.name +
+          ' lacks compute or indirect instance draws. Using CPU frustum and sector culling with direct draws.'
+        : gpu.name + ' cannot draw ' + pass + '.'
+    lowered.push({ pass, from, to, reason })
   }
   return { passes, lowered }
 }

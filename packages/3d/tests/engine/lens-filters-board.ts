@@ -1,6 +1,7 @@
 import { assetDigest } from '@automataframework/core'
 import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { chromaticAberrationFilter, lensFlareFilter } from '../../src/index.ts'
+import { edgeTablesReady } from '../../src/lens/filters/edges.ts'
 import { modern, vintage } from '../../src/look.ts'
 import { manifest } from '../lib/blockout/game.ts'
 import { courtyard, height, picture, width } from './courtyard.ts'
@@ -58,10 +59,9 @@ export const board = (api: Api) =>
           const draw = () =>
             graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
           draw()
-          // The edge lookup images decode asynchronously after graph construction.
           if (mode === 'aa-edges') {
-            // oxlint-disable-next-line no-await-in-loop -- finish the first draw before sampling the lookup textures.
-            await graph.readScreen()
+            // oxlint-disable-next-line no-await-in-loop -- the first draw creates the lookup images.
+            await edgeTablesReady()
             draw()
           }
           // oxlint-disable-next-line no-await-in-loop -- read the current graph before changing its settings.

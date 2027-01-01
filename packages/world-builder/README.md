@@ -72,6 +72,17 @@ With the [courtyard plan](../../docs/examples/sectors3D.json) built in `public/b
 `automata environment light yard` to replace only `light.bin`. Omit the id to bake each listed sector plan.
 The command reads `world.json`, `shell.glb` and optional static `anatomy.glb`. Keep moving parts out of both meshes.
 
+Run `automata environment light yard --keep` to save a replayable job under `public/built/yard/bake/`.
+Without the flag the job stays in memory. The game reads only the encoded `public/built/yard/light.bin`.
+
+- `scene.json` format 1 records lights and settings, material names and definitions, mesh ranges, probes and regional atlas sizes. The original shell and anatomy preserve the exact hash inputs and moving owners.
+- `geometry.bin` starts with ASCII `AFLB`, then five little-endian unsigned 32-bit integers for version 1, vertices, indices, triangles and ranges. Positions, normals and lightmap coordinates follow as three, three and two little-endian floats per vertex in separate arrays. The expanded triangles use sequential 32-bit indices and one 16-bit material index per triangle. Index zero means no material. Static asset occluders have zero normals and coordinates.
+- `bake/light.bin` stores each atlas in layout order with four normalized 32-bit RGBM floats per texel, then the existing light header, probes, sky, bent normals and supplemental streams. The command reads these values back into the game encoder.
+- `report.json` identifies the baker and version, SHA-256 of the intermediate light file, elapsed seconds, traced rays, bounce limit and warnings.
+
+Replay with `typescriptBaker.bake({ scene, geometry, out, threads: 1, seed: 7 })` from `@automataframework/world-builder`.
+Pass paths to the two inputs and a separate output directory. The TypeScript baker runs in one thread for any positive thread count.
+
 Preview builds and browser tests have 60 seconds to bake the examples. Both use a coarse bake with 2 samples and 8-metre probe spacing.
 The light command keeps that profile when the built manifest records `"coarse"`. Otherwise it uses
 the default 64 samples and 2-metre spacing. Run `automata environment build yard` before shipping.

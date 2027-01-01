@@ -16,6 +16,7 @@
   "light/paint",
   "light/corners",
   "light-bake",
+  "light-bake/seam",
   "kits",
   "anatomy",
   "asset-shape",

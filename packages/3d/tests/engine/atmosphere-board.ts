@@ -79,7 +79,7 @@ export const board = (api: Api) =>
       colour: [0.14, 0.26, 0.48],
       density: 0.15,
       falloff: 1.6,
-      height: 0,
+      height: 1.1,
       scatter: 0.75,
       reach: 40,
     })
@@ -118,7 +118,7 @@ export const board = (api: Api) =>
               toneMap: post === 'film' ? 'ACES' : 'none',
             })
             const nodes = new Set<string>()
-            for (let frame = 0; frame < 2; frame++) {
+            for (let index = 0; index < 2; index++) {
               graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
               for (const row of graph.trace()) if (!row.skipped) nodes.add(row.node)
             }

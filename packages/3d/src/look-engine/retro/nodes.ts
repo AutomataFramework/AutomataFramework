@@ -1,5 +1,6 @@
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
+import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import { retroAtmosphere } from '../../render-graph/stages/atmosphere.ts'
 import { paintFrame } from '../../painted/settings.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
@@ -46,7 +47,7 @@ export function retroStages(
     features: string[]
     linear: string[]
     update(frame: import('../../render-graph/types.ts').FrameView3D, sun: Float32Array): Float32Array<ArrayBuffer>
-    finish(nodes: RenderNode[], late: Scene): RenderNode[]
+    finish(nodes: RenderNode[], late: Scene, fogShader: View['fogShader']): RenderNode[]
   },
 ): RenderNode[] {
   const weather = surfaceWeather(owner)
@@ -77,10 +78,12 @@ export function retroStages(
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const screen = destination ? undefined : screenPost(owner, settings, passes, orthographic, gridLines, late, viewport)
   const outputs = destination?.outputs ?? ['owner']
+  const froxel = passes?.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
+  const linearSky = !!destination && (!!passes?.hdr || froxel)
   const airPass = retroAtmosphere(
     owner,
     passes,
-    !!destination && !!passes?.hdr,
+    linearSky,
     outputs,
     orthographic,
     current,
@@ -98,7 +101,8 @@ export function retroStages(
     () => settings.atmosphere.fog,
   )
   const { sky, clouds, fog } = airPass
-  const backdrop = !sky && destination && !orthographic ? filmSky(outputs, !!passes?.hdr) : undefined
+  let hadFrame = false
+  const backdrop = !sky && destination && !orthographic ? filmSky(outputs, linearSky) : undefined
   const shadow: RenderNode = {
     name: 'shadow',
     reads: [],
@@ -132,6 +136,8 @@ export function retroStages(
         fog.lights.set(lights)
         fog.film.set(draws.projection, filmOffset.projection)
         fog.film.set([x, y, z], filmOffset.eye)
+        fog.film[filmOffset.hasPreviousFrame] = photo ? 0 : Number(hadFrame)
+        hadFrame = !photo
       }
       const air = environment()
       lights[environmentFlag] = Number(!!air)
@@ -155,6 +161,13 @@ export function retroStages(
         )
           surfaceFeatures.push('CLOUD_SHADOW')
         const painted = paint(source.features, surfaceFeatures, !!inputs.painted)
+        if (
+          passes?.sky === 'scattering' &&
+          !surfaceFeatures.includes('PAINTED') &&
+          source !== rain &&
+          source.features.includes('SCATTERING_SKY')
+        )
+          surfaceFeatures.push('SCATTERING_SKY')
         if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
         if (pixelGrid && source.features.includes('PIXEL_GRID')) surfaceFeatures.push('PIXEL_GRID')
         const draw = command.data.slice()
@@ -178,9 +191,6 @@ export function retroStages(
               features: [
                 'RETRO',
                 ...surfaceFeatures,
-                ...(passes?.sky === 'scattering' && source.features.includes('SCATTERING_SKY')
-                  ? ['SCATTERING_SKY']
-                  : []),
                 ...(destination ? (after || command.blend ? destination.linear : destination.features) : []),
               ],
             },
@@ -286,5 +296,7 @@ export function retroStages(
     },
   ]
   airPass.insert(nodes)
-  return destination ? destination.finish(nodes, late) : [...nodes, ...screen!.nodes]
+  return destination
+    ? destination.finish(nodes, late, froxel ? fog?.fogShader : undefined)
+    : [...nodes, ...screen!.nodes]
 }

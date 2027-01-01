@@ -188,7 +188,7 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
     return total.mul(shade)
   })()
 function skyIrradiance(sky: TextureNode, normal: Triple) {
-  const sample = (direction: Triple) => sky.sample(direction).level(float(0)).rgb.pow2().mul(4)
+  const sample = (direction: Triple) => sky.sample(direction).level(float(5)).rgb.pow2().mul(4)
   return mix(sample(vec3(0, 0, 1)), sample(vec3(0, 1, 0)), normal.y.max(0))
 }
 

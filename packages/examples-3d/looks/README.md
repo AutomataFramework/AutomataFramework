@@ -34,6 +34,11 @@ passes.medium = { ...passes.medium, post: 'film', hdr: true, exposure: 'reductio
 stage.setLook3D({ passes, toneMap: 'ACES' })
 ```
 
+With the film settings above, open `/looks/?look=vintage&sky=scattering&fog=froxel` on WebGPU.
+Pan slowly past the roofline and check that the fog continues into the sky. Add `&lighting=painted`
+to check the same transition at night. The [atmosphere test](../../3d/tests/engine/atmosphere-board.spec.ts)
+also isolates ambient light and checks that taking a photo clears the fog history.
+
 Compare the paving at the base of a sunlit wall with `contactShadows: 0`. The
 [render test](../../3d/tests/engine/post-board.spec.ts) also checks that the sky fades toward the horizon
 and that the physical screen pass grades refracted water after mixing it with the light from the bottom.

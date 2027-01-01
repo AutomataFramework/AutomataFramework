@@ -70,6 +70,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
         if (api === 'webgpu') {
           expect(row.nodes, name).toContain('atmosphere')
           expect(Math.abs(floor.mean - find('height').floor.mean), name).toBeGreaterThan(1)
+          if (post === 'film') expect(Math.abs(sky.mean - find('height').sky.mean), name).toBeGreaterThan(0.5)
         } else {
           expect(row.lowered, name).toContainEqual(expect.objectContaining({ pass: 'volumetricFog', to: 'analytic' }))
           expect(row.png === find('height').png, name).toBe(true)

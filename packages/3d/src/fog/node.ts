@@ -176,10 +176,10 @@ export function atmosphere(
       if (samples && probes) {
         samples.update(lens.eye.value)
         probes.write(samples.rows)
-      } else {
-        view.probe?.(lens.eye.value, probe)
+      } else if (view.probe) {
+        view.probe(lens.eye.value, probe)
         ambient.value.fromArray(probe, probeRows.constant.x).multiplyScalar(0.282095)
-      }
+      } else ambient.value.setScalar(4 * 0.282095)
       binding.parameters.value.set(height, reach, grid.depth)
       binding.picture!.value = grid.integrated
     },

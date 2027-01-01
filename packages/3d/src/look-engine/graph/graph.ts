@@ -10,6 +10,7 @@ import type { PassSettings } from '../../appearance/types.ts'
 import type { RenderType } from '@automataframework/core'
 import { lookPresets } from '../../look/appearance-settings.ts'
 import type { LookFeatures } from '../features/features.ts'
+import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import type { GraphContext } from '../state/state.ts'
 
 export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, context: GraphContext) {
@@ -133,12 +134,13 @@ function filmDestination(owner: RenderType<'owner'>, passes: PassSettings, conte
       lights.set(sun)
       return projection
     },
-    finish(nodes: RenderNode[], late: Scene) {
+    finish(nodes: RenderNode[], late: Scene, fogShader: View['fogShader']) {
       return postStages(
         owner,
         passes,
         {
           film,
+          ...(fogShader && { fogShader }),
           sun: lights,
           late,
           dynamic: true,

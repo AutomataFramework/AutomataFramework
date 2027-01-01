@@ -299,8 +299,8 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         continue
       }
       for (const mode of [[], ['PAINTED']]) {
-        const sky = [...mode, 'SCATTERING_SKY']
-        builds.push({ ...base, sample: sky })
+        const sky = mode.includes('PAINTED') ? mode : ['SCATTERING_SKY']
+        if (!mode.includes('PAINTED')) builds.push({ ...base, sample: sky })
         for (const fog of volume ? [height, volume] : [height]) {
           const source = fog.shader(base.source)
           builds.push({ ...base, source, sample: mode })

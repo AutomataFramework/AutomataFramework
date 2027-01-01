@@ -50,7 +50,7 @@ export const traceTable: Record<Setting, Row> = {
   ),
   bloom: allLights,
   antiAliasing: lit((passes) =>
-    passes.post === 'film'
+    passes.post === 'film' || passes.antiAliasing === 'edges'
       ? 'read'
       : passes.antiAliasing === 'temporal'
         ? {

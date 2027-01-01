@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-### Sun shadows
+### Lens filters and edge smoothing
+
+- Register `chromaticAberrationFilter()` or `lensFlareFilter()` and raise strength above zero to enable the effect. Less motion disables chromatic aberration.
+- Choose off, light or strong debanding in a 3D grade. Existing boolean settings keep their appearance. Edge anti-aliasing works with both screen and film presentation. All preset defaults stay the same.
+
+<!-- Public API: 6566159dd5604ee6d3303667da787ebd35bf12e6cbafc6813811e9cf7260f259 -->
+
+### Static, soft and capsule sun shadows
 
 - Enable `staticSunShadow` to reuse static depth and inspect `staticCasters` on each cascade. Set `softShadows` from High to soften distant shadows or `capsuleShadows` from Medium to ground posed figures. All three are off in every preset.
 

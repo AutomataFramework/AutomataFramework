@@ -39,7 +39,7 @@ const switches = {
   paletteTable: [false, true],
   ditherFades: [false, true],
   post: ['screen', 'film'],
-  antiAliasing: ['off', 'fast', 'temporal'],
+  antiAliasing: ['off', 'fast', 'temporal', 'edges'],
   ambientOcclusion: ['off', 'half'],
   edges: [false, true],
   bloom: [0, 2],

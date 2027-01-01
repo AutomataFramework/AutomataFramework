@@ -1,3 +1,4 @@
+import { chromaticAberration, lensFlare, strongDeband } from '../../packages/3d/src/shaders/screen/lens.ts'
 import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
 import { depthFloor, ground } from '../../packages/3d/src/particles/compute/collide.ts'
 import { heightPicture } from '../../packages/3d/src/built-scene/height.ts'
@@ -106,6 +107,9 @@ const step: Omit<Module, 'source'> = {
 export const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
+  chromaticAberration: { source: chromaticAberration, ...step },
+  lensFlare: { source: lensFlare, ...step },
+  strongDeband: { source: strongDeband, ...step },
   grade: { source: grade, ...step },
   colourMatrix: { source: colourMatrix, ...step },
   paletteGrid: { source: paletteGrid, ...step },

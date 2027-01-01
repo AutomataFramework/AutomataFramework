@@ -151,6 +151,8 @@
   "3d/tests/engine/grid-board.spec.ts / webgpu aligns snapped motion, ordered coverage and palette output",
   "3d/tests/engine/lamp-faces.spec.ts / webgl2 shadows only receivers behind the blocker on each lamp face",
   "3d/tests/engine/lamp-faces.spec.ts / webgpu shadows only receivers behind the blocker on each lamp face",
+  "3d/tests/engine/lens-filters-board.spec.ts / webgl2 lens filters preserve neutral frames and change all three lights when enabled",
+  "3d/tests/engine/lens-filters-board.spec.ts / webgpu lens filters preserve neutral frames and change all three lights when enabled",
   "3d/tests/engine/lightmap-filter-board.spec.ts / webgl2 smooths baked shadow edges in physical, retro and painted lighting",
   "3d/tests/engine/lightmap-filter-board.spec.ts / webgpu smooths baked shadow edges in physical, retro and painted lighting",
   "3d/tests/engine/material-passes-board.spec.ts / webgl2 modern draws a hull, occluded silhouette and shared flash",

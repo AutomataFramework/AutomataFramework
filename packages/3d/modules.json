@@ -133,6 +133,7 @@
   "light-volumes",
   "render-graph/stages",
   "look-definition",
+  "lens/filters",
   "filters",
   "stage/pipelines",
   "stage/pipeline-select",

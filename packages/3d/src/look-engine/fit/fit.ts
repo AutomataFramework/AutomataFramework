@@ -9,6 +9,10 @@ export function fit(gpu: RenderType<'gpu'>, passes: PassSettings, shading: LookF
   const result = fitLater(gpu, passes)
   const { passes: fitted } = result
   const lowered: LoweredPass[] = [...result.lowered]
+  if (passes.antiAliasing === 'edges' && !floatTargets(gpu)) {
+    fitted.antiAliasing = 'off'
+    lowered.push({ pass: 'antiAliasing', from: 'edges', to: 'off', reason: 'Edge weights need half-float targets.' })
+  }
   // WebGL2 physical lighting already selects the eight-bit Low presenter.
   if (shading !== 'physical' || gpu.api === 'webgpu') {
     const needsFloat =
@@ -26,6 +30,7 @@ export function fit(gpu: RenderType<'gpu'>, passes: PassSettings, shading: LookF
   }
   for (const pass of Object.keys(qualityPresets.low) as (keyof typeof passes)[]) {
     if (Object.hasOwn(laterDefaults, pass)) continue
+    if (pass === 'antiAliasing' && (passes.antiAliasing === 'edges' || passes.antiAliasing === 'off')) continue
     if (pass === 'shadowTaps' && passes.softShadows) continue
     if (pass === 'specularOcclusion' && passes.specularAntiAliasing) continue
     if (pass === 'bloom' && passes.post === 'screen') continue

@@ -28,6 +28,10 @@ function forward(name: Kind) {
     name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
   features.push('REFLECTIVE', ...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
+  if (name === 'scene') {
+    features.push('LOCAL_PROBES')
+    inputs.push({ name: 'reflectionCubes', type: 'texture', feature: 'LOCAL_PROBES' })
+  }
   if (name === 'mesh') {
     inputs.push(growth)
     features.push(growth.feature)

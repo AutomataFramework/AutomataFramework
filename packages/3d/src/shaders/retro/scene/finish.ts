@@ -18,13 +18,14 @@ export const finishSurface = (
   view: Triple,
   roughness?: Scalar,
   access?: Scalar,
+  local?: Triple,
 ) =>
   Fn(() => {
     const { draw, lights, record } = data
     const sceneDraw = retroSceneSlots(draw)
     const ray = reflect(view.negate(), normal).toVar()
     const cosine = dot(normal, view)
-    const environment = skyReflection(ray, atmosphereSlots(draw).fog.rgb, sceneDraw.skyTop)
+    const environment = local ?? skyReflection(ray, atmosphereSlots(draw).fog.rgb, sceneDraw.skyTop)
     const sky = access ? environment.mul(access) : environment
     const width = roughness?.pow2().mul(48).add(1)
     const glints = () => {

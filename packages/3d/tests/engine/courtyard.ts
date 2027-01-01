@@ -1,3 +1,4 @@
+import type { LightField } from '../../src/light/field.ts'
 import { projection } from '../../src/cameras/camera.ts'
 import { createLook, vintage, modern, type LookControls } from '../../src/look.ts'
 import { definitionOf } from '../../src/look-definition/definition.ts'
@@ -40,11 +41,16 @@ export function picture(bytes: Uint8Array) {
   }
 }
 
-export async function courtyard(owner: RenderOwner, files?: Appearance, scene = room('dusk-exterior', false)) {
+export async function courtyard(
+  owner: RenderOwner,
+  files?: Appearance,
+  scene = room('dusk-exterior', false),
+  lightField?: LightField,
+) {
   const { built, lamps } = scene
   built.surfaces.materials.glow!.emissiveStrength = 6
   const graph = graphView(owner, [], () => 0)
-  const options = { lamps, time: () => 0 }
+  const options = { ...(lightField && { lightField }), lamps, time: () => 0 }
   let studioControls: LookControls
   const grid = createLook(vintage, options),
     studio = createLook(modern, {

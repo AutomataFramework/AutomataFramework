@@ -98,6 +98,7 @@ const sceneParts = new Set([
   'scene/paint',
   'scene/volumes',
   'scene/placed',
+  'reflections/probes',
   'rig',
   'rig-fit',
   'pose',

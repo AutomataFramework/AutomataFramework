@@ -39,20 +39,17 @@ export const settings = z.object({
 export type LightOptions = z.input<typeof settings>
 type Settings = z.output<typeof settings> & { transmit?: ReturnType<typeof transmission> | undefined }
 
-function vector3D(): Vector3D {
-  return { x: 0, y: 0, z: 0 }
-}
+type CubeRay = { ray: Vector3D; colours: Map<number, readonly number[]> }
+const vector3D = (): Vector3D => ({ x: 0, y: 0, z: 0 })
 
-function next(value: number) {
-  return (Math.imul(value, 1664525) + 1013904223) | 0
-}
+const next = (value: number) => (Math.imul(value, 1664525) + 1013904223) | 0
 
 export function probeTracer(cast: Occlusion, options: Settings, key: Settings['sunKeys'][number], surface?: Vector3D) {
   const result = new Float64Array(surface ? 3 : 27)
   const basis = new Float64Array(9)
   const sunRay = normalize3D(key.direction)
   const [primary, bounce, lampRay] = [vector3D(), vector3D(), vector3D()]
-  const hit = { normal: vector3D(), position3D: vector3D(), distance: 0 }
+  const hit: NonNullable<ReturnType<Occlusion>> = { normal: vector3D(), position3D: vector3D(), distance: 0 }
   const shadow = cast.shadow ?? ((origin: Vector3D, ray: Vector3D, limit: number) => !!cast(origin, ray, limit))
   let seed = 0,
     red = 0,
@@ -159,7 +156,7 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
     green = visible ? key.sky[1] : 0
     blue = visible ? key.sky[2] : 0
   }
-  function gather(origin: Vector3D, ray: Vector3D, remaining: number) {
+  function gather(origin: Vector3D, ray: Vector3D, remaining: number, colours?: Map<number, readonly number[]>) {
     if (!remaining) return sky(ray.y > 0 && !shadow(origin, ray, Infinity))
     const found = cast.closest ? (cast.closest(origin, ray, hit) ? hit : undefined) : cast(origin, ray)
     if (!found) return sky(ray.y > 0)
@@ -168,21 +165,27 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
     point.x = position3D.x + normal.x * 1e-5
     point.y = position3D.y + normal.y * 1e-5
     point.z = position3D.z + normal.z * 1e-5
+    const albedo = colours?.get(found.face!)
     direct(point, normal)
     const r = red,
       g = green,
       b = blue
     random(bounce, normal)
-    gather(point, bounce, remaining - 1)
-    red = 0.6 * (r + red)
-    green = 0.6 * (g + green)
-    blue = 0.6 * (b + blue)
+    gather(point, bounce, remaining - 1, colours)
+    red = (albedo?.[0] ?? 0.6) * (r + red)
+    green = (albedo?.[1] ?? 0.6) * (g + green)
+    blue = (albedo?.[2] ?? 0.6) * (b + blue)
   }
   // The caller consumes the result before tracing another texel.
-  return (position3D: Vector3D, index: number, directSun?: Float64Array) => {
+  return (position3D: Vector3D, index: number, directSun?: Float64Array, cube?: CubeRay) => {
     // Flipping the sign bit commutes with the odd LCG multiplier. Signed
     // coordinates then give the same [-1, 1) samples without unsigned conversion.
     seed = (options.seed + Math.imul(index, sampleHashMultiplier)) ^ signBitMask
+    if (cube) {
+      gather(position3D, cube.ray, 2, cube.colours)
+      result.set([red, green, blue])
+      return result.subarray(0, 3)
+    }
     result.fill(0)
     direct(position3D, undefined, directSun)
     for (let sample = 0; sample < options.samples; sample++) {

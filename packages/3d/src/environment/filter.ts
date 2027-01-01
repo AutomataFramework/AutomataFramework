@@ -1,4 +1,4 @@
-import type { GpuTexture, RenderOwner } from '@automataframework/core/render'
+import type { GpuTexture, RenderOwner, InputValue, ShaderSource } from '@automataframework/core/render'
 import { floatTargets } from '../appearance/later/passes.ts'
 import { attachment } from '../geometry/attachment.ts'
 import { backends, pictures, type Settings, type EnvironmentMap } from './loaders.ts'
@@ -60,5 +60,24 @@ export function environmentLight(owner: RenderOwner) {
       last = settings
     }
     return light
+  }
+}
+
+export function bindReflections(
+  surface: { source: ShaderSource; features?: string[]; inputs: Record<string, InputValue> },
+  light: ReturnType<typeof binding>,
+  mode: string | undefined,
+  field: { reflectionProbes?: Float32Array } | undefined,
+  records: (data: Float32Array) => GpuTexture,
+) {
+  const { source, features, inputs } = surface
+  if (light && source.features.includes('IBL')) {
+    features?.push(...light.features)
+    Object.assign(inputs, light.inputs)
+  }
+  const cubes = field?.reflectionProbes
+  if (cubes && source.features.includes('LOCAL_PROBES') && (mode === 'probes' || mode === 'screen')) {
+    features?.push('LOCAL_PROBES')
+    inputs.reflectionCubes = records(cubes)
   }
 }

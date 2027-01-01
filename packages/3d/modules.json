@@ -49,6 +49,8 @@
   "look-engine/fit",
   "uniform-layout",
   "shaders/shared",
+  "reflections/probes",
+  "shaders/shared/probes",
   "shaders/shared/shadows",
   "shaders/shared/sprite",
   "shaders/shared/deform",

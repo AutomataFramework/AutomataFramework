@@ -1,3 +1,4 @@
+import { readLightField } from '../../packages/3d/src/light/field.ts'
 import { coarseBakeProfile } from '../../packages/world-builder/src/environment/build.ts'
 import { afterEach, expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
@@ -214,6 +215,7 @@ test('absent means equal bytes for every baked example, including props and the 
       expect(result.ok, path).toBe(true)
     }
     const bytes = readFileSync(join(cwd, 'public', ...parts))
+    expect(readLightField(bytes).reflectionProbes, path).toBeUndefined()
     expect(bake(path, bytes), path).toEqual({ digest: digests[path], stamps: stamps[path] })
   }
 }, 120000)

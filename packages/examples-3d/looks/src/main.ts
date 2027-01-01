@@ -41,7 +41,10 @@ async function start() {
 
   const contactPools = feet.map((point) => contactPool(point))
   const built = async (name: string) => new Uint8Array(await (await read('built/courtyard/' + name)).arrayBuffer())
-  const lightField = studio.readLightField(await built('light.bin'))
+  const probes = query.get('reflections') === 'probes'
+  const lightField = studio.readLightField(
+    probes ? new Uint8Array(await (await read('probe-room/light.bin')).arrayBuffer()) : await built('light.bin'),
+  )
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   type Fixture = [Parameters<typeof vintageBox>[0], number, number, number, number, number, number]
   const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
@@ -99,13 +102,14 @@ async function start() {
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
     const reflections = query.get('reflections') === 'screen'
     const volumes = query.get('volumes') === '1'
-    if (seams || distance || volumes || specular || reflections) {
+    if (seams || distance || volumes || specular || probes || reflections) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
         if (tier !== 'low' && (specular === 'aa' || specular === 'bent')) {
           level.specularAntiAliasing = true
           level.specularOcclusion = specular === 'bent'
         }
+        if (probes && tier !== 'low') level.reflections = 'probes'
         if (reflections && (tier === 'high' || tier === 'ultra')) level.reflections = 'screen'
         if (volumes) level.fogVolumes = tier === 'low' ? 2 : 3
         if (seams) level.outlineSeams = true

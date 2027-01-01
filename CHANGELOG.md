@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Baked reflection probes
+
+- Place a `reflectionProbe3D` in a room and rebuild its environment to capture local reflections. Choose `probes` from Medium quality or `screen` from High to keep local reflections on ray misses.
+- Without float render targets, screen reflections now fall back to probes. Scenes without probes keep their original light files.
+
+<!-- Public API: cc8d827c41067072eea7154bec670cea51ad2c070a6c24bcf6931250836f071b -->
+
 ### Volumes of light
 
 - Add `lightVolume3D` to a scene object for a beam or cone along local -Y or a camera-facing halo. Set `door` to hide it when a door or partition closes. Sector presentation updates closed boxes automatically. Custom renderers can call `setClosedBoxes3D`.

@@ -1,6 +1,6 @@
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
-import { environmentLight } from '../../environment/filter.ts'
+import { bindReflections, environmentLight } from '../../environment/filter.ts'
 import { environmentSky } from '../../clouds/environment.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
@@ -104,10 +104,7 @@ export function physicalStages(
   function bind(command: Command3D) {
     const surface = cache.bind(command)
     const { inputs } = surface
-    if (imageLight && surface.source.features.includes('IBL')) {
-      surface.features?.push(...imageLight.features)
-      Object.assign(inputs, imageLight.inputs)
-    }
+    bindReflections(surface, imageLight, passes.reflections, settings.lightField, cache.records)
     if (geometryGrid) surface.features?.push(...geometryGrid.flags(surface.source.features))
     if (command.shader === forward.scene && bicubicLightmap(command.atlas, passes))
       surface.features?.push('BICUBIC_LIGHTMAP')

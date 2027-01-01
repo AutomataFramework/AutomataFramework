@@ -24,8 +24,15 @@ test('screen reflections need float targets, while the other choices remain dist
     const request = { ...qualityPresets.high, reflections: 'screen' as const }
     for (const gpu of [webgpu, capable]) expect(look.fit(gpu, request).passes.reflections).toBe('screen')
     const { passes: fitted, lowered } = look.fit(webgl2, request)
-    expect(fitted.reflections).toBe('off')
-    expect(lowered).toContainEqual(expect.objectContaining({ pass: 'reflections', from: 'screen', to: 'off' }))
+    expect(fitted.reflections).toBe('probes')
+    expect(lowered).toContainEqual(
+      expect.objectContaining({
+        pass: 'reflections',
+        from: 'screen',
+        to: 'probes',
+        reason: expect.stringContaining('float targets'),
+      }),
+    )
     for (const reflections of ['probes', 'planar'] as const)
       expect(look.fit(webgl2, { ...request, reflections }).passes.reflections).toBe(reflections)
   }

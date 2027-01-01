@@ -13,7 +13,7 @@ export function passNotes3D(
   const column = look.lighting === 'plain' ? 'plain' : 'engine'
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
-  if (column === 'engine' && (passes.reflections === 'probes' || passes.reflections === 'planar'))
+  if (column === 'engine' && passes.reflections === 'planar')
     omitted.reflections = {
       node: passes.reflections + '-reflections',
       reason: 'Using environment light until the selected reflection pass is available.',

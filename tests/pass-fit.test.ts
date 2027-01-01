@@ -38,7 +38,9 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'lightmapFilter',
     'detailLevels',
+    'specularAntiAliasing',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',
@@ -118,6 +120,16 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
     expect(schema.safeParse({ sky: 'scattering' }).success).toBe(tier !== 'low')
     expect(schema.safeParse({ sky: 'unknown' }).success).toBe(false)
   })
+
+test('both backends keep the requested filter in all lit modes', () => {
+  for (const lighting of ['retro', 'painted', 'physical'] as const) {
+    const look = createLook({ ...(lighting === 'physical' ? modern : vintage), lighting })
+    for (const gpu of [webgpu, webgl2])
+      expect(look.fit(gpu, { ...look.start.passes.medium, lightmapFilter: 'bicubic' }).passes.lightmapFilter).toBe(
+        'bicubic',
+      )
+  }
+})
 
 test('only missing float targets lower scattering to the gradient', () => {
   const requested = { ...qualityPresets.medium, sky: 'scattering' } as const

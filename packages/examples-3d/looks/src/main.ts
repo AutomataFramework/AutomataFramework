@@ -91,16 +91,21 @@ async function start() {
     }
     if (controls.active() !== 'plain' && query.get('grid') === '1')
       stage.setLook3D({ vertexSnap: 120, affineWarp: 0.75, ditherFades: true })
+    const specular = query.get('specular')
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
     const scattering = query.get('sky') === 'scattering'
     const clouds = query.get('clouds')
     const fog = query.get('fog')
     const volumes = query.get('volumes') === '1'
-    if (seams || distance || scattering || clouds || fog || volumes) {
+    if (seams || distance || scattering || clouds || fog || volumes || specular) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
         if (tier !== 'low') {
+          if (specular === 'aa' || specular === 'bent') {
+            level.specularAntiAliasing = true
+            level.specularOcclusion = specular === 'bent'
+          }
           if (scattering) level.sky = 'scattering'
           if (clouds === 'layer' || clouds === 'volume') level.clouds = tier === 'medium' ? 'layer' : clouds
           if (fog === 'froxel') level.volumetricFog = 'froxel'

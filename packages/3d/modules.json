@@ -54,6 +54,7 @@
   "shaders/shared/deform",
   "shaders/figure-surface",
   "shaders/surface",
+  "shaders/surface/specular",
   "shaders/geometry",
   "shaders/encode",
   "shaders/splat",

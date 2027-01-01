@@ -61,7 +61,6 @@ export function lookState(entry: Open) {
   if (owner) pending.set(owner, { state, retro })
   return state
 }
-
 function retroSun(light: Extract<Light, { type: 'sun' }>, lightKey: string): Sun {
   return {
     direction3D: light.direction3D,
@@ -95,15 +94,12 @@ function createState(entry: Open): Runtime {
   let gridSun: RetroSettings['sun']
   let textures: LookSettings['textures'] = 'source'
   let filmTextures: LookSettings['textures'] | undefined
-
   async function bake() {
     const current = ++revision
-    const { lightField, bakedMeshes } = physical
-    let maps = bakedMeshes
+    let { lightField, bakedMeshes: maps } = physical
     if (!maps && lightField?.lightmaps && scene) maps = await studio!.regionLightmaps(lightField, scene.meshes)
     if (current !== revision) return
-    if (maps) film.bakedMeshes = maps
-    else delete film.bakedMeshes
+    film.bakedMeshes = maps
     version++
   }
   function materialsFor(mode: LookSettings['textures'] | undefined) {
@@ -116,6 +112,7 @@ function createState(entry: Open): Runtime {
     mode === 'palette' ? { ...retro.textures, ...retro.palette } : (retro.textures ?? {})
   async function update(changes: Changes) {
     if (changes.retro) {
+      if ('lightmap' in changes.retro || 'bakedMeshes' in changes.retro) version++
       Object.assign(retro, changes.retro)
       Object.assign(grid, changes.retro)
       if (changes.retro.sun) gridSun = changes.retro.sun
@@ -282,8 +279,11 @@ function createState(entry: Open): Runtime {
       assets = undefined
     },
     splatLod: () => (lighting === 'retro' ? grid : film).splatLod,
-    revision: () =>
-      lighting === 'retro' ? shadowCount(grid.staged ?? grid.pointLights, currentFrame?.passes.localShadows) : version,
+    revision() {
+      if (lighting === 'physical') return version
+      const limit = currentFrame?.passes.localShadows ?? 0
+      return version * (limit + 1) + shadowCount(grid.staged ?? grid.pointLights, limit)
+    },
     prepareLights(place) {
       const points = lighting === 'retro' ? retro.pointLights : physical.points
       lamps[lighting].owned = points?.length ?? 0

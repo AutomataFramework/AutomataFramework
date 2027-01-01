@@ -24,11 +24,13 @@ export function prepareMaterial3D(
   mesh: BuiltMesh,
   file?: Material,
   pictures?: Readonly<Record<string, TextureSource>>,
+  baked?: Command3D['baked'],
 ) {
   file ??= { ...stockMaterial(mesh.material), maps: {} }
   const surface = retroSurface(mesh, file, pictures)
   return {
     owner: mesh.owner,
+    baked,
     ...surface,
     alpha: file.opacity,
     glowRegion: surface.material.glow || surface.material.transparent ? paneRegion3D(mesh.uv) : undefined,
@@ -88,7 +90,7 @@ export function passes3D(surfaces: Surface[], settings: RetroSettings) {
         data[retroSceneOffset.emissiveReflection] = settings.atmosphere.emissiveReflection ?? 1
       }
       const blend = material.transparent || alpha < 1
-      const command = { shader: scene3D, vertices, image, maps, data, blend }
+      const command = { shader: scene3D, vertices, image, maps, data, blend, baked: surface.baked }
       if (command.blend) clear.push({ centre, command })
       else draw(command)
     }

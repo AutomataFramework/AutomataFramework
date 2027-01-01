@@ -28,6 +28,13 @@ async function start() {
   const query = new URLSearchParams(location.search)
   const engine = engineControls(query)
   const reflections = query.get('reflections')
+  const recipes = ['outline-hull', 'outline-through-wall', 'hit-flash', 'rim-highlight', 'x-ray']
+  const requested = query.get('recipe') ?? ''
+  const recipe =
+    query.get('station') === 'material-recipes'
+      ? (recipes.find((name) => name === requested) ?? 'outline-hull')
+      : undefined
+  const recipeStrength = query.get('strength') === '0' ? 0 : 1
   const comparing = query.get('station') === 'one-engine'
   const vertexLight = query.get('lighting') ?? query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
@@ -38,7 +45,7 @@ async function start() {
   let edges = query.get('edges') === '1'
   let splat = query.get('surface') === 'splat'
   const figures = ['watchman-figure', 'keeper-figure']
-  const feet = [at(3.4, 0, 3.58), at(4.58, 0, 3.82)]
+  const feet = recipe ? [at(3.4, 0, 4.3), at(4.58, 0, 3.1)] : [at(3.4, 0, 3.58), at(4.58, 0, 3.82)]
 
   const contactPools = feet.map((point) => contactPool(point))
   const built = async (name: string) => new Uint8Array(await (await read('built/courtyard/' + name)).arrayBuffer())
@@ -95,19 +102,23 @@ async function start() {
     }
     if (controls.active() !== 'plain' && query.get('grid') === '1')
       stage.setLook3D({ vertexSnap: 120, affineWarp: 0.75, ditherFades: true })
+    const globalLight = query.get('globalLight')
     const specular = query.get('specular')
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
     const volumes = query.get('volumes') === '1'
     const culling = query.get('gpuCulling') === '1'
-    if (seams || distance || volumes || specular || reflections || culling) {
+    if (recipe || seams || distance || volumes || specular || reflections || globalLight || culling) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
         if (tier !== 'low' && culling) level.gpuCulling = true
+        if ((tier === 'high' || tier === 'ultra') && (globalLight === 'probes' || globalLight === 'screen'))
+          level.globalLight = tier === 'high' ? 'probes' : globalLight
         if (tier !== 'low' && (specular === 'aa' || specular === 'bent')) {
           level.specularAntiAliasing = true
           level.specularOcclusion = specular === 'bent'
         }
+        if (recipe) level.materialPasses = requested === 'off' ? 0 : 1
         if (tier === 'high' || tier === 'ultra') {
           if (reflections === 'screen' || reflections === 'planar') level.reflections = reflections
           if (reflections === 'planar') level.views = 1
@@ -155,7 +166,7 @@ async function start() {
       kinds: [],
       versions: [],
       start(_, simulation) {
-        if (background === undefined) Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
+        if (!recipe && background === undefined) Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
         if (background === undefined && reflections === 'planar')
           studio.changeObject3D(simulation, 'mist-sphere', {
             position3D: { x: 4, y: 1.25, z: 2.45 },
@@ -214,11 +225,20 @@ async function start() {
             const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
             const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
             studio.camera(renderer, { position3D, target3D, near: 0.1, far: 35 })
+            if (recipe)
+              studio.drawBox(renderer, {
+                position3D: at(4, 0.62, 3.7),
+                scale3D: at(2.6, 1.24, 0.12),
+                color: '#526579',
+                owner: 60000,
+              })
             const poses = [...simulation.query(scene.pose)]
             for (const [i, id] of figures.entries())
-              if (!background || i)
+              if (recipe || !background || i)
                 studio.drawFigure(renderer, id + (live && splat ? '-splat' : ''), poses[i]!.get(scene.pose)!, {
                   owner: 60001 + i,
+                  ...(recipe &&
+                    !splat && { material: recipe, instanceUniforms: { 0: recipeStrength, 1: recipeStrength } }),
                 })
           },
         ],

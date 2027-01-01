@@ -1,3 +1,4 @@
+import { screenLight } from '../../global-light/screen/bounce.ts'
 import { lateCards } from '../late.ts'
 import { finishScreen } from '../finish.ts'
 import { physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
@@ -41,8 +42,9 @@ export function screenPost(
   const scale = ambient === 'half' ? 0.5 : 1
   const gridSizes = gridLines && (settings.edges || ambient !== 'off') ? new Float32Array(4) : undefined
   const sizes = gridSizes ? { grid: gridSizes } : {}
-  const picture = settings.edges || ambient !== 'off' ? 'finished' : image
   const finish: RenderNode[] = []
+  image = screenLight(owner, passes, finish, image, orthographic)
+  const picture = settings.edges || ambient !== 'off' ? 'finished' : image
   if (ambient !== 'off') {
     targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
     finish.push(

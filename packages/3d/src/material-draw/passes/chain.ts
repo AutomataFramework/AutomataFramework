@@ -2,7 +2,7 @@ import type { InputValue, ShaderSource } from '@automataframework/core/render'
 import { attachment } from '../../geometry/attachment.ts'
 import type { Batch } from '../../geometry/batches.ts'
 import type { DrawList } from '../../draw/list.ts'
-import type { Material } from '../../materials/material.ts'
+import { hasPass, type Material } from '../../materials/material.ts'
 import { linkedSurface } from '../../surfaces/finishes.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
 
@@ -40,17 +40,12 @@ export function expandPasses(list: DrawList, entries: Library, limit: number, bu
   const originals = groups.map((group) => group.draws)
   function expand(batch: Batch) {
     const first = batch.material && entries.get(batch.material)
-    if (!first || spriteBatch.get(batch) || batch.geometry.shadowOnly) return batch
+    if (!first || spriteBatch.get(batch) || batch.geometry.shadowOnly || batch.geometry.program?.pass === 'splat')
+      return batch
     const { material } = first
     const result = materialChain(entries, first, Math.min(remaining, limit))
     dropped ||= result.dropped
-    if (
-      result.chain.length === 1 &&
-      !material.grow &&
-      !material.depth &&
-      (!material.faces || material.faces === 'front')
-    )
-      return batch
+    if (result.chain.length === 1 && !hasPass(material)) return batch
     remaining -= result.chain.length - 1
     const order = result.chain.some((item) => item.material.stencil) ? (material.stencil?.order ?? 0) : undefined
     const block = new Float32Array(16)

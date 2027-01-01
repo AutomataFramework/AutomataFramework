@@ -8,9 +8,10 @@ import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
 const planar = (line: string) => line.includes(' | planar mirror | ')
+const overlay = (line: string) => line.includes(' | PASS_COLOUR | ')
 const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
-  / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
+  / \| (SCREEN_ALBEDO|GLOBAL_PROBES|SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
     line,
   )
 const geometryProgram = (line: string) => / \| (DETAIL_MASK|WIND|visibility cull) \| /.test(line)
@@ -119,12 +120,15 @@ if (mode === '--planar' && output) {
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
+      check('shaders-m4b-4', programs.filter(overlay))
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
       const volumes = effects.filter((line) => line.includes(' | light volume '))
       check('shaders-m4b-7', [...volumes, ...programs.filter(particle)])
       check('shaders-m4b-5', programs.filter(planar))
       check('shaders-m4b-3', programs.filter(geometryProgram))
-      const existing = programs.filter((line) => !geometryProgram(line) && !particle(line) && !planar(line))
+      const existing = programs.filter(
+        (line) => !geometryProgram(line) && !particle(line) && !planar(line) && !overlay(line),
+      )
       check('shaders-m4b-2', existing.filter(lightingProgram))
       const previousPrograms = existing.filter((line) => !lightingProgram(line))
       check('shaders-unify', previousPrograms.filter(unifiedProgram))

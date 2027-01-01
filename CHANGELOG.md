@@ -6,7 +6,20 @@
 
 - Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.
 
-<!-- Public API: 78c9257f0211157ebdca33f9237991a96abbfab01222fbd62d25d757697f388d -->
+<!-- Public API: 3de6e949424f21f0a68975a87708c3707ebef582ac684fcb4a082c58983f82c1 -->
+
+### Five 3D material recipes
+
+- Try `outline-hull`, `outline-through-wall`, `hit-flash`, `rim-highlight` and `x-ray` at `/looks/?station=material-recipes`. Set `recipe` to choose one.
+- A mesh material can now draw a flat `overlay` with optional additive blending, a Fresnel rim and an instance strength slot. Hit flashes read slot 0 and rim highlights read slot 1. Existing materials keep their shading.
+
+<!-- Public API: 240fe64d1215f1d7ca8ab8b84d82951a27f8a3f531a49410c204afe82d833c26 -->
+
+### Global light
+
+- Set `globalLight` to `probes` on High or Ultra to sample the baked light field per pixel. Ultra also offers `screen` for colour bleed from nearby surfaces. It falls back to probes unless WebGPU can render to `rg11b10ufloat`. All presets keep `baked` by default.
+
+<!-- Public API: 1a71216a3832d4c754621bbb573256265145caa2f23f7cc556458a0509f0ef32 -->
 
 ### Grass and foliage
 

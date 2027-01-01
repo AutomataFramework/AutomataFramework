@@ -42,6 +42,19 @@ const schema = z.strictObject({
   ),
   faces: field(z.enum(['front', 'back', 'both']).default('front'), { label: 'Faces' }),
   stencil: stencil.optional(),
+  overlay: field(
+    z
+      .strictObject({
+        blend: field(z.enum(['none', 'add']).default('none'), { label: 'Blend' }),
+        strengthSlot: field(z.int().min(0).max(15).optional(), {
+          label: 'Strength slot',
+          unitless: 'Instance uniform index',
+        }),
+        fresnel: field(z.boolean().default(false), { label: 'Fresnel rim' }),
+      })
+      .optional(),
+    { label: 'Flat colour overlay' },
+  ),
   afterFinish: field(z.boolean().optional(), { label: 'Draw after the finish' }),
   shading,
   ...envelope('material3D', 1, id),
@@ -78,6 +91,10 @@ export type Material = Omit<
   linearColour?: LinearColour | undefined
   repeat: readonly [number, number]
   params?: Readonly<Record<string, Json>> | undefined
+}
+
+export function hasPass(file: Material) {
+  return !!(file.grow || file.depth || file.overlay || (file.faces && file.faces !== 'front'))
 }
 
 /** Defines the material content kind. */

@@ -27,9 +27,9 @@ test('only probes report a pending reflection pass under engine lighting', () =>
   }
 })
 
-test('only plain leaves culling, particles and grass unread', () => {
+test('only plain leaves global light, culling, particles and grass unread', () => {
   for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
-    const settings = { gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 }
+    const settings = { globalLight: 'probes' as const, gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 }
     const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, ...settings })
     for (const key of Object.keys(settings)) expect(notes.unread.includes(key), key).toBe(lighting === 'plain')
   }

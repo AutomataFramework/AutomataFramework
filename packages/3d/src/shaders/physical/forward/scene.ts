@@ -1,3 +1,4 @@
+import { globalProbeLight } from '../../surface/probes.ts'
 import { sampleLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint, widenSpecular } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -84,13 +85,16 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const mode = sceneDraw.lightingMode
   const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
   const texel = imageAt(context.input, 'picture').sample(uv)
+  const perPixel = context.choice.features.includes('GLOBAL_PROBES')
   const ambient = mode.equal(lightingMode.probes).select(sky.xyz, baked.mul(ao))
+  const albedo = context.choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
     // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
     const pigment = texel.toVar()
     const footprint = footprintOf(uv).toVar()
     const flat = wornLinearColour(sceneDraw.albedo.mul(pigment.rgb), uv, footprint, draw(mapRows.surface.index).w)
     const base = wetColour(maps.enabled.select(maps.colour(sceneDraw.albedo), flat).max(0), wet.w).toVar()
+    albedo?.assign(base.mul(sceneDraw.metallic.oneMinus()))
     const fragmentNormal = surfaceNormal.toVar()
     const reflectionNormal = specular?.direction.toVar()
     const glassRoughness = filter ? widenSpecular(float(0.05), fragmentNormal).toVar() : undefined
@@ -120,7 +124,8 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
         : undefined,
       normal: fragmentNormal,
       point,
-      ambient,
+      perPixel,
+      ambient: perPixel ? globalProbeLight(context, point, axis, sky.x) : ambient,
       corners: cornerOcclusion(context.choice.features),
       mode,
       sky: sky.x,
@@ -161,7 +166,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     })
     return output
   })()
-  return surfaceResult(context, data, {
+  const result = surfaceResult(context, data, {
     point,
     prior: point,
     normal: surfaceNormal,
@@ -170,6 +175,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     colour: colour.rgb,
     alpha: blend ? colour.a.mul(sceneDraw.opacity) : colour.a,
   })
+  return { ...result, albedo }
 }
 
 export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {

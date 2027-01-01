@@ -24,9 +24,24 @@ import copper from '../../presets/materials/copper.json' with { type: 'json' }
 import rubber from '../../presets/materials/rubber.json' with { type: 'json' }
 import enamel from '../../presets/materials/enamel.json' with { type: 'json' }
 
+import outlineHull from '../../presets/materials/outline-hull.json' with { type: 'json' }
+import outlineHullPass from '../../presets/materials/outline-hull-pass.json' with { type: 'json' }
+import outlineThroughWall from '../../presets/materials/outline-through-wall.json' with { type: 'json' }
+import outlineThroughWallPass from '../../presets/materials/outline-through-wall-pass.json' with { type: 'json' }
+import hitFlash from '../../presets/materials/hit-flash.json' with { type: 'json' }
+import hitFlashPass from '../../presets/materials/hit-flash-pass.json' with { type: 'json' }
+import rimHighlight from '../../presets/materials/rim-highlight.json' with { type: 'json' }
+import rimHighlightPass from '../../presets/materials/rim-highlight-pass.json' with { type: 'json' }
+import xRay from '../../presets/materials/x-ray.json' with { type: 'json' }
+import xRayPass from '../../presets/materials/x-ray-pass.json' with { type: 'json' }
+
+const first = { outlineHull, outlineThroughWall, hitFlash, rimHighlight, xRay }
+const linked = { outlineHullPass, outlineThroughWallPass, hitFlashPass, rimHighlightPass, xRayPass }
+export const recipes = Object.freeze(Object.values({ ...first, ...linked }))
 const walls = { brick, plaster, concrete, stucco, shutter, wood }
 const paving = { cobble, slate, stone, asphalt, tile }
-const presets = { ...walls, ...paving, iron, brass, canvas, fabric, glass, glow, steel, chrome, copper, rubber, enamel }
+const stock = { ...walls, ...paving, iron, brass, canvas, fabric, glass, glow, steel, chrome, copper, rubber, enamel }
+const presets = { ...stock, ...Object.fromEntries(recipes.map((file) => [file.id, file])) }
 export function stockMaterial(name?: string): Material {
   const key = name && Object.hasOwn(presets, name) ? (name as keyof typeof presets) : 'stone'
   return material.schema.parse(presets[key])

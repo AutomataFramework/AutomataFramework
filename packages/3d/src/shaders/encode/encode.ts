@@ -20,11 +20,11 @@ export function decodeDisplay(colour: Triple, exposure: Scalar) {
   return b.add(root).div(a.mul(2)).div(exposure.max(0.000001))
 }
 
-export function retroVelocity(context: ShaderContext, world: Triple) {
-  const project = (name: string) => {
-    const clip = (context.input(name) as Node<'mat4'>).mul(vec4(world, 1))
+export function retroVelocity(context: ShaderContext, world: Triple, prior = world) {
+  const project = (name: string, point: Triple) => {
+    const clip = (context.input(name) as Node<'mat4'>).mul(vec4(point, 1))
     return clip.xy.div(clip.w.max(0.0001))
   }
-  const delta = project('currentView').sub(project('priorView'))
+  const delta = project('currentView', world).sub(project('priorView', prior))
   return vec4(delta.mul(vec2(0.5, -0.5)), 0, 1)
 }

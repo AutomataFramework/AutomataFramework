@@ -81,7 +81,17 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
   }
 })
 
-test('atmosphere and particle overrides are read in every shading mode', () => {
+test('all engine modes read the coefficient count across global light settings', () => {
+  for (const lighting of ['retro', 'painted', 'physical'] as const) {
+    const preset = { ...lookPresets.vintage, lighting }
+    for (const globalLight of ['baked', 'probes', 'screen'] as const) {
+      const notes = passNotes3D(preset, { ...preset.passes.ultra, globalLight })
+      expect(notes.unread).not.toContain('lightFieldCoefficients')
+    }
+  }
+})
+
+test('atmosphere, global light, culling, particle and grass overrides are read in every shading mode', () => {
   for (const lighting of ['retro', 'painted', 'physical'] as const) {
     const preset = lighting === 'physical' ? lookPresets.modern : lookPresets.vintage
     const look = { ...preset, lighting }
@@ -92,9 +102,12 @@ test('atmosphere and particle overrides are read in every shading mode', () => {
       fogVolumes: 8,
       volumetricFog: 'froxel',
       clouds: 'volume',
+      globalLight: 'screen',
+      gpuCulling: true,
       gpuParticles: 4096,
+      grassBlades: 2000,
     } as const
-    const { unread, omitted } = passNotes3D(look, { ...preset.passes.high, ...settings })
+    const { unread, omitted } = passNotes3D(look, { ...preset.passes.ultra, ...settings })
     for (const setting of Object.keys(settings)) {
       expect(unread).not.toContain(setting)
       expect(omitted).not.toHaveProperty(setting)
@@ -169,14 +182,17 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
   }
   expect(passNotes3D({ ...settings, lighting: 'plain' }, mixed)).toEqual({
     unread: [
+      'gpuCulling',
       'detailLevels',
       'gpuParticles',
+      'grassBlades',
       'materialPasses',
       'fogVolumes',
       'reflections',
       'lightmapFilter',
       'specularAntiAliasing',
       'clouds',
+      'globalLight',
       'sky',
     ],
     omitted: {},

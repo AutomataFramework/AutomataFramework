@@ -29,6 +29,7 @@ export function sceneCommands3D(
   neutral: TextureSource,
   low: boolean,
   files?: BuiltScene['surfaces'],
+  perPixel = false,
 ) {
   const corners = shellCorners(meshes)
   const pigments = new Map<string, TextureSource>()
@@ -61,17 +62,19 @@ export function sceneCommands3D(
       }
     }
     if (mesh.probePivot3D && settings.lightField) {
-      const pivot = mesh.probePivot3D === 'vertices' || spansTwoMetres(mesh.positions) ? undefined : mesh.probePivot3D
       data[sceneOffset.lightingMode] = lightingMode.probes
-      for (let i = 0; i < mesh.sky.length; i++) {
-        const j = i * 3
-        const normal = { x: mesh.normals[j]!, y: mesh.normals[j + 1]!, z: mesh.normals[j + 2]! }
-        const point = pivot ?? { x: mesh.positions[j]!, y: mesh.positions[j + 1]!, z: mesh.positions[j + 2]! }
-        const rgb = irradianceAt(settings.lightField, point, normal)
-        vertices.set(
-          rgb.map((value) => value / Math.PI),
-          i * sceneVertex.stride + sceneVertex.skyOrIrradiance,
-        )
+      if (!perPixel) {
+        const pivot = mesh.probePivot3D === 'vertices' || spansTwoMetres(mesh.positions) ? undefined : mesh.probePivot3D
+        for (let i = 0; i < mesh.sky.length; i++) {
+          const j = i * 3
+          const normal = { x: mesh.normals[j]!, y: mesh.normals[j + 1]!, z: mesh.normals[j + 2]! }
+          const point = pivot ?? { x: mesh.positions[j]!, y: mesh.positions[j + 1]!, z: mesh.positions[j + 2]! }
+          const rgb = irradianceAt(settings.lightField, point, normal)
+          vertices.set(
+            rgb.map((value) => value / Math.PI),
+            i * sceneVertex.stride + sceneVertex.skyOrIrradiance,
+          )
+        }
       }
     }
     const { texture: image, baked } = material

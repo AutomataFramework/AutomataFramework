@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "hit-flash-pass",
+  "uid": "uid://5eqftt3q2ojg8",
+  "kind": "material3D",
+  "depth": {
+    "write": false
+  },
+  "overlay": {
+    "blend": "add",
+    "strengthSlot": 0
+  },
+  "shading": "unlit",
+  "colour": "#ffffff",
+  "linearColour": [1, 1, 1],
+  "roughness": 0.65,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {}
+}

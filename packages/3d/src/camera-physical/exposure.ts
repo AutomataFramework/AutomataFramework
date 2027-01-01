@@ -1,5 +1,6 @@
 import type { PhysicalCamera } from './schema.ts'
 
+/** Sets the reference exposure at one hundred thousand lux. */
 export const referenceEV = Math.log2(100000 / 2.5)
 
 /**

@@ -7,7 +7,6 @@ export type ExposureArea = { centre: Vector3D; radius: number; lux: number }
  * @param lux - Incident light in lux.
  */
 export const ev100 = (lux: number) => Math.log2(Math.max(0.01, lux) / 2.5)
-/** Sets the reference exposure at one hundred thousand lux. */
 export { referenceEV }
 export function areaExposure3D(eye: Vector3D, sun: number, areas: ExposureArea[] = []) {
   let lux = sun

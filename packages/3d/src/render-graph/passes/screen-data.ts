@@ -20,9 +20,11 @@ export function screenData3D(
   const data = new Float32Array(20 * floatsPerRow)
   gradeData3D(
     settings.grade ?? { sharpness: 0 },
-    { lessMotion: !!lessMotion, time, exposure },
+    { lessMotion: !!lessMotion, time, exposure: Math.min(1, exposure) },
     data.subarray(screenOffset.film),
   )
+  // With no tone mapping, lift midtones through inverse gamma to keep highlights in range.
+  if (exposure > 1) data[screenOffset.film + 12]! /= exposure
   data[screenOffset.toneMap] = -1
   data.set([0, 0, +bloom, 0])
   data.set(

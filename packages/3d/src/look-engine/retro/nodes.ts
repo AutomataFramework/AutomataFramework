@@ -175,18 +175,9 @@ export function retroStages(
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
         const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
-        if (
-          camera.projection.type === 'orthographic' &&
-          source.features.includes('ORTHOGRAPHIC') &&
-          !surfaceFeatures.includes('ORTHOGRAPHIC')
-        )
-          surfaceFeatures.push('ORTHOGRAPHIC')
-        if (
-          clouds &&
-          !surfaceFeatures.includes('UNLIT') &&
-          source.features.includes('CLOUD_SHADOW') &&
-          !surfaceFeatures.includes('CLOUD_SHADOW')
-        )
+        const accepts = (flag: string) => source.features.includes(flag) && !surfaceFeatures.includes(flag)
+        if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) surfaceFeatures.push('ORTHOGRAPHIC')
+        if (clouds && !surfaceFeatures.includes('UNLIT') && accepts('CLOUD_SHADOW'))
           surfaceFeatures.push('CLOUD_SHADOW')
         if (probe && source.features.includes('IBL')) {
           surfaceFeatures.push(...probe.features)

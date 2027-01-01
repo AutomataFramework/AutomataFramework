@@ -39,9 +39,9 @@ export const atmosphereFields = {
   environment: field(
     z
       .strictObject({
-        map: assetPath,
-        strength: z.number().min(0).max(16).default(1),
-        turn: z.number().min(0).max(360).default(0),
+        map: field(assetPath, { label: 'Panorama' }),
+        strength: field(z.number().min(0).max(16).default(1), { label: 'Strength', unitless: 'Light multiplier' }),
+        turn: field(z.number().min(0).max(360).default(0), { label: 'Turn', unit: 'degree' }),
       })
       .optional(),
     { label: 'Environment map' },

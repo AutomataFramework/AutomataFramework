@@ -1,4 +1,5 @@
 import { spotPictures } from '../../light/spots/pictures.ts'
+import { probeVolume } from '../../global-light/probes/volume.ts'
 import { ownerDraw } from '../../render-graph/order/owners.ts'
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
@@ -66,6 +67,7 @@ export function retroStages(
   lightmap?: (mesh: BuiltScene['meshes'][number]) => Command3D['baked'],
 ): RenderNode[] {
   const weather = surfaceWeather(owner)
+  const volume = probeVolume(owner, passes, settings.lightField)
   const light = environmentLight(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
@@ -109,7 +111,12 @@ export function retroStages(
           destination?.water ? 'water' : reflected ? 'reflected' : 'colour',
           destination?.water ? 'clear-and-water' : reflected ? 'reflection-blend' : 'forward',
         )
-  const outputs = destination?.outputs ?? ['owner']
+  const { outputs = ['owner'], features: solidFeatures = [] } = destination ?? {}
+  if (passes?.globalLight === 'screen') {
+    targets.add('albedo', { format: 'rg16float' })
+    outputs.splice(-1, 0, 'albedo')
+    solidFeatures.push('SCREEN_ALBEDO')
+  }
   const froxel = passes?.fogModel === 'height' && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
   const film = passes?.post === 'film'
   const linearSky = film && (passes.hdr || froxel)
@@ -145,7 +152,9 @@ export function retroStages(
       cache.begin()
       for (const pool of pools) pool.begin()
       const look = current?.()
-      const probe = light((look?.air ?? settings.atmosphere).environment)
+      const atmosphere = look?.air ?? settings.atmosphere
+      volume?.update(atmosphere.lightKey)
+      const probe = light(atmosphere.environment)
       const paint = paintFrame(look?.look)
       const time = settings.time?.() ?? 0
       weather(
@@ -182,15 +191,10 @@ export function retroStages(
           Object.assign(inputs, probe.inputs)
         }
         addSpecularFeatures(features, source, passes)
+        if (source === sceneShader) volume?.bind(features, inputs)
         const painted = paint(source.features, features, !!inputs.painted)
-        if (
-          !probe &&
-          passes?.sky === 'scattering' &&
-          !features.includes('PAINTED') &&
-          source !== rain &&
-          source.features.includes('SCATTERING_SKY')
-        )
-          features.push('SCATTERING_SKY')
+        const scattering = !probe && passes?.sky === 'scattering' && !features.includes('PAINTED')
+        if (scattering && source !== rain && accepts('SCATTERING_SKY')) features.push('SCATTERING_SKY')
         if (after && source.features.includes('LATE')) features.push('LATE')
         if (geometryGrid) features.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
@@ -209,7 +213,7 @@ export function retroStages(
         const stencil = command.batch && batchStencil.get(command.batch)
         for (const cull of paneSides(!after && source === sceneShader && draw[mapRows.transmission.x]! > 0)) {
           const shader = shadowSource(fog?.fogShader?.(source) ?? source, shadows.flags)
-          const output = destination ? (after || command.blend ? destination.linear : destination.features) : []
+          const output = after || command.blend ? (destination?.linear ?? []) : solidFeatures
           const choice = { features: ['RETRO', ...shadows.flags, ...features, ...output] }
           const program = owner.programs.program(
             shader,
@@ -230,13 +234,8 @@ export function retroStages(
             setInputs(mesh, valuesForDraw)
             if (!after && !command.blend) ownerDraw(owner, mesh, surface, valuesForDraw, shader, choice)
           }
-          if (
-            !after &&
-            views.length &&
-            castsShadow !== false &&
-            !command.blend &&
-            source.features.includes('DEPTH_ONLY')
-          ) {
+          const casterVisible = !after && views.length && castsShadow !== false && !command.blend
+          if (casterVisible && source.features.includes('DEPTH_ONLY')) {
             const depth = owner.programs.program(
               source,
               {
@@ -282,6 +281,7 @@ export function retroStages(
     },
     destroy() {
       spots.destroy()
+      volume?.destroy()
       shadows.destroy()
       for (const pool of pools) pool.destroy()
       backdrop?.material.dispose()

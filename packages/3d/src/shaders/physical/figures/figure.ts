@@ -1,3 +1,4 @@
+import { overlayColour } from '../../figure-surface/overlay.ts'
 import { windSway } from '../../surface/wind/wind.ts'
 import { growVertex } from '../../geometry/grow.ts'
 import { warp } from '../../geometry/grid.ts'
@@ -135,7 +136,7 @@ export function figureResult(
     ? lit.add(base.mul(splatTransmission(draw)).mul(normal.y.negate().max(0)).mul(lights.ambientStrength))
     : lit
   const rough = splat ? splatTransmission(draw).greaterThan(0).select(float(0), float(0.52)) : float(0.52)
-  return surfaceResult(context, data, {
+  const result = surfaceResult(context, data, {
     point,
     prior,
     normal,
@@ -143,6 +144,7 @@ export function figureResult(
     colour: finish ? colour.add(finish.emission) : colour,
     alpha,
   })
+  return { ...result, albedo: base }
 }
 export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: [
@@ -170,6 +172,8 @@ export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'buil
     const texel = imageAt(context.input, 'picture').sample(uv)
     const base = texel.rgb.mul(pigment)
     const result = figureResult(context, vertex, axis, base, false)
+    if (context.choice.features.includes('PASS_COLOUR'))
+      result.colour = overlayColour(context, axis, () => eyeDirection(data.draw, vertex.point, data.orthographic))
     if (context.choice.features.includes('CARD')) {
       const fade = glancingFade(normal, eyeDirection(data.draw, vertex.vertexPoint, data.orthographic))
       return { position, colour: vec4(result.colour.rgb, result.colour.a.mul(texel.a).mul(fade)) }

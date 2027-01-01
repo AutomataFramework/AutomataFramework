@@ -8,9 +8,10 @@ import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
 const spots = (line: string) => / \| (SPOT_CONES|LAMP_PICTURES) \| /.test(line)
+const overlay = (line: string) => line.includes(' | PASS_COLOUR | ')
 const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
-  / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
+  / \| (SCREEN_ALBEDO|GLOBAL_PROBES|SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
     line,
   )
 const geometryProgram = (line: string) => / \| (DETAIL_MASK|WIND|visibility cull) \| /.test(line)
@@ -54,7 +55,19 @@ const radialLight = (line: string) =>
   /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
-if (mode === '--times' && output) {
+if (mode === '--particle-frames' && output) {
+  const file = join(baseline, 'frames-m4b-7.snap')
+  const snapshot = JSON.parse(readFileSync(file, 'utf8'))
+  for (const renderer of ['webgpu', 'webgl2']) {
+    const rows = JSON.parse(readFileSync(join(output, renderer + '-behaviors.json'), 'utf8'))
+    for (const { lighting, mode: behavior, presented } of rows) {
+      const key = [renderer, lighting, 'particles', behavior].join('-')
+      if (snapshot.frames[key] && snapshot.frames[key].status !== 'provisional') throw Error('Approved frame ' + key)
+      snapshot.frames[key] = { status: 'provisional', unit: 'M4B.7b', renderer, width: 640, height: 360, presented }
+    }
+  }
+  writeFileSync(file, JSON.stringify(snapshot, null, 2) + '\n')
+} else if (mode === '--times' && output) {
   const { chromium, times } = await withBuild((directory) => measure(directory, true))
   writeFileSync(output, JSON.stringify({ chromium, platform: process.platform, times }, null, 2) + '\n')
 } else {
@@ -86,11 +99,14 @@ if (mode === '--times' && output) {
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
       check('shaders-m4b-5', programs.filter(spots))
+      check('shaders-m4b-4', programs.filter(overlay))
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
       const volumes = effects.filter((line) => line.includes(' | light volume '))
       check('shaders-m4b-7', [...volumes, ...programs.filter(particle)])
       check('shaders-m4b-3', programs.filter(geometryProgram))
-      const existing = programs.filter((line) => !geometryProgram(line) && !particle(line) && !spots(line))
+      const existing = programs.filter(
+        (line) => !geometryProgram(line) && !particle(line) && !overlay(line) && !spots(line),
+      )
       check('shaders-m4b-2', existing.filter(lightingProgram))
       const previousPrograms = existing.filter((line) => !lightingProgram(line))
       check('shaders-unify', previousPrograms.filter(unifiedProgram))

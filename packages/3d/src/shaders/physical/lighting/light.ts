@@ -64,6 +64,7 @@ export function physicalLighting(context: ShaderContext) {
 export type Lighting = ReturnType<typeof physicalLighting>
 type FigureLight = { rough?: Scalar; point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
 type MaterialLight = Surface & {
+  perPixel?: boolean
   reflectionNormal?: Triple | undefined
   specularVisibility?: Scalar | undefined
   corners?: Scalar | undefined
@@ -139,17 +140,22 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
   }).Else(() => {
     const shade = (light: Triple) => (s.corners ? light.mul(s.corners) : light)
     const diffuse = reflected.oneMinus().mul(base).mul(metal.oneMinus())
-    If(mode.equal(lightingMode.baked).or(mode.equal(lightingMode.probes)), () => {
-      const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
-      result.assign(shade(bounce.mul(lights.ambientStrength).add(hemi)).mul(diffuse).add(specular.mul(metal).mul(0.65)))
-    }).Else(() => {
-      const irradiance = data.probe?.(s.bent).mul(data.film.bounceGain) ?? radiance(sky, s.bent, lights.skyMaxLevel)
-      result.assign(
-        shade(ambient.add(irradiance.mul(s.sky)))
-          .mul(diffuse)
-          .add(specular.mul(s.sky).mul(s.ao.add(rough).clamp(0, 1))),
-      )
-    })
+    if (s.perPixel) {
+      result.assign(shade(ambient.mul(lights.ambientStrength)).mul(diffuse).add(specular))
+    } else
+      If(mode.equal(lightingMode.baked).or(mode.equal(lightingMode.probes)), () => {
+        const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
+        result.assign(
+          shade(bounce.mul(lights.ambientStrength).add(hemi)).mul(diffuse).add(specular.mul(metal).mul(0.65)),
+        )
+      }).Else(() => {
+        const irradiance = data.probe?.(s.bent).mul(data.film.bounceGain) ?? radiance(sky, s.bent, lights.skyMaxLevel)
+        result.assign(
+          shade(ambient.add(irradiance.mul(s.sky)))
+            .mul(diffuse)
+            .add(specular.mul(s.sky).mul(s.ao.add(rough).clamp(0, 1))),
+        )
+      })
     const sun = lights.sunDirection
     If(s.visibility.greaterThan(0).and(dot(normal, sun).greaterThan(0)), () => {
       const direct = lights.sunRadiance

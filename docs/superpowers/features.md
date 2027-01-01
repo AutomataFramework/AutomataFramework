@@ -205,6 +205,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | [Seek through overlapping bursts](../examples/emitters.md) in 2D and 3D | `packages/core/tests/features/emitters/particles.spec.ts` | "A-25f browser seeks match the particle bits from Node in 2D and 3D" |
 | Keep 1,000 sampled times byte-identical across runtimes | `packages/core/tests/features/emitters/particles.test.ts` | "the original 1000 samples keep every bit in both dimensions" |
 | Share [GPU sparks](../examples/emitters.md) across cameras and fall back to instanced boxes | `packages/3d/tests/engine/particles-board.spec.ts` | "draws one particle batch per burst and honours motion settings" |
+| Bounce, trail and pull [GPU sparks](../examples/emitters.md) and emit children | `packages/3d/tests/engine/particle-behaviors-board.spec.ts` | "keeps sparks above the floor, trails their paths, pulls them and starts children at death" |
 | Find a missing picture on the right line | `packages/tools/tests/features/check/emitter.test.ts` | "check locates a missing emitter material and suggests the listed picture" |
 
 ## Simulation-owned stores
@@ -410,6 +411,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Outline a mesh, show it behind a wall and flash one instance | `packages/3d/tests/engine/material-passes-board.spec.ts` | "draws a hull, occluded silhouette and shared flash" |
+| Compare five material recipes on a figure in front of and behind a wall | `packages/3d/tests/engine/material-recipes-board.spec.ts` | "draws five material recipes on both sides of a wall" |
 | Locate a broken material chain | `packages/tools/tests/features/check/material-passes.test.ts` | "three links fit, a fourth names every file and line" |
 | Draw through a stencil mask on either backend | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c masks the same square on WebGPU and WebGL2" |
 | Share a light, tint a batch of boxes and capture a still grade | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c batches 100 tints, shares light and repeats debanding on" |
@@ -567,6 +569,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Expand indexed regions, copy live updates and free the region buffer. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-104 live region bytes follow indexed corners, copy updates and release their storage" |
 | Read manifest region bytes in mesh and splat draw order. | `packages/3d/tests/features/figure-live/live.test.ts` | 'RST-104 manifest regions follow ' + surface + ' geometry order' |
 | Load baked RGBM pixels across split PNG data chunks. | `packages/3d/tests/features/baked-light/atlas.test.ts` | "RGBM pixels are identical with one or four IDAT chunks" |
+| Compare [/looks/?globalLight=probes](/looks/?globalLight=probes) on High and [/looks/?globalLight=screen](/looks/?globalLight=screen) on Ultra. All three lighting styles default to baked light. Probe light uses surface visibility to limit leaks across walls. Screen light tints the bounce with each receiving surface's diffuse colour and falls back to probes without WebGPU and `rg11b10ufloat-renderable`. | `packages/3d/tests/engine/global-light-board.spec.ts` | "bounds probe leaks and resolves screen light in both projections" |
 | Compare `?filter=bilinear` and `?filter=bicubic` in [/tinted-glass/](/tinted-glass/) at Medium or above. Both use the same baked RGBM charts. A single texel gives identical light with either filter. Retro and painted surfaces keep their vertex lighting unless given an explicit atlas and no painted light. | `packages/3d/tests/engine/lightmap-filter-board.spec.ts` | "smooths baked shadow edges in physical, retro and painted lighting" |
 | Read all five PNG row filters in baked RGBM lightmaps. | `packages/3d/tests/features/baked-light/atlas.test.ts` | "every baked region matches the original RGBA pixels in both readers" |
 | Preserve optional texture coordinates and covering layers on splats. | `packages/3d/tests/features/glb-write/regions.test.ts` | "optional splat atlas coordinates and covering layers preserve the original bytes when absent" |

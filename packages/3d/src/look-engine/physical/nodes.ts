@@ -1,4 +1,5 @@
 import { spotPictures } from '../../light/spots/pictures.ts'
+import { probeVolume } from '../../global-light/probes/volume.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
 import { environmentLight } from '../../environment/filter.ts'
@@ -51,14 +52,13 @@ export function physicalAssets(
   const field = settings.lightField && irradianceVolume(settings.lightField, passes.lightFieldCoefficients)
   const probe = settings.bindProbes ?? probeBinding3D(field)
   const figure = figures3D(settings, probe)
-  const meshes: Command3D[] = sceneCommands3D(
-    scene?.meshes ?? [],
-    settings,
-    neutral3D,
-    !passes.refraction,
-    scene?.surfaces,
-  )
-  return { cache: surfaceCache(owner, true), figure, meshes, probe, field: settings.bindProbes ? undefined : field }
+  const build = (perPixel: boolean): Command3D[] =>
+    sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, !passes.refraction, scene?.surfaces, perPixel)
+  const meshes = build(false)
+  let visible: Command3D[] | undefined
+  const surfaces = (perPixel: boolean) =>
+    perPixel && scene?.meshes.some((mesh) => mesh.probePivot3D) ? (visible ??= build(true)) : meshes
+  return { cache: surfaceCache(owner, true), figure, surfaces, probe, field: settings.bindProbes ? undefined : field }
 }
 
 export function physicalStages(
@@ -75,11 +75,13 @@ export function physicalStages(
   geometryGrid?: import('../features/grid.ts').GeometryGrid,
 ) {
   const weather = surfaceWeather(owner)
+  const volume = probeVolume(owner, passes, settings.lightField)
   const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
   const linearSky = passes.hdr || (!screen && passes.volumetricFog === 'froxel')
   passes = shadowSettings(passes, orthographic)
   const { width, height } = owner.targets
-  const { cache, figure, meshes, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
+  const { cache, figure, surfaces: commands, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
+  const meshes = commands(!!volume)
   const { hdr, shadowCascades } = passes
   const lighting = lights3D(passes, settings)
   const extra = linearForward(passes)
@@ -107,6 +109,7 @@ export function physicalStages(
     const surface = cache.bind(command, !!passes.grassBlades)
     const { inputs } = surface
     if (surface.features) spots.bind(surface.source.features, surface.features, inputs)
+    if (command.shader === forward.scene) volume?.bind(surface.features!, inputs)
     if (imageLight && surface.source.features.includes('IBL')) {
       surface.features?.push(...imageLight.features)
       Object.assign(inputs, imageLight.inputs)
@@ -283,6 +286,7 @@ export function physicalStages(
       }
     }
     scene?.meshes.forEach(({ owner: id }, i) => (meshes[i]!.data[sceneOffset.opacity] = scene.opacity?.(id) ?? 1))
+    volume?.update(current?.()?.air.lightKey)
     for (const [index, mesh] of meshes.entries()) submit(mesh, (built[index] ??= bind(mesh)))
     for (const batch of draws.solid.draws) submit(figure(batch, draws, width, height))
     for (const group of draws.faded)
@@ -302,6 +306,7 @@ export function physicalStages(
     refresh?.(frame)
   }
   first.destroy = () => {
+    volume?.destroy()
     previousSurfaces.clear()
     currentSurfaces?.clear()
     cards.destroy()

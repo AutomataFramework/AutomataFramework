@@ -18,7 +18,7 @@ import { registrationOf } from '../packages/core/src/content-set/registry.ts'
 import { kindOf, text } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
 import { loadStockTextures } from '../packages/3d/src/look/textures.ts'
-import { stockMaterial } from '../packages/3d/src/look/stock.ts'
+import { stockMaterial, recipes } from '../packages/3d/src/look/stock.ts'
 import { retroSceneOffset } from '../packages/3d/src/shaders/retro/scene/layout.ts'
 import { surfaceMaterials } from '../packages/3d/src/built-scene/material.ts'
 import { calibrationSphere } from '../packages/3d/tests/fixtures/calibration/sphere.ts'
@@ -87,7 +87,9 @@ test('Both looks bind the same 22 stock materials at every wear level', async ()
   const folder = 'packages/3d/presets/materials/'
   const names = Object.keys(surfaceMaterials)
   expect(names).toHaveLength(22)
-  expect(readdirSync(folder).toSorted()).toEqual(names.map((name) => name + '.json').toSorted())
+  expect(readdirSync(folder).toSorted()).toEqual(
+    [...names, ...recipes.map((file) => file.id)].map((name) => name + '.json').toSorted(),
+  )
   const pictures = await loadStockTextures(
     async (path) => new Blob([readFileSync('packages/3d/presets/textures/' + path)]),
     names.flatMap((name) => Object.values(stockMaterial(name).maps).filter((key): key is string => !!key)),

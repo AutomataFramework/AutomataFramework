@@ -11,7 +11,8 @@ import { graphView } from '../../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../../src/stage/pipeline-select/select.ts'
 import type { Surface } from '../../../src/stage/stage.ts'
 import { installViews } from '../../../src/views/view.ts'
-import { createRenderTexture, renderView } from '../../../src/index.ts'
+import { visibleVolume } from '../../../src/light-volumes/node.ts'
+import { createRenderTexture, lightVolume, releaseView, renderView } from '../../../src/index.ts'
 import { frame } from './frame.ts'
 
 test('a view request inside build identifies the node and clears the guard after failure', () => {
@@ -57,6 +58,59 @@ test('a rejected display filter leaves the view slot for a valid request', () =>
   into.destroy()
   into.destroy()
   expect(destroyed).toBe(1)
+  stage.release()
+})
+
+test('closed doors affect existing and later camera pictures until release', () => {
+  const owners: RenderOwner[] = []
+  const look = plainLook()
+  look.nodes = (view) => {
+    owners.push(view)
+    view.targets.add('screen', { format: 'rgba8unorm' })
+    return []
+  }
+  const pipelines = selectLook3D([look], new Map(), look.name)
+  const passes = { ...pipelines.passes(), views: 1 }
+  pipelines.passes = () => passes
+  const owner = {
+    gpu: { api: 'webgl2' },
+    programs: {},
+    renderer: { getRenderTarget() {}, setRenderTarget() {}, render() {} },
+    texture: () => ({ destroy() {} }),
+    renderTexture: (name: string) => ({ name, width: 32, height: 32, target: { textures: [] }, destroy() {} }),
+  } as unknown as RenderOwner
+  const { camera, draws } = frame(32, 32)
+  const stage = {
+    views: { owner, pipelines, filters: [], list: () => draws, now: () => 0 },
+    begin() {},
+    present() {},
+    release() {},
+  } as unknown as Surface
+  const parts = new Map<symbol, (ids: Iterable<string>) => void>()
+  installViews(stage, { host: { parts } } as Parameters<typeof installViews>[1])
+  const boxes = parts.get(Symbol.for('@automataframework/3d/closed-boxes'))!
+  const cone = lightVolume.parse({ shape: 'cone', length: 4, radius: 1, colour: [1, 1, 1], strength: 1, door: 'arch' })
+  function picture(name: string) {
+    const into = createRenderTexture(owner, name, { width: 32, height: 32, colour: 'rgba8unorm' })
+    stage.begin()
+    renderView(owner, into, { camera })
+    stage.present()
+    return into
+  }
+  const first = picture('first')
+  const visible = () => owners.map((view) => !!visibleVolume(view, cone))
+  expect(visible()).toEqual([true])
+  boxes(['arch'].values())
+  expect(visibleVolume(owner, cone)).toBeUndefined()
+  expect(visible()).toEqual([false])
+  const second = picture('second')
+  expect(visible()).toEqual([false, false])
+  boxes([])
+  expect(visible()).toEqual([true, true])
+  releaseView(owner, first)
+  boxes(['arch'])
+  expect(visible()).toEqual([true, false])
+  releaseView(owner, second)
   stage.release()
 })
 

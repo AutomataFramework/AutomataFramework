@@ -1,4 +1,4 @@
-import { dot, float, vec3, vec4 } from 'three/tsl'
+import { Fn, dot, float, length, vec3, vec4 } from 'three/tsl'
 import type { Row, Scalar, Triple } from '../shared/records.ts'
 
 // Four colour attachments must suffice on WebGL2. Each half float holds an exact
@@ -31,6 +31,21 @@ export function reflectionSurface(normal: Triple, rough: Scalar, metal: Scalar, 
     .mod(4)
   return vec4(share.add(quant.mul(4).add(bits)), packed.w)
 }
+
+export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
+
+export type Finish = { rough: Scalar; metal: Scalar }
+
+export const retroNormal = (features: readonly string[], axis: Triple, colour: Row, share?: Triple, finish?: Finish) =>
+  Fn(() => {
+    // The MRT can read this attachment first. Evaluate lighting before reading its normal and sun share.
+    colour.toVar()
+    const direction = unitDirection(axis)
+    const rough = float(features.includes('UNLIT') ? 0 : 1)
+    if (features.includes('REFLECTIVE'))
+      return reflectionSurface(direction, finish?.rough ?? rough, finish?.metal ?? float(0), share, vec3(1))
+    return share ? packLight(direction, rough, share, vec3(1)) : vec4(direction.mul(0.5).add(0.5), rough)
+  })()
 
 export function reflectionNormal(surface: Row, contact: boolean) {
   return contact ? surface.xyz.mod(256).div(4).floor().div(62) : surface.xyz.mul(255).round().div(254)

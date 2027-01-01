@@ -1,7 +1,7 @@
 import type { TextureNode } from 'three/webgpu'
 import { peak } from '../../encode/retro.ts'
 import { retroVelocity } from '../../encode/encode.ts'
-import { packLight, reflectionSurface } from '../../screen/sun.ts'
+import { retroNormal, unitDirection, type Finish } from '../../screen/sun.ts'
 import type { ShaderContext } from '@automataframework/core/render'
 import { retroPointLimit } from './layout.ts'
 import { contactLimit } from '../../shared/layout.ts'
@@ -29,7 +29,7 @@ import { blocked } from './environment.ts'
 import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 
 export { peak, encodeRetro, retroGrade } from '../../encode/retro.ts'
-export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
+export { unitDirection }
 
 export function filmOutputs(
   context: ShaderContext,
@@ -37,20 +37,11 @@ export function filmOutputs(
   point: Triple,
   axis: Triple,
   colour: Row,
-  finish?: { rough: Scalar; metal: Scalar },
+  finish?: Finish,
 ) {
   const motion = context.choice.features.includes('FILM_VELOCITY') ? { velocity: retroVelocity(context, point) } : {}
   if (!context.choice.features.includes('FILM_NORMAL')) return motion
-  const normal = Fn(() => {
-    // The MRT can read this attachment first. Evaluate lighting before reading its normal and sun share.
-    colour.toVar()
-    const direction = unitDirection(axis)
-    const rough = float(context.choice.features.includes('UNLIT') ? 0 : 1)
-    if (context.choice.features.includes('REFLECTIVE'))
-      return reflectionSurface(direction, finish?.rough ?? rough, finish?.metal ?? float(0), data.share, vec3(1))
-    return data.share ? packLight(direction, rough, data.share, vec3(1)) : vec4(direction.mul(0.5).add(0.5), rough)
-  })()
-  return { ...motion, normal }
+  return { ...motion, normal: retroNormal(context.choice.features, axis, colour, data.share, finish) }
 }
 
 const lampCurve = (hardCones: boolean, exponent?: Scalar) =>

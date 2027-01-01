@@ -58,14 +58,14 @@ test('scene paint ops redo in order and undo all the way to an absent field', ()
   expect(changes.reduce(apply, undo)).toEqual(end)
 })
 
-test('paint controls are opt-in and only affect retro and painted light', () => {
+test('paint controls are opt-in and read by every engine shading mode', () => {
   for (const look of Object.values(lookPresets)) {
     expect(Object.hasOwn(look, 'vertexLight')).toBe(false)
     for (const passes of Object.values(look.passes)) {
       expect(passNotes3D(look, passes).unread).not.toContain('painted')
       for (const lighting of ['plain', 'retro', 'physical', 'painted']) {
         const notes = passNotes3D({ ...look, lighting, painted: { vertexLamps: true } }, passes)
-        expect(notes.unread.includes('painted')).toBe(lighting === 'plain' || lighting === 'physical')
+        expect(notes.unread.includes('painted')).toBe(lighting === 'plain')
       }
     }
   }

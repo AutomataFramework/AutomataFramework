@@ -28,7 +28,7 @@ test('a fitted physical sun map keeps local shadows within the WebGL2 light budg
   }
 })
 
-test('each tier has a trace rule for each light and a fit decision for every pass setting', () => {
+test('each tier has a trace rule for plain and engine and a fit decision for every pass setting', () => {
   const baseline = [
     'post',
     'fogModel',
@@ -73,8 +73,9 @@ test('each tier has a trace rule for each light and a fit decision for every pas
   ] as const
   for (const [tier, schema] of Object.entries(passes.unwrap().shape))
     expect(Object.keys(schema.unwrap().shape).toSorted(), tier).toEqual(baseline.toSorted())
-  for (const key of baseline)
-    expect(Object.keys(traceTable[key]).toSorted(), key).toEqual(['physical', 'plain', 'retro'])
+  for (const key of ['detailLevels', 'lightmapFilter', 'specularAntiAliasing', 'materialPasses'] as const)
+    expect(traceTable[key], key).toEqual({ plain: 'unread', engine: 'read' })
+  for (const key of baseline) expect(Object.keys(traceTable[key]).toSorted(), key).toEqual(['engine', 'plain'])
 })
 
 for (const look of [plainLook(), createLook(vintage), createLook(modern)])
@@ -99,7 +100,6 @@ for (const look of [plainLook(), createLook(vintage), createLook(modern)])
     })
 
 test('both renderers keep the requested material links for every lighting tier', () => {
-  expect(traceTable.materialPasses).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
     const materialPasses = { low: 1, medium: 2, high: 3, ultra: 3 }[tier]
     const requested = { ...qualityPresets[tier], materialPasses }
@@ -156,7 +156,7 @@ test('only missing float targets lower scattering to the gradient', () => {
       { pass: 'sky', from: 'scattering', to: 'gradient' },
     ])
   }
-  expect(traceTable.sky).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
+  expect(traceTable.sky).toEqual({ plain: 'unread', engine: 'read' })
 })
 
 test('only compute draws froxels and the fallback preserves the height fog request', () => {
@@ -181,7 +181,7 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
   })
 
 test('cloud shadows reach both lights and only the march needs compute', () => {
-  expect(traceTable.clouds).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
+  expect(traceTable.clouds).toEqual({ plain: 'unread', engine: 'read' })
   for (const look of [createLook(modern), createLook(vintage)]) {
     const request = { ...qualityPresets.high, clouds: 'volume' } as const
     expect(look.fit(webgpu, request).passes.clouds).toBe('volume')
@@ -236,7 +236,6 @@ for (const lighting of ['retro', 'painted', 'physical'] as const)
   })
 
 test('mesh levels are optional on every tier of both renderers', () => {
-  expect(traceTable.detailLevels).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
     const schema = passes.unwrap().shape[tier]
     expect(schema.parse({}).detailLevels).toBe(false)

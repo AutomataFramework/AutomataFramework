@@ -10,12 +10,6 @@ export function passNotes3D(
   photo = false,
   droppedPasses = false,
 ) {
-  const lighting =
-    look.lighting === 'retro' || look.lighting === 'painted'
-      ? 'retro'
-      : look.lighting === 'physical'
-        ? 'physical'
-        : 'plain'
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
   if (droppedPasses)
@@ -23,13 +17,12 @@ export function passNotes3D(
   if (photo) omitted.focus = { node: 'focus', reason: 'Depth of field arrives in M4B.6.' }
   for (const key of Object.keys(traceTable) as Setting[]) {
     if (!Object.hasOwn(passes, key) && !Object.hasOwn(look, key)) continue
-    const rule = traceTable[key][lighting]
+    const rule = traceTable[key][look.lighting === 'plain' ? 'plain' : 'engine']
     const note = typeof rule === 'function' ? rule(passes, defaults) : rule
     if (note === 'unread' || (typeof note === 'object' && note.unread)) unread.push(key)
     if (typeof note === 'object') omitted[key] = note.omitted
   }
-  // Retro traces list passes in the order supplied, before look settings and grid overrides.
-  const first = lighting === 'retro' ? Object.keys(passes).filter((key) => unread.includes(key)) : []
+  const first = passes.post === 'screen' ? Object.keys(passes).filter((key) => unread.includes(key)) : []
   if (look.gridLines) unread.push('resolutionScale', 'minimumScale')
   else if (look.gridLines === 0 || passes.lineDistance || passes.lineScale !== 1)
     unread.push('lineScale', 'lineDistance')
@@ -60,7 +53,7 @@ export function lookNotes(raw: unknown) {
     for (const key of Object.keys(file.passes?.[level as keyof typeof look.passes] ?? {})) {
       const defaults = files.vintage.passes[level as keyof typeof files.vintage.passes]
       if (
-        (look.lighting === 'retro' || look.lighting === 'painted') &&
+        look.preset === 'vintage' &&
         Object.hasOwn(defaults, key) &&
         Reflect.get(defaults, key) === Reflect.get(passes, key)
       )

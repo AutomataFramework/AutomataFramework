@@ -6,6 +6,7 @@ export type LaterPasses = {
   materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
+  gpuParticles: number
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
   /** Selects keyed screen grading or the film post-processing chain. */
@@ -24,6 +25,8 @@ export type LaterPasses = {
   fogVolumes: number
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
+  /** Screen hits replace environment light on smooth surfaces. */
+  reflections: 'off' | 'probes' | 'screen' | 'planar'
   lightmapFilter: 'bilinear' | 'bicubic'
   /** Widen highlights from screen-space normal variation. Available from medium quality. */
   specularAntiAliasing: boolean
@@ -32,6 +35,7 @@ export type LaterPasses = {
 
 export const laterDefaults: LaterPasses = {
   detailLevels: false,
+  gpuParticles: 0,
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
@@ -46,8 +50,10 @@ export const laterDefaults: LaterPasses = {
   lightmapFilter: 'bilinear',
   specularAntiAliasing: false,
   clouds: 'off',
+  reflections: 'off',
 }
 const capsuleLimits = { low: 0, medium: 8, high: 16, ultra: 32 }
+const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 export const drawLimits = { low: 150, medium: 300, high: 600, ultra: 2000 } as const
 const links = { low: 1, medium: 2, high: 3, ultra: 3 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
@@ -60,8 +66,18 @@ export function laterFields(tier: QualityLevel) {
       : tier === 'medium'
         ? z.enum(['off', 'layer'])
         : z.enum(['off', 'layer', 'volume'])
+  const reflections: z.ZodType<LaterPasses['reflections'], LaterPasses['reflections']> =
+    tier === 'low'
+      ? z.literal('off')
+      : tier === 'medium'
+        ? z.enum(['off', 'probes'])
+        : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
+    gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
+      label: 'Compute particles',
+      unit: 'count',
+    }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
@@ -95,6 +111,7 @@ export function laterFields(tier: QualityLevel) {
       label: 'Specular anti-aliasing',
     }),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
+    reflections: field(reflections.default('off'), { label: 'Reflections' }),
   }
 }
 
@@ -103,6 +120,7 @@ export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
 const supported: Record<keyof LaterPasses, Capability> = {
   detailLevels: () => true,
+  gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,
@@ -115,6 +133,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,
+  reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
 }
@@ -125,6 +144,7 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
       to = pass === 'clouds' ? 'layer' : laterDefaults[pass]
+    if (pass === 'reflections' && from !== 'screen') continue
     if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {
       // Keep the opt-in distinct from the original off path on the fallback renderer.

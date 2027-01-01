@@ -1,39 +1,53 @@
 import { z } from 'zod'
-import { field } from '../fields/field.ts'
 import { envelope } from '../fields/shapes.ts'
 import { type ContentKind, kind } from '../kinds/kind.ts'
 import { paletteList } from '../kinds/palette.ts'
 import { isObject } from '../lib/json.ts'
+import { id as nameSchema } from '../scene-fields/appearance.ts'
+import * as inspector from './inspector/fields.ts'
 
-const nameSchema = z.string().regex(/^[a-z][a-z0-9-]*$/)
-const length = 'Pixels in 2D or metres in 3D'
 const speed = z.number().min(0).max(100)
+const position = z.tuple([z.number(), z.number(), z.number()])
+const acceleration = z.number().min(-100).max(100)
+const pull = z.strictObject({ position3D: position, strength: acceleration, radius: z.number().positive().max(64) })
+const trail = z.strictObject({ points: z.int().min(2).max(16), width: z.number().positive().max(1) })
 const schema = z.strictObject({
   ...envelope('emitter', 1, nameSchema),
-  seed: field(z.int().min(0).max(2147483647), { label: 'Seed', unitless: 'Initial random state' }),
-  count: field(z.int().min(1).max(256), { label: 'Count', unit: 'count' }),
-  life: field(z.number().positive().max(10), { label: 'Life', unit: 'second' }),
-  size: field(z.number().positive().max(4), { label: 'Size', unitless: length }),
-  speed: z
+  gpu: z
     .strictObject({
-      least: field(speed, { label: 'Least speed', unitless: length + ' per second' }),
-      most: field(speed, { label: 'Most speed', unitless: length + ' per second' }),
+      count: z.int().min(1).max(65536),
+      trail: trail.optional(),
+      collide: z.enum(['none', 'depth', 'height']).default('none'),
+      bounce: z.number().min(0).max(1).default(0.3),
+      child: nameSchema.optional(),
+      pulls: z.array(pull).max(4).optional(),
     })
+    .optional(),
+  seed: z.int().min(0).max(2147483647),
+  count: z.int().min(1).max(256),
+  life: z.number().positive().max(10),
+  size: z.number().positive().max(4),
+  speed: z
+    .strictObject({ least: speed, most: speed })
     .refine(({ least, most }) => least <= most, { path: ['least'], message: 'must be no greater than speed.most' }),
-  spread: field(z.number().min(0).max(180), { label: 'Spread', unit: 'degree', control: 'angle' }),
-  direction: field(
-    z
-      .tuple([z.number(), z.number(), z.number()])
-      .refine((axis) => axis.some((part) => part !== 0), 'give at least one nonzero coordinate'),
-    { label: 'Direction', unitless: 'Only the direction counts', control: 'vector3D' },
-  ),
-  gravity: field(z.number().min(-100).max(100), { label: 'Gravity', unitless: length + ' per second squared' }),
+  spread: z.number().min(0).max(180),
+  direction: position.refine((axis) => axis.some((part) => part !== 0), 'give at least one nonzero coordinate'),
+  gravity: acceleration,
   colours: paletteList.max(8),
-  material: field(nameSchema, { label: 'Picture in 2D or material in 3D' }),
-  fade: field(z.enum(['shrink', 'none']), { label: 'Fade' }),
-  repeat: field(z.number().min(0.05).max(60).optional(), { label: 'Repeats every', unit: 'second' }),
-  lessMotion: field(z.enum(['still', 'none']), { label: 'With less motion' }),
+  material: nameSchema,
+  fade: z.enum(['shrink', 'none']),
+  repeat: z.number().min(0.05).max(60).optional(),
+  lessMotion: z.enum(['still', 'none']),
 })
+
+// The inspector reads these labels in tools and development. Game builds only need the validators.
+if ((import.meta as { env?: { MODE?: string } }).env?.MODE !== 'production') {
+  inspector.describe(pull.shape, inspector.pullFields)
+  inspector.describe(trail.shape, inspector.trailFields)
+  inspector.describe(schema.shape.gpu.unwrap().shape, inspector.gpuFields)
+  inspector.describe(schema.shape.speed.shape, inspector.speedFields)
+  inspector.describe(schema.shape, inspector.emitterFields)
+}
 
 type File = z.infer<typeof schema>
 /** Defines how particles spawn and move. */

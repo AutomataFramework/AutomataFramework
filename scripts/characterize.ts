@@ -9,6 +9,11 @@ import { journeys, publicApi } from './characterization/inventory.ts'
 
 const sunUpgrade = (line: string) =>
   / \| (SOFT_SUN|CAPSULES|bone and contact occlusion|bone shadow resolve) \| /.test(line)
+const particle = (line: string) => line.startsWith('webgpu | particle ')
+const lightingProgram = (line: string) =>
+  / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
+    line,
+  )
 const detail = (line: string) => line.includes(' | DETAIL_MASK | ')
 const unifiedProgram = (line: string) =>
   / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
@@ -42,7 +47,6 @@ const changedProgram = (line: string) => {
 }
 const parallelComposite = (line: string) =>
   line.includes(' | modern composite | ') && line.includes(' | ORTHOGRAPHIC | ')
-const lightingProgram = (line: string) => / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP) \| /.test(line)
 const cloud = (line: string) => line.includes(' | CLOUD_SHADOW | ')
 const pixel = (line: string) => line.includes(' | vintage pixel | ') || line.includes(' | PIXEL_GRID | ')
 const paletteVariant = (line: string) =>
@@ -84,8 +88,11 @@ if (mode === '--times' && output) {
       const { chromium, states, findings, frames, shaders: compiled } = await measure(directory, false)
       check('shaders-m4b-5', compiled.filter(sunUpgrade))
       const programs = compiled.filter((line) => !sunUpgrade(line))
+      const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
+      const volumes = effects.filter((line) => line.includes(' | light volume '))
+      check('shaders-m4b-7', [...volumes, ...programs.filter(particle)])
       check('shaders-m4b-3', programs.filter(detail))
-      const existing = programs.filter((line) => !detail(line))
+      const existing = programs.filter((line) => !detail(line) && !particle(line))
       check('shaders-m4b-2', existing.filter(lightingProgram))
       const previousPrograms = existing.filter((line) => !lightingProgram(line))
       check('shaders-unify', previousPrograms.filter(unifiedProgram))

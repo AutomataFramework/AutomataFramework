@@ -6,7 +6,26 @@
 
 - Enable `staticSunShadow` to reuse static depth and inspect `staticCasters` on each cascade. Set `softShadows` from High to soften distant shadows or `capsuleShadows` from Medium to ground posed figures. All three are off in every preset.
 
-<!-- Public API: eac3b554832bf1476fd4cf0faada4a7157ddb1aacabba1cf184a88ac2dcfc351 -->
+<!-- Public API: 3b419782a8ebeae08cdf61b2dd5f8c436bdb6218ac26ef3087e4dafcc02cd5f4 -->
+
+### Instanced particles
+
+- Set `gpu.count` on a 3D emitter and `gpuParticles` on a quality tier to draw larger feedback bursts with compute. All presets start at zero. The CPU path draws each burst in one instanced batch. Game code still reads the same particles.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### Volumes of light
+
+- Add `lightVolume3D` to a scene object for a beam or cone along local -Y or a camera-facing halo. Set `door` to hide it when a door or partition closes. Sector presentation updates closed boxes automatically. Custom renderers can call `setClosedBoxes3D`.
+- Use `light3D` to illuminate surfaces. The content check warns when a light volume overlaps fog without a lamp.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### Screen reflections on smooth surfaces
+
+- Set `passes.high.reflections` or `passes.ultra.reflections` to `screen` to reflect visible objects in polished surfaces. Misses keep environment lighting. All presets default to `off`. The `probes` and `planar` choices reserve their passes and report the fallback in the trace.
+
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
 
 ### U2f unified 3D engine gate
 

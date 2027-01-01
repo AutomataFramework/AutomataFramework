@@ -106,7 +106,8 @@ export function forwardChoice(settings: PassSettings, source: ShaderSource, shad
   if (shadow) features.push('DEPTH_ONLY')
   else {
     if (linearForward(settings)) features.push('HDR')
-    else if (settings.ambientOcclusion !== 'off') features.push('SCREEN_NORMAL')
+    else if (settings.ambientOcclusion !== 'off' || settings.reflections === 'screen') features.push('SCREEN_NORMAL')
+    if (settings.reflections === 'screen' && source.features.includes('REFLECTIVE')) features.push('REFLECTIVE')
     if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
     addSpecularFeatures(features, source, settings)
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))

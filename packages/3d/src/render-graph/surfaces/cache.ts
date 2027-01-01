@@ -23,7 +23,7 @@ import { srgbToLinear } from '@automataframework/core'
 import { paintedVertices } from '../../geometry/vertex-colour.ts'
 import { cornerVertices, type BakedSurface } from '../geometry/maps.ts'
 import { BufferAttribute, type BufferGeometry } from 'three/webgpu'
-import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
+import { batchStencil, geometryFor, instanceGeometry } from '../../figure-draw/render/geometry.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
 import { textureWrap } from '../../draw/load/wrapping.ts'
@@ -223,12 +223,13 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     } else if (batch?.instances) {
       features.push('INSTANCES')
       const recordsForBoxes = batch.instances
+      const computed = instanceGeometry.get(recordsForBoxes)
       const display = physical && batch.shading === 'unlit'
       const instances = display
         ? recordsForBoxes.map((value, index) => (index % 16 >= 12 && index % 16 < 15 ? srgbToLinear(value) : value))
         : recordsForBoxes
-      mesh = { geometry: geometryFor(batch.geometry, false, true, instances) }
-      transient.push(mesh.geometry)
+      mesh = { geometry: computed ?? geometryFor(batch.geometry, false, true, instances) }
+      if (!computed) transient.push(mesh.geometry)
     }
     const held =
       batch &&

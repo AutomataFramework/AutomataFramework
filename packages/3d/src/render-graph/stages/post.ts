@@ -1,4 +1,5 @@
 import { capsuleBlock, capsuleCopy } from '../../shadows/capsule/visibility.ts'
+import { reflectionNodes } from '../../reflections/screen/nodes.ts'
 import type { View } from './lighting/lighting.ts'
 import { filmCards, bloomChain } from '../cards/film.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
@@ -51,6 +52,7 @@ type PostView = Pick<
   View,
   'snapped' | 'film' | 'orthographic' | 'edges' | 'dynamic' | 'deband' | 'late' | 'fogShader'
 > & {
+  retro?: boolean
   screen?: ((nodes: RenderNode[], image: string, late: NonNullable<View['late']>) => void) | undefined
   sun: Float32Array
   linear?: boolean
@@ -76,7 +78,7 @@ export function postStages(
     nodes.push(row)
     return row
   }
-  const image = resolveImage({ add, nodes, settings, view })
+  const image = resolveImage({ owner, add, nodes, settings, view })
   if (view.screen) view.screen(nodes, image, view.late!)
   else finishFrame({ owner, nodes, settings, view, add }, image)
   return nodes
@@ -92,7 +94,7 @@ export type Steps = {
 function ambientLight(
   add: Steps['add'],
   { film, sun }: PostView,
-  { ambientOcclusion, contactShadows, capsuleShadows }: PassSettings,
+  { ambientOcclusion, contactShadows, capsuleShadows, reflections }: PassSettings,
 ) {
   const capsules = capsuleBlock(capsuleShadows, sun)
   const normals = ambientOcclusion !== 'off' || !!contactShadows
@@ -100,6 +102,7 @@ function ambientLight(
   const features = normals ? ['NORMALS'] : []
   if (contactShadows) features.push('CONTACT')
   if (ambientOcclusion === 'off') features.push('CONTACT_ONLY')
+  else if (reflections === 'screen') features.push('REFLECTIVE')
   const scale = ambientOcclusion === 'half' ? 0.5 : 1
   const node = add(
     {
@@ -133,12 +136,12 @@ function ambientLight(
   )
 }
 
-function resolveImage({ add, settings, view }: Omit<Steps, 'owner'>) {
+function resolveImage({ owner, add, nodes, settings, view }: Steps) {
   const { film } = view
   const { ambientOcclusion, antiAliasing } = settings
   const occluded = ambientOcclusion !== 'off' || settings.contactShadows > 0
   ambientLight(add, view, settings)
-  let image = 'colour'
+  let image = settings.reflections === 'screen' ? reflectionNodes(owner, nodes, view, settings) : 'colour'
   const separate = settings.capsuleShadows > 0 && !settings.contactShadows
   if (settings.refraction || occluded || separate) {
     add({

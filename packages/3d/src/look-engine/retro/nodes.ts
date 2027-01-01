@@ -97,6 +97,7 @@ export function retroStages(
   targets.add('depth', { format: 'depth24plus' })
   targets.add('owner', { format: 'rgba8unorm', history: !!geometryGrid?.snap && passes?.antiAliasing === 'temporal' })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
+  const reflected = passes?.reflections === 'screen'
   const screen =
     destination && passes?.post === 'film'
       ? undefined
@@ -108,8 +109,8 @@ export function retroStages(
           gridLines,
           late,
           viewport,
-          destination?.water ? 'water' : 'colour',
-          destination?.water ? 'clear-and-water' : 'forward',
+          destination?.water ? 'water' : reflected ? 'reflected' : 'colour',
+          destination?.water ? 'clear-and-water' : reflected ? 'reflection-blend' : 'forward',
           capsuleBlock(setup.capsuleShadows, shadows.lights),
         )
   const outputs = destination?.outputs ?? ['owner']

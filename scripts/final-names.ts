@@ -65,11 +65,13 @@ export function finalNames(api: Surface, globals: Set<string>) {
           : ['detachPart3D', 'breakPiece3D'].includes(name) &&
               entries.get(name)!.every((entry) => entry === '@automataframework/worlds')
             ? 'Spatial part API (M4B.7d and M4B.7j)'
-            : globals.has(bare)
-              ? 'TypeScript global `' + bare + '`'
-              : entries.get(name)!.every((entry) => spatialJoints.get(entry)?.includes(name))
-                ? 'Spatial joint API (M4B.7c)'
-                : undefined
+            : name === 'setClosedBoxes3D' && entries.get(name)!.every((entry) => entry === '@automataframework/3d')
+              ? 'Spatial light volume API (M4B.7k)'
+              : globals.has(bare)
+                ? 'TypeScript global `' + bare + '`'
+                : entries.get(name)!.every((entry) => spatialJoints.get(entry)?.includes(name))
+                  ? 'Spatial joint API (M4B.7c)'
+                  : undefined
       return { name, target: reason ? name : bare, reason }
     })
 }

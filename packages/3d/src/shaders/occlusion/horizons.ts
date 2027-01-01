@@ -1,3 +1,4 @@
+import { reflectionNormal } from '../screen/sun.ts'
 import { activeGrid, depthNormal, contactShadow, gridInput } from '../screen/occlusion.ts'
 import { parallelEye, worldPosition } from '../shared/view-position.ts'
 import {
@@ -83,7 +84,7 @@ function integrate(plane: Plane, z: Scalar, normal: Triple) {
 }
 export const physicalOcclusion: ShaderSource = {
   name: 'modern ambient occlusion',
-  features: ['ORTHOGRAPHIC', 'NORMALS', 'CONTACT', 'CONTACT_ONLY', 'LINE_DISTANCE'],
+  features: ['ORTHOGRAPHIC', 'NORMALS', 'CONTACT', 'CONTACT_ONLY', 'LINE_DISTANCE', 'REFLECTIVE'],
   parameters: [{ name: 'steps', type: 'u32', default: 0 }],
   inputs: [
     filmInput,
@@ -123,7 +124,11 @@ export const physicalOcclusion: ShaderSource = {
         if (!surface) result.x.assign(integrate(plane, z, depthNormal(plane, grid ? vec2(coord) : undefined)))
         else
           If(surface.w.notEqual(0), () => {
-            const channels = steps ? surface.xyz.mod(256).div(255) : surface.xyz
+            const channels = choice.features.includes('REFLECTIVE')
+              ? reflectionNormal(surface, !!steps)
+              : steps
+                ? surface.xyz.mod(256).div(255)
+                : surface.xyz
             result.x.assign(integrate(plane, z, normalize(channels.mul(2).sub(1))))
           })
       })

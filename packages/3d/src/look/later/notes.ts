@@ -4,6 +4,7 @@ export const allLights = { plain: 'read', engine: 'read' } as const
 const lit = { plain: 'unread', engine: 'read' } as const
 const passNotes = {
   detailLevels: { plain: 'unread', engine: 'read' },
+  gpuParticles: { plain: 'unread', engine: 'read' },
   post: allLights,
   fogModel: allLights,
   sunShadow: allLights,
@@ -17,6 +18,7 @@ const passNotes = {
     engine: 'read',
   },
   fogVolumes: { plain: 'unread', engine: 'read' },
+  reflections: { plain: 'unread', engine: 'read' },
   lightmapFilter: { plain: 'unread', engine: 'read' },
   specularAntiAliasing: { plain: 'unread', engine: 'read' },
   clouds: { plain: 'unread', engine: 'read' },

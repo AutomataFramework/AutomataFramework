@@ -1,4 +1,5 @@
 import type { RenderType, ScreenFilter } from '@automataframework/core'
+import { lightVolumes } from '../../light-volumes/node.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { lampFrame, shadowCount, type LookLamp } from '../../light/lamps.ts'
 import { lightColour, type Light } from '../../materials/light.ts'
@@ -15,7 +16,6 @@ import type { Options } from '../grid/adapter.ts'
 import type { PhysicalLookOptions } from '../physical/look.ts'
 import { frameTiming } from '../quality/time.ts'
 import { lookFeatures, type LookFeatures } from '../features/features.ts'
-
 type Physical = typeof import('../physical/nodes.ts')
 type Retro = typeof import('../retro/nodes.ts')
 type Owner = RenderType<'owner'>
@@ -217,7 +217,7 @@ function createState(entry: Open): Runtime {
       const maps = pictures(appearance.textures)
       view = { ...screen!.retroDefaults, ...retro, ...gridSettings(secondary()), textures: maps }
     }
-    return entry.build(owner, features, {
+    const nodes = entry.build(owner, features, {
       stages: features.shading === 'physical' ? studio! : screen!,
       appearance,
       passes,
@@ -229,6 +229,8 @@ function createState(entry: Open): Runtime {
       secondary: !!secondary,
       current: secondary ?? (() => currentFrame),
     })
+    lightVolumes(owner, nodes)
+    return nodes
   }
   const timed = () => lighting === 'physical' || currentFrame?.passes.post === 'film'
   const timing = frameTiming(film, physical, timed)

@@ -1,4 +1,5 @@
-import { clamp, type Renderer } from '@automataframework/core'
+import { setClosedBoxes3D } from '../light-volumes/node.ts'
+import { clamp, rendererHost, type Renderer } from '@automataframework/core'
 import { targetSet, type RenderTexture } from '@automataframework/core/render'
 import { Matrix4, Vector4 } from 'three/webgpu'
 import { projection, type Shot } from '../cameras/camera.ts'
@@ -62,6 +63,9 @@ export function installViews(stage: Surface, renderer: Renderer) {
   if (!stage.views?.owner) return
   const { owner, pipelines, filters } = stage.views
   renderOwners.set(renderer, owner)
+  const boxes = Symbol.for('@automataframework/3d/closed-boxes')
+  const parts = rendererHost(renderer)?.parts
+  parts?.set(boxes, (ids: Iterable<string>) => setClosedBoxes3D(owner, ids))
   const { begin, present, trace3D, release, shutdown } = stage
   const records = new Map<RenderTexture, ReturnType<typeof viewRecord>>()
   const requests = new Map<RenderTexture, SecondView>()
@@ -118,6 +122,7 @@ export function installViews(stage: Surface, renderer: Renderer) {
   }
   stage.release = () => {
     for (const into of records.keys()) into.destroy()
+    parts?.delete(boxes)
     renderOwners.delete(renderer)
     sessions.delete(owner)
     release()

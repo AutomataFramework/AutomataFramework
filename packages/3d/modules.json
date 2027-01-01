@@ -114,6 +114,7 @@
   "clouds",
   "environment",
   "render-graph/stages/atmosphere",
+  "light-volumes",
   "render-graph/stages",
   "look-definition",
   "filters",

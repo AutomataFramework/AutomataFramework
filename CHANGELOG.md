@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Volumes of light
+
+- Add `lightVolume3D` to a scene object for a beam or cone along local -Y or a camera-facing halo. Set `door` to hide it when a door or partition closes. Sector presentation updates closed boxes automatically. Custom renderers can call `setClosedBoxes3D`.
+- Use `light3D` to illuminate surfaces. The content check warns when a light volume overlaps fog without a lamp.
+
+<!-- Public API: 039852ba9956dad1190bb80700281155020ca2e8dea6d72a2257026ebc02b0cc -->
+
 ### Mesh detail levels
 
 - Prepare up to three reduced meshes with `asset prepare --levels 3`. Enable `detailLevels` on a quality tier to select by screen error and blend changes over eight frames. Existing models and looks keep their defaults.

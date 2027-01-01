@@ -47,7 +47,6 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'probes'])
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
-    reflections: field(reflections.default('off'), { label: 'Reflections' }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
@@ -63,6 +62,7 @@ export function laterFields(tier: QualityLevel) {
       label: 'Volumetric fog',
     }),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
+    reflections: field(reflections.default('off'), { label: 'Reflections' }),
   }
 }
 

@@ -93,7 +93,11 @@ export const physicalOcclusion: ShaderSource = {
     { name: 'sun', type: 'vec4', feature: 'CONTACT' },
     { name: 'depth', type: 'depth' },
   ],
-  build: (context) => ({
+  build: (
+    context: Parameters<ShaderSource['build']>[0] & {
+      capsuleVisibility?: (point: Triple, coord: Node<'ivec2'>) => Scalar
+    },
+  ) => ({
     colour: Fn(() => {
       const { input, choice } = context
       const grid = activeGrid(context, 'occlusion')
@@ -119,13 +123,14 @@ export const physicalOcclusion: ShaderSource = {
       If(z.lessThan(1), () => {
         result.z.assign(range)
         if (steps) result.y.assign(contactShadow(plane, (input('sun') as Node<'vec4'>).xyz, steps))
+        if (context.capsuleVisibility) result.y.assign(result.y.min(context.capsuleVisibility(point, coord)))
         if (choice.features.includes('CONTACT_ONLY')) return
         if (!surface) result.x.assign(integrate(plane, z, depthNormal(plane, grid ? vec2(coord) : undefined)))
         else
           If(surface.w.notEqual(0), () => {
             const channels = choice.features.includes('REFLECTIVE')
-              ? reflectionNormal(surface, !!steps)
-              : steps
+              ? reflectionNormal(surface, !!steps || !!context.capsuleVisibility)
+              : steps || context.capsuleVisibility
                 ? surface.xyz.mod(256).div(255)
                 : surface.xyz
             result.x.assign(integrate(plane, z, normalize(channels.mul(2).sub(1))))

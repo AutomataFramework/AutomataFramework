@@ -26,6 +26,8 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 async function start() {
   const query = new URLSearchParams(location.search)
+  const cameraSky = query.get('cameraSky')
+  const physical = query.get('exposure') === 'fixed' ? { aperture: 16, shutter: 1 / 250, sensitivity: 100 } : undefined
   const engine = engineControls(query)
   const recipes = ['outline-hull', 'outline-through-wall', 'hit-flash', 'rim-highlight', 'x-ray']
   const requested = query.get('recipe') ?? ''
@@ -34,6 +36,8 @@ async function start() {
       ? (recipes.find((name) => name === requested) ?? 'outline-hull')
       : undefined
   const recipeStrength = query.get('strength') === '0' ? 0 : 1
+  const lens = [studio.chromaticAberrationFilter(), studio.lensFlareFilter()].filter(({ name }) => query.has(name))
+  const deband = query.get('deband')
   const comparing = query.get('station') === 'one-engine'
   const vertexLight = query.get('lighting') ?? query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
@@ -41,7 +45,7 @@ async function start() {
   const spots = masks === 'on' || masks === 'off'
   const showcase = spots || painted || vertexLight === 'lamps' || vertexLight === 'off'
   const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
-  const initialSky = query.get('atmosphere') ?? (painted ? 'night' : 'day')
+  const initialSky = cameraSky ?? query.get('atmosphere') ?? (painted ? 'night' : 'day')
   let sky = core.clamp(skies.indexOf(initialSky as (typeof skies)[number]), 0, skies.length - 1)
   let edges = query.get('edges') === '1'
   let splat = query.get('surface') === 'splat'
@@ -67,10 +71,34 @@ async function start() {
     time: () => core.secondsFromTicks(tick),
     palette,
   })
-  const builtScene = { meshes: [...shell.meshes, ...fixtures] }
+  const meshes = [...shell.meshes, ...fixtures]
+  const builtScene: studio.BuiltScene = { meshes }
+  const pavingMode = query.get('paving')
+  if (pavingMode === 'parallax' || pavingMode === 'detail' || pavingMode === 'triplanar' || pavingMode === 'broken') {
+    const preset = new URL('../../../3d/presets/materials/cobble.json', import.meta.url)
+    const cobble = studio.material.schema.parse(await (await readAsset(preset.href)).json())
+    const maps = {
+      ...cobble.maps,
+      ...(pavingMode === 'parallax' && { height: cobble.maps.colour }),
+      ...(pavingMode === 'detail' && { detail: 'stone-colour' }),
+    }
+    const paving = studio.material.schema.parse({
+      ...cobble,
+      maps,
+      ...(pavingMode === 'parallax' && { parallax: { scale: 0.08, steps: 16 } }),
+      ...(pavingMode === 'detail' && { detailSize: 0.22 }),
+      ...(pavingMode === 'triplanar' && { projection: pavingMode }),
+      ...(pavingMode === 'broken' && { tiling: pavingMode }),
+    })
+    const pictures = await studio.loadStockTextures(
+      (path) => read(new URL(`../../../3d/presets/textures/${path}`, import.meta.url).href),
+      Object.values(paving.maps).filter((name) => name !== undefined),
+    )
+    builtScene.surfaces = { materials: { cobble: paving }, pictures }
+  }
   if (showcase)
     paintCourtyard(
-      builtScene.meshes,
+      meshes,
       lamps.map((lamp) => lamp.position3D),
     )
   const settings = scene.cameras3D().look
@@ -80,7 +108,7 @@ async function start() {
     if (action === 'atmosphere') sky = (sky + 1) % skies.length
     if (action === 'edges') edges = !edges
     if (action === 'surface') splat = !splat
-    if ((action === 'style' || action === 'atmosphere') && controls.active() !== 'plain')
+    if (!cameraSky && (action === 'style' || action === 'atmosphere') && controls.active() !== 'plain')
       stage.setLook3D({
         atmosphere:
           controls.active() === 'vintage'
@@ -103,6 +131,7 @@ async function start() {
     }
     if (controls.active() !== 'plain' && query.get('grid') === '1')
       stage.setLook3D({ vertexSnap: 120, affineWarp: 0.75, ditherFades: true })
+    const shadows = query.get('shadows')
     const globalLight = query.get('globalLight')
     const specular = query.get('specular')
     const seams = query.get('seams') === '1'
@@ -110,9 +139,23 @@ async function start() {
     const reflections = query.get('reflections') === 'screen'
     const volumes = query.get('volumes') === '1'
     const culling = query.get('gpuCulling') === '1'
-    if (spots || recipe || seams || distance || volumes || specular || reflections || globalLight || culling) {
+    if (
+      spots ||
+      recipe ||
+      seams ||
+      distance ||
+      volumes ||
+      specular ||
+      reflections ||
+      globalLight ||
+      culling ||
+      shadows
+    ) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
+        if (shadows === 'static') level.staticSunShadow = true
+        if (shadows === 'soft' && (tier === 'high' || tier === 'ultra')) level.softShadows = true
+        if (shadows === 'capsule' && tier !== 'low') level.capsuleShadows = 8
         if (tier !== 'low' && spots) level.lightCookies = masks === 'on'
         if (tier !== 'low' && culling) level.gpuCulling = true
         if ((tier === 'high' || tier === 'ultra') && (globalLight === 'probes' || globalLight === 'screen'))
@@ -130,6 +173,19 @@ async function start() {
       stage.setLook3D({ passes })
     }
     engine.apply(stage)
+    if (lens.length || deband) {
+      const filters = stage.look3D().filters.filter((entry) => !lens.some(({ name }) => name === entry.name))
+      const grade = filters.findIndex((entry) => entry.name === 'grade')
+      if (grade >= 0 && (deband === 'off' || deband === 'light' || deband === 'strong')) {
+        const entry = filters[grade]!
+        filters[grade] = { ...entry, settings: { ...(entry.settings as Record<string, core.Json>), deband } }
+      }
+      for (const { name } of lens) {
+        const strength = core.clamp(Number(query.get(name)) || 0)
+        filters.push({ name, id: name.toLowerCase(), settings: { strength }, on: true })
+      }
+      stage.setLook3D({ filters })
+    }
   }
   function lighting(index: number): Partial<LookOptions> {
     const atmosphere = skies[index]!
@@ -226,7 +282,14 @@ async function start() {
             const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.44 : 0
             const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
             const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
-            studio.camera(renderer, { position3D, target3D, near: 0.1, far: 35 })
+            studio.camera(renderer, {
+              position3D,
+              target3D,
+              near: 0.1,
+              far: 35,
+              ...(cameraSky && { atmosphere: skies[sky]! }),
+              ...(physical && { physical }),
+            })
             if (recipe)
               studio.drawBox(renderer, {
                 position3D: at(4, 0.62, 3.7),
@@ -280,6 +343,7 @@ async function start() {
       ...(source.modules ?? []),
       studio.module3D({
         scene: 'stage',
+        filters: lens,
         looks: [
           look,
           createLook(modern, { scene: builtScene, lightField, lamps: points, contactPools, palette }),

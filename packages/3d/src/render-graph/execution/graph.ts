@@ -5,7 +5,7 @@ import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner, ShaderNode } from '@automataframework/core/render'
-import { building, computeGroups, computeEnabled, skyRebuilt } from '../building.ts'
+import { building, computeGroups, computeEnabled, skyRebuilt, staticCasters } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
 import { lateLayers, hasLate, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
@@ -211,6 +211,8 @@ function measured(
         )
       }
     }
+    const count = staticCasters.get(node)
+    if (count) trace.staticCasters = count()
     trace.cpuMilliseconds = now() - start
     trace.draws = info.drawCalls - drawCalls
     trace.triangles = info.triangles - triangles

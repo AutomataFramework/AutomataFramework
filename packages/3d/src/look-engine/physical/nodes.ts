@@ -1,4 +1,5 @@
 import { spotPictures } from '../../light/spots/pictures.ts'
+import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
@@ -25,7 +26,7 @@ import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/g
 import { figures3D } from '../../physical/figures/splats.ts'
 import { cameraFrame3D } from '../surface/frame.ts'
 import { lights3D } from '../../physical/lights/lights.ts'
-import { shadowFlags, shadowSettings, shadowSource } from '../../render-graph/shadows/atlas.ts'
+import { shadowFlags, shadowSettings } from '../../render-graph/shadows/atlas.ts'
 import { depthView, sunMatrix3D } from '../../render-graph/shadows/matrices.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
 import { poseHistory3D, surfaceKindsChanged } from '../../physical/vertices/history.ts'
@@ -159,6 +160,7 @@ export function physicalStages(
     casters(index, layer) {
       const command = opaque[index]
       if (!command) return true
+      if (!command.data[sceneOffset.opacity]) return false
       if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
       const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
       return !light || intersects3D(command, light)
@@ -172,12 +174,10 @@ export function physicalStages(
   const refresh = first.update
   const close = first.destroy
   first.update = (frame) => {
-    const {
-      draws,
-      camera: { position3D: eye },
-    } = frame
+    const { draws } = frame
+    const eye = frame.camera.position3D
     vertexLightRequested.delete(draws)
-    const { projection, data: values } = camera(draws.projection, eye)
+    const { projection, data: values } = camera(draws.projection, eye, frame.camera.physical)
     geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()

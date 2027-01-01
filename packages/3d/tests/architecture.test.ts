@@ -73,10 +73,17 @@ test('3D-5 no cost to games using other packages', () => {
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
   if (part === 'light' && nested === 'spots') return 'light/spots'
+  if (part === 'lens' && nested === 'filters') return 'lens/filters'
   if (part === 'particles' && nested === 'compute') return 'particles/compute'
   if (part === 'material-draw' && nested === 'passes') return 'material-draw/passes'
   if (part === 'sky' && (nested === 'clock' || nested === 'gradient')) return 'sky/' + nested
-  if (part === 'look-engine' || part === 'reflections' || part === 'visibility' || part === 'global-light')
+  if (
+    part === 'look-engine' ||
+    part === 'reflections' ||
+    part === 'shadows' ||
+    part === 'visibility' ||
+    part === 'global-light'
+  )
     return part + '/' + nested
   if (part === 'bake' && (nested === 'stretch' || nested === 'surface')) return 'bake/' + nested
   return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
@@ -92,6 +99,7 @@ const sceneParts = new Set([
   'appearance',
   'atmospheres/later',
   'atmospheres',
+  'atmosphere-views',
   'sky/clock',
   'look-presets',
   'prefabs',
@@ -106,6 +114,7 @@ const sceneParts = new Set([
   'pose',
   'figure-content',
   'camera-settings',
+  'camera-physical',
   'camera-content',
   'animation/solvers',
   'animation',
@@ -164,6 +173,9 @@ const drawingParts = new Set([
   'render-graph/passes',
   'render-graph/cards',
   'render-graph/execution',
+  'shadows/static',
+  'shadows/soft',
+  'shadows/capsule',
   'render-graph/stages/lighting',
   'sky',
   'fog/grid',
@@ -185,6 +197,7 @@ const drawingParts = new Set([
   'render-graph/stages',
   'render-graph/shadows',
   'render-graph/sky',
+  'lens/filters',
   'filters',
   'stage/cards',
   'stage/shards',
@@ -333,7 +346,15 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'render-graph',
               ...(file === join(source, 'sky/gradient/cube.ts') ? ['sky', 'geometry/attachment.ts'] : []),
               ...(file === join(source, part, 'nodes.ts') && part.startsWith('look-engine/')
-                ? ['clouds', 'environment', 'global-light/probes', 'look-engine/features']
+                ? [
+                    'clouds',
+                    'environment',
+                    'global-light/probes',
+                    'look-engine/features',
+                    'shadows/static',
+                    'shadows/soft',
+                    'shadows/capsule',
+                  ]
                 : []),
               'shaders',
               'look',

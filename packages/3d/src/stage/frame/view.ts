@@ -10,6 +10,7 @@ import { qualityPresets } from '../../appearance/passes.ts'
 import { passNotes3D } from '../../look/notes.ts'
 import type { PhotoSettings } from '../../cameras/photo/photo.ts'
 import { photoFilter } from '../../filters/photo.ts'
+import { enabledFilters } from '../../lens/filters/presentation.ts'
 import { screenFilters } from '../../filters/nodes.ts'
 import { nativeColour, nativeScreen, readPhysical } from '../../render-graph/geometry/read.ts'
 import { afterSolid } from '../../render-graph/passes/scene.ts'
@@ -137,7 +138,8 @@ export function graphView(
     const lighting = activeLighting()
     const passes = selection.passes()
     const film = passes.post === 'film' && ['physical', 'retro', 'painted'].includes(lighting)
-    const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
+    const enabled = enabledFilters(settings.filters, selection.lessMotion())
+    const grade = selection.frameLook()?.grade
     const pixel = enabled.some((entry) => entry.name === 'pixel')
     grid.gridLines = lighting === 'plain' ? 0 : (settings.gridLines ?? look.start.gridLines ?? 0)
     if (!pixel && passes.lineScale === 1 && !passes.lineDistance && across < down) grid.gridLines *= down / across
@@ -158,7 +160,7 @@ export function graphView(
       settings.edges,
       [settings.vertexSnap, settings.affineWarp, settings.ditherFades],
       passes,
-      selection.frameLook()?.grade.deband,
+      grade?.strongDeband ? 'strong' : grade?.deband,
       state?.revision?.(),
     ])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
@@ -190,7 +192,7 @@ export function graphView(
       ? registry.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : registry
     const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
-    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock)
+    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock, grade)
     output = effects.output
     const passesInOrder = [...particleNodes(particles, lighting === 'physical', nodes), ...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
@@ -283,13 +285,15 @@ export function graphView(
       level = quality
     },
     draw(
-      draws: DrawList,
+      draws: FrameView3D['draws'],
       shot: Shot,
       hooks: FrameHooks,
       projection?: Projection,
       compose?: (target: string) => void,
       camera?: PhotoSettings,
     ) {
+      const look = selection.frameLook()
+      if (look?.atCamera(shot, draws.scene) && !secondary) selection.state()?.configure?.(look)
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const passes = selection.passes()
       const materials = prepareMaterials(owner, draws, passes.materialPasses, drawLimits[level], activeLighting())
@@ -318,10 +322,8 @@ export function graphView(
         maskView(draws, shot)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
-        if (first) {
-          targets.forget()
-          first = false
-        }
+        if (first) targets.forget()
+        first = false
         let pick: ReturnType<typeof pickingView> | undefined
         const rendered = meadow ? { ...frame, draws: meadow.append(draws) } : frame
         afterSolid.set(rendered, () => {

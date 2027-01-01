@@ -32,6 +32,7 @@ export function lightingInputs(context: ShaderContext | ShaderContext['input']) 
         flags,
         (index) =>
           textureLoad(input('shadowLights') as TextureNode, ivec2(typeof index === 'number' ? int(index) : index, 0)),
+        typeof context === 'function' ? undefined : context,
       )
     : undefined
   return {

@@ -78,6 +78,8 @@ export type RenderGraph = {
 }
 /** Reports work performed or skipped by a render node. */
 export type NodeTrace = {
+  /** Static casters submitted to rebuild a cached sun cascade this frame. */
+  staticCasters?: number
   /** Number of atmosphere table pairs built in this frame. */
   skyRebuilds?: number
   /** Local fog volumes omitted by the active camera's budget, farthest first. */

@@ -46,7 +46,7 @@ export function physicalLighting(context: ShaderContext) {
   const { input, choice } = context
   const limit = Number(choice.parameters.lights)
   return {
-    ...shadowData(input, choice.features.includes('ORTHOGRAPHIC'), choice.features),
+    ...shadowData(input, choice.features.includes('ORTHOGRAPHIC'), choice.features, undefined, context),
     cloud: cloudLight(context),
     pictures: lampSampler(input, choice.features),
     cones: choice.features.includes('SPOT_CONES'),

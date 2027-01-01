@@ -2469,6 +2469,110 @@ exports[`prefab3D editor schema 1`] = `
                   },
                 ],
               },
+              "atmosphereVolume3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "atmosphere": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "control": "reference",
+                      "label": "Atmosphere",
+                      "reference": "atmosphere3D",
+                    },
+                  },
+                  "fade": {
+                    "default": 2,
+                    "maximum": 64,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Fade",
+                      "unit": "metre",
+                    },
+                  },
+                  "groups": {
+                    "items": {
+                      "enum": [
+                        "sky",
+                        "fog",
+                        "clouds",
+                        "gains",
+                        "grade",
+                        "environment",
+                      ],
+                      "type": "string",
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "x-automata": {
+                      "label": "Groups",
+                    },
+                  },
+                  "priority": {
+                    "default": 0,
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-automata": {
+                      "label": "Priority",
+                      "unitless": "Higher blends last",
+                    },
+                  },
+                  "shape": {
+                    "enum": [
+                      "box",
+                      "sphere",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Shape",
+                    },
+                  },
+                  "size3D": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                      },
+                      "y": {
+                        "type": "number",
+                      },
+                      "z": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                    ],
+                    "type": "object",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "Size",
+                      "unit": "metre",
+                    },
+                  },
+                  "weight": {
+                    "default": 1,
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Weight",
+                      "unit": "share",
+                    },
+                  },
+                },
+                "required": [
+                  "shape",
+                  "size3D",
+                  "atmosphere",
+                  "groups",
+                ],
+                "type": "object",
+              },
               "body3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -7082,6 +7186,96 @@ exports[`prefab3D editor schema 1`] = `
                           "type": "object",
                         },
                       ],
+                    },
+                    "atmosphereVolume3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "atmosphere": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "control": "reference",
+                            "label": "Atmosphere",
+                            "reference": "atmosphere3D",
+                          },
+                        },
+                        "fade": {
+                          "maximum": 64,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Fade",
+                            "unit": "metre",
+                          },
+                        },
+                        "groups": {
+                          "items": {
+                            "enum": [
+                              "sky",
+                              "fog",
+                              "clouds",
+                              "gains",
+                              "grade",
+                              "environment",
+                            ],
+                            "type": "string",
+                          },
+                          "minItems": 1,
+                          "type": "array",
+                          "x-automata": {
+                            "label": "Groups",
+                          },
+                        },
+                        "priority": {
+                          "maximum": 255,
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Priority",
+                            "unitless": "Higher blends last",
+                          },
+                        },
+                        "shape": {
+                          "enum": [
+                            "box",
+                            "sphere",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Shape",
+                          },
+                        },
+                        "size3D": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                            },
+                            "y": {
+                              "type": "number",
+                            },
+                            "z": {
+                              "type": "number",
+                            },
+                          },
+                          "type": "object",
+                          "x-automata": {
+                            "control": "vector3D",
+                            "label": "Size",
+                            "unit": "metre",
+                          },
+                        },
+                        "weight": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Weight",
+                            "unit": "share",
+                          },
+                        },
+                      },
+                      "type": "object",
                     },
                     "body3D": {
                       "additionalProperties": false,

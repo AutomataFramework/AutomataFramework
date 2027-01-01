@@ -7,8 +7,11 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
-const spots = (line: string) => / \| (SPOT_CONES|LAMP_PICTURES) \| /.test(line)
+const lightingUpgrades = (line: string) =>
+  / \| (SPOT_CONES|LAMP_PICTURES|SOFT_SUN|CAPSULES|bone and contact occlusion) \| /.test(line)
 const overlay = (line: string) => line.includes(' | PASS_COLOUR | ')
+const surfaceDetail = (line: string) => / \| (PARALLAX|DETAIL_MAP|TRIPLANAR|BROKEN_TILING) \| /.test(line)
+const lens = (line: string) => / \| (chromatic aberration|lens flare|strong deband) \| /.test(line)
 const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
   / \| (SCREEN_ALBEDO|GLOBAL_PROBES|SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
@@ -55,15 +58,17 @@ const radialLight = (line: string) =>
   /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
-if (mode === '--particle-frames' && output) {
-  const file = join(baseline, 'frames-m4b-7.snap')
+if ((mode === '--lens-frames' || mode === '--particle-frames') && output) {
+  const [phase, suffix, feature, unit] =
+    mode === '--lens-frames' ? ['6', 'lens', 'lens', 'M4B.6d'] : ['7', 'behaviors', 'particles', 'M4B.7b']
+  const file = join(baseline, 'frames-m4b-' + phase + '.snap')
   const snapshot = JSON.parse(readFileSync(file, 'utf8'))
   for (const renderer of ['webgpu', 'webgl2']) {
-    const rows = JSON.parse(readFileSync(join(output, renderer + '-behaviors.json'), 'utf8'))
-    for (const { lighting, mode: behavior, presented } of rows) {
-      const key = [renderer, lighting, 'particles', behavior].join('-')
+    const rows = JSON.parse(readFileSync(join(output, renderer + '-' + suffix + '.json'), 'utf8'))
+    for (const { lighting, mode: effect, width = 640, height = 360, presented } of rows) {
+      const key = [renderer, lighting, feature, effect].join('-')
       if (snapshot.frames[key] && snapshot.frames[key].status !== 'provisional') throw Error('Approved frame ' + key)
-      snapshot.frames[key] = { status: 'provisional', unit: 'M4B.7b', renderer, width: 640, height: 360, presented }
+      snapshot.frames[key] = { status: 'provisional', unit, renderer, width, height, presented }
     }
   }
   writeFileSync(file, JSON.stringify(snapshot, null, 2) + '\n')
@@ -72,7 +77,7 @@ if (mode === '--particle-frames' && output) {
   writeFileSync(output, JSON.stringify({ chromium, platform: process.platform, times }, null, 2) + '\n')
 } else {
   if (mode && mode !== '--record' && mode !== '--three')
-    throw Error('Use --record, --three, --times <path> or no arguments')
+    throw Error('Use --record, --three, --times <path>, --lens-frames <path>, --particle-frames <path> or no arguments')
   if (mode === '--record') mkdirSync(baseline, { recursive: true })
   function check(name: string, result: unknown) {
     const file = join(baseline, name + '.snap')
@@ -97,15 +102,18 @@ if (mode === '--particle-frames' && output) {
       check('digests', digests)
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
-      const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
-      check('shaders-m4b-5', programs.filter(spots))
+      const { chromium, states, findings, frames, shaders: compiled } = await measure(directory, false)
+      check('shaders-m4b-4c', compiled.filter(surfaceDetail))
+      check('shaders-m4b-5', compiled.filter(lightingUpgrades))
+      const programs = compiled.filter((line) => !lightingUpgrades(line) && !surfaceDetail(line))
       check('shaders-m4b-4', programs.filter(overlay))
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
       const volumes = effects.filter((line) => line.includes(' | light volume '))
       check('shaders-m4b-7', [...volumes, ...programs.filter(particle)])
+      check('shaders-m4b-6', programs.filter(lens))
       check('shaders-m4b-3', programs.filter(geometryProgram))
       const existing = programs.filter(
-        (line) => !geometryProgram(line) && !particle(line) && !overlay(line) && !spots(line),
+        (line) => !geometryProgram(line) && !particle(line) && !overlay(line) && !lens(line),
       )
       check('shaders-m4b-2', existing.filter(lightingProgram))
       const previousPrograms = existing.filter((line) => !lightingProgram(line))

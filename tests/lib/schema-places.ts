@@ -2,6 +2,7 @@
 import { definitionOf as fieldDefinition } from '../../packages/core/src/fields/inside.ts'
 import type { ContentKind, FieldMeta } from '@automataframework/core'
 import { fieldKey } from '../../packages/core/src/fields/field.ts'
+import { chromaticAberrationFilter, lensFlareFilter } from '../../packages/3d/src/index.ts'
 import { contentKinds } from './content-kinds.ts'
 
 export type Schema = ContentKind['schema']
@@ -51,4 +52,9 @@ function* places(schema: Schema, path: string, around?: FieldMeta, above: Schema
     if (inner) yield* places(inner, path + '[]', note, inside)
 }
 /** Every place in every kind, named such as `cameras3D.orbit.turnSpeed`. */
-export const all = schemas.flatMap(([name, schema]) => Array.from(places(schema, name)))
+export const all = [
+  ...schemas.flatMap(([name, schema]) => Array.from(places(schema, name))),
+  ...[chromaticAberrationFilter(), lensFlareFilter()].flatMap(({ settings }) =>
+    Array.from(places(settings.schema, settings.name)),
+  ),
+]

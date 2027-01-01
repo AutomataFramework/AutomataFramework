@@ -7,6 +7,8 @@ export type SecondView = {
   readonly camera: FrameView3D['camera']
   /** Name of a look supplied to module3D. Defaults to the current look. */
   readonly look?: string
+  /** Id of the atmosphere3D for this view only. */
+  readonly atmosphere?: string
   /** Scene filters only. Display filters belong to the screen. */
   readonly filters?: readonly FilterEntry[]
   /** Cut a top-down shot at this height in metres. */

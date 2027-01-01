@@ -11,6 +11,9 @@ const passNotes = {
   post: allLights,
   fogModel: allLights,
   sunShadow: allLights,
+  staticSunShadow: engineOnly,
+  softShadows: engineOnly,
+  capsuleShadows: engineOnly,
   views: allLights,
   materialPasses: engineOnly,
   volumetricFog: {

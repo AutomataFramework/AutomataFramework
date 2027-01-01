@@ -92,7 +92,7 @@ function stages(owner: RenderType<'owner'>, features: LookFeatures, context: Gra
     appearance.gridLines === undefined && !secondary ? lookPresets.vintage.gridLines : features.pixelGrid,
     current,
     grid,
-    features.post === 'film' || features.water || passes.reflections === 'screen'
+    features.post === 'film' || features.water || passes.capsuleShadows || passes.reflections === 'screen'
       ? retroDestination(owner, shadowSettings(passes, orthographic), context, grid.snap)
       : undefined,
     retroLightmaps(context.retro, passes),
@@ -102,9 +102,9 @@ function stages(owner: RenderType<'owner'>, features: LookFeatures, context: Gra
 function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, context: GraphContext, snapped: boolean) {
   const { targets } = owner
   const { current, appearance, orthographic } = context
+  const direct = passes.contactShadows || passes.capsuleShadows
   if (passes.post === 'screen') passes = { ...passes, ambientOcclusion: 'off' }
-  const { contactShadows, antiAliasing, ambientOcclusion } = passes
-  const temporal = antiAliasing === 'temporal'
+  const temporal = passes.antiAliasing === 'temporal'
   const linear = linearForward(passes) ? ['FILM_LINEAR'] : []
   const features = [...linear]
   const outputs: string[] = []
@@ -113,12 +113,12 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
     outputs.push('velocity')
     targets.add('velocity', { format: 'rg16float' })
   }
-  if (passes.reflections === 'screen' || contactShadows > 0 || ambientOcclusion !== 'off') {
+  if (passes.reflections === 'screen' || direct > 0 || passes.ambientOcclusion !== 'off') {
     features.push('FILM_NORMAL')
     if (passes.reflections === 'screen') features.push('REFLECTIVE')
-    if (contactShadows) features.push('SUN_SHARE')
+    if (direct) features.push('SUN_SHARE')
     outputs.push('normal')
-    targets.add('normal', { format: contactShadows ? 'rgba16float' : 'rgba8unorm' })
+    targets.add('normal', { format: direct ? 'rgba16float' : 'rgba8unorm' })
   }
   outputs.push('owner')
   const film = new Float32Array(filmLength * 4)
@@ -136,7 +136,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
       const frame = current()!
       effects.water = context.retro.water
       effects.film = { ...filmFromLook(frame), time: context.retro.time?.() ?? frame.seconds }
-      const { projection, data } = camera(draws.projection, shot.position3D)
+      const { projection, data } = camera(draws.projection, shot.position3D, shot.physical)
       film.set(data)
       if (temporal && !targets.previous('resolved')) film[filmOffset.hasPreviousFrame] = 0
       const view = snapped ? projection : draws.projection

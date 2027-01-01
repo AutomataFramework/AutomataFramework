@@ -9,14 +9,14 @@ export function reflectionNodes(
   owner: RenderOwner,
   nodes: RenderNode[],
   { film, retro, orthographic }: { film: Float32Array; retro?: boolean; orthographic?: boolean | undefined },
-  { hdr, contactShadows }: Pick<PassSettings, 'hdr' | 'contactShadows'>,
+  { hdr, contactShadows, capsuleShadows }: Pick<PassSettings, 'hdr' | 'contactShadows' | 'capsuleShadows'>,
 ) {
   const compute = owner.gpu.api === 'webgpu'
   nodes.push(...depthPyramid(owner))
   const inputs: Screen['inputs'] = { image: 'colour', normals: 'normal', film, depth: 'depth' }
   // Compute steps write storage textures directly, outside the graph's render attachments.
   for (const name of depthLevels) inputs[name] = compute ? (context) => context.read(name) : name
-  const features = contactShadows ? ['CONTACT'] : []
+  const features = contactShadows || capsuleShadows ? ['CONTACT'] : []
   const trace = screenNode({
     name: 'screen-reflections',
     source: screenReflections,

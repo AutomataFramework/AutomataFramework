@@ -46,6 +46,7 @@ type Command = {
 export type Surface = ReturnType<typeof bindPass> & {
   rigid?: Float32Array | undefined
   linked: boolean
+  fixed?: boolean
   shadowOnly?: Batch['geometry']['shadowOnly']
   stencil?: import('../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
@@ -283,6 +284,21 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       inputs.roughnessMap = picture(command.maps?.roughnessMap, command.nearest, true)
       inputs.bumps = picture(command.maps?.normal, command.nearest, true)
     }
+    if (command.maps) {
+      const { parallax, detail, triplanar, broken } = command.maps
+      if (parallax && source.features.includes('PARALLAX')) {
+        features.push('PARALLAX')
+        inputs.heightMap = picture(parallax.image, false, true)
+        inputs.relief = [parallax.scale, parallax.steps]
+      }
+      if (detail && source.features.includes('DETAIL_MAP')) {
+        features.push('DETAIL_MAP')
+        inputs.detailMap = picture(detail.image, false, true)
+        inputs.detailSize = detail.size
+      }
+      if (triplanar && source.features.includes('TRIPLANAR')) features.push('TRIPLANAR')
+      if (broken && source.features.includes('BROKEN_TILING')) features.push('BROKEN_TILING')
+    }
     if (cards) {
       Object.assign(inputs, spriteInputs(cards, picture))
       const radial = cards.items[0]!.radial
@@ -328,6 +344,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         !batchStencil.get(batch)
       : source === sceneShader
     return {
+      fixed: !batch,
       rigid: rigid ? vertices : undefined,
       shadowOnly: batch?.geometry.shadowOnly,
       ...(indexed && { castsShadow: false }),

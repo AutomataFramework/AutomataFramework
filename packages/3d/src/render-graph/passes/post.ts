@@ -1,3 +1,4 @@
+import { physicalEV100, referenceEV } from '../../camera-physical/exposure.ts'
 import { screenLight } from '../../global-light/screen/bounce.ts'
 import { lateCards } from '../late.ts'
 import { finishScreen } from '../finish.ts'
@@ -24,6 +25,11 @@ export function screenPost(
   viewport?: ScenePass['viewport'],
   image = 'colour',
   after = 'forward',
+  capsules?: {
+    source: import('@automataframework/core/render').ShaderSource
+    data: Float32Array
+    update(draws: FrameView3D['draws']): void
+  },
 ) {
   const { targets, renderer } = owner
   const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
@@ -38,22 +44,24 @@ export function screenPost(
   features.push(...scaled)
   const screen = new Float32Array(36)
   const ambient = viewport ? (passes?.ambientOcclusion ?? 'off') : 'off'
+  const occluded = ambient !== 'off' || !!capsules
   const film = new Float32Array(filmLength * 4)
   const scale = ambient === 'half' ? 0.5 : 1
-  const gridSizes = gridLines && (settings.edges || ambient !== 'off') ? new Float32Array(4) : undefined
+  const gridSizes = gridLines && (settings.edges || occluded) ? new Float32Array(4) : undefined
   const sizes = gridSizes ? { grid: gridSizes } : {}
   const finish: RenderNode[] = []
   image = screenLight(owner, passes, finish, image, orthographic)
-  const picture = settings.edges || ambient !== 'off' ? 'finished' : image
-  if (ambient !== 'off') {
+  const picture = settings.edges || occluded ? 'finished' : image
+  if (occluded) {
+    const occlusionFeatures = [...gridFeatures, ...(capsules && ambient === 'off' ? ['CONTACT_ONLY'] : [])]
     targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
     finish.push(
       screenNode({
         name: 'ambient-occlusion',
-        source: physicalOcclusion,
+        source: capsules?.source ?? physicalOcclusion,
         output: 'occlusion',
-        inputs: { depth: 'depth', film, ...sizes },
-        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...gridFeatures] : gridFeatures },
+        inputs: { depth: 'depth', film, ...sizes, ...(capsules && { capsules: capsules.data, owners: 'owner' }) },
+        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...occlusionFeatures] : occlusionFeatures },
       }),
     )
   }
@@ -66,8 +74,9 @@ export function screenPost(
           film,
           settings.edges,
           passes?.outlineSeams,
-          ambient !== 'off',
+          occluded,
           scaled.length ? gridSizes : undefined,
+          !!capsules,
         ),
       ),
     )
@@ -96,6 +105,7 @@ export function screenPost(
 
   return {
     update({ draws, camera, width, height }: FrameView3D, time: number) {
+      capsules?.update(draws)
       if (finish.length) {
         const { x, y, z } = camera.position3D
         gridSizes?.set([width, height, Math.round(width * scale), Math.round(height * scale)])
@@ -109,6 +119,7 @@ export function screenPost(
         time,
         [screenSize.width, screenSize.height, ...offset],
         stage || !viewport || passes?.sky === 'scattering' || (!!passes && passes.clouds !== 'off'),
+        viewport && camera.physical ? 2 ** (referenceEV - physicalEV100(camera.physical)) : 1,
       )
       screen.set(data.subarray(0, 36))
       screen[screenOffset.gridWidth] = width

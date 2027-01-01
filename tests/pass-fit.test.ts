@@ -18,6 +18,19 @@ const webgl2: GpuInfo = {
   features: new Set(),
 }
 
+test('screen reflections need float targets, while the other choices remain distinct', () => {
+  const capable = { ...webgl2, features: new Set(['EXT_color_buffer_half_float']) }
+  for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
+    const request = { ...qualityPresets.high, reflections: 'screen' as const }
+    for (const gpu of [webgpu, capable]) expect(look.fit(gpu, request).passes.reflections).toBe('screen')
+    const { passes: fitted, lowered } = look.fit(webgl2, request)
+    expect(fitted.reflections).toBe('off')
+    expect(lowered).toContainEqual(expect.objectContaining({ pass: 'reflections', from: 'screen', to: 'off' }))
+    for (const reflections of ['probes', 'planar'] as const)
+      expect(look.fit(webgl2, { ...request, reflections }).passes.reflections).toBe(reflections)
+  }
+})
+
 test('a fitted physical sun map keeps local shadows within the WebGL2 light budget', () => {
   const look = createLook(modern)
   const mapped = { ...qualityPresets.medium, sunShadow: 'map' as const }
@@ -39,6 +52,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'reflections',
     'lightmapFilter',
     'detailLevels',
     'specularAntiAliasing',
@@ -73,7 +87,13 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
   ] as const
   for (const [tier, schema] of Object.entries(passes.unwrap().shape))
     expect(Object.keys(schema.unwrap().shape).toSorted(), tier).toEqual(baseline.toSorted())
-  for (const key of ['detailLevels', 'lightmapFilter', 'specularAntiAliasing', 'materialPasses'] as const)
+  for (const key of [
+    'detailLevels',
+    'lightmapFilter',
+    'specularAntiAliasing',
+    'materialPasses',
+    'reflections',
+  ] as const)
     expect(traceTable[key], key).toEqual({ plain: 'unread', engine: 'read' })
   for (const key of baseline) expect(Object.keys(traceTable[key]).toSorted(), key).toEqual(['engine', 'plain'])
 })

@@ -7,7 +7,20 @@
 - Try `outline-hull`, `outline-through-wall`, `hit-flash`, `rim-highlight` and `x-ray` at `/looks/?station=material-recipes`. Set `recipe` to choose one.
 - A mesh material can now draw a flat `overlay` with optional additive blending, a Fresnel rim and an instance strength slot. Hit flashes read slot 0 and rim highlights read slot 1. Existing materials keep their shading.
 
-<!-- Public API: 59aa0a79eb78a84a8eff54463fc9868ff7ca1713d714cff0be2abefb7c24ef04 -->
+<!-- Public API: b6c8dc4a8fd0160ca8d010ef37f7d5bc362b18b7c0760bb9c7c3b8f61091596a -->
+
+### Volumes of light
+
+- Add `lightVolume3D` to a scene object for a beam or cone along local -Y or a camera-facing halo. Set `door` to hide it when a door or partition closes. Sector presentation updates closed boxes automatically. Custom renderers can call `setClosedBoxes3D`.
+- Use `light3D` to illuminate surfaces. The content check warns when a light volume overlaps fog without a lamp.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### Screen reflections on smooth surfaces
+
+- Set `passes.high.reflections` or `passes.ultra.reflections` to `screen` to reflect visible objects in polished surfaces. Misses keep environment lighting. All presets default to `off`. The `probes` and `planar` choices reserve their passes and report the fallback in the trace.
+
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
 
 ### U2f unified 3D engine gate
 

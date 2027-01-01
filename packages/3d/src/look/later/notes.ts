@@ -13,6 +13,7 @@ const passNotes = {
     engine: 'read',
   },
   fogVolumes: { plain: 'unread', engine: 'read' },
+  reflections: { plain: 'unread', engine: 'read' },
   lightmapFilter: { plain: 'unread', engine: 'read' },
   specularAntiAliasing: { plain: 'unread', engine: 'read' },
   clouds: { plain: 'unread', engine: 'read' },

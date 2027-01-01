@@ -104,8 +104,9 @@ async function start() {
     const specular = query.get('specular')
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
+    const reflections = query.get('reflections') === 'screen'
     const volumes = query.get('volumes') === '1'
-    if (recipe || seams || distance || volumes || specular) {
+    if (recipe || seams || distance || volumes || specular || reflections) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
         if (tier !== 'low' && (specular === 'aa' || specular === 'bent')) {
@@ -113,6 +114,7 @@ async function start() {
           level.specularOcclusion = specular === 'bent'
         }
         if (recipe) level.materialPasses = requested === 'off' ? 0 : 1
+        if (reflections && (tier === 'high' || tier === 'ultra')) level.reflections = 'screen'
         if (volumes) level.fogVolumes = tier === 'low' ? 2 : 3
         if (seams) level.outlineSeams = true
         if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
@@ -157,6 +159,17 @@ async function start() {
       versions: [],
       start(_, simulation) {
         if (!recipe && background === undefined) Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
+        if (background === undefined && query.get('lightVolumes') === '1') {
+          for (const [id, shape] of [
+            ['mist-box', 'beam'],
+            ['mist-sphere', 'halo'],
+            ['mist-cone', 'cone'],
+          ] as const)
+            studio.changeObject3D(simulation, id, {
+              position3D: { y: shape === 'halo' ? 1.6 : 2.7 },
+              components: { lightVolume3D: { shape, length: 3, radius: 0.72, strength: 0.7, colour: [1, 0.64, 0.28] } },
+            })
+        }
         const world = simulation.entities
         for (const [i, id] of figures.entries()) scene.spawnFigure(world, id, { position3D: feet[i]! })
         scene.stepFigures(world)

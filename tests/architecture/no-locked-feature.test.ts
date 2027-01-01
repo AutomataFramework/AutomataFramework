@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { traceTable } from '../../packages/3d/src/look/notes.ts'
+import { modern } from '../../packages/3d/src/look.ts'
+import { passNotes3D, traceTable } from '../../packages/3d/src/look/notes.ts'
 
 test('only plain and engine select trace rules', () => {
   const locked = /(lighting|retro|physical|painted)/i
@@ -11,5 +12,15 @@ test('only plain and engine select trace rules', () => {
   for (const file of ['rules.ts', 'notes.ts']) {
     const source = readFileSync('packages/3d/src/look/later/' + file, 'utf8')
     expect(file === 'notes.ts' ? source.replace(/^  painted:/m, '') : source, file).not.toMatch(locked)
+  }
+})
+
+test('only plain skips the reflection fallback note', () => {
+  for (const reflections of ['probes', 'planar'] as const) {
+    for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
+      const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, reflections })
+      expect(notes.unread.includes('reflections')).toBe(lighting === 'plain')
+      expect(notes.omitted.reflections?.node).toBe(lighting === 'plain' ? undefined : reflections + '-reflections')
+    }
   }
 })

@@ -1,5 +1,5 @@
 import type { Scene3D } from '@automataframework/3d/scene'
-import { gameStore } from '@automataframework/core'
+import { gameStore, rendererHost } from '@automataframework/core'
 import type { Engine, PrepareSystem, SimulationView, SoundOcclusion, Vector3D } from '@automataframework/core'
 import { box, type Portal } from './boxes.ts'
 import { connectSoundOcclusion, soundThroughWalls } from './sound.ts'
@@ -77,7 +77,11 @@ export function sectorPresentation(scene: Scene3D, { sectors, portals }: Geometr
   ): PrepareSystem => {
     const runs = new WeakMap<object, { index: SectorOcclusionIndex; previous: Map<string, boolean> }>()
     let active: SectorOcclusionIndex | undefined
-    return (view) => {
+    const boxes = Symbol.for('@automataframework/3d/closed-boxes')
+    type Connect = (ids: Iterable<string>) => void
+    const attached = new WeakMap<Connect, number>()
+    let revision = 0
+    return (view, renderer) => {
       let run = runs.get(view.state)
       let changed = !run
       if (!run) {
@@ -94,10 +98,15 @@ export function sectorPresentation(scene: Scene3D, { sectors, portals }: Geometr
         run.previous.set(id, open)
         changed = true
       }
-      if (engine && (changed || active !== run.index)) {
-        active = run.index
-        connectSoundOcclusion(engine, run.index)
+      const connect = renderer && (rendererHost(renderer)?.parts.get(boxes) as Connect | undefined)
+      const refresh = changed || active !== run.index
+      if (engine && refresh) connectSoundOcclusion(engine, run.index)
+      if (refresh) revision++
+      if (connect && attached.get(connect) !== revision) {
+        connect(Array.from(run.previous).flatMap(([id, open]) => (open ? [] : [id])))
+        attached.set(connect, revision)
       }
+      active = run.index
       show?.(run.index)
     }
   }

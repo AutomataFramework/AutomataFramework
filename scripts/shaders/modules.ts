@@ -484,6 +484,10 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           ? [['FILM_NORMAL'], ['FILM_NORMAL', 'PAINTED'], ['FILM_NORMAL', 'SUN_SHARE']]
           : [['SCREEN_NORMAL'], ['HDR', 'CONTACT']]
       for (const flags of samples) builds.push({ ...base, sample: [...flags, 'REFLECTIVE'] })
+      const options = ['PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING']
+      for (const mode of base.mode === 'RETRO' ? [[], ['PAINTED']] : [[]])
+        for (const flags of [...options.map((feature) => [feature]), options])
+          builds.push({ ...base, sample: [...mode, ...flags] })
     }
     if (api === 'webgpu') {
       for (const base of Object.values(modules)) {

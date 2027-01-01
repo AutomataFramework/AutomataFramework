@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Surface detail on 3D materials
+
+- Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.
+- Choose `projection: "triplanar"` for steep or curved surfaces and `tiling: "broken"` for large areas. Physical, retro and painted lighting keep the original UVs and plain tiling by default.
+
+<!-- Public API: ae3f34caa66d859ad31af92264a3bc7ad5fd13a64a53d3b42112871500a9cbb8 -->
+
 ### Lens filters and edge smoothing
 
 - Register `chromaticAberrationFilter()` or `lensFlareFilter()` and raise strength above zero to enable the effect. Less motion disables chromatic aberration.

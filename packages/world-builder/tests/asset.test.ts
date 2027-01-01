@@ -100,6 +100,19 @@ test('figure preparation preserves a readable skin', () => {
   expect(result.ok && readSkin(result.value, 'figure').ok).toBe(true)
 }, 30000)
 
+test('RST-94 changing the class or geometry updates the impostor', () => {
+  const { cwd, options } = setup()
+  function prepare(kind: 'prop' | 'prop-small') {
+    const folder = prepareAsset(cwd, { ...options, id: kind, class: kind, height: 1 })
+    return JSON.parse(readFileSync(join(cwd, folder, 'manifest.json'), 'utf8')).impostor
+  }
+  expect(prepare('prop').side).toBe(128)
+  const small = prepare('prop-small')
+  expect(small.side).toBe(64)
+  writeFileSync(join(cwd, options.file), glb())
+  expect(prepare('prop-small').span).not.toBe(small.span)
+})
+
 test('RST-94 every atlas cell contains a cutout and depth, and both levels reproduce', () => {
   const { cwd, options } = setup()
   writeFileSync(join(cwd, options.file), quayCrate())

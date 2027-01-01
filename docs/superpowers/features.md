@@ -411,6 +411,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Outline a mesh, show it behind a wall and flash one instance | `packages/3d/tests/engine/material-passes-board.spec.ts` | "draws a hull, occluded silhouette and shared flash" |
+| Compare five material recipes on a figure in front of and behind a wall | `packages/3d/tests/engine/material-recipes-board.spec.ts` | "draws five material recipes on both sides of a wall" |
 | Locate a broken material chain | `packages/tools/tests/features/check/material-passes.test.ts` | "three links fit, a fourth names every file and line" |
 | Draw through a stencil mask on either backend | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c masks the same square on WebGPU and WebGL2" |
 | Share a light, tint a batch of boxes and capture a still grade | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c batches 100 tints, shares light and repeats debanding on" |

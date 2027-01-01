@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "rim-highlight-pass",
+  "uid": "uid://4h9ftm2grv74p",
+  "kind": "material3D",
+  "depth": {
+    "write": false
+  },
+  "overlay": {
+    "blend": "add",
+    "strengthSlot": 1,
+    "fresnel": true
+  },
+  "shading": "unlit",
+  "colour": "#4ddbff",
+  "linearColour": [0.3, 0.86, 1],
+  "roughness": 0.65,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {}
+}

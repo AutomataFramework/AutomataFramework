@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "outline-through-wall",
+  "uid": "uid://84rfuoql57o49",
+  "kind": "material3D",
+  "nextPass": "outline-through-wall-pass",
+  "stencil": {
+    "reference": 1,
+    "pass": "replace",
+    "writeMask": 1
+  },
+  "colour": "#ffffff",
+  "linearColour": [1, 1, 1],
+  "roughness": 0.65,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {}
+}

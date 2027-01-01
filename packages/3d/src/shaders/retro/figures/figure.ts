@@ -1,3 +1,4 @@
+import { overlayColour } from '../../figure-surface/overlay.ts'
 import { windSway } from '../../surface/wind/wind.ts'
 import { growVertex } from '../../geometry/grow.ts'
 import { pixelInput, warp } from '../../geometry/grid.ts'
@@ -136,11 +137,11 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
     const normal = movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3'))
     const axis = varying(normal)
-    const eye = () =>
+    const view = (point: Triple) =>
       context.choice.features.includes('ORTHOGRAPHIC')
         ? parallelBack(clipTransform(data.draw))
-        : atmosphereSlots(data.draw).eye.sub(vertexPoint)
-    const fade = context.choice.features.includes('CARD') ? glancingFade(normal, eye()) : undefined
+        : atmosphereSlots(data.draw).eye.sub(point)
+    const fade = context.choice.features.includes('CARD') ? glancingFade(normal, view(vertexPoint)) : undefined
     const uv = warp(position, context)
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     const albedo = context.choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
@@ -148,6 +149,7 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
       const late = context.choice.features.includes('LATE')
       if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
+      if (context.choice.features.includes('PASS_COLOUR')) return overlayColour(context, axis, () => view(world))
       const surface = layerOverlays(context, pigment.mul(texel.rgb))
       albedo?.assign(surface.base)
       const colour = figureColour(

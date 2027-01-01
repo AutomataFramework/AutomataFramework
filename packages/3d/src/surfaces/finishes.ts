@@ -1,7 +1,7 @@
 import { attachment } from '../geometry/attachment.ts'
 import { figureOffset } from '../shaders/shared/layout.ts'
 import { contentValue, type OpenStage } from '@automataframework/core'
-import { material, type Material } from '../materials/material.ts'
+import { hasPass, material, type Material } from '../materials/material.ts'
 import { channels } from '../materials/colour.ts'
 import type { TextureSource } from '../geometry/batches.ts'
 
@@ -77,7 +77,7 @@ export async function loadFinishes(
         definitions?.get(entry.id) ?? contentValue(material, JSON.parse(await (await read(entry.path)).text()))
       const finish: Finish = {
         file,
-        custom: !!(file.shader || file.nextPass || file.grow || file.depth || file.faces !== 'front'),
+        custom: !!(file.shader || file.nextPass || hasPass(file)),
         shading: file.shading,
         opacity: file.opacity,
         tint: channels(file.colour),

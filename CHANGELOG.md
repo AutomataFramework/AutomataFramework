@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Five 3D material recipes
+
+- Try `outline-hull`, `outline-through-wall`, `hit-flash`, `rim-highlight` and `x-ray` at `/looks/?station=material-recipes`. Set `recipe` to choose one.
+- A mesh material can now draw a flat `overlay` with optional additive blending, a Fresnel rim and an instance strength slot. Hit flashes read slot 0 and rim highlights read slot 1. Existing materials keep their shading.
+
+<!-- Public API: 240fe64d1215f1d7ca8ab8b84d82951a27f8a3f531a49410c204afe82d833c26 -->
+
 ### Global light
 
 - Set `globalLight` to `probes` on High or Ultra to sample the baked light field per pixel. Ultra also offers `screen` for colour bleed from nearby surfaces. It falls back to probes unless WebGPU can render to `rg11b10ufloat`. All presets keep `baked` by default.

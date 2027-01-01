@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "outline-through-wall-pass",
+  "uid": "uid://43mjici9kc955",
+  "kind": "material3D",
+  "grow": 0.02,
+  "depth": {
+    "test": "farther",
+    "write": false
+  },
+  "stencil": {
+    "reference": 1,
+    "compare": "notEqual",
+    "readMask": 1,
+    "writeMask": 0
+  },
+  "overlay": {},
+  "shading": "unlit",
+  "colour": "#ff730d",
+  "linearColour": [1, 0.45, 0.05],
+  "roughness": 0.65,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {}
+}

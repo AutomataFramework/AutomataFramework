@@ -145,12 +145,13 @@ function begin(simulation: SimulationView, renderer: Renderer, options: ModuleOp
   stage.begin()
   faceFromRig(simulation, renderer)
   const weather = simulation.shared(sceneLighting).weather
-  if (weather) stage.views.pipelines.setWeather(weather.id, weather.strength)
+  const pipelines = stage.views?.pipelines
+  if (weather) pipelines?.setWeather(weather.id, weather.strength)
   drawParticles(
     renderer,
     feelParticles(renderer),
-    stage.views.pipelines.passes().gpuParticles,
-    stage.views.pipelines.lessMotion(),
+    pipelines?.passes().gpuParticles ?? 0,
+    pipelines?.lessMotion() ?? false,
   )
   const scene = subjects?.movedScene(simulation) ?? stage.scene
   const drawing = renderer.shared(commands3D)

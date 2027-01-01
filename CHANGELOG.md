@@ -2,15 +2,21 @@
 
 ## Unreleased
 
-### Post-processing across shading modes
-
-- Set each quality tier's `post` to `screen` for keyed bloom and grading or `film` for exposure, bloom and tone mapping. Retro and painted looks default to screen. Physical looks default to film. Film falls back to screen when a required floating-point target is unavailable.
-
-<!-- Public API: 37f162cc6774bd284c3e98f65e90b8c96076bc9a25c0be7720e88b10ad3bfc99 -->
-
 ### Sky, fog and clouds across shading modes
 
 - Choose a scattering sky, distance or height fog, and layer or volume clouds with retro, painted or physical lighting. With height fog, set `volumetricFog` to `froxel` for light shafts on WebGPU. WebGL2 uses analytic height fog and a cloud layer. Every preset still starts with a gradient sky.
+
+<!-- Public API: 959cd34495d7176a642e76f253a90bc191ec5a3f52b900280a9661805cdb34e3 -->
+
+### Replay a light bake
+
+- Run `automata environment light yard --keep` to save the inputs, raw lighting and report under `public/built/yard/bake/`. Replay the job with `typescriptBaker.bake(job)` from `@automataframework/world-builder`. The package exports `LightBakeJob`, `LightBakeReport` and `LightBaker` for callers.
+
+<!-- Public API: 959cd34495d7176a642e76f253a90bc191ec5a3f52b900280a9661805cdb34e3 -->
+
+### Post-processing across shading modes
+
+- Set each quality tier's `post` to `screen` for keyed bloom and grading or `film` for exposure, bloom and tone mapping. Retro and painted looks default to screen. Physical looks default to film. Film falls back to screen when a required floating-point target is unavailable.
 
 <!-- Public API: 37f162cc6774bd284c3e98f65e90b8c96076bc9a25c0be7720e88b10ad3bfc99 -->
 

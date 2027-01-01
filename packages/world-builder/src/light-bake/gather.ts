@@ -136,24 +136,35 @@ function word(value: number) {
   bytes.writeUInt32LE(value)
   return bytes
 }
-export function bakeAtlases(meshes: readonly BuiltMesh[], cast: Occlusion, config: Settings) {
+export function layout(meshes: readonly BuiltMesh[]) {
   const groups = Map.groupBy(
     meshes.filter((mesh) => mesh.lightmapRegion),
     (mesh) => mesh.lightmapRegion!,
   )
-  const chunks: Uint8Array[] = [word(groups.size)]
-  for (const [region, group] of groups) {
+  return [...groups].map(([region, group]) => {
     const charts = group.map(bounds)
     // Omit unused rows and columns. UVs retain the packer's 2048-unit coordinate system.
     const width = Math.max(...charts.map((chart) => chart.right)) + 2,
       height = Math.max(...charts.map((chart) => chart.bottom)) + 2
+    return { region, width, height, charts }
+  })
+}
+type Layout = ReturnType<typeof layout>
+export function bakeAtlases(regions: Layout, cast: Occlusion, config: Settings) {
+  return regions.map(({ width, height, charts }) => {
     const pixels = new Uint32Array(width * height)
     for (const chart of charts) paint(chart, pixels, width, cast, config)
-    const png = writePng({ width, height, pixels: new Uint8Array(pixels.buffer) }, true)
+    return new Uint8Array(pixels.buffer)
+  })
+}
+export function encodeLight(fields: Uint8Array, regions: Layout, atlases: Uint8Array[]) {
+  const chunks = [fields, word(regions.length)]
+  for (const [index, { region, width, height }] of regions.entries()) {
+    const png = writePng({ width, height, pixels: atlases[index]! }, true)
     const name = Buffer.from(region)
     chunks.push(word(name.length), name, word(png.length), png)
   }
-  return Buffer.concat(chunks)
+  return new Uint8Array(Buffer.concat(chunks))
 }
 
 // Filter linear radiance within each chart before extending its edge colours.

@@ -6,6 +6,7 @@ import { bakeOcclusion } from '../../../world-builder/src/light/occlusion.ts'
 import { reflectionRecord, type ProbeInput } from '../../../world-builder/src/light/probes/record.ts'
 import { settings } from '../../../world-builder/src/light/trace.ts'
 import { slab3D } from '../vintage/hall.ts'
+import { readPng } from '../../src/bake/read.ts'
 import { material } from '../../src/scene.ts'
 import { contentValue } from '@automataframework/core'
 import type * as Checks from './reflection-probes-board.ts'
@@ -29,6 +30,20 @@ const wall = (colour: string) =>
     repeat: [1, 1],
     maps: {},
   })
+
+function faceStep(png: Buffer, variant: 'box' | 'inner') {
+  const { rgb, width } = readPng(png)
+  let maximum = 0
+  function compare(x: number, y: number, offset: number) {
+    const start = (y * width + x) * 3
+    for (let channel = start; channel < start + 3; channel++)
+      maximum = Math.max(maximum, Math.abs(rgb[channel]! - rgb[channel + offset * 3]!))
+  }
+  // Follow both legs of the face boundary, avoiding the pillar and the inner box's blue fade.
+  for (let y = 212; y <= (variant === 'inner' ? 238 : 332); y++) for (let x = 184; x <= 193; x++) compare(x, y, 1)
+  for (let x = 180; x < 320; x++) if (variant === 'box' || x <= 190 || x >= 280) compare(x, 332, width)
+  return maximum
+}
 
 function bake(mode: 'box' | 'none' | 'inner') {
   const meshes = [slab3D(-15, -10, -4, 30, 20, 0.1, 'green', 1), slab3D(-15, -10, 1, 30, 20, 0.1, 'blue', 2)]
@@ -86,7 +101,9 @@ for (const api of ['webgpu', 'webgl2'] as const)
       for (const row of results) {
         expect(row.orphaned).toEqual([])
         const name = [api, 'probes', row.lighting, variant, row.mode].join('-')
-        writeFileSync(join(directory, name + '.png'), Buffer.from(row.png, 'base64'))
+        const png = Buffer.from(row.png, 'base64')
+        writeFileSync(join(directory, name + '.png'), png)
+        if (variant !== 'none' && row.mode !== 'off') expect(faceStep(png, variant), name).toBeLessThanOrEqual(6)
       }
       writeFileSync(
         join(directory, api + '-' + variant + '.json'),

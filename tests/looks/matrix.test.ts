@@ -13,6 +13,7 @@ import { createRenderGraph3D } from '../../packages/3d/src/render-graph/executio
 
 const switches = {
   detailLevels: [false, true],
+  gpuParticles: [0, 4096],
   lightmapFilter: ['bilinear', 'bicubic'],
   specularAntiAliasing: [false, true],
   materialPasses: [0, 3],
@@ -92,6 +93,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
           else if (value === undefined) Reflect.deleteProperty(appearance, key)
           else Object.assign(appearance, { [key]: value })
           const { passes } = createLook(appearance).fit(owner.gpu, requested)
+          if (key === 'gpuParticles') expect(passes.gpuParticles).toBe(api === 'webgpu' ? requested.gpuParticles : 0)
           const features = lookFeatures(appearance, passes, owner.gpu)
           expect(features.shading).toBe(lighting)
           const frame = adaptLook3D(appearance, 'high', false)

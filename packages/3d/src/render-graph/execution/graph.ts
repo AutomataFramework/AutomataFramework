@@ -5,7 +5,7 @@ import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner, ShaderNode } from '@automataframework/core/render'
-import { building, computeEnabled, skyRebuilt } from '../building.ts'
+import { building, computeGroups, computeEnabled, skyRebuilt } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
 import { lateLayers, hasLate, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
@@ -124,6 +124,12 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
       },
     }),
   )
+  const group = computeGroups.get(node)
+  if (group)
+    steps.push(() => {
+      if (group.length) owner.renderer.compute(group)
+      return group.length
+    })
   for (const name of node.writes) {
     const value = result[name]
     if (!value) throw Error(`"${node.name}" did not build "${name}".`)

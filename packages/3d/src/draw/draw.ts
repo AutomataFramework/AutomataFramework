@@ -109,6 +109,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           if (finish) tintDraw(batch.uniforms, finish)
           if (typeof shape !== 'string' && 'world' in shape && shape.world)
             worldUniforms(shape.world, projection, batch.uniforms)
+          if (typeof shape !== 'string' && 'boxes' in shape) shape.boxes(batch, projection)
           if (figure) {
             const part: FigureBatch = { ...batch, ...shape.data, layer }
             part.joints = posedRows.get(prepared) ?? part.joints
@@ -119,17 +120,15 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
             boxes.add(group, batch, placement)
           else group.push(batch)
         }
-        if (typeof shape !== 'string') {
-          if ('parts' in shape) {
-            for (const part of shape.parts) submit(part)
-            continue
-          }
-          for (const part of assets.parts(shape)) submit(part)
+        if (typeof shape === 'string') {
+          submit(assets.primitive(shape))
+          count(shape)
+        } else if ('boxes' in shape) submit(assets.primitive('box'))
+        else if ('parts' in shape) shape.parts.forEach(submit)
+        else {
+          assets.parts(shape).forEach(submit)
           count('model3D')
-          continue
         }
-        submit(assets.primitive(shape))
-        count(shape)
       }
       boxes.finish()
       const solid = { program: surface.program, background: channels3D(drawing.background), draws }

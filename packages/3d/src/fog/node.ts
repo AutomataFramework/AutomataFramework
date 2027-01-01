@@ -119,6 +119,7 @@ export function atmosphere(
           probes?.attribute,
           shadows ? read('shadows') : undefined,
           clusters ? read('grid') : undefined,
+          settings.sunShadow,
         ),
         blend(grid),
         integrate(grid),

@@ -1,6 +1,6 @@
 import type { RenderType, ScreenFilter } from '@automataframework/core'
 import { attachment } from '../../geometry/attachment.ts'
-import { lampFrame, type LookLamp } from '../../light/lamps.ts'
+import { lampFrame, shadowCount, type LookLamp } from '../../light/lamps.ts'
 import { lightColour, type Light } from '../../materials/light.ts'
 import { stockSceneFiles, overrideStockMaps } from '../../look/stock.ts'
 import { stockPalette } from '../../look/palette.ts'
@@ -95,7 +95,6 @@ function createState(entry: Open): Runtime {
   let gridSun: RetroSettings['sun']
   let textures: LookSettings['textures'] = 'source'
   let filmTextures: LookSettings['textures'] | undefined
-  let cascades: number | undefined
 
   async function bake() {
     const current = ++revision
@@ -194,8 +193,6 @@ function createState(entry: Open): Runtime {
       film.materials = materialsFor(filmTextures)
       version++
     }
-    if (cascades !== frame.passes.shadowCascades) version++
-    cascades = frame.passes.shadowCascades
   }
   function graph(
     owner: Owner,
@@ -283,7 +280,8 @@ function createState(entry: Open): Runtime {
       assets = undefined
     },
     splatLod: () => (lighting === 'retro' ? grid : film).splatLod,
-    revision: () => (lighting === 'retro' ? 0 : version),
+    revision: () =>
+      lighting === 'retro' ? shadowCount(grid.staged ?? grid.pointLights, currentFrame?.passes.localShadows) : version,
     prepareLights(place) {
       const points = lighting === 'retro' ? retro.pointLights : physical.points
       lamps[lighting].owned = points?.length ?? 0

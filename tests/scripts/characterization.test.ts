@@ -264,6 +264,42 @@ test('U2c covers the grid on every forward program and records both backends', (
   }
 })
 
+test('U2d records each shadow and water switch on both backends', () => {
+  const { goldens } = snapshot('frames-unify-2')
+  expect(Object.keys(goldens)).toHaveLength(52)
+  for (const renderer of ['webgpu', 'webgl2']) {
+    for (const lighting of ['retro', 'painted', 'physical']) {
+      const names = ['off', 'map', 'cascades']
+      if (lighting === 'physical') names.push('map-local')
+      else
+        names.push(
+          'local',
+          'lamp-only',
+          'screen-dry',
+          'screen-water',
+          'screen-restored',
+          'film-dry',
+          'film-water',
+          'film-restored',
+        )
+      for (const name of names) {
+        const key = renderer + '/shadows-water-board/' + lighting + '-' + name
+        const frame = goldens[key]
+        expect(frame, key).toMatchObject({
+          status: 'provisional',
+          unit: 'U2d',
+          renderer,
+          width: 640,
+          height: 360,
+        })
+        expect(frame.presented, key).toMatch(/^[a-f0-9]{64}$/)
+        if (name.endsWith('-restored'))
+          expect(frame.presented).toBe(goldens[key.replace('-restored', '-dry')].presented)
+      }
+    }
+  }
+})
+
 test('unified and VC pictures name the recording unit and the hash they replace', () => {
   const files = readdirSync('tests/characterization')
     .filter((file) => /^frames-(unify.*|vc-.+)\.snap$/.test(file))

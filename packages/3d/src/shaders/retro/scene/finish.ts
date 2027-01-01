@@ -29,7 +29,7 @@ export const finishSurface = (
       const glint = vec3(0).toVar()
       If(sheltered(record, lights.hasEnvironment, world).not(), () => {
         const sun = lights.sunDirectionStrength
-        const strength = visibility(data, world, dot(normal, sun.xyz).max(0))
+        const strength = visibility(data, world, dot(normal, sun.xyz).max(0), normal)
           .mul(dot(ray, sun.xyz).max(0).pow(96))
           .mul(2)
         glint.assign(lights.sunTintAmbient.rgb.mul(sun.w).mul(strength))

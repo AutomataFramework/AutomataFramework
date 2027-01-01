@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { GpuInfo } from '../packages/core/src/render.ts'
 import { passes, qualityPresets } from '../packages/3d/src/appearance/passes.ts'
-import { traceTable } from '../packages/3d/src/look/notes.ts'
+import { passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
 import { plainLook } from '../packages/3d/src/look-definition/definition.ts'
 import { createLook, modern, vintage } from '../packages/3d/src/look.ts'
 
@@ -17,6 +17,16 @@ const webgl2: GpuInfo = {
   limits: { ...webgpu.limits, storageBuffers: 0 },
   features: new Set(),
 }
+
+test('a fitted physical sun map keeps local shadows within the WebGL2 light budget', () => {
+  const look = createLook(modern)
+  const mapped = { ...qualityPresets.medium, sunShadow: 'map' as const }
+  for (const localShadows of [0, 2, 8]) {
+    const fitted = look.fit(webgl2, { ...mapped, localShadows })
+    expect(fitted.passes.localShadows).toBe(Math.min(localShadows, qualityPresets.low.lights))
+    expect(fitted.lowered.some(({ pass }) => pass === 'localShadows')).toBe(localShadows > qualityPresets.low.lights)
+  }
+})
 
 test('each tier has a trace rule for each light and a fit decision for every pass setting', () => {
   const baseline = [
@@ -179,3 +189,23 @@ test('film needs float targets for HDR but the eight-bit Low presenter stays ava
     })
   }
 })
+
+for (const lighting of ['retro', 'painted', 'physical'] as const)
+  test(lighting + ' reports shadow and water controls from the selected passes', () => {
+    const look = { ...vintage, lighting }
+    const medium = { ...look.passes.medium, localShadows: 2, refraction: true, caustics: true, waves: 4 }
+    const controls = ['shadowCascades', 'shadowReach', 'shadowSize', 'shadowTaps']
+    const inputs = ['sunShadow', 'localShadows', 'refraction', 'caustics', 'waves']
+    for (const sunShadow of ['map', 'off', 'cascades'] as const) {
+      const { unread, omitted } = passNotes3D(look, { ...medium, sunShadow })
+      for (const key of inputs) {
+        expect(unread).not.toContain(key)
+        expect(omitted).not.toHaveProperty(key)
+      }
+      expect(controls.filter((key) => unread.includes(key))).toEqual(sunShadow === 'cascades' ? [] : controls)
+    }
+    expect(passNotes3D(look, { ...medium, refraction: false }).unread).toEqual(
+      expect.arrayContaining(['caustics', 'waves']),
+    )
+    expect(passNotes3D(look, { ...medium, sunShadow: 'map', shadowCascades: 0 }).unread).not.toContain('shadowCascades')
+  })

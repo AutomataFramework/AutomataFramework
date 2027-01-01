@@ -31,7 +31,10 @@ export function fit(gpu: RenderType<'gpu'>, passes: PassSettings, shading: LookF
     if (pass === 'lineDistance' || pass === 'lineScale') continue
     if (pass === 'pixelRatio' || pass === 'resolutionScale' || pass === 'minimumScale') continue
     const from = passes[pass],
-      to = qualityPresets.low[pass]
+      to =
+        pass === 'localShadows' && passes.sunShadow === 'map'
+          ? Math.min(passes.localShadows, qualityPresets.low.lights)
+          : qualityPresets.low[pass]
     if (from === to) continue
     Object.assign(fitted, { [pass]: to })
     lowered.push({ pass, from, to, reason: 'A4 limits physical lighting on WebGL2 to the low preset.' })

@@ -1,4 +1,5 @@
-import { vec3 } from 'three/tsl'
+import { shadowData } from '../../shared/shadows/filter.ts'
+import { int, ivec2, textureLoad, vec3 } from 'three/tsl'
 import { cloudLight } from '../../shared/cloud.ts'
 import type { radialLighting } from '../../shared/radial.ts'
 import { retroLightLength } from './layout.ts'
@@ -22,10 +23,25 @@ export const drawInputs: readonly ShaderInput[] = [
   { name: 'lights', type: 'vec4', length: retroLightLength },
   { name: 'environment', type: 'texture' },
 ] as const
-export const litInputs: readonly ShaderInput[] = [...drawInputs, { name: 'shadow', type: 'depth' }] as const
+export const litInputs: readonly ShaderInput[] = [
+  ...drawInputs,
+  { name: 'shadow', type: 'depth' },
+  { name: 'shadowLights', type: 'texture', feature: 'SHADOW_ATLAS' },
+] as const
 export function lightingInputs(context: ShaderContext | ShaderContext['input']) {
   const input = typeof context === 'function' ? context : context.input
+  const flags = typeof context === 'function' ? [] : context.choice.features
+  const atlas = flags.includes('SHADOW_ATLAS')
+    ? shadowData(
+        () => input('shadow'),
+        flags.includes('ORTHOGRAPHIC'),
+        flags,
+        (index) =>
+          textureLoad(input('shadowLights') as TextureNode, ivec2(typeof index === 'number' ? int(index) : index, 0)),
+      )
+    : undefined
   return {
+    atlas,
     input,
     linear: typeof context !== 'function' && context.choice.features.includes('FILM_LINEAR'),
     share: typeof context !== 'function' && context.choice.features.includes('SUN_SHARE') ? vec3(0).toVar() : undefined,
@@ -33,7 +49,7 @@ export function lightingInputs(context: ShaderContext | ShaderContext['input']) 
     draw: rows(input, 'draw'),
     lights: retroLightSlots(rows(input, 'lights')),
     record: recordAt(input('environment') as TextureNode),
-    shadow: input('shadow') as TextureNode,
+    shadow: flags.includes('NO_SHADOWS') ? undefined : (input('shadow') as TextureNode),
   }
 }
 type Radial = ReturnType<typeof radialLighting>

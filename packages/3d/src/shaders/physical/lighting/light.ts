@@ -1,3 +1,5 @@
+import { sunVisibility } from '../../shared/shadows/visibility.ts'
+import { radiance } from '../../shared/radiance.ts'
 import { cloudLight } from '../../shared/cloud.ts'
 import { radialLighting } from '../../shared/radial.ts'
 import { lightingMode } from './layout.ts'
@@ -23,11 +25,11 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import type { Node, TextureNode } from 'three/webgpu'
+import type { Node } from 'three/webgpu'
 import type { ShaderContext } from '@automataframework/core/render'
 import { recordAt, rows, type Scalar, type Triple } from '../../shared/records.ts'
 import { frame, imageAt, onScreen } from '../frame/frame.ts'
-import { localShadow, shadowData, sunlight } from '../shadow/filter.ts'
+import { localShadow, shadowData } from '../shadow/filter.ts'
 import {
   directLight,
   eyeDirection,
@@ -41,7 +43,7 @@ export function physicalLighting(context: ShaderContext) {
   const { input, choice } = context
   const limit = Number(choice.parameters.lights)
   return {
-    ...shadowData(input, choice.features.includes('ORTHOGRAPHIC')),
+    ...shadowData(input, choice.features.includes('ORTHOGRAPHIC'), choice.features),
     cloud: cloudLight(context),
     radial: radialLighting(context),
     film: frame(input),
@@ -105,11 +107,7 @@ function priorVisibility(data: Lighting, surface: Surface, nv: Scalar) {
     .clamp(0, 1)
 }
 
-export function radiance(sky: TextureNode, direction: Triple, level: Scalar) {
-  // Cancel three's X reflection for uploaded cubes. The bake already uses native face order.
-  const rgb = sky.sample(vec3(direction.x.negate(), direction.yz)).level(level).rgb
-  return rgb.mul(rgb).mul(4)
-}
+export { radiance } from '../../shared/radiance.ts'
 
 function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
   const { draw, lights, sky } = data
@@ -147,7 +145,7 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
     If(s.visibility.greaterThan(0).and(dot(normal, sun).greaterThan(0)), () => {
       const direct = lights.sunRadiance
         .mul(s.visibility)
-        .mul(data.cloud(point, sunlight(data, point, normal)))
+        .mul(data.cloud(point, sunVisibility(data, point, normal)))
         .mul(directLight(draw, s, sun, data.orthographic))
       data.direct?.assign(direct)
       result.addAssign(direct)
@@ -182,7 +180,7 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
   const cosine = dot(normal, lights.sunDirection)
   If(cosine.greaterThan(0), () => {
     const direct = lights.sunRadiance
-      .mul(data.cloud(point, sunlight(data, point, normal)))
+      .mul(data.cloud(point, sunVisibility(data, point, normal)))
       .mul(cosine)
       .mul(base)
       .mul(0.45)

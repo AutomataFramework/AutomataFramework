@@ -1,3 +1,4 @@
+import { lightOffset } from '../../src/shaders/shared/shadows/layout.ts'
 import { lantern, lampPower } from '../../src/light/lamps.ts'
 import { qualityPresets } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
@@ -32,6 +33,14 @@ test('RST-54 forward and clustered limits, cascade splits and local shadow slots
     expect(data[96]).toBe(index < 2 ? 0 : 1)
     expect(data[96 + slots.length * 16]).toBe(0)
   }
+})
+test('a fitted sun map reserves one layer before local shadows without cascade splits', () => {
+  const passes = { ...qualityPresets.medium, sunShadow: 'map' as const, shadowCascades: 1, localShadows: 2 }
+  const { data, slots, splits, update } = lights3D(passes, { points: [point] })
+  expect(update(origin)).toEqual([])
+  expect(splits).toEqual([])
+  expect(slots).toEqual([point])
+  expect(data[lightOffset.cascadeCount]).toBe(1)
 })
 test('sun projection is stable through subtexel motion and advances by a texel', () => {
   const sun = { x: 0, y: 0, z: 1 }

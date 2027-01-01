@@ -22,10 +22,14 @@ import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/g
 import { figures3D } from '../../physical/figures/splats.ts'
 import { cameraFrame3D } from '../surface/frame.ts'
 import { lights3D } from '../../physical/lights/lights.ts'
+import { skyCube } from '../../render-graph/sky/cube.ts'
+import { shadowFlags, shadowSettings, shadowSource } from '../../render-graph/shadows/atlas.ts'
+import { depthView, sunMatrix3D } from '../../render-graph/shadows/matrices.ts'
+import { cascadeOffset } from '../../shaders/physical/frame/layout.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
 import { poseHistory3D, surfaceKindsChanged } from '../../physical/vertices/history.ts'
 import { intersects3D } from '../../physical/lights/bounds.ts'
-import { scatteringSky, skyCubes3D } from '../../sky/gradient/cube.ts'
+import { scatteringSky } from '../../sky/gradient/cube.ts'
 import { skyClear3D, sunlight3D } from '../../sky/gradient/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../../physical/surface/scene.ts'
 import { neutral3D } from '../baked-light/atlas.ts'
@@ -72,32 +76,15 @@ export function physicalStages(
   const weather = surfaceWeather(owner)
   const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
   const linearSky = passes.hdr || (!screen && passes.volumetricFog === 'froxel')
-  if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
+  passes = shadowSettings(passes, orthographic)
   const { width, height } = owner.targets
   const { cache, figure, meshes, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
   const { hdr, shadowCascades, skyCubeSize } = passes
   const lighting = lights3D(passes, settings)
-  const cube = skyCubes3D({})
-  const sky = owner.texture('sky', {
-    width: skyCubeSize,
-    height: skyCubeSize,
-    shape: 'cube',
-    format: 'rgba8unorm',
-    filter: 'linear',
-    mipLevels: Math.log2(skyCubeSize) + 1,
-    use: ['read'],
-  })
+  const resource = skyCube(owner, skyCubeSize)
+  const { sky, upload } = resource
   const extra = linearForward(passes)
-  let previousGradient: ReturnType<typeof cube> | undefined
-  function upload(sun: typeof lighting.sun, target = sky, sample?: Parameters<typeof cube>[2]) {
-    const gradient = cube(skyCubeSize, sun, sample)
-    if (target !== sky) {
-      if (gradient === previousGradient) return
-      previousGradient = gradient
-    }
-    for (const { pixels, face, level } of gradient.faces)
-      if (target === sky || level === 0) target.write(pixels, { layer: face, mipLevel: level })
-  }
+  const shadowFeatures = shadowFlags(passes, shadowCascades + lighting.slots.length)
   const clouds = passes.clouds === 'off' ? undefined : cloudLayer(owner, passes.clouds)
   const input = () => {
     const look = current?.()
@@ -105,7 +92,7 @@ export function physicalStages(
   }
   const gradient =
     passes.sky === 'gradient'
-      ? (target: typeof sky, sample?: Parameters<typeof cube>[2]) => upload(sunlight3D(settings.sun), target, sample)
+      ? (target: typeof sky, sample?: Parameters<typeof upload>[2]) => upload(sunlight3D(settings.sun), target, sample)
       : undefined
   const scattering =
     clouds || !gradient
@@ -202,6 +189,11 @@ export function physicalStages(
     }
     Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, linearSky))
     const cascades = lighting.update(eye, refreshSky, orthographic ? frame.camera : undefined, width / height)
+    if (passes.sunShadow === 'map') {
+      const matrix = sunMatrix3D(lighting.sun, frame.camera.target3D, settings.sun?.shadowRadius ?? 8)
+      lighting.data.set(matrix, cascadeOffset(0))
+      cascades[0] = depthView(matrix)
+    }
     shadowViews.forEach((matrix, index) => {
       const slot = index - shadowCascades
       matrix.set(
@@ -252,10 +244,11 @@ export function physicalStages(
       const linear = after ? hdr : extra
       for (const cull of paneSides(!after && source === forward.scene)) {
         const program = owner.programs.program(
-          view.fogShader?.(source) ?? source,
+          shadowSource(view.fogShader?.(source) ?? source, shadowFeatures),
           {
             features: [
               'PHYSICAL',
+              ...shadowFeatures,
               ...(orthographic ? ['ORTHOGRAPHIC'] : []),
               ...(linear ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
               ...(surface.features ?? []),
@@ -274,7 +267,7 @@ export function physicalStages(
           ...inputs,
           lights: lighting.data,
           film,
-          shadows: owner.targets.get('shadows'),
+          ...(shadowViews.length && { shadows: owner.targets.get('shadows') }),
           ...(passes.clusteredLights && owner.gpu.api === 'webgpu' && { grid: owner.targets.get('grid') }),
         }
         setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!])))
@@ -305,7 +298,7 @@ export function physicalStages(
     cards.destroy()
     pool.destroy()
     close?.()
-    sky.destroy()
+    resource.destroy()
     if (!assets) cache.destroy()
   }
   return nodes

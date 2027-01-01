@@ -31,6 +31,8 @@ function forward(name: Kind) {
       if (retro === physical || !builder || (selected.includes('PAINTED') && !retro))
         throw Error('Expected one supported shading mode for ' + name)
       const built: ReturnType<Builder['build']> & { priorPoint?: Triple; centre?: Row } = builder.build(context)
+      if (retro && selected.includes('DEPTH_ONLY') && selected.includes('SHADOW_ATLAS'))
+        return { ...built, polygonOffset: { factor: 1, units: 1 } }
       const result = { ...built }
       if (!selected.includes('DEPTH_ONLY') && (selected.includes('VERTEX_SNAP') || selected.includes('PIXEL_GRID'))) {
         // Move splats as a unit. Rounding the corners separately can collapse a small footprint.
@@ -64,6 +66,7 @@ function forward(name: Kind) {
     link(mode: Mode, builder: Builder) {
       Object.defineProperty(modes, mode, { value: builder })
       features.push(mode, ...builder.features.filter((flag) => !features.includes(flag)))
+      if (!features.includes('SUN_OFF')) features.push('SUN_MAP', 'SUN_OFF', 'NO_SHADOWS', 'SHADOW_ATLAS')
       if (mode === 'RETRO') {
         features.push('FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')
         for (const matrix of ['currentView', 'priorView'])

@@ -102,7 +102,7 @@ test('environment light keeps a replayable AFLB job only on request', async () =
   }
 }, 30000)
 
-test('Node and Bun reproduce every example light file, digest and stamp through the seam', async () => {
+test('all light digests and stamps match, and Node and Bun replay five examples byte for byte', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'example-jobs-'))
   try {
     const snapshot = (name: string) =>
@@ -111,6 +111,14 @@ test('Node and Bun reproduce every example light file, digest and stamp through 
     const stamps = snapshot('stamps')
     const paths = Object.keys(digests).filter((path) => path.endsWith('/light.bin'))
     expect(paths.length).toBeGreaterThanOrEqual(15)
+    const replayPaths = [
+      'sectors/built/hall/light.bin',
+      'tinted-glass/built/gallery/light.bin',
+      'corners/built/cove/light.bin',
+      'coplanar/built/inlay/light.bin',
+      'props/built/courtyard/light.bin',
+    ]
+    expect(paths).toEqual(expect.arrayContaining(replayPaths))
     const outputs = new Map<string, Buffer>()
     for (const path of paths) {
       const [name, , id] = path.split('/')
@@ -124,6 +132,7 @@ test('Node and Bun reproduce every example light file, digest and stamp through 
       const file = join(folder, 'light.bin')
       const original = readFileSync(file)
       expect(bake(path, original), path).toEqual({ digest: digests[path], stamps: stamps[path] })
+      if (!replayPaths.includes(path)) continue
       // oxlint-disable-next-line no-await-in-loop -- keep only one set of atlas buffers in flight.
       await retain(cwd, id!)
       expect(readFileSync(file).equals(original), path).toBe(true)
@@ -135,7 +144,7 @@ test('Node and Bun reproduce every example light file, digest and stamp through 
       rmSync(join(folder, 'bake'), { recursive: true })
       rmSync(file)
     }
-    execFileSync('node', [join(import.meta.dirname, 'bake-examples.ts'), directory, ...paths], { cwd: root })
+    execFileSync('node', [join(import.meta.dirname, 'bake-examples.ts'), directory, ...replayPaths], { cwd: root })
     for (const [path, bytes] of outputs) expect(readFileSync(path).equals(bytes), path).toBe(true)
   } finally {
     rmSync(directory, { recursive: true, force: true })

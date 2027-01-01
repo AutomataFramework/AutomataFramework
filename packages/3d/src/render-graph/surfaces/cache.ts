@@ -40,6 +40,7 @@ type Command = {
   unlit?: boolean
 }
 export type Surface = {
+  fixed?: boolean
   shadowOnly?: Batch['geometry']['shadowOnly']
   castsShadow?: boolean
   stencil?: import('../../materials/material.ts').StencilState | undefined
@@ -305,6 +306,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         ? shader(source, batch, inputs, (dataRows, refresh = true) => records(dataRows, refresh))
         : source
     return {
+      fixed: !batch,
       shadowOnly: batch?.geometry.shadowOnly,
       ...(indexed && { castsShadow: false }),
       ...(cards && { castsShadow: cards.castsShadow }),

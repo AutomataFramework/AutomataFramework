@@ -1,3 +1,4 @@
+import { shadowSource } from '../../shadows/soft/filter.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
 import { environmentLight } from '../../environment/filter.ts'
@@ -23,7 +24,7 @@ import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/g
 import { figures3D } from '../../physical/figures/splats.ts'
 import { cameraFrame3D } from '../surface/frame.ts'
 import { lights3D } from '../../physical/lights/lights.ts'
-import { shadowFlags, shadowSettings, shadowSource } from '../../render-graph/shadows/atlas.ts'
+import { shadowFlags, shadowSettings } from '../../render-graph/shadows/atlas.ts'
 import { depthView, sunMatrix3D } from '../../render-graph/shadows/matrices.ts'
 import { cascadeOffset } from '../../shaders/physical/frame/layout.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
@@ -155,6 +156,7 @@ export function physicalStages(
     casters(index, layer) {
       const command = opaque[index]
       if (!command) return true
+      if (passes.staticSunShadow && layer < shadowCascades && !command.data[sceneOffset.opacity]) return false
       if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
       const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
       return !light || intersects3D(command, light)

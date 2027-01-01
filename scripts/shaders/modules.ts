@@ -1,6 +1,7 @@
 import { programFog } from '../../packages/3d/src/fog/node.ts'
 import { fogGrid } from '../../packages/3d/src/fog/grid/grid.ts'
-import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
+import { shadowSource } from '../../packages/3d/src/shadows/soft/filter.ts'
+import { capsuleCopy, capsuleOcclusion } from '../../packages/3d/src/shadows/capsule/visibility.ts'
 import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
 import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
@@ -138,7 +139,7 @@ export const modules: Record<string, Module> = {
   filmTemporal: { source: filmTemporal, ...step },
   filmPresent: { source: filmPresent, ...step },
   retroFinish: { source: retroFinish, ...step },
-  screenFinish: { source: screenFinish, ...step },
+  screenFinish: { source: screenFinish, ...step, flags: screenFinish.features.filter((name) => name !== 'CAPSULES') },
   physicalOcclusion: {
     source: physicalOcclusion,
     ...step,
@@ -384,6 +385,20 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         for (const flags of [[], ['BENT_OCCLUSION']])
           builds.push({ ...base, sample: [...mode, 'SPECULAR_AA', ...flags] })
     }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene && base.source !== physicalWater) continue
+      const modes = base.mode === 'RETRO' ? [['SHADOW_ATLAS'], ['SHADOW_ATLAS', 'PAINTED']] : [[]]
+      for (const mode of modes)
+        for (const projection of [[], ['SUN_MAP'], ['ORTHOGRAPHIC']]) {
+          const sample = [...mode, ...projection, 'SOFT_SUN']
+          builds.push({ ...base, source: shadowSource(base.source, sample), sample })
+        }
+    }
+    for (const sample of [['CONTACT_ONLY'], ['NORMALS'], ['ORTHOGRAPHIC', 'CONTACT_ONLY'], ['LINE_DISTANCE']])
+      builds.push({ ...step, source: capsuleOcclusion, sample })
+    builds.push({ ...modules.physicalOcclusion!, source: capsuleOcclusion, sample: ['NORMALS', 'CONTACT'] })
+    for (const sample of [[], ['OCCLUSION']]) builds.push({ ...step, source: capsuleCopy, sample })
+    builds.push({ ...step, source: screenFinish, sample: ['OCCLUSION', 'CAPSULES'] })
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
     for (const { source, targets, geometry, state, variants, sample, mode, flags } of builds)

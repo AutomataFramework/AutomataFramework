@@ -1,0 +1,65 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { openRenderPage, renderLaunchOptions, run } from '../../../core/tests/lib/render-page.ts'
+import type * as Checks from './sun-shadows-board.ts'
+
+test.use({
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? renderLaunchOptions() : {}),
+})
+const fixture = new URL('./sun-shadows-board.ts', import.meta.url)
+for (const api of ['webgpu', 'webgl2'] as const)
+  test(api + ' caches sun depth, softens distant shadows and grounds posed bones', async ({ page }, info) => {
+    test.setTimeout(300000)
+    const errors = await openRenderPage(page, fixture)
+    const board = await run<typeof Checks, 'board'>(page, 'board', api)
+    const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
+    mkdirSync(directory, { recursive: true })
+    const frames = Object.fromEntries(
+      board.results.map(({ key, png, width, height, presented }) => {
+        writeFileSync(join(directory, api + '-' + key + '.png'), Buffer.from(png, 'base64'))
+        return [
+          api + '/sun-shadows-board/' + key,
+          { status: 'provisional', unit: 'M4B.5c', renderer: api, width, height, presented },
+        ]
+      }),
+    )
+    writeFileSync(join(directory, api + '.json'), JSON.stringify(frames, null, 2) + '\n')
+    expect(errors).toEqual([])
+    expect(board.api).toBe(api)
+    const [empty, near, far, above] = board.samples
+    expect(board.samples.flat().every(Number.isFinite)).toBe(true)
+    expect(empty![0]).toBe(1)
+    expect(near![0]).toBeGreaterThan(empty![0]!)
+    expect(far![0]).toBeGreaterThan(near![0]!)
+    // At a height of one metre the 0.162 m penumbra extends past the 0.12 m radius.
+    const centre = (0.162 - 0.12) / (2 * 0.162)
+    const visibility = 1 - 0.72 * (1 - centre ** 2 * (3 - 2 * centre))
+    expect(empty![1]).toBeCloseTo(visibility, 5)
+    expect(near![1]).toBeGreaterThan(empty![1]!)
+    expect(far![1]).toBe(1)
+    expect(far![2]).toBeCloseTo(visibility, 5)
+    expect(above!.slice(1)).toEqual([1, 1])
+    expect(board.channelChecks).toHaveLength(1)
+    const [combined] = board.channelChecks
+    expect(combined!.redChanges).toBe(0)
+    expect(combined!.darker).toBeGreaterThan(10)
+    expect(combined!.lighter).toBe(0)
+    expect(board.results).toHaveLength(24)
+    for (let index = 0; index < board.results.length; index += 4) {
+      const [off, cached, soft, capsule] = board.results.slice(index, index + 4)
+      const single = cached!.key.includes('parallel') || (api === 'webgl2' && cached!.key.startsWith('physical'))
+      const counts = (value: number) => (single ? [value] : [value, value])
+      expect(cached!.first, cached!.key).toEqual(counts(3))
+      expect(cached!.second, cached!.key).toEqual(counts(0))
+      expect(cached!.door, cached!.key).toEqual([counts(2), counts(0)])
+      expect(cached!.textureBytes).toBeGreaterThan(off!.textureBytes)
+      expect(soft!.textureBytes).toBe(off!.textureBytes)
+      expect(cached!.presented, cached!.key).toBe(off!.presented)
+      expect(soft!.presented, soft!.key).not.toBe(off!.presented)
+      expect(capsule!.owner, capsule!.key).toBe(off!.owner)
+      expect(capsule!.green, capsule!.key).toBeGreaterThan(10)
+      expect(capsule!.red, capsule!.key).toBe(0)
+      expect(capsule!.presented, capsule!.key).not.toBe(off!.presented)
+    }
+  })

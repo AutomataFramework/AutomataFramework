@@ -1,3 +1,6 @@
+import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
+import { shadowSource } from '../../shadows/soft/filter.ts'
+import { cacheCascades } from '../../shadows/static/cache.ts'
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { environmentLight } from '../../environment/filter.ts'
@@ -17,7 +20,7 @@ import { figureOffset, mapRows } from '../../shaders/shared/layout.ts'
 import { retroLightRows } from '../../shaders/retro/light/layout.ts'
 import { nativeColour } from '../../render-graph/geometry/read.ts'
 import { receivers } from '../../render-graph/shadows/receivers.ts'
-import { shadowSettings, shadowSource } from '../../render-graph/shadows/atlas.ts'
+import { shadowSettings } from '../../render-graph/shadows/atlas.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
 import { Scene } from 'three/webgpu'
 import { gradientBackdrop } from '../../render-graph/passes/backdrop.ts'
@@ -76,12 +79,14 @@ export function retroStages(
       prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures, lightmap?.(mesh)),
     ),
     settings,
+    passes?.staticSunShadow ? scene?.opacity : undefined,
   )
   const solid = new Scene(),
     clear = new Scene()
   const nodes: RenderNode[] = []
   const setup = shadowSettings(passes ?? { ...qualityPresets.low, sunShadow: 'map' }, orthographic)
-  const shadows = receivers(owner, setup, settings.staged ?? settings.pointLights ?? [], nodes, !!destination?.water)
+  const lamps = settings.staged ?? settings.pointLights ?? []
+  const shadows = receivers(owner, setup, lamps, nodes, !!destination?.water, cacheCascades)
   const opaque = meshPool(solid)
   const transparent = meshPool(clear)
   const late = new Scene()
@@ -104,6 +109,7 @@ export function retroStages(
           viewport,
           destination?.water ? 'water' : 'colour',
           destination?.water ? 'clear-and-water' : 'forward',
+          capsuleBlock(setup.capsuleShadows, shadows.lights),
         )
   const outputs = destination?.outputs ?? ['owner']
   const froxel = passes?.fogModel === 'height' && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
@@ -245,24 +251,12 @@ export function retroStages(
             !command.blend &&
             source.features.includes('DEPTH_ONLY')
           ) {
-            const depth = owner.programs.program(
-              source,
-              {
-                features: [
-                  'RETRO',
-                  'DEPTH_ONLY',
-                  ...shadows.flags.filter((flag) => flag === 'SHADOW_ATLAS'),
-                  ...features.filter(
-                    (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
-                  ),
-                ],
-              },
-              shadowOnly === 'front' ? { cull: 'back' } : {},
-            )
+            const depth = shadows.depth(source, features, shadowOnly === 'front')
             for (const [index, projection] of views.entries()) {
               if (!projection || (index < setup.shadowCascades && settings.shadows === false)) continue
               const caster = shadows.pools[index]!.add(geometry, depth.material)
               caster.renderOrder = 0
+              if (setup.staticSunShadow) caster.userData.fixed = !command.batch
               const values = draw.slice()
               values.set(projection)
               if (sheetBase(source) === splat)

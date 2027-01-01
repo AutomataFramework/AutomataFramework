@@ -91,6 +91,7 @@ async function start() {
     }
     if (controls.active() !== 'plain' && query.get('grid') === '1')
       stage.setLook3D({ vertexSnap: 120, affineWarp: 0.75, ditherFades: true })
+    const shadows = query.get('shadows')
     const specular = query.get('specular')
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
@@ -98,9 +99,12 @@ async function start() {
     const clouds = query.get('clouds')
     const fog = query.get('fog')
     const volumes = query.get('volumes') === '1'
-    if (seams || distance || scattering || clouds || fog || volumes || specular) {
+    if (seams || distance || scattering || clouds || fog || volumes || specular || shadows) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
+        if (shadows === 'static') level.staticSunShadow = true
+        if (shadows === 'soft' && (tier === 'high' || tier === 'ultra')) level.softShadows = true
+        if (shadows === 'capsule' && tier !== 'low') level.capsuleShadows = 8
         if (tier !== 'low') {
           if (specular === 'aa' || specular === 'bent') {
             level.specularAntiAliasing = true

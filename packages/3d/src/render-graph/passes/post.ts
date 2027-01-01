@@ -23,6 +23,11 @@ export function screenPost(
   viewport?: ScenePass['viewport'],
   image = 'colour',
   after = 'forward',
+  capsules?: {
+    source: import('@automataframework/core/render').ShaderSource
+    data: Float32Array
+    update(draws: FrameView3D['draws']): void
+  },
 ) {
   const { targets, renderer } = owner
   const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
@@ -37,20 +42,22 @@ export function screenPost(
   features.push(...scaled)
   const screen = new Float32Array(36)
   const ambient = viewport ? (passes?.ambientOcclusion ?? 'off') : 'off'
+  const occluded = ambient !== 'off' || !!capsules
   const film = new Float32Array(filmLength * 4)
   const scale = ambient === 'half' ? 0.5 : 1
-  const gridSizes = gridLines && (settings.edges || ambient !== 'off') ? new Float32Array(4) : undefined
+  const gridSizes = gridLines && (settings.edges || occluded) ? new Float32Array(4) : undefined
   const sizes = gridSizes ? { grid: gridSizes } : {}
-  const picture = settings.edges || ambient !== 'off' ? 'finished' : image
+  const picture = settings.edges || occluded ? 'finished' : image
   const finish: RenderNode[] = []
-  if (ambient !== 'off') {
+  if (occluded) {
+    if (capsules && ambient === 'off') gridFeatures.push('CONTACT_ONLY')
     targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
     finish.push(
       screenNode({
         name: 'ambient-occlusion',
-        source: physicalOcclusion,
+        source: capsules?.source ?? physicalOcclusion,
         output: 'occlusion',
-        inputs: { depth: 'depth', film, ...sizes },
+        inputs: { depth: 'depth', film, ...sizes, ...(capsules && { capsules: capsules.data }) },
         choice: { features: orthographic ? ['ORTHOGRAPHIC', ...gridFeatures] : gridFeatures },
       }),
     )
@@ -64,8 +71,9 @@ export function screenPost(
           film,
           settings.edges,
           passes?.outlineSeams,
-          ambient !== 'off',
+          occluded,
           scaled.length ? gridSizes : undefined,
+          !!capsules,
         ),
       ),
     )
@@ -94,6 +102,7 @@ export function screenPost(
 
   return {
     update({ draws, camera, width, height }: FrameView3D, time: number) {
+      capsules?.update(draws)
       if (finish.length) {
         const { x, y, z } = camera.position3D
         gridSizes?.set([width, height, Math.round(width * scale), Math.round(height * scale)])

@@ -35,7 +35,9 @@ export const traceTable: Record<Setting, Row> = {
   shadowReach: cascades,
   localShadows: allLights,
   shadowSize: cascades,
-  shadowTaps: cascades,
+  shadowTaps: lit((passes) =>
+    passes.sunShadow === 'cascades' || (passes.sunShadow === 'map' && passes.softShadows) ? 'read' : 'unread',
+  ),
   lights: allLights,
   clusteredLights: { plain: 'read', retro: 'unread', physical: 'read' },
   skyCubeSize: allLights,

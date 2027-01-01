@@ -1,3 +1,5 @@
+import { shadowSource } from '../../../shadows/soft/filter.ts'
+import { cacheCascades } from '../../../shadows/static/cache.ts'
 import { addSpecularFeatures } from '../../../shaders/forward/family.ts'
 import { forwardOutputs, linearForward } from '../../passes/forward.ts'
 import { scene as sceneShader, mesh as meshShader, splat as splatShader } from '../../../shaders/forward/physical.ts'
@@ -16,7 +18,7 @@ import {
   type ShaderSource,
 } from '@automataframework/core/render'
 import { lightClusters } from '../../../shaders/physical/compute/clusters.ts'
-import { shadowNodes, shadowFlags, shadowSource } from '../../shadows/atlas.ts'
+import { shadowNodes, shadowFlags } from '../../shadows/atlas.ts'
 import type { RenderNode } from '../../types.ts'
 
 import type { PassSettings } from '../../../appearance/types.ts'
@@ -36,6 +38,7 @@ function probeRows(draw: Float32Array, reduced: Float32Array) {
 }
 
 type Surface = {
+  fixed?: boolean
   shadowOnly?: 'front' | 'both' | undefined
   castsShadow?: boolean
   stencil?: import('../../../materials/material.ts').StencilState | undefined
@@ -169,6 +172,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         surface.shadowOnly === 'front' ? { cull: 'back' } : layer === undefined && stencil ? { stencil } : {},
       )
       const mesh = pool.add(layer === undefined ? geometry : (surface.shadowGeometry ?? geometry), program.material)
+      if (layer !== undefined && settings.staticSunShadow) mesh.userData.fixed = surface.fixed
       if (layer === undefined) stencilMesh(mesh, stencil)
       setOwner(mesh, id)
       const shared: Record<string, InputValue> = {
@@ -234,7 +238,16 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
   if (clusteredLights && owner.gpu.api === 'webgpu')
     nodes.push(clusters(owner, view.lights, settings.lights, view.orthographic))
   const local = Math.min(settings.localShadows, Math.floor((view.shadowViews.length - shadowCascades) / 6))
-  shadowNodes(owner, nodes, settings, local, 'shadows', (matrix) => surfaces(owner, settings, view, matrix), tileScale)
+  shadowNodes(
+    owner,
+    nodes,
+    settings,
+    local,
+    'shadows',
+    (matrix) => surfaces(owner, settings, view, matrix),
+    tileScale,
+    cacheCascades(owner, view.lights),
+  )
   targets.add('colour', { format: hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
   const outputs = forwardOutputs(settings, settings.extra)

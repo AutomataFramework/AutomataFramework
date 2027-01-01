@@ -12,6 +12,12 @@ export type LaterPasses = {
   fogModel: 'distance' | 'height'
   /** Directional shadow projection. */
   sunShadow: 'off' | 'map' | 'cascades'
+  /** Reuse static sun depth until the light, bounds or casters change. */
+  staticSunShadow: boolean
+  /** Widen the sun filter with distance from the blocker. */
+  softShadows: boolean
+  /** Maximum number of posed bone capsules casting directional shadows. */
+  capsuleShadows: number
   /** Maximum local fog volumes, limited to four with analytic fog. */
   fogVolumes: number
   volumetricFog: 'off' | 'froxel'
@@ -27,6 +33,9 @@ export const laterDefaults: LaterPasses = {
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
+  staticSunShadow: false,
+  softShadows: false,
+  capsuleShadows: 0,
   views: 0,
   sky: 'gradient',
   fogVolumes: 0,
@@ -35,6 +44,7 @@ export const laterDefaults: LaterPasses = {
   specularAntiAliasing: false,
   clouds: 'off',
 }
+const capsuleLimits = { low: 0, medium: 8, high: 16, ultra: 32 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
@@ -50,6 +60,14 @@ export function laterFields(tier: QualityLevel) {
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
+    staticSunShadow: field(z.boolean().default(false), { label: 'Cache static sun shadows' }),
+    softShadows: field((tier === 'low' || tier === 'medium' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Soft sun shadows',
+    }),
+    capsuleShadows: field(z.int().min(0).max(capsuleLimits[tier]).default(0), {
+      label: 'Bone shadows',
+      unit: 'count',
+    }),
     views: field(z.int().min(0).max(ceilings[tier]).default(laterDefaults.views), {
       label: 'Second views',
       unit: 'count',
@@ -80,6 +98,9 @@ const supported: Record<keyof LaterPasses, Capability> = {
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,
+  staticSunShadow: () => true,
+  softShadows: () => true,
+  capsuleShadows: () => true,
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   volumetricFog: (gpu) => gpu.api === 'webgpu',
   lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

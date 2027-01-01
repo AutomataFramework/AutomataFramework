@@ -1,3 +1,4 @@
+import { capsuleBlock, capsuleCopy } from '../../shadows/capsule/visibility.ts'
 import type { View } from './lighting/lighting.ts'
 import { filmCards, bloomChain } from '../cards/film.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
@@ -88,20 +89,27 @@ export type Steps = {
   view: PostView
   add: (screen: Screen, scale?: number, history?: boolean) => RenderNode
 }
-function ambientLight(add: Steps['add'], { film, sun }: PostView, { ambientOcclusion, contactShadows }: PassSettings) {
-  if (ambientOcclusion === 'off' && !contactShadows) return
-  const features = ['NORMALS']
+function ambientLight(
+  add: Steps['add'],
+  { film, sun }: PostView,
+  { ambientOcclusion, contactShadows, capsuleShadows }: PassSettings,
+) {
+  const capsules = capsuleBlock(capsuleShadows, sun)
+  const normals = ambientOcclusion !== 'off' || !!contactShadows
+  if (!normals && !capsules) return
+  const features = normals ? ['NORMALS'] : []
   if (contactShadows) features.push('CONTACT')
   if (ambientOcclusion === 'off') features.push('CONTACT_ONLY')
   const scale = ambientOcclusion === 'half' ? 0.5 : 1
-  add(
+  const node = add(
     {
       name: 'ambient-occlusion',
-      source: physicalOcclusion,
+      source: capsules?.source ?? physicalOcclusion,
       output: 'occlusion',
       inputs: {
         depth: 'depth',
-        normals: 'normal',
+        ...(normals && { normals: 'normal' }),
+        ...(capsules && { capsules: capsules.data }),
         film,
         ...(contactShadows && { sun }),
       },
@@ -109,6 +117,7 @@ function ambientLight(add: Steps['add'], { film, sun }: PostView, { ambientOcclu
     },
     scale,
   )
+  capsules?.bind(node)
   if (ambientOcclusion === 'off') return
   add({ name: 'blur-x', source: physicalBlur, output: 'horizontal', inputs: { image: 'occlusion' } }, scale)
   add(
@@ -130,19 +139,21 @@ function resolveImage({ add, settings, view }: Omit<Steps, 'owner'>) {
   const occluded = ambientOcclusion !== 'off' || settings.contactShadows > 0
   ambientLight(add, view, settings)
   let image = 'colour'
-  if (settings.refraction || occluded) {
+  const separate = settings.capsuleShadows > 0 && !settings.contactShadows
+  if (settings.refraction || occluded || separate) {
     add({
       name: 'colour-copy',
-      source: filmCopy,
+      source: separate ? capsuleCopy : filmCopy,
       output: 'copy',
-      inputs: occluded
-        ? {
-            image,
-            normal: 'normal',
-            occlusion: ambientOcclusion === 'off' ? 'occlusion' : 'ambient',
-            ...(settings.contactShadows && { contact: 'occlusion' }),
-          }
-        : { image },
+      inputs: {
+        image,
+        ...(separate && { visibility: 'occlusion' }),
+        ...(occluded && {
+          normal: 'normal',
+          occlusion: ambientOcclusion === 'off' ? 'occlusion' : 'ambient',
+          ...(settings.contactShadows && { contact: 'occlusion' }),
+        }),
+      },
       choice: { features: occluded ? (settings.contactShadows ? ['OCCLUSION', 'CONTACT'] : ['OCCLUSION']) : [] },
     })
     image = 'copy'

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Sun shadows
+
+- Enable `staticSunShadow` to reuse static depth and inspect `staticCasters` on each cascade. Set `softShadows` from High to soften distant shadows or `capsuleShadows` from Medium to ground posed figures. All three are off in every preset.
+
+<!-- Public API: 3f0e7e00cab9088d4770708904ea4ff4eabe8e115861dbb22d6aa801d2b600fe -->
+
 ### Specular anti-aliasing and baked reflection visibility
 
 - Set `specularAntiAliasing` from Medium quality to soften shimmering highlights on distant surfaces. Enable `specularOcclusion` alongside it to shade reflections with existing baked sky samples. All presets leave specular anti-aliasing off.

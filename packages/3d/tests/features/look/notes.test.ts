@@ -82,6 +82,17 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
   }
 })
 
+test('both lit families read sun upgrades while plain reports them unused', () => {
+  for (const name of ['staticSunShadow', 'softShadows', 'capsuleShadows'] as const)
+    expect(traceTable[name]).toEqual({ plain: 'unread', physical: 'read', retro: 'read' })
+})
+
+test('a soft fitted map reads the requested blocker tap count', () => {
+  const passes = { ...qualityPresets.high, sunShadow: 'map' as const, softShadows: true }
+  for (const preset of [lookPresets.modern, lookPresets.vintage])
+    expect(passNotes3D(preset, passes).unread).not.toContain('shadowTaps')
+})
+
 test('atmosphere overrides are read in every shading mode', () => {
   for (const lighting of ['retro', 'painted', 'physical'] as const) {
     const preset = lighting === 'physical' ? lookPresets.modern : lookPresets.vintage
@@ -167,7 +178,17 @@ test('retro keeps supplied pass order, while plain and custom lighting accept th
   expect(retro.unread.slice(-3)).toEqual(['jitter', 'splatSky', 'toneMap'])
   for (const lighting of ['plain', 'custom'])
     expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({
-      unread: ['detailLevels', 'fogVolumes', 'lightmapFilter', 'specularAntiAliasing', 'clouds', 'sky'],
+      unread: [
+        'detailLevels',
+        'staticSunShadow',
+        'softShadows',
+        'capsuleShadows',
+        'fogVolumes',
+        'lightmapFilter',
+        'specularAntiAliasing',
+        'clouds',
+        'sky',
+      ],
       omitted: {},
     })
 })

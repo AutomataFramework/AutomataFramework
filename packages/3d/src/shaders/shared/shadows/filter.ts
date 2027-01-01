@@ -33,7 +33,9 @@ export const shadowInputs: readonly ShaderInput[] = [
   },
   { name: 'shadows', type: 'depth' },
 ] as const
+export type SunFilter = typeof filtered
 export type ShadowData = {
+  sunFilter?: SunFilter | undefined
   mode: 'map' | 'off' | 'cascades'
   orthographic: boolean
   lights: ReturnType<typeof physicalLightSlots>
@@ -44,7 +46,9 @@ export const shadowData = (
   orthographic = false,
   flags: readonly string[] = [],
   read: Rows = rows(input, 'lights'),
+  context?: ShaderContext & { sunFilter?: SunFilter },
 ): ShadowData => ({
+  sunFilter: context?.sunFilter,
   mode: flags.includes('SUN_MAP')
     ? 'map'
     : flags.includes('SUN_OFF') || flags.includes('NO_SHADOWS')
@@ -85,7 +89,7 @@ function filtered(shadows: TextureNode, size: Scalar, origin: Pair, uv: Pair, re
   })
   return total.div(float(width.mul(width)))
 }
-function cascade({ lights, shadows }: ShadowData, index: Index, point: Triple, normal: Triple) {
+function cascade({ lights, shadows, sunFilter }: ShadowData, index: Index, point: Triple, normal: Triple) {
   const size = lights.shadowSize,
     width = int(lights.filterWidth)
   const texel = lights.cascadeRadius(index).mul(2).div(size)
@@ -95,7 +99,8 @@ function cascade({ lights, shadows }: ShadowData, index: Index, point: Triple, n
   const clip = view.mul(vec4(point.add(normal.mul(texel.mul(slope).mul(0.85))), 1)).toVar()
   const uv = clip.xy.mul(vec2(0.5, -0.5)).add(0.5)
   const reference = clip.z.sub(float(0.11).div(size)).toVar()
-  return filtered(shadows!, size, tileOrigin(shadows!, size, index), uv, reference, width)
+  const filter = sunFilter ?? filtered
+  return filter(shadows!, size, tileOrigin(shadows!, size, index), uv, reference, width)
 }
 export const sunlight = (data: ShadowData, point: Triple, normal: Triple) =>
   Fn(() => {

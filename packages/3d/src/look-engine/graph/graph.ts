@@ -104,7 +104,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
   const { targets } = owner
   const { current, appearance, orthographic } = context
   const screen = passes.post === 'screen'
-  if (screen) passes = { ...passes, ambientOcclusion: 'off' }
+  if (screen) passes = { ...passes, ambientOcclusion: 'off', capsuleShadows: 0 }
   const { contactShadows, antiAliasing, ambientOcclusion } = passes
   const temporal = antiAliasing === 'temporal'
   const normals = contactShadows > 0 || ambientOcclusion !== 'off'

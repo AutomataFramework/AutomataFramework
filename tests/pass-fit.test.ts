@@ -33,6 +33,9 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'post',
     'fogModel',
     'sunShadow',
+    'staticSunShadow',
+    'softShadows',
+    'capsuleShadows',
     'views',
     'sky',
     'fogVolumes',
@@ -96,6 +99,24 @@ for (const look of [plainLook(), createLook(vintage), createLook(modern)])
         })
       }
     })
+
+for (const [tier, limit] of Object.entries({ low: 0, medium: 8, high: 16, ultra: 32 })) {
+  test(tier + ' caps sun shadow upgrades and keeps fitted values on both devices', () => {
+    const level = tier as keyof typeof qualityPresets
+    const schema = passes.unwrap().shape[level]
+    const off = { staticSunShadow: false, softShadows: false, capsuleShadows: 0 }
+    expect(schema.parse({})).toMatchObject(off)
+    expect(qualityPresets[level]).toMatchObject(off)
+    for (const capsuleShadows of [-1, 0.5, limit + 1]) expect(schema.safeParse({ capsuleShadows }).success).toBe(false)
+    const softShadows = limit >= 16
+    expect(schema.safeParse({ softShadows: true }).success).toBe(softShadows)
+    const changes = { staticSunShadow: true, softShadows, capsuleShadows: limit }
+    expect(schema.parse(changes)).toMatchObject(changes)
+    const requested = { ...qualityPresets[level], ...changes }
+    for (const look of [createLook(vintage), createLook(modern)])
+      for (const gpu of [webgpu, webgl2]) expect(look.fit(gpu, requested).passes).toMatchObject(changes)
+  })
+}
 
 for (const [tier, ceiling] of Object.entries({ low: 1, medium: 1, high: 2, ultra: 4 })) {
   test(tier + ' leaves second views off and admits the full budget on both backends', () => {

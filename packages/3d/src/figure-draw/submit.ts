@@ -130,7 +130,15 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
   }
   const layer = options.sortingLayer ? drawing.sortingLayers.indexOf(options.sortingLayer) : 0
   if (layer < 0) throw Error('Unknown sorting layer "' + options.sortingLayer + '".')
-  const data = { figure, joints, layerMask: mask, tag, [cardOwner]: { root, owner, layer } }
+  const data = {
+    figure,
+    joints,
+    skeleton: prepared.rig,
+    poseRows: joints,
+    layerMask: mask,
+    tag,
+    [cardOwner]: { root, owner, layer },
+  }
   queueFigure3D(
     renderer,
     { parts, root, data },

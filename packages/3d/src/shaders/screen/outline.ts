@@ -67,7 +67,7 @@ export const edgeInputs = [
 
 export const screenFinish: ShaderSource = {
   name: 'screen finish',
-  features: ['OCCLUSION', 'EDGES', 'SEAMS'],
+  features: ['OCCLUSION', 'EDGES', 'SEAMS', 'CAPSULES'],
   parameters: [],
   inputs: [
     { name: 'image', type: 'texture' },
@@ -120,7 +120,8 @@ function finish(context: ShaderContext, features: readonly string[]) {
         const adjacent = vec2(neighbour(vec2(1, 0)), neighbour(vec2(0, 1)))
         const edge = adjacent.sub(here).greaterThan(here.oneMinus().mul(0.05))
         const uv = vec2(edge.x.select(centre.x, point.x), edge.y.select(centre.y, point.y)).div(sizeOf(occlusion))
-        const red = occlusion.sample(uv).level(float(0)).r
+        const sample = occlusion.sample(uv).level(float(0))
+        const red = features.includes('CAPSULES') ? sample.r.mul(sample.g) : sample.r
         const factor = here.lessThan(1).select(mix(1, red, 0.6), 1)
         colour = colour.mul(factor)
       }

@@ -1,5 +1,7 @@
+import type { RenderOwner } from '@automataframework/core/render'
 import { smaa } from 'three/addons/tsl/display/SMAANode.js'
 import type { Texture } from 'three/webgpu'
+import { attachment } from '../../geometry/attachment.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 
 type EdgeTextures = {
@@ -24,10 +26,10 @@ function edgeTables(areaSource: string, searchSource: string) {
   return { area, search, ready }
 }
 
-let tables: ReturnType<typeof edgeTables> | undefined
+const tables = attachment<RenderOwner, ReturnType<typeof edgeTables>>()
 
-export function edgeTablesReady(): Promise<void> {
-  return tables?.ready ?? Promise.resolve()
+export function edgeTablesReady(owner: RenderOwner): Promise<void> {
+  return tables.get(owner)?.ready ?? Promise.resolve()
 }
 
 export function edgeNode(source: string): RenderNode {
@@ -42,8 +44,12 @@ export function edgeNode(source: string): RenderNode {
       const { _areaTexture: areaTexture, _searchTexture: searchTexture } = edges as typeof edges & EdgeTextures
       // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the constructor sets these callbacks directly.
       areaTexture.image.onload = searchTexture.image.onload = null
-      tables ??= edgeTables(areaTexture.image.src, searchTexture.image.src)
-      const { area, search, ready } = tables
+      let pair = tables.get(owner)
+      if (!pair) {
+        pair = edgeTables(areaTexture.image.src, searchTexture.image.src)
+        tables.set(owner, pair)
+      }
+      const { area, search, ready } = pair
       areaTexture.image = area
       searchTexture.image = search
       function upload() {

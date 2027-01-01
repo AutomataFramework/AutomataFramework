@@ -61,7 +61,7 @@ export const board = (api: Api) =>
           draw()
           if (mode === 'aa-edges') {
             // oxlint-disable-next-line no-await-in-loop -- the first draw creates the lookup images.
-            await edgeTablesReady()
+            await edgeTablesReady(owner)
             draw()
           }
           // oxlint-disable-next-line no-await-in-loop -- read the current graph before changing its settings.

@@ -1,4 +1,6 @@
-import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
+import { vec2, vec3, vec4 } from 'three/tsl'
+import { windSway } from '../../src/shaders/surface/wind/wind.ts'
+import { evaluate, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { createLook, vintage, modern } from '../../src/look.ts'
 import { atmospherePresets } from '../../src/look/appearance-settings.ts'
 import { definitionOf } from '../../src/look-definition/definition.ts'
@@ -72,6 +74,33 @@ function picture(bytes: Uint8Array) {
   return canvas.toDataURL().split(',')[1]!
 }
 
+export const sampleWind = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const cases = [0, 0.26, 0.43, 0.7].flatMap((height) =>
+      [0, 9].flatMap((speed) =>
+        [0, 1, 2, 3, 4, 5].flatMap((phase) => [0, 1, 2].map((seconds) => [height, speed, phase, seconds] as const)),
+      ),
+    )
+    const positions = await evaluate(owner, 'blade positions', cases, 6, (given, input) => {
+      const { x: height, y: speed, z: phase, w: time } = given(0)
+      const wind = new Map([
+        ['windDirection', vec2(2, 2)],
+        ['windSpeed', vec2(speed, speed)],
+        ['windTime', vec2(time, 0)],
+      ])
+      const { world, priorPoint } = windSway(vec4(0, height, 0, 1), {
+        context: { choice: { features: ['WIND'], parameters: {} }, globals: (name) => wind.get(name)!, input },
+        height,
+        plant: vec3(phase, 0.92, 0),
+      })
+      return [world.x, world.y, world.z, priorPoint.x, priorPoint.y, priorPoint.z]
+    })
+    return cases.map(([height, speed, , seconds], index) => {
+      const [x, y, z, ...prior] = positions[index]!
+      return { height, speed, seconds, x: x!, y: y!, z: z!, prior }
+    })
+  })
+
 export const board = (api: Api) =>
   withOwner(api, async (owner) => {
     const graph = graphView(owner, [], () => 0)
@@ -80,7 +109,7 @@ export const board = (api: Api) =>
     await definitionOf(looks[1]!)!.load(owner, graph.controls, null)
     const atmospheres = new Map(
       [modern, vintage].map(({ atmosphere }) => {
-        const air = { ...atmospherePresets[atmosphere]!, wind: { direction: 10, speed: 9 }, rain: 0 }
+        const air = { ...atmospherePresets[atmosphere]!, wind: { direction: 10, speed: 0 }, rain: 0 }
         return [atmosphere, air] as const
       }),
     )
@@ -136,11 +165,14 @@ export const board = (api: Api) =>
         if (name && capture) results.push({ name: 'foliage-' + lighting + '-' + name, png: picture(pixels) })
         return pixels
       }
+      const air = atmospheres.get(preset.atmosphere)!
+      air.wind.speed = 0
       meadows.delete(state)
       const empty = await draw('', 2000, 0)
       meadows.set(state, meadow)
       const off = await draw('off', 0, 0)
       const still = await draw('still', 2000, 0)
+      air.wind.speed = 9
       const wind = await draw('wind', 2000, 1)
       const reduced = await draw('less-motion', 2000, 2, true)
       const later = await draw('', 2000, 3, true)

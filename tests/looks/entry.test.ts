@@ -69,7 +69,7 @@ for (const preset of [modern, vintage]) {
     const view = { bytes: () => 17 } as ViewControls
     const state = await definitionOf(look)!.load({} as RenderType<'owner'>, view, null)
     expect(state.lighting).toBe(preset.lighting)
-    expect(state.filters?.map((filter) => filter.name)).toEqual(preset === vintage ? ['pixel'] : [])
+    expect(state.filters?.map((filter) => filter.name)).toEqual(['pixel'])
     expect(controls.bytes()).toBe(17)
     const updated = controls.update({ lamps: [] })
     expect(updated).toBeInstanceOf(Promise)

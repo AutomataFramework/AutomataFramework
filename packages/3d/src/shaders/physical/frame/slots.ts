@@ -1,12 +1,11 @@
 import { lampSlots } from '../../shared/lamps.ts'
 import { lightRows, cascadeRows, contactStart } from './layout.ts'
-import { figureRows } from '../../shared/layout.ts'
 import { mat4, element, vec3, dot } from 'three/tsl'
 import type { Node } from 'three/webgpu'
-import { matrixAt, type Triple, type Rows, type Scalar } from '../../shared/records.ts'
+import type { Triple, Rows, Scalar } from '../../shared/records.ts'
 export { filmSlots, type Film } from '../../screen/slots.ts'
 
-export const previousClipTransform = (draw: Rows) => matrixAt(draw, figureRows.previousClip.index)
+export { previousClipTransform } from '../../shared/slots.ts'
 export { drawEye } from '../../surface/slots.ts'
 
 type Index = Node<'int'>

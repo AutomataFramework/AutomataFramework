@@ -8,7 +8,7 @@ import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
 const unifiedProgram = (line: string) =>
-  / \| (FILM_LINEAR|SCREEN_NORMAL) \| /.test(line) ||
+  / \| (FILM_LINEAR|SCREEN_NORMAL|SNAPPED_HISTORY|VERTEX_SNAP|AFFINE_WARP|BLEND_FADES|DITHER_FADES) \| /.test(line) ||
   (line.includes(' | modern clear and water | ') && line.includes(' | DISPLAY | ')) ||
   line.includes(' | PAINTED | ') ||
   (line.includes(' | PHYSICAL | ') && line.includes(' | PAINTED_LIGHT | '))

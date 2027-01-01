@@ -23,3 +23,16 @@ export function poseHistory3D() {
     }
   }
 }
+
+export function surfaceKindsChanged(previous: ReadonlyMap<number, number>, current: ReadonlyMap<number, number>) {
+  let addedKinds = 0
+  for (const [id, mask] of current) {
+    const prior = previous.get(id)
+    if (prior === undefined) addedKinds |= mask
+    else if (prior !== mask) return true
+  }
+  if (!addedKinds) return false
+  let removedKinds = 0
+  for (const [id, mask] of previous) if (!current.has(id)) removedKinds |= mask
+  return removedKinds !== 0 && removedKinds !== addedKinds
+}

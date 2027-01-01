@@ -119,6 +119,7 @@ const drawingParts = new Set([
   'look-engine/baked-light',
   'look-engine/surface',
   'look-engine/features',
+  ...rendererFolders.shared,
   'look-engine/fit',
   'look-engine/state',
   'look-engine/graph',
@@ -192,7 +193,7 @@ test('each look loads only its own shader family, including lazy renderer import
   }
 })
 test('retro and physical shaders depend only on their own layers and shared helpers', () => {
-  const shared = ['encode', 'splat', 'screen', 'surface', 'figure-surface']
+  const shared = ['geometry', 'encode', 'splat', 'screen', 'surface', 'figure-surface']
   const groups = [
     ['retro', 'painted', 'grid'],
     ['physical', 'film', 'fog', 'sky', 'water', 'occlusion'],
@@ -278,6 +279,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           expect(
             [
               ...look,
+              ...rendererFolders.shared,
               'uniform-layout',
               'look-engine/quality',
               'look-engine/baked-light',
@@ -288,7 +290,9 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'draw',
               'render-graph',
               ...(file === join(source, 'sky/gradient/cube.ts') ? ['sky', 'geometry/attachment.ts'] : []),
-              ...(file === join(source, part, 'nodes.ts') && part.startsWith('look-engine/') ? ['clouds'] : []),
+              ...(file === join(source, part, 'nodes.ts') && part.startsWith('look-engine/')
+                ? ['clouds', 'look-engine/features']
+                : []),
               'shaders',
               'look',
               'appearance',

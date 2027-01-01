@@ -98,6 +98,8 @@ const lookSchema = z.strictObject({
   passes,
   painted: painted.optional(),
   gridLines: field(z.int().nonnegative().optional(), { label: 'Grid lines', unit: 'pixel' }),
+  vertexSnap: field(z.int().nonnegative().optional(), { label: 'Vertex snap lines', unit: 'pixel' }),
+  affineWarp: field(share.optional(), { label: 'Affine warp', unit: 'share' }),
   jitter: field(z.boolean().optional(), { label: 'Camera jitter' }),
   ditherFades: field(z.boolean().optional(), { label: 'Dither fades' }),
   splatSky: field(share.optional(), { label: 'Splat sky', unit: 'share' }),

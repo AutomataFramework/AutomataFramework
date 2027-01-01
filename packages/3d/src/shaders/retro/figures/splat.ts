@@ -47,6 +47,7 @@ export const buildRetroSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'
         ),
       )
     })()
-    return { position, colour, outputs: filmOutputs(context, data, world, axis, colour) }
+    const outputs = filmOutputs(context, data, world, axis, colour)
+    return { position, centre, priorPoint: vertexPoint, colour, outputs }
   },
 }

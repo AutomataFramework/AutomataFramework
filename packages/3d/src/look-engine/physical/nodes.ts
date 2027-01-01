@@ -23,7 +23,7 @@ import { figures3D } from '../../physical/figures/splats.ts'
 import { cameraFrame3D } from '../surface/frame.ts'
 import { lights3D } from '../../physical/lights/lights.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
-import { poseHistory3D } from '../../physical/vertices/history.ts'
+import { poseHistory3D, surfaceKindsChanged } from '../../physical/vertices/history.ts'
 import { intersects3D } from '../../physical/lights/bounds.ts'
 import { scatteringSky, skyCubes3D } from '../../sky/gradient/cube.ts'
 import { skyClear3D, sunlight3D } from '../../sky/gradient/sky.ts'
@@ -56,19 +56,6 @@ export function physicalAssets(
   return { cache: surfaceCache(owner, true), figure, meshes, probe, field: settings.bindProbes ? undefined : field }
 }
 
-function surfaceKindsChanged(previous: ReadonlyMap<number, number>, current: ReadonlyMap<number, number>) {
-  let addedKinds = 0
-  for (const [id, mask] of current) {
-    const prior = previous.get(id)
-    if (prior === undefined) addedKinds |= mask
-    else if (prior !== mask) return true
-  }
-  if (!addedKinds) return false
-  let removedKinds = 0
-  for (const [id, mask] of previous) if (!current.has(id)) removedKinds |= mask
-  return removedKinds !== 0 && removedKinds !== addedKinds
-}
-
 export function physicalStages(
   owner: RenderOwner,
   passes: PassSettings,
@@ -80,6 +67,7 @@ export function physicalStages(
   edges = false,
   current?: () => FrameLook3D | undefined,
   screen?: Parameters<typeof filmStages>[2]['screen'],
+  geometryGrid?: import('../features/grid.ts').GeometryGrid,
 ) {
   const weather = surfaceWeather(owner)
   const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
@@ -135,7 +123,11 @@ export function physicalStages(
   function bind(command: Command3D) {
     const surface = cache.bind(command)
     const { inputs } = surface
+    if (geometryGrid) surface.features?.push(...geometryGrid.flags(surface.source.features))
+    if (command.shader === forward.scene && geometryGrid?.ditherFades) surface.features?.push('DITHER_FADES')
+    if (command.shader === forward.scene && geometryGrid?.blendFades) surface.features?.push('BLEND_FADES')
     Object.assign(inputs, {
+      ...geometryGrid?.inputs,
       sky,
       atlas: cache.picture(command.atlas),
       grid: cache.picture(),
@@ -154,6 +146,7 @@ export function physicalStages(
   const view: Parameters<typeof filmStages>[2] = {
     probe,
     screen,
+    snapped: !!geometryGrid?.snap,
     samples:
       field?.positions3D.length && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
         ? fogProbes(field)
@@ -193,6 +186,7 @@ export function physicalStages(
     } = frame
     vertexLightRequested.delete(draws)
     const { projection, data: values } = camera(draws.projection, eye)
+    geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()
     weather(
@@ -224,7 +218,7 @@ export function physicalStages(
     cards.begin()
     surfaces.length = 0
     const transform = clipTransform(projection, owner.renderer.coordinateSystem)
-    function submit(command: Command3D, prepared?: Surface, after = false) {
+    function submit(command: Command3D, prepared?: Surface, after = false, faded = false) {
       const { data, shader } = command
       if (currentSurfaces && (shader === forward.mesh || shader === forward.splat)) {
         const id = data[figureOffset.owner]!
@@ -234,12 +228,17 @@ export function physicalStages(
       data.set(transform)
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
       data.set([eye.x, eye.y, eye.z], drawView.x)
-      data.set(previous ?? draws.projection, figureOffset.previousClip)
+      data.set(previous ?? (geometryGrid?.snap ? projection : draws.projection), figureOffset.previousClip)
       if (!after && command.rows && extra) command.prior = remember(data, command.rows, command.batch?.geometry)
       const surface = prepared ?? bind(command)
+      if (faded && geometryGrid?.ditherFades) {
+        surface.features?.push('DITHER_FADES')
+        if (shader !== forward.sprite) command.blend = !!surface.features?.includes('SORTED')
+      }
       const { inputs, geometry, source } = surface
       const visible = viewGeometry(command.batch, geometry)
-      if (!after && !command.blend) {
+      const fading = geometryGrid?.blendFades && shader === forward.scene && data[sceneOffset.opacity]! < 1
+      if (!after && !command.blend && !fading) {
         surfaces.push(
           visible === geometry
             ? surface
@@ -285,7 +284,7 @@ export function physicalStages(
     for (const [index, mesh] of meshes.entries()) submit(mesh, (built[index] ??= bind(mesh)))
     for (const batch of draws.solid.draws) submit(figure(batch, draws, width, height))
     for (const group of draws.faded)
-      for (const batch of group.draws) submit(figure(batch, draws, width, height, group.weight))
+      for (const batch of group.draws) submit(figure(batch, draws, width, height, group.weight), undefined, false, true)
     if (draws.late)
       for (const batch of orderedCards(draws.late, eye))
         submit(figure(batch, draws, width, height, batch.opacity), undefined, true)
@@ -297,7 +296,7 @@ export function physicalStages(
       previousSurfaces = currentSurfaces
       currentSurfaces = reusable
     }
-    previous = draws.projection.slice()
+    previous = geometryGrid?.snap ? projection : draws.projection.slice()
     refresh?.(frame)
   }
   first.destroy = () => {

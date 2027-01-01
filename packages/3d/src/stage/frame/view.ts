@@ -144,6 +144,7 @@ export function graphView(
       lighting,
       activeLook,
       settings.edges,
+      [settings.vertexSnap, settings.affineWarp, settings.ditherFades],
       passes,
       selection.frameLook()?.grade.deband,
       state?.revision?.(),

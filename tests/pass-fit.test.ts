@@ -38,6 +38,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'globalLight',
     'lightmapFilter',
     'detailLevels',
     'specularAntiAliasing',
@@ -168,6 +169,29 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
     expect(schema.safeParse({ clouds: 'layer' }).success).toBe(tier !== 'low')
     expect(schema.safeParse({ clouds: 'volume' }).success).toBe(tier === 'high' || tier === 'ultra')
   })
+
+for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
+  test(tier + ' defaults to baked light and limits indirect lighting', () => {
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].globalLight).toBe('baked')
+    expect(schema.parse({}).globalLight).toBe('baked')
+    expect(schema.safeParse({ globalLight: 'probes' }).success).toBe(tier === 'high' || tier === 'ultra')
+    expect(schema.safeParse({ globalLight: 'screen' }).success).toBe(tier === 'ultra')
+    expect(schema.safeParse({ globalLight: 'off' }).success).toBe(false)
+  })
+
+test('only screen light requires compute', () => {
+  expect(traceTable.globalLight).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
+  for (const look of [createLook(modern), createLook(vintage)]) {
+    const request = { ...qualityPresets.ultra, globalLight: 'screen' } as const
+    expect(look.fit(webgpu, request).passes.globalLight).toBe('screen')
+    const result = look.fit(webgl2, request)
+    expect(result.passes.globalLight).toBe('probes')
+    expect(result.lowered.filter((row) => row.pass === 'globalLight')).toMatchObject([{ from: 'screen', to: 'probes' }])
+    for (const globalLight of ['baked', 'probes'] as const)
+      expect(look.fit(webgl2, { ...request, globalLight }).passes.globalLight).toBe(globalLight)
+  }
+})
 
 test('cloud shadows reach both lights and only the march needs compute', () => {
   expect(traceTable.clouds).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })

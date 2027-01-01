@@ -1,3 +1,4 @@
+import { screenLight } from '../../global-light/screen/bounce.ts'
 import type { View } from './lighting/lighting.ts'
 import { filmCards, bloomChain } from '../cards/film.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
@@ -77,7 +78,7 @@ export function postStages(
   }
   const image = resolveImage({ add, nodes, settings, view })
   if (view.screen) view.screen(nodes, image, view.late!)
-  else finishFrame({ owner, nodes, settings, view, add }, image)
+  else finishFrame({ owner, nodes, settings, view, add }, screenLight(owner, settings, nodes, image, view.orthographic))
   return nodes
 }
 

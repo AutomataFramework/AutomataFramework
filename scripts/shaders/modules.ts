@@ -381,6 +381,9 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       if (base.source !== family.scene) continue
       const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR', 'OCCLUSION']]
       for (const mode of modes)
+        for (const flags of [[], ['QUADRATIC_PROBES']])
+          builds.push({ ...base, sample: [...mode, 'GLOBAL_PROBES', ...flags] })
+      for (const mode of modes)
         for (const flags of [[], ['BENT_OCCLUSION']])
           builds.push({ ...base, sample: [...mode, 'SPECULAR_AA', ...flags] })
     }

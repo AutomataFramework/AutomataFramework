@@ -1,3 +1,4 @@
+import { probeVolume } from '../../global-light/probes/volume.ts'
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { environmentLight } from '../../environment/filter.ts'
@@ -64,6 +65,7 @@ export function retroStages(
   lightmap?: (mesh: BuiltScene['meshes'][number]) => Command3D['baked'],
 ): RenderNode[] {
   const weather = surfaceWeather(owner)
+  const volume = probeVolume(owner, passes, settings.lightField)
   const light = environmentLight(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
@@ -152,7 +154,9 @@ export function retroStages(
       cache.begin()
       for (const pool of pools) pool.begin()
       const look = current?.()
-      const probe = light((look?.air ?? settings.atmosphere).environment)
+      const atmosphere = look?.air ?? settings.atmosphere
+      volume?.update(atmosphere.lightKey)
+      const probe = light(atmosphere.environment)
       const paint = paintFrame(look?.look)
       const time = settings.time?.() ?? 0
       weather(
@@ -187,15 +191,10 @@ export function retroStages(
           Object.assign(inputs, probe.inputs)
         }
         addSpecularFeatures(features, source, passes)
+        if (source === sceneShader) volume?.bind(features, inputs)
         const painted = paint(source.features, features, !!inputs.painted)
-        if (
-          !probe &&
-          passes?.sky === 'scattering' &&
-          !features.includes('PAINTED') &&
-          source !== rain &&
-          source.features.includes('SCATTERING_SKY')
-        )
-          features.push('SCATTERING_SKY')
+        const scattering = !probe && passes?.sky === 'scattering' && !features.includes('PAINTED')
+        if (scattering && source !== rain && accepts('SCATTERING_SKY')) features.push('SCATTERING_SKY')
         if (after && source.features.includes('LATE')) features.push('LATE')
         if (geometryGrid) features.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
@@ -291,6 +290,7 @@ export function retroStages(
       screen?.update(frame, time)
     },
     destroy() {
+      volume?.destroy()
       shadows.destroy()
       for (const pool of pools) pool.destroy()
       backdrop?.material.dispose()

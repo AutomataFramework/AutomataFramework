@@ -1,3 +1,4 @@
+import { probeLight } from '../../../global-light/probes/volume.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -81,7 +82,9 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     info = varying(read(index.add(1))).setInterpolation('flat')
   const baked = choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
-  const skyAccess = choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
+  const indirect = choice.features.includes('GLOBAL_PROBES')
+  const skyAccess =
+    indirect || choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
     const maps = mappedSurface(input, draw, uv, axis, tangent)
@@ -134,7 +137,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       ? specularFootprint(wetRoughness(rough, wet.w), normal, axis)
       : undefined
     const access =
-      skyAccess && filtered
+      choice.features.includes('BENT_OCCLUSION') && skyAccess && filtered
         ? bentSpecularVisibility(skyAccess, reflect(view.negate(), filtered.direction), filtered.rough)
         : undefined
     if (!settings.paint)
@@ -142,6 +145,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
         base.addAssign((filtered?.rough ?? wetRoughness(rough, wet.w)).oneMinus().mul(sheen))
       })
     const irradiance = lighting(normal, baked).toVar()
+    if (indirect) irradiance.addAssign(probeLight(context, world, axis, skyAccess!.x))
     const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
     const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
     const diffuse = irradiance.mul(upwardLight.add(1))

@@ -16,6 +16,7 @@ export const laterNotes = {
   lightmapFilter: { plain: 'unread', retro: 'read', physical: 'read' },
   specularAntiAliasing: { plain: 'unread', retro: 'read', physical: 'read' },
   clouds: { plain: 'unread', retro: 'read', physical: 'read' },
+  globalLight: { plain: 'unread', retro: 'read', physical: 'read' },
   sky: { plain: 'unread', retro: 'read', physical: 'read' },
   painted: { plain: 'unread', retro: 'read', physical: 'unread' },
 } as const satisfies Record<

@@ -1,3 +1,4 @@
+import { probeLight } from '../../../global-light/probes/volume.ts'
 import { sampleLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint, widenSpecular } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -129,7 +130,10 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       visibility,
     }
     const lit = illuminateModern(data, surface)
-    const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
+    const indirect = context.choice.features.includes('GLOBAL_PROBES')
+      ? base.mul(probeLight(context, point, axis, sky.x)).mul(sceneDraw.metallic.oneMinus())
+      : undefined
+    const result = (indirect ? lit.add(indirect) : lit).mul(visibility.mul(0.28).add(0.72)).toVar()
     data.direct?.mulAssign(visibility.mul(0.28).add(0.72))
     If(mode.equal(lightingMode.calibration), () => {
       result.addAssign(studioLobe(view, fragmentNormal, rough).mul(lights.ambientStrength))

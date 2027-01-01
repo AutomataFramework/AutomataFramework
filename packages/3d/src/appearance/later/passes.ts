@@ -20,6 +20,8 @@ export type LaterPasses = {
   /** Widen highlights from screen-space normal variation. Available from medium quality. */
   specularAntiAliasing: boolean
   clouds: 'off' | 'layer' | 'volume'
+  /** Use baked lighting, sample nearby probes per pixel or trace indirect light on screen. */
+  globalLight: 'baked' | 'probes' | 'screen'
 }
 
 export const laterDefaults: LaterPasses = {
@@ -34,6 +36,7 @@ export const laterDefaults: LaterPasses = {
   lightmapFilter: 'bilinear',
   specularAntiAliasing: false,
   clouds: 'off',
+  globalLight: 'baked',
 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
@@ -45,6 +48,12 @@ export function laterFields(tier: QualityLevel) {
       : tier === 'medium'
         ? z.enum(['off', 'layer'])
         : z.enum(['off', 'layer', 'volume'])
+  const globalLight: z.ZodType<LaterPasses['globalLight'], LaterPasses['globalLight']> =
+    tier === 'ultra'
+      ? z.enum(['baked', 'probes', 'screen'])
+      : tier === 'high'
+        ? z.enum(['baked', 'probes'])
+        : z.literal('baked')
   return {
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
@@ -69,6 +78,7 @@ export function laterFields(tier: QualityLevel) {
       label: 'Specular anti-aliasing',
     }),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
+    globalLight: field(globalLight.default('baked'), { label: 'Global light' }),
   }
 }
 
@@ -85,6 +95,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
+  globalLight: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
 }
@@ -94,7 +105,7 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   const lowered = []
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
-      to = pass === 'clouds' ? 'layer' : laterDefaults[pass]
+      to = pass === 'clouds' ? 'layer' : pass === 'globalLight' ? 'probes' : laterDefaults[pass]
     if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {
       // Keep the opt-in distinct from the original off path on the fallback renderer.

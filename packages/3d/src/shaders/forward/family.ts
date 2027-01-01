@@ -27,6 +27,10 @@ function forward(name: Kind) {
     name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
+  if (name === 'scene') {
+    features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES')
+    inputs.push({ name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' })
+  }
   if (name === 'mesh') {
     features.push('DETAIL_MASK')
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })

@@ -29,6 +29,7 @@ export function sceneCommands3D(
   neutral: TextureSource,
   low: boolean,
   files?: BuiltScene['surfaces'],
+  perPixel = false,
 ) {
   const corners = shellCorners(meshes)
   const pigments = new Map<string, TextureSource>()
@@ -60,7 +61,7 @@ export function sceneCommands3D(
         vertices[offset + 1]! *= 2048 / material.baked.height
       }
     }
-    if (mesh.probePivot3D && settings.lightField) {
+    if (!perPixel && mesh.probePivot3D && settings.lightField) {
       const pivot = mesh.probePivot3D === 'vertices' || spansTwoMetres(mesh.positions) ? undefined : mesh.probePivot3D
       data[sceneOffset.lightingMode] = lightingMode.probes
       for (let i = 0; i < mesh.sky.length; i++) {

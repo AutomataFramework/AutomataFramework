@@ -1,3 +1,4 @@
+import { levelChain } from './levels.ts'
 import { modelBudgets } from '@automataframework/core'
 import { jointLimit, readGlb, readSkin, type Model, type Skin } from '@automataframework/3d/scene'
 import { bounds, packGlb, skeleton, multiply } from '@automataframework/3d/bake'
@@ -5,6 +6,7 @@ import { materialPictures } from '../pictures/material.ts'
 import { unsignedByte, unsignedInt, float32 } from '../codecs/gltf.ts'
 export const sizes = modelBudgets().sides
 type Options = {
+  detailLevels?: number | undefined
   class: keyof typeof sizes
   pivot3D?: { x: number; y: number; z: number } | undefined
   up?: string | undefined
@@ -73,9 +75,9 @@ export function prepareModel(bytes: Uint8Array, options: Options) {
     skin = checked.value
   }
   const transform = normalise(model, options)
-  return encode(model, sizes[options.class], transform, skin)
+  return encode(model, sizes[options.class], transform, skin, options.detailLevels)
 }
-export function encode(model: Model, limit: number, transform?: ReturnType<typeof normalise>, skin?: Skin) {
+export function encode(model: Model, limit: number, transform?: ReturnType<typeof normalise>, skin?: Skin, count = 0) {
   const pieces: Buffer[] = [],
     bufferViews: object[] = [],
     accessors: object[] = [],
@@ -111,6 +113,7 @@ export function encode(model: Model, limit: number, transform?: ReturnType<typeo
     limit,
     (bytes) => images.push({ bufferView: view(bytes), mimeType: 'image/png' }) - 1,
   )
+  const chain = count && !skin ? levelChain(model.meshes, count) : []
   const primitives = model.meshes.map(({ positions, normals, coordinates, colours, indices }, i) => {
     const attributes: Record<string, number> = { POSITION: add(positions, 'VEC3', 3, float32, true) }
     if (normals.length) attributes.NORMAL = add(normals, 'VEC3', 3)
@@ -123,7 +126,9 @@ export function encode(model: Model, limit: number, transform?: ReturnType<typeo
       attributes.JOINTS_0 = add(skin.primitives[i]!.joints, 'VEC4', 4, unsignedByte)
       attributes.WEIGHTS_0 = add(skin.primitives[i]!.weights, 'VEC4', 4)
     }
-    return { attributes, indices: add(indices, 'SCALAR', 1, unsignedInt), material: i }
+    const index = (values: number[]) => add(values, 'SCALAR', 1, unsignedInt)
+    const detailLevels = chain.map((level) => ({ error: level.error, indices: index(level.indices[i]!) }))
+    return { attributes, indices: index(indices), material: i, ...(chain.length && { extras: { detailLevels } }) }
   })
   const rig = skin && skeleton(model, skin)
   const nodes: object[] = [{ mesh: 0, skin: skin ? 0 : undefined }]

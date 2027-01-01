@@ -167,7 +167,7 @@ test('retro keeps supplied pass order, while plain and custom lighting accept th
   expect(retro.unread.slice(-3)).toEqual(['jitter', 'splatSky', 'toneMap'])
   for (const lighting of ['plain', 'custom'])
     expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({
-      unread: ['fogVolumes', 'reflections', 'clouds', 'sky'],
+      unread: ['detailLevels', 'fogVolumes', 'reflections', 'clouds', 'sky'],
       omitted: {},
     })
 })

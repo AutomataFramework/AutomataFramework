@@ -2,6 +2,8 @@ import { field, type QualityLevel, type RenderType } from '@automataframework/co
 import { z } from 'zod'
 
 export type LaterPasses = {
+  /** Select mesh detail by projected error and blend changes over eight frames. */
+  detailLevels: boolean
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
   /** Selects keyed screen grading or the film post-processing chain. */
@@ -20,6 +22,7 @@ export type LaterPasses = {
 }
 
 export const laterDefaults: LaterPasses = {
+  detailLevels: false,
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
@@ -47,6 +50,7 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'probes'])
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
+    detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
@@ -70,6 +74,7 @@ type Capability = (gpu: RenderType<'gpu'>) => boolean
 export const floatTargets: Capability = (gpu) =>
   gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
 const supported: Record<keyof LaterPasses, Capability> = {
+  detailLevels: () => true,
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,

@@ -1,4 +1,5 @@
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
+import { environmentLight } from '../../environment/filter.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
 import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import { retroAtmosphere } from '../../render-graph/stages/atmosphere/atmosphere.ts'
@@ -61,6 +62,7 @@ export function retroStages(
   },
 ): RenderNode[] {
   const weather = surfaceWeather(owner)
+  const light = environmentLight(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
   const cache = surfaceCache(owner, false)
@@ -146,6 +148,7 @@ export function retroStages(
       cache.begin()
       for (const pool of pools) pool.begin()
       const look = current?.()
+      const probe = light((look?.air ?? settings.atmosphere).environment)
       const paint = paintFrame(look?.look)
       const time = settings.time?.() ?? 0
       weather(
@@ -172,21 +175,17 @@ export function retroStages(
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
         const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
-        if (
-          camera.projection.type === 'orthographic' &&
-          source.features.includes('ORTHOGRAPHIC') &&
-          !surfaceFeatures.includes('ORTHOGRAPHIC')
-        )
-          surfaceFeatures.push('ORTHOGRAPHIC')
-        if (
-          clouds &&
-          !surfaceFeatures.includes('UNLIT') &&
-          source.features.includes('CLOUD_SHADOW') &&
-          !surfaceFeatures.includes('CLOUD_SHADOW')
-        )
+        const accepts = (flag: string) => source.features.includes(flag) && !surfaceFeatures.includes(flag)
+        if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) surfaceFeatures.push('ORTHOGRAPHIC')
+        if (clouds && !surfaceFeatures.includes('UNLIT') && accepts('CLOUD_SHADOW'))
           surfaceFeatures.push('CLOUD_SHADOW')
+        if (probe && source.features.includes('IBL')) {
+          surfaceFeatures.push(...probe.features)
+          Object.assign(inputs, probe.inputs)
+        }
         const painted = paint(source.features, surfaceFeatures, !!inputs.painted)
         if (
+          !probe &&
           passes?.sky === 'scattering' &&
           !surfaceFeatures.includes('PAINTED') &&
           source !== rain &&

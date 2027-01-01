@@ -16,6 +16,7 @@ import {
   int,
   mix,
   normalize,
+  reflect,
   screenCoordinate,
   smoothstep,
   varying,
@@ -132,7 +133,9 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
     const diffuse = irradiance.mul(upwardLight.add(1))
     const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
-    const sky = sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
+    const sky =
+      settings.probe?.(reflect(view.negate(), normal), rough) ??
+      sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
     const lowSun = air.lowSun.mul(smoothstep(0.15, 0.45, data.lights.sunDirectionStrength.w))
     const gain = mix(0.72, lift.mul(0.5).add(0.22), lowSun)
     const reflection = sky.add(energy.div(energy.add(0.3)).mul(gain))

@@ -16,6 +16,14 @@ function forward(name: Kind) {
   const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION'] : []
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
+  if (name !== 'rain') {
+    features.push('IBL', 'PROBE', 'MANUAL_PROBE', 'PANORAMA')
+    inputs.push(
+      { name: 'probe', type: 'vec4', feature: 'IBL' },
+      { name: 'irradiance', type: 'cube', feature: 'PROBE' },
+      { name: 'panorama', type: 'texture', feature: 'PANORAMA' },
+    )
+  }
   const source: ShaderSource = {
     name: 'forward ' + name,
     features,

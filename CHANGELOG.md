@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Image-based lighting from float panoramas
+
+- Set `atmosphere3D.environment.map` to an HDR or EXR panorama. Use `strength` to adjust the light and `turn` to rotate it about the vertical axis in degrees. Physical, retro and painted lighting share the map. The visible sky and baked lighting stay unchanged.
+
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+
 ### Local fog in 3D scenes
 
 - Add a `fogVolume3D` box, sphere or downward cone to a scene or prefab and raise the `fogVolumes` pass budget. Add coloured mist or clear a room with `blend: "replace"` and zero density. Existing presets keep local fog off. Analytic fog draws the nearest four at most.

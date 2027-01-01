@@ -46,6 +46,7 @@ import { cameraComponents } from '../cameras/targets.ts'
 import { prefabKind, prop, blueprint, material } from '../scene/schema-entry.ts'
 import { sectorsKinds } from '../scene/sectors/sectors.ts'
 import type { ResolvedScene } from '../scene/resolve.ts'
+import { loadEnvironments } from '../scene-loading/environment.ts'
 import { readAppearance } from '../look/read.ts'
 import { look as lookKind, atmosphere } from '../look/appearance-settings.ts'
 import { scene3D } from './scene.ts'
@@ -282,14 +283,12 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
           if (finish?.shading) drawing.shading.add(finish.shading)
         }
       }
-      const scene = room?.built ?? options.looks.map(definitionOf).find((item) => item?.scene)?.scene
       const appearance = await readAppearance(manifest, read)
       const filters = await Promise.all(
         [...(options.filters ?? []), ...(cards?.filters ?? [])].map((filter) =>
           filter.open ? filter.open(manifest, read) : filter,
         ),
       )
-      const look = options.look ?? manifest.look3D ?? options.looks[0]!.name
       await openSurface3D(
         renderer,
         { parent, manifest, read, pixelArt: false, ...(canvas && { canvas }) },
@@ -298,12 +297,13 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
           shaders: [...(options.shaders ?? []), ...(cards?.shaders ?? [])],
           filters,
           ...(room?.light && { light: room.light }),
-          scene: scene ?? null,
-          look,
+          scene: room?.built ?? options.looks.map(definitionOf).find((item) => item?.scene)?.scene ?? null,
+          look: options.look ?? manifest.look3D ?? options.looks[0]!.name,
           appearance,
         },
         stage,
       )
+      await loadEnvironments(stage, appearance.atmospheres, manifest, read)
       const { installViews } = await import('../views/view.ts')
       installViews(stage, renderer)
       if (cards?.stage) {

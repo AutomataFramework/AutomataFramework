@@ -46,6 +46,19 @@ Compare the paving at the base of a sunlit wall with `contactShadows: 0`. The
 [render test](../../3d/tests/engine/post-board.spec.ts) also checks that the sky fades toward the horizon
 and that the physical screen pass grades refracted water after mixing it with the light from the bottom.
 
+## Light the courtyard with a panorama
+
+Put a linear equirectangular HDR or EXR picture in the game files. In the active `atmosphere3D`
+file, add an `environment` entry pointing to that picture. For example, use
+`"environment": { "map": "assets/courtyard.hdr", "strength": 1, "turn": 0 }`.
+
+Change `turn` to 180 to rotate the light half a turn about positive Y. Raise `strength` to 2.5
+and compare the reflection on metal with the diffuse light on stone. The visible sky and the
+baked lighting stay the same. Remove the entry to restore the preset light.
+
+The [environment test](../../3d/tests/engine/environment-board.spec.ts) makes its own two-colour
+panorama and compares both materials under physical, retro and painted lighting.
+
 ## Outlines
 
 Open `/looks/?look=vintage&edges=1&seams=1` and compare it with `/looks/?look=vintage&edges=1`.

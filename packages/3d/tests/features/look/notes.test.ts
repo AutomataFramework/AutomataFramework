@@ -169,6 +169,7 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
   }
   expect(passNotes3D({ ...settings, lighting: 'plain' }, mixed)).toEqual({
     unread: [
+      'gpuCulling',
       'detailLevels',
       'gpuParticles',
       'materialPasses',

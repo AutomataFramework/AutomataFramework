@@ -138,6 +138,8 @@
   "views",
   "scene-loading",
   "module",
+  "visibility/cull",
+  "visibility/indirect",
   "look-engine/grid",
   "retro/materials",
   "retro/light",

@@ -12,6 +12,7 @@ import * as physical from '../../packages/3d/src/look-engine/physical/nodes.ts'
 import { createRenderGraph3D } from '../../packages/3d/src/render-graph/execution/graph.ts'
 
 const switches = {
+  gpuCulling: [false, true],
   detailLevels: [false, true],
   gpuParticles: [0, 4096],
   lightmapFilter: ['bilinear', 'bicubic'],
@@ -114,6 +115,8 @@ for (const api of ['webgpu', 'webgl2'] as const)
             const graph = createRenderGraph3D(owner, nodes)
             try {
               expect(graph.names).toHaveLength(nodes.length)
+              if (key === 'gpuCulling')
+                expect(graph.names.includes('visibility')).toBe(value === true && api === 'webgpu')
               if (key === 'fogVolumes') expect(graph.names.includes('fog-volumes')).toBe(value !== 0)
               if (key === 'reflections') expect(graph.names.includes('screen-reflections')).toBe(value === 'screen')
               const written = new Set<string>()

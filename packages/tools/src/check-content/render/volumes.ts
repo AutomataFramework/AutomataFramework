@@ -1,4 +1,4 @@
-import { parseJson, type Problem, type Path } from '@automataframework/core'
+import { length3D, parseJson, type Problem, type Path } from '@automataframework/core'
 import { package3D, type SceneModule } from '../../check-models/read-model.ts'
 import type { Loaded } from '../../check-words/words.ts'
 import { besideOrNext } from '../../lib/beside.ts'
@@ -10,7 +10,7 @@ type Placed = Fields & { id: string; parent?: string; world: Float32Array }
 const scaleFix = 'Use the same scale on all three axes.'
 
 function uneven(world: Float32Array) {
-  const axes = [0, 4, 8].map((index) => Math.hypot(world[index]!, world[index + 1]!, world[index + 2]!))
+  const axes = [0, 4, 8].map((index) => length3D({ x: world[index]!, y: world[index + 1]!, z: world[index + 2]! }))
   return Math.max(...axes) - Math.min(...axes) > 1e-6 * Math.max(...axes)
 }
 

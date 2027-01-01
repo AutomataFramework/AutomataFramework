@@ -3,10 +3,31 @@ import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
 const { quayCrate } = await import('./quay-crate.ts')
-const { prepareAsset } = await import('../packages/world-builder/src/index.ts')
+const { prepareAsset, bakeLight, buildWorld, compileSectors, sectorsSchema } =
+  await import('../packages/world-builder/src/index.ts')
 const { buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/environment/build.ts')
 hook?.deregister()
 export { buildEnvironment, coarseBakeProfile }
+export const galleryProfile = {
+  ...coarseBakeProfile,
+  lamps: [{ position3D: { x: 2, y: 7.3, z: -3 }, colour: [9700, 9700, 9700] }],
+  sunKeys: [{ name: 'day', direction: { x: 0, y: 1, z: 0 }, colour: [0, 0, 0], sky: [0, 0, 0] }],
+} satisfies Parameters<typeof bakeLight>[1]
+export function prepareGallery(source: string) {
+  const profile = galleryProfile
+  const result = buildEnvironment(source, 'gallery', profile)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  const root = join(source, 'public')
+  const plan = sectorsSchema.parse(JSON.parse(readFileSync(join(root, 'content/gallery.json'), 'utf8')))
+  delete plan.bake!.tintedShadows
+  const compiled = compileSectors(plan)
+  if (!compiled.ok) throw Error(compiled.problems[0]!.message)
+  const folder = join(root, 'built/gallery')
+  const shell = readFileSync(join(folder, 'shell.glb'))
+  const anatomy = readFileSync(join(folder, 'anatomy.glb'))
+  writeFileSync(join(folder, 'opaque.bin'), bakeLight({ world: buildWorld(compiled.value), shell, anatomy }, profile))
+  return result
+}
 export function starterRoom(packages: string) {
   const source = join(packages, 'create-automata/template-3d/public')
   const cache = join(packages, '../node_modules/.cache/automata-starter-3d')
@@ -132,7 +153,10 @@ export function buildExamples({
       continue
     const before = now()
     const source = name === 'starter-3d' ? starterRoom(packages) : cwd
-    const result = buildEnvironment(source, undefined, tests || preview ? coarseBakeProfile : undefined)
+    const result =
+      name === 'tinted-glass'
+        ? prepareGallery(source)
+        : buildEnvironment(source, undefined, tests || preview ? coarseBakeProfile : undefined)
     if (!result.ok) throw Error(name + ': ' + result.problems[0]!.message + ' ' + result.problems[0]!.fix)
     if (result.value.length) built++
     const duration = now() - before

@@ -1,0 +1,114 @@
+{
+  "format": 1,
+  "id": "gallery",
+  "uid": "uid://cd890f3purks2",
+  "kind": "sectors3D",
+  "seed": 7,
+  "bake": {
+    "tintedShadows": true,
+    "cornerOcclusion": true
+  },
+  "start": "room",
+  "reach": [],
+  "sectors": [
+    {
+      "id": "room",
+      "region": "room",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [
+          0,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          0,
+          8
+        ]
+      ],
+      "floor": 0,
+      "ceiling": 4,
+      "surfaces": {
+        "floor": {
+          "material": "enamel"
+        },
+        "ceiling": {
+          "material": "concrete"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      }
+    },
+    {
+      "id": "pane",
+      "region": "room",
+      "use": "interior",
+      "walkable": false,
+      "loop2D": [
+        [
+          1,
+          -0.12
+        ],
+        [
+          5,
+          -0.12
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "floor": 0.65,
+      "ceiling": 3.25,
+      "surfaces": {
+        "floor": {
+          "material": "enamel"
+        },
+        "ceiling": {
+          "material": "concrete"
+        },
+        "walls": {
+          "material": "glass"
+        }
+      }
+    }
+  ],
+  "openings": [
+    {
+      "id": "window",
+      "kind": "window",
+      "from": "room",
+      "to": "pane",
+      "a2D": [
+        1,
+        0
+      ],
+      "b2D": [
+        5,
+        0
+      ],
+      "sill": 0,
+      "height": 2.6
+    }
+  ],
+  "anatomy": [
+    {
+      "id": "frame",
+      "kit": "window-frame",
+      "on": "opening:window"
+    }
+  ]
+}

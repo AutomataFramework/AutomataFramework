@@ -2,19 +2,26 @@ import { bakeAtlases } from './gather.ts'
 import { createHash } from 'node:crypto'
 import { cornerStream } from '../light/corners/stream.ts'
 import { paintStream } from '../light/paint/stream.ts'
-import { readBuiltScene, type Scene3D } from '@automataframework/3d/scene'
+import { readBuiltScene, type Material, type Scene3D } from '@automataframework/3d/scene'
 import { clamp, type Vector3D } from '@automataframework/core'
 import { contains2D } from '../plan/polygon-geometry.ts'
 import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
 import type { buildWorld } from './world.ts'
-import { lightOcclusion } from '../light/occlusion.ts'
+import { filters, transmission } from '../light/tint/tint.ts'
+import { bakeOcclusion } from '../light/occlusion.ts'
 import { bakeSky } from '../light/sky.ts'
 import { settings, traceProbe, type LightOptions } from '../light/trace.ts'
 
 const lightBakeMagic = 0x4c495445 // LITE
 
 type World = ReturnType<typeof buildWorld>
-type Geometry = { world: World; shell: Uint8Array; anatomy?: Uint8Array; assets?: readonly Float32Array[] }
+type Geometry = {
+  materials?: Readonly<Record<string, Material>>
+  world: World
+  shell: Uint8Array
+  anatomy?: Uint8Array
+  assets?: readonly Float32Array[]
+}
 /** Collects world geometry and assets for baking light. */
 export type LightInput = Geometry & Pick<Scene3D, 'paintedLight'>
 /**
@@ -29,6 +36,7 @@ export function lightHash(input: LightInput, options: LightOptions = {}) {
     .update(shell)
     .update(anatomy ?? new Uint8Array())
     .update(JSON.stringify(settings.parse(options)))
+  if (world.bake?.tintedShadows === true) digest.update(JSON.stringify(filters(input.materials)))
   for (const positions of assets) digest.update(positions)
   if (paintedLight?.length) digest.update(JSON.stringify(paintedLight))
   return new Uint8Array(digest.digest())
@@ -92,9 +100,13 @@ function grid(world: World, spacing: number) {
  * @param options - Lighting bake configuration.
  */
 export function bakeLight(input: LightInput, options: LightOptions = {}) {
-  const config = settings.parse(options)
   const scene = readBuiltScene(input.shell, input.anatomy ? { anatomy: input.anatomy } : {})
-  const cast = lightOcclusion(scene, input.assets, input.anatomy)
+  const tint = input.world.bake?.tintedShadows === true ? filters(input.materials) : undefined
+  const { cast, crossing } = bakeOcclusion(scene, input.assets, input.anatomy, tint)
+  const settingsForBake = settings.parse(options)
+  const config = tint
+    ? { ...settingsForBake, tintedShadows: true as const, transmit: transmission(crossing) }
+    : settingsForBake
   const { sky, bentNormals } = bakeSky(scene, cast)
   const paint = paintStream(scene, input.world, input.paintedLight, sky.length)
   const corners = input.world.bake?.cornerOcclusion ? cornerStream(scene, cast, sky.length) : undefined

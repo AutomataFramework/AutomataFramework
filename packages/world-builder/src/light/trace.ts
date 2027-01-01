@@ -1,5 +1,6 @@
 import { dot, normalize3D, length3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { z } from 'zod'
+import type { transmission } from './tint/tint.ts'
 import type { Occlusion } from './occlusion.ts'
 
 const sampleHashMultiplier = 2654435761
@@ -35,7 +36,8 @@ export const settings = z.object({
 })
 /** Configures sampling for a lighting bake. */
 export type LightOptions = z.input<typeof settings>
-type Settings = z.output<typeof settings>
+type Settings = z.output<typeof settings> &
+  ({ tintedShadows?: false } | { tintedShadows: true; transmit: ReturnType<typeof transmission> })
 
 function vector3D(): Vector3D {
   return { x: 0, y: 0, z: 0 }
@@ -113,12 +115,21 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
     origin: Vector3D,
     normal: Vector3D | undefined,
     ray: Vector3D,
-    rgb: [number, number, number],
+    sourceColour: [number, number, number],
     distance: number,
     weight: number,
   ) {
     const cosine = normal ? dot(normal, ray) : 1
-    if (cosine <= 0 || shadow(origin, ray, distance)) return
+    if (cosine <= 0) return
+    // The renderer supplies unobstructed direct sun on surfaces.
+    const throughGlassOnly = !!surface && !normal && ray === sunRay
+    const rgb =
+      options.tintedShadows === true
+        ? options.transmit(origin, ray, distance, sourceColour, throughGlassOnly)
+        : shadow(origin, ray, distance)
+          ? undefined
+          : sourceColour
+    if (!rgb) return
     if (!normal) project(ray, rgb[0], rgb[1], rgb[2], weight)
     else {
       red += (rgb[0] * cosine * weight) / Math.PI
@@ -128,7 +139,7 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
   }
   function direct(origin: Vector3D, normal?: Vector3D, directSun?: Float64Array) {
     red = green = blue = 0
-    if (normal || !surface) source(origin, normal, sunRay, key.colour, Infinity, 1)
+    if (normal || !surface || options.tintedShadows === true) source(origin, normal, sunRay, key.colour, Infinity, 1)
     directSun?.set(result)
     for (let i = 0; i < options.lamps.length; i++) {
       const lamp = options.lamps[i]!

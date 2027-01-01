@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "enamel",
+  "uid": "uid://ci9aegmimclnc",
+  "kind": "material3D",
+  "colour": "#ffffff",
+  "roughness": 0.75,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.3,
+  "opacity": 1,
+  "repeat": [
+    1,
+    1
+  ],
+  "maps": {}
+}

@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { envelope, field, navigation3D } from '@automataframework/core'
 import { fracture } from '../placed/fracture.ts'
 import { crosses2D, insideLoop, loopsMeet, signedArea2D } from './loops.ts'
-
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const number = z.number()
 const point = z.tuple([number, number])
@@ -144,6 +143,7 @@ export const sectorsSchema = z
     seed: field(z.int(), { label: 'Seed', unitless: 'Any whole number' }),
     bake: z
       .strictObject({
+        tintedShadows: field(z.boolean().optional(), { label: 'Glass tints baked shadows' }),
         cornerOcclusion: field(z.boolean().optional(), { label: 'Bake corner occlusion' }),
       })
       .optional(),

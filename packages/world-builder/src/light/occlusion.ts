@@ -1,4 +1,5 @@
 import { cross, dot, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import type { Crossing, Filters } from './tint/tint.ts'
 import type { BuiltScene } from '@automataframework/3d/scene'
 
 export function vertex3D(values: Float32Array, index: number) {
@@ -75,16 +76,31 @@ function movingOwners(anatomy?: Uint8Array) {
  * @param anatomy - Packed detail geometry.
  */
 export function lightOcclusion(scene: BuiltScene, assets: readonly Float32Array[] = [], anatomy?: Uint8Array) {
+  return bakeOcclusion(scene, assets, anatomy).cast
+}
+
+export function bakeOcclusion(
+  scene: BuiltScene,
+  assets: readonly Float32Array[] = [],
+  anatomy?: Uint8Array,
+  filters?: Filters,
+) {
   const faces: Face[] = []
   const moving = movingOwners(anatomy)
   const fixed = scene.meshes.filter((mesh) => !moving.has(mesh.owner) && !mesh.material?.startsWith('decal-'))
-  for (const positions of [...fixed.map((mesh) => mesh.positions), ...assets])
+  const transmission = filters && new Map<number, Crossing['filter']>()
+  for (const { positions, material } of [
+    ...fixed,
+    ...assets.map((points) => ({ positions: points, material: undefined })),
+  ]) {
+    const filter = material && filters?.[material]
     for (let index = 0; index < positions.length; index += 9) {
       const a = vertex3D(positions, index),
         b = vertex3D(positions, index + 3),
         c = vertex3D(positions, index + 6)
       const ab = subtract3D(b, a),
         ac = subtract3D(c, a)
+      if (filter) transmission?.set(faces.length, filter)
       faces.push({
         id: faces.length,
         a,
@@ -95,6 +111,7 @@ export function lightOcclusion(scene: BuiltScene, assets: readonly Float32Array[
         max: bounds([a, b, c], Math.max, -Infinity),
       })
     }
+  }
   // Node slots 0..5 are pairs of bounds. Branches store child offsets,
   // leaves store a half-open triangle range with the end negated.
   const nodes = new Float64Array(Math.max(1, faces.length * 2) * 8)
@@ -132,7 +149,7 @@ export function lightOcclusion(scene: BuiltScene, assets: readonly Float32Array[
   build(faces)
   const normals = faces.map((face) => face.normal)
   const stack = new Int32Array(next / 8)
-  function traverse(origin: Vector3D, direction: Vector3D, limit: number, into?: Hit) {
+  function traverse(origin: Vector3D, direction: Vector3D, limit: number, into?: Crossing) {
     const { x: ox, y: oy, z: oz } = origin,
       { x: dx, y: dy, z: dz } = direction
     const invX = 1 / dx,
@@ -208,6 +225,7 @@ export function lightOcclusion(scene: BuiltScene, assets: readonly Float32Array[
       }
     }
     if (hit < 0 || !into) return false
+    if (transmission) into.filter = transmission.get(hit)
     const normal = normals[hit]!
     const flip = dot(normal, direction) > 0
     into.normal.x = flip ? 0 - normal.x : normal.x
@@ -226,5 +244,7 @@ export function lightOcclusion(scene: BuiltScene, assets: readonly Float32Array[
   }
   cast.shadow = (origin: Vector3D, direction: Vector3D, limit: number) => traverse(origin, direction, limit)
   cast.closest = (origin: Vector3D, direction: Vector3D, into: Hit) => traverse(origin, direction, Infinity, into)
-  return cast
+  const crossing = (origin: Vector3D, direction: Vector3D, into: Crossing, limit: number) =>
+    traverse(origin, direction, limit, into)
+  return { cast, crossing }
 }

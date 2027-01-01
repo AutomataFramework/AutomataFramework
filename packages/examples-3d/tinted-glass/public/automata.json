@@ -1,0 +1,84 @@
+{
+  "format": 2,
+  "id": "tinted-glass",
+  "uid": "uid://acq1bm2hc7dnl",
+  "name": "Tinted glass",
+  "size": [
+    640,
+    360
+  ],
+  "look3D": "modern",
+  "languages": [
+    "en"
+  ],
+  "start": "menu",
+  "content": [
+    {
+      "id": "gallery",
+      "uid": "uid://cd890f3purks2",
+      "kind": "sectors3D",
+      "path": "content/gallery.json"
+    },
+    {
+      "id": "stage",
+      "uid": "uid://cpn6rm2dmt58o",
+      "kind": "scene3D",
+      "path": "content/stage.json"
+    },
+    {
+      "id": "controls",
+      "uid": "uid://c32oacsnlrnpk",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "page",
+      "uid": "uid://elfb64p7md6cc",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://ee2csj0rlg995",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://e8cr0tmje687k",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://f70vj8f5622mv",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://e5llmrsk8os5g",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://a2iqm7bs6ucgm",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "glass",
+      "kind": "material3D",
+      "path": "content/glass.json",
+      "uid": "uid://fd1rrepl7is12"
+    },
+    {
+      "id": "enamel",
+      "kind": "material3D",
+      "path": "content/enamel.json",
+      "uid": "uid://ci9aegmimclnc"
+    }
+  ],
+  "assets": []
+}

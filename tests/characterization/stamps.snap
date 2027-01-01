@@ -516,5 +516,25 @@
     "outputs.2.sha256": "9e4a9303732ee3a216aaae69a4998d82cd2ceda0053faf7e678bb3e90aec089e",
     "outputs.3.sha256": "be072b132ec4f84761451f61b6a965c26c744dc1b356dd23039ccae4184e40ba",
     "outputs.4.sha256": "8b602aba01ba4b714ef9ab90523eff731527ff00a62f9bd3d4c9c749d448eeb1"
+  },
+  "tinted-glass/built/gallery/colliders.json": {
+    "revision": "9061a645288ae201b1db776f9ace83b797d41aec4943c8526732993967b32661"
+  },
+  "tinted-glass/built/gallery/light.bin": {
+    "lightHash3D": "4fb492ca277b6eaf21b79c78eeeac049f860dc8a7a2dfffc88cc1d841b825a90"
+  },
+  "tinted-glass/built/gallery/manifest.json": {
+    "kits": "0857a5ff7e2a6b84fb3e6ea7f92c7c76293b73e646013b1ae97244de68d4f5bc",
+    "revision": "9061a645288ae201b1db776f9ace83b797d41aec4943c8526732993967b32661",
+    "sources.0.sha256": "e41e6fd1d313f6ba5a2536ec277b52b5deaf04ba77a4371b8390cc0200d87324",
+    "outputs.0.sha256": "931698902f892fa082e3c99807b109233a2c50dbcc5bdc53a6e08973f767c3d5",
+    "outputs.1.sha256": "39458de5b3224a85dd539a41bbd313f68bf9d9127072d370a18e28955b353e9e",
+    "outputs.2.sha256": "828e2e1f7a4ac79fc110e98369b831bcd3cce75043e709ee67b0996bd50b943a",
+    "outputs.3.sha256": "8b9c3d489b737bee7e2f71bb9216e4594815393cbacc5ba5c2bf213a8a996c45",
+    "outputs.4.sha256": "ecd847c858d20b72758fad12bff58f0779ad14ced525b8fb5321104e159d651c",
+    "sha256": "ad9f2c9f48e05f6326791f3226fb069809b8dce7a958305bd1c7497e78d2f885"
+  },
+  "tinted-glass/built/gallery/world.json": {
+    "revision": "9061a645288ae201b1db776f9ace83b797d41aec4943c8526732993967b32661"
   }
 }

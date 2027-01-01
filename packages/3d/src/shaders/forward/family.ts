@@ -21,6 +21,14 @@ function forward(name: Kind) {
     inputs.push(growth)
     features.push(growth.feature)
   }
+  if (name !== 'rain') {
+    features.push('IBL', 'PROBE', 'MANUAL_PROBE', 'PANORAMA')
+    inputs.push(
+      { name: 'probe', type: 'vec4', feature: 'IBL' },
+      { name: 'irradiance', type: 'cube', feature: 'PROBE' },
+      { name: 'panorama', type: 'texture', feature: 'PANORAMA' },
+    )
+  }
   const source: ShaderSource = {
     name: 'forward ' + name,
     features,

@@ -78,8 +78,13 @@ if (mode === '--times' && output) {
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
-      check('shaders-unify', programs.filter(unifiedProgram))
-      const priorPrograms = programs.filter((line) => !unifiedProgram(line))
+      check(
+        'shaders-m4b-2',
+        programs.filter((line) => line.includes(' | IBL | ')),
+      )
+      const previousPrograms = programs.filter((line) => !line.includes(' | IBL | '))
+      check('shaders-unify', previousPrograms.filter(unifiedProgram))
+      const priorPrograms = previousPrograms.filter((line) => !unifiedProgram(line))
       const shaders = priorPrograms.filter((line) => !paintedProgram(line))
       check('states', states)
       check('plain-data', findings)

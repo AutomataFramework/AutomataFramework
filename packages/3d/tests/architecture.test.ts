@@ -18,6 +18,22 @@ function imports(path: string) {
     (match) => match[1]!,
   )
 }
+test('only the environment loaders import the float picture decoders', () => {
+  const repository = resolve(root, '../..')
+  const sources = new Bun.Glob('**/*.{ts,tsx,mts,js,mjs,cjs,svelte}')
+  const found: string[] = []
+  for (const file of sources.scanSync({ cwd: repository })) {
+    if (/(^|[\\/])(node_modules|dist|coverage|test-results)[\\/]/.test(file)) continue
+    for (const name of imports(join(repository, file))) {
+      const decoder = /\/loaders\/(HDRLoader|EXRLoader)(?:\.js)?$/.exec(name)
+      if (decoder) found.push(file.split(sep).join('/') + ' ' + decoder[1])
+    }
+  }
+  expect(found.toSorted()).toEqual([
+    'packages/3d/src/environment/loaders.ts EXRLoader',
+    'packages/3d/src/environment/loaders.ts HDRLoader',
+  ])
+})
 test('BFY-24 drawing stays independent of effects and lighting', () => {
   expect(imports(join(source, 'draw/landing.ts')).filter((name) => name.startsWith('.'))).toEqual(['./commands.ts'])
   for (const file of ['draw/draw.ts', 'draw/commands.ts', 'draw/index.ts']) {
@@ -147,6 +163,7 @@ const drawingParts = new Set([
   'fog-volumes',
   'fog',
   'clouds',
+  'environment',
   'render-graph/stages/atmosphere',
   'render-graph/stages',
   'render-graph/shadows',
@@ -299,7 +316,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'render-graph',
               ...(file === join(source, 'sky/gradient/cube.ts') ? ['sky', 'geometry/attachment.ts'] : []),
               ...(file === join(source, part, 'nodes.ts') && part.startsWith('look-engine/')
-                ? ['clouds', 'look-engine/features']
+                ? ['clouds', 'environment', 'look-engine/features']
                 : []),
               'shaders',
               'look',

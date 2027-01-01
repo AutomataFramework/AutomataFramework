@@ -7,7 +7,13 @@
 - Set `materialPasses` on a quality tier to draw up to three additional materials with `nextPass`. The default is zero. Use `grow` and `faces` for an outline or a `farther` depth test for an occluded silhouette. Linked draws share the same instance values.
 - Content checks report file names and lines for missing materials, cycles and chains longer than three links.
 
-<!-- Public API: 2b822181a653cc20eec05e6e3e8e7a5fea3bd89860d5c3a1a52940c199db3e95 -->
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
+
+### Image-based lighting from float panoramas
+
+- Set `atmosphere3D.environment.map` to an HDR or EXR panorama. Use `strength` to adjust the light and `turn` to rotate it about the vertical axis in degrees. Physical, retro and painted lighting share the map. The visible sky and baked lighting stay unchanged.
+
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
 
 ### Local fog in 3D scenes
 

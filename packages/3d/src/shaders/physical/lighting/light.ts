@@ -1,4 +1,5 @@
 import { sunVisibility } from '../../shared/shadows/visibility.ts'
+import { environmentSampler } from '../../shared/probe.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { cloudLight } from '../../shared/cloud.ts'
 import { radialLighting } from '../../shared/radial.ts'
@@ -48,6 +49,7 @@ export function physicalLighting(context: ShaderContext) {
     radial: radialLighting(context),
     film: frame(input),
     draw: rows(input, 'draw'),
+    probe: environmentSampler(input, choice.features),
     sky: imageAt(input, 'sky'),
     direct: choice.features.includes('CONTACT') ? vec3(0).toVar() : undefined,
     prior: choice.features.includes('OCCLUSION') ? imageAt(input, 'previousAO') : undefined,
@@ -115,9 +117,9 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
   const view = eyeDirection(draw, point, data.orthographic)
   const nv = dot(normal, view).clamp(0, 1)
   const { reflected } = scattering(draw, s, nv)
-  const reflection = radiance(sky, reflect(view.negate(), normal), rough.mul(lights.skyMaxLevel)).mul(
-    priorVisibility(data, s, nv),
-  )
+  const ray = reflect(view.negate(), normal)
+  const reflectedSky = data.probe?.(ray, rough) ?? radiance(sky, ray, rough.mul(lights.skyMaxLevel))
+  const reflection = reflectedSky.mul(priorVisibility(data, s, nv))
   const specular = reflection.mul(reflected).toVar()
   const result = vec3(0).toVar()
   If(mode.equal(lightingMode.calibration), () => {
@@ -134,7 +136,7 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
       const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
       result.assign(shade(bounce.mul(lights.ambientStrength).add(hemi)).mul(diffuse).add(specular.mul(metal).mul(0.65)))
     }).Else(() => {
-      const irradiance = radiance(sky, s.bent, lights.skyMaxLevel)
+      const irradiance = data.probe?.(s.bent).mul(data.film.bounceGain) ?? radiance(sky, s.bent, lights.skyMaxLevel)
       result.assign(
         shade(ambient.add(irradiance.mul(s.sky)))
           .mul(diffuse)
@@ -161,7 +163,7 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
     .mul(base)
     .mul(strength)
     .mul(smoothstep(0.19, 0.54, strength))
-  const sky = radiance(data.sky, normal, lights.skyMaxLevel).mul(0.12).mul(strength.oneMinus())
+  const sky = data.probe ? vec3(0) : radiance(data.sky, normal, lights.skyMaxLevel).mul(0.12).mul(strength.oneMinus())
   const fill = base.mul(s.sky).mul(normal.y.mul(0.8).add(1)).mul(strength)
   const rim = figureRim(draw).mul(
     smoothstep(
@@ -261,7 +263,9 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
   Fn(() => {
     const { lights, draw, film } = data
     data.direct?.assign(vec3(0))
-    const hemi = mix(vec3(0.74, 0.67, 0.61), vec3(0.88, 1, 1.18), s.normal.y.mul(0.5).add(0.5)).mul(film.bounceGain)
+    const hemi = (
+      data.probe?.(s.normal) ?? mix(vec3(0.74, 0.67, 0.61), vec3(0.88, 1, 1.18), s.normal.y.mul(0.5).add(0.5))
+    ).mul(film.bounceGain)
     const common = {
       point: s.point,
       normal: s.normal.toVar(),

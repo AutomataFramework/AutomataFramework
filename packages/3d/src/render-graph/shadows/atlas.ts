@@ -1,3 +1,4 @@
+import { depthLayers, staticCasters } from '../building.ts'
 import type { Scene } from 'three/webgpu'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
 import type { RenderNode, ScenePass } from '../types.ts'
@@ -12,7 +13,11 @@ export function shadowSettings(passes: PassSettings, parallel: boolean): PassSet
     ...passes,
     sunShadow,
     shadowCascades,
-    ...(sunShadow !== 'cascades' && { shadowSize: resolution, shadowTaps: 9 as const, shadowReach: 8 }),
+    ...(sunShadow !== 'cascades' && {
+      shadowSize: resolution,
+      shadowTaps: passes.softShadows ? passes.shadowTaps : (9 as const),
+      shadowReach: 8,
+    }),
   }
 }
 
@@ -35,8 +40,9 @@ export function shadowSource(source: ShaderSource, flags: readonly string[]) {
 export function shadowFlags(settings: PassSettings, views: number, retro = false) {
   if (!views) return ['NO_SHADOWS']
   const { sunShadow, shadowCascades } = settings
-  if (retro && sunShadow === 'map' && views === 1) return []
+  if (retro && sunShadow === 'map' && views === 1 && !settings.softShadows) return []
   const flags = retro ? ['SHADOW_ATLAS'] : []
+  if (settings.softShadows && shadowCascades) flags.push('SOFT_SUN')
   if (sunShadow === 'map') flags.push('SUN_MAP')
   else if (!shadowCascades) flags.push('SUN_OFF')
   return flags
@@ -57,6 +63,7 @@ export function shadowNodes(
   target: string,
   build: (matrix: number) => Tile,
   scale = 1,
+  cache?: (scene: Scene, layer: number, width: number) => void,
 ) {
   const { targets } = owner
   const { shadowCascades } = settings
@@ -80,6 +87,7 @@ export function shadowNodes(
     const passes = Array.from({ length: views }, (_, index): ScenePass => {
       const matrix = cascade ? layer : shadowCascades + first * 6 + index
       const tileScene = build(matrix)
+      if (cascade && settings.staticSunShadow) cache?.(tileScene.scene, layer, width)
       tiles.push(tileScene)
       return {
         name,
@@ -96,6 +104,7 @@ export function shadowNodes(
         ...(layer === 0 && index === 0 && { clear: [0, 0, 0, 0] }),
       }
     })
+    const cacheLayer = depthLayers.get(tiles[0]!.scene)
     nodes.push({
       name,
       reads: [],
@@ -104,10 +113,12 @@ export function shadowNodes(
         for (const surface of tiles) surface.update?.()
       },
       destroy() {
+        cacheLayer?.destroy()
         for (const surface of tiles) surface.destroy?.()
       },
       after: previous ? [previous.name] : [],
       build: (context) => passes.map((pass) => context.scene(pass)).at(-1)!,
     })
+    if (cacheLayer) staticCasters.set(nodes.at(-1)!, () => cacheLayer.staticCasters)
   }
 }

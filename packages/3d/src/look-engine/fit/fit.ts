@@ -31,6 +31,7 @@ export function fit(gpu: RenderType<'gpu'>, passes: PassSettings, shading: LookF
   for (const pass of Object.keys(qualityPresets.low) as (keyof typeof passes)[]) {
     if (Object.hasOwn(laterDefaults, pass)) continue
     if (pass === 'antiAliasing' && (passes.antiAliasing === 'edges' || passes.antiAliasing === 'off')) continue
+    if (pass === 'shadowTaps' && passes.softShadows) continue
     if (pass === 'specularOcclusion' && passes.specularAntiAliasing) continue
     if (pass === 'bloom' && passes.post === 'screen') continue
     if (pass === 'paletteTable' || pass === 'outlineSeams' || pass === 'bloomKeys') continue

@@ -130,7 +130,7 @@ export function visibility(
   normal = data.lights.sunDirectionStrength.xyz,
 ) {
   const { atlas, shadow, lights } = data
-  if (atlas && atlas.mode !== 'map') return sunVisibility(atlas, world, normal)
+  if (atlas && (atlas.mode !== 'map' || atlas.sunFilter)) return sunVisibility(atlas, world, normal)
   return sunVisibility(
     shadow
       ? { shadow, cosine, projection: lights.sunProjection, ...(atlas && { tile: atlas.lights.shadowSize }) }

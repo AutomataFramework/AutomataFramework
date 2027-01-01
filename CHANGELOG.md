@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Lens filters and edge smoothing
+
+- Register `chromaticAberrationFilter()` or `lensFlareFilter()` and raise strength above zero to enable the effect. Less motion disables chromatic aberration.
+- Choose off, light or strong debanding in a 3D grade. Existing boolean settings keep their appearance. Edge anti-aliasing works with both screen and film presentation. All preset defaults stay the same.
+
+<!-- Public API: 99f56e83e4f66ac1d3e82c89165cba79bfc6720f2eb6fc8fde41ef96d0ea40e2 -->
+
 ### Five 3D material recipes
 
 - Try `outline-hull`, `outline-through-wall`, `hit-flash`, `rim-highlight` and `x-ray` at `/looks/?station=material-recipes`. Set `recipe` to choose one.

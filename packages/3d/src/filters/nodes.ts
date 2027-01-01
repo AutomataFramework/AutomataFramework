@@ -1,3 +1,4 @@
+import { lensNodes } from '../lens/filters/presentation.ts'
 import type { Renderer } from '@automataframework/core'
 import {
   filterAccess,
@@ -20,6 +21,7 @@ export function screenFilters(
   passes: import('../appearance/types.ts').PassSettings,
   photo?: ReturnType<typeof photoFilter>,
   stock?: ScreenFilter,
+  grade?: { strongDeband?: boolean },
 ) {
   const { targets } = owner
   const steps = filterSteps(filters, entries)
@@ -29,12 +31,13 @@ export function screenFilters(
         step.filter = stock
   if (photo) steps.splice(steps.findLastIndex(({ filter }) => filter.space === 'scene') + 1, 0, photo.step)
   let enlarged = false
-  let output = 'screen'
+  const nodes = lensNodes(targets, passes, grade)
+  let output = nodes.at(-1)?.name ?? 'screen'
   let original: string | undefined
   let photoFrame = false
   const current = (name: string, takingPhoto: boolean) =>
     name === 'photo' && original && (!takingPhoto || !photo?.active()) ? original : name
-  const nodes = steps.map((item): RenderNode => {
+  for (const item of steps) {
     const source = output
     const appended = item === photo?.step
     if (appended) original = source
@@ -56,36 +59,33 @@ export function screenFilters(
       reads: [source],
       writes: [name],
       build() {
-        if (appended)
-          step.update(
-            targets.get(source),
-            undefined,
-            { width, height, tick: 0, tickProgress: 0, milliseconds: 0 },
-            access,
-          )
+        if (appended) {
+          const frame = { width, height, tick: 0, tickProgress: 0, milliseconds: 0 }
+          step.update(targets.get(source), undefined, frame, access)
+        }
         if (step.features.includes('TABLE') && step.bindTable) {
           table ??= paletteTable(owner, item)
           step.bindTable(table)
         }
         return { [name]: step.colour }
       },
-      destroy: () => table?.destroy(),
+      destroy() {
+        table?.destroy()
+        step.colour.dispose()
+      },
       update(frame) {
-        step.update(
-          targets.get(current(source, frame.photo)),
-          step.history ? targets.previous(name) : undefined,
-          { ...frame, width, height },
-          { ...filterAccess(player), paletteTable: passes.paletteTable },
-        )
+        const sourceFrame = targets.get(current(source, frame.photo))
+        const history = step.history ? targets.previous(name) : undefined
+        const permissions = { ...filterAccess(player), paletteTable: passes.paletteTable }
+        step.update(sourceFrame, history, { ...frame, width, height }, permissions)
       },
     }
-    if (appended) {
+    if (appended)
       node.when = (frame) => {
         photoFrame = frame.photo
         return photoFrame && photo.active()
       }
-    }
-    return node
-  })
+    nodes.push(node)
+  }
   return { nodes, output: () => current(output, photoFrame), warm: nodes.find((node) => node.name === 'photo') }
 }

@@ -34,6 +34,8 @@ async function start() {
       ? (recipes.find((name) => name === requested) ?? 'outline-hull')
       : undefined
   const recipeStrength = query.get('strength') === '0' ? 0 : 1
+  const lens = [studio.chromaticAberrationFilter(), studio.lensFlareFilter()].filter(({ name }) => query.has(name))
+  const deband = query.get('deband')
   const comparing = query.get('station') === 'one-engine'
   const vertexLight = query.get('lighting') ?? query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
@@ -127,6 +129,19 @@ async function start() {
       stage.setLook3D({ passes })
     }
     engine.apply(stage)
+    if (lens.length || deband) {
+      const filters = stage.look3D().filters.filter((entry) => !lens.some(({ name }) => name === entry.name))
+      const grade = filters.findIndex((entry) => entry.name === 'grade')
+      if (grade >= 0 && (deband === 'off' || deband === 'light' || deband === 'strong')) {
+        const entry = filters[grade]!
+        filters[grade] = { ...entry, settings: { ...(entry.settings as Record<string, core.Json>), deband } }
+      }
+      for (const { name } of lens) {
+        const strength = core.clamp(Number(query.get(name)) || 0)
+        filters.push({ name, id: name.toLowerCase(), settings: { strength }, on: true })
+      }
+      stage.setLook3D({ filters })
+    }
   }
   function lighting(index: number): Partial<LookOptions> {
     const atmosphere = skies[index]!
@@ -267,6 +282,7 @@ async function start() {
       ...(source.modules ?? []),
       studio.module3D({
         scene: 'stage',
+        filters: lens,
         looks: [
           look,
           createLook(modern, { scene: builtScene, lightField, lamps: points, contactPools, palette }),

@@ -102,7 +102,9 @@ function level(tier: QualityLevel) {
         })
         .optional(),
       bloom: field(count.default(base.bloom), { label: 'Bloom steps', unit: 'count' }),
-      antiAliasing: field(z.enum(['off', 'fast', 'temporal']).default(base.antiAliasing), { label: 'Anti-aliasing' }),
+      antiAliasing: field(z.enum(['off', 'fast', 'temporal', 'edges']).default(base.antiAliasing), {
+        label: 'Anti-aliasing',
+      }),
       hdr: field(z.boolean().default(base.hdr), { label: 'High dynamic range' }),
       refraction: field(z.boolean().default(base.refraction), { label: 'Refraction' }),
       caustics: field(z.boolean().default(base.caustics), { label: 'Caustics' }),

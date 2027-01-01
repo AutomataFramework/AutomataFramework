@@ -50,6 +50,12 @@ for (const [mistake, code, rule, advice] of [
     'single names',
   ],
   [
+    'a lens effect outside its shader',
+    "import { lensflare } from 'three/addons/tsl/display/LensflareNode.js'\nexport { lensflare }\n",
+    'named-imports',
+    'single names',
+  ],
+  [
     'a candidate outside the graph',
     "import { bloom } from 'three/addons/tsl/display/BloomNode.js'\nexport { bloom }\n",
     'named-imports',

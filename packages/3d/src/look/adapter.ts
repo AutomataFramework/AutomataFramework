@@ -1,3 +1,4 @@
+import { resolveGrade } from '../appearance/weather.ts'
 import { sunDirection } from '../sky/clock/sun.ts'
 import { puddleClock } from './weather/clock.ts'
 import type { PassSettings } from '../appearance/types.ts'
@@ -50,7 +51,7 @@ export function adaptLook3D(
     air,
     key,
     passes: look.passes[level],
-    grade: gradeOf(look, air),
+    grade: resolveGrade(gradeOf(look, air)),
     lessMotion,
     get grown() {
       return sample.grown

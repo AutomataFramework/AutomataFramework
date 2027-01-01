@@ -12,24 +12,31 @@ function chart() {
   const meshes = scene.built.meshes
   meshes.length = 0
   for (const [index, distance] of distances.entries()) {
-    const unit = (2 * distance * Math.tan((25 * Math.PI) / 180)) / height
     for (let stripe = -12; stripe < 12; stripe++) {
       const x = (index - 1) * 200 + stripe * 8
-      const colour = stripe % 2 ? 'glow' : 'iron'
-      const mesh = slab3D(
-        x * unit,
-        -120 * unit,
-        -distance - 0.01,
-        8 * unit,
-        240 * unit,
-        0.01,
-        colour,
-        meshes.length + 1,
-      )
-      mesh.paintedLight = new Uint8Array(mesh.sky.length * 3).fill(160)
-      meshes.push(mesh)
+      slab(x, -120, 8, 240, distance, stripe % 2 ? 'glow' : 'iron')
     }
   }
+  const { materials } = scene.built.surfaces
+  materials.white!.emissive = '#fff1c2'
+  materials.white!.emissiveStrength = 72
+  function slab(x: number, y: number, across: number, down: number, distance: number, colour: string) {
+    const unit = (2 * distance * Math.tan((25 * Math.PI) / 180)) / height
+    const mesh = slab3D(
+      x * unit,
+      y * unit,
+      -distance - 0.01,
+      across * unit,
+      down * unit,
+      0.01,
+      colour,
+      meshes.length + 1,
+    )
+    mesh.paintedLight = new Uint8Array(mesh.sky.length * 3).fill(160)
+    meshes.push(mesh)
+  }
+  slab(-330, -190, 660, 65, 14, 'iron')
+  for (const x of [-200, -100, 0, 100, 200]) slab(x - 2, -154, 4, 4, 12, 'white')
   return scene
 }
 
@@ -43,33 +50,62 @@ function contrast(bytes: Uint8Array, centre: number) {
   return sum / (120 * 144)
 }
 
+function luma(bytes: Uint8Array, index: number) {
+  return 0.2126 * bytes[index]! + 0.7152 * bytes[index + 1]! + 0.0722 * bytes[index + 2]!
+}
+
+function silhouette(bytes: Uint8Array, original: Uint8Array) {
+  // The sky is a gradient. Allow any source sky colour within the reach of the disc.
+  const colours = new Set<number>()
+  let outside = 0,
+    increase = 0
+  for (let y = 34; y < 60; y++)
+    for (let x = 224; x < 416; x++) {
+      const index = 4 * (y * width + x)
+      colours.add(original[index]! * 65536 + original[index + 1]! * 256 + original[index + 2]!)
+    }
+  const sky = [...colours].map((colour) => [colour >> 16, (colour >> 8) & 255, colour & 255])
+  for (let y = 46; y < 60; y++)
+    for (let x = 224; x < 416; x++) {
+      const index = 4 * (y * width + x)
+      increase = Math.max(increase, luma(bytes, index) - luma(original, index))
+      if (!sky.some((sample) => sample.every((level, channel) => Math.abs(level - bytes[index + channel]!) <= 6)))
+        outside++
+    }
+  return { outside, increase }
+}
+
+function highlight(bytes: Uint8Array) {
+  let area = 0,
+    holes = 0,
+    outside = 0,
+    radius = 0
+  for (let y = 316; y < 348; y++)
+    for (let x = 304; x < 336; x++) {
+      const distance = Math.hypot(x - 319.5, y - 331.5)
+      if (luma(bytes, 4 * (y * width + x)) > 160) {
+        area++
+        radius = Math.max(radius, distance)
+        if (distance > 11.5) outside++
+      } else if (distance < 7.5) holes++
+    }
+  return { area, radius, holes, outside }
+}
+
 async function digest(bytes: Uint8Array<ArrayBuffer>) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).toHex()
 }
 
 export const board = (api: Api) =>
   withOwner(api, async (owner) => {
-    const { graph, selection, problems, solid } = await courtyard(owner, undefined, chart())
-    const matrix = projection(camera, [width, height], { left: 0, top: 0, right: width, bottom: height })
+    const { graph, selection, problems, solid, readHalf } = await courtyard(owner, undefined, chart())
+    const bounds = { left: 0, top: 0, right: width, bottom: height }
     const results = []
-    const { renderer } = owner
-    const target = renderer.setRenderTarget.bind(renderer)
-    let composite: Parameters<typeof target>[0] = null
-    renderer.setRenderTarget = (destination, ...rest) => {
-      if (destination?.texture?.name === 'Depth Of Field / Composite') composite = destination
-      target(destination, ...rest)
-    }
-    async function checkFinite() {
-      if (!composite) throw Error('Missing focus composite')
-      const samples = await renderer.readRenderTargetPixelsAsync(composite, 0, 0, width, height)
-      const half = new Uint16Array(samples.buffer, samples.byteOffset, samples.byteLength / 2)
-      if (half.some((word) => (word & 0x7c00) === 0x7c00)) throw Error('Non-finite focus sample')
-    }
     const sources = new Map<string, string>()
     const { _objects } = owner.renderer as unknown as {
       _objects: {
         _renderObjects: Set<{
-          object: { name: string }
+          material: { name: string }
           getNodeBuilderState(): { vertexShader: string; fragmentShader: string }
         }>
       }
@@ -80,22 +116,40 @@ export const board = (api: Api) =>
       graph.controls.resize(width, height)
       for (const lighting of ['physical', 'retro', 'painted'] as const) {
         const preset = lighting === 'physical' ? modern : vintage
-        function configure(depthOfField?: 'off' | 'photo' | 'always') {
-          const ultra = { ...preset.passes.low, antiAliasing: 'off' as const, ...(depthOfField && { depthOfField }) }
+        let original: Uint8Array
+        function configure(depthOfField?: 'off' | 'photo' | 'always', film = false) {
+          const ultra = {
+            ...preset.passes.low,
+            hdr: lighting === 'physical' || film,
+            ...(film && { post: 'film' as const, bloom: 1, exposure: 'reduction' as const }),
+            antiAliasing: 'off' as const,
+            ...(depthOfField && { depthOfField }),
+          }
           selection.setLook3D({ ...preset, lighting, gridLines: 0, filters: [], passes: { ...preset.passes, ultra } })
         }
         async function capture(mode: string, focusDistance = 5, aperture = 1.4) {
           const cutscene = mode === 'cutscene'
-          const photo = ['near', 'middle', 'far', 'neutral', 'narrow'].includes(mode)
+          const photo = [
+            'near',
+            'middle',
+            'far',
+            'neutral',
+            'narrow',
+            'orthographic',
+            'hdr-middle',
+            'hdr-narrow',
+          ].includes(mode)
           const shot = {
             ...camera,
+            ...(mode.startsWith('ortho') && {
+              projection: { type: 'orthographic' as const, height: 2.5 * Math.tan((25 * Math.PI) / 180) },
+            }),
             cutscene,
             ...(photo && { focusDistance, focusStrength: mode === 'neutral' ? 0 : 1 }),
             physical: { aperture, shutter: aperture ** 2 / 40000, sensitivity: 100 },
           }
-          composite = null
           graph.draw(
-            { solid, projection: matrix, faded: [] },
+            { solid, projection: projection(shot, [width, height], bounds), faded: [] },
             shot,
             { postSolid() {}, beforePresent() {} },
             undefined,
@@ -104,10 +158,25 @@ export const board = (api: Api) =>
           )
           const bytes = await graph.readScreen()
           const trace = graph.trace().find((row) => row.node === 'depth-of-field')
-          if (trace && !trace.skipped) await checkFinite()
+          const ran = trace && !trace.skipped
+          const format = ran ? owner.targets.get('depth-of-field').description.format : undefined
+          if (mode === 'baseline') original = bytes
+          let highlights = 0
+          const linear = ran ? 'depth-of-field' : 'colour'
+          if (
+            (lighting === 'physical' || mode.startsWith('hdr-')) &&
+            owner.targets.get(linear).description.format === 'rgba16float'
+          ) {
+            const half = await readHalf(linear)
+            if (half.some((word) => (word & 0x7c00) === 0x7c00)) throw Error('Non-finite focus sample')
+            for (let y = 316; y < 348; y++)
+              for (let x = 304; x < 336; x++) {
+                const red = half[4 * (y * width + x)]!
+                if (red > 0x3c00 && red < 0x7c00) highlights++
+              }
+          }
           for (const item of _objects['_renderObjects']) {
-            const name = item.object.name
-            if (!name.startsWith('DOF /') && !name.startsWith('Gaussian Blur /')) continue
+            if (item.material.name !== 'depth-of-field') continue
             const { vertexShader, fragmentShader } = item.getNodeBuilderState()
             sources.set(fragmentShader, vertexShader)
           }
@@ -121,12 +190,17 @@ export const board = (api: Api) =>
           return {
             lighting,
             mode,
-            contrast: [120, 320, 520].map((x) => contrast(bytes, x)),
+            contrast: (shot.projection ? [72, 320] : [120, 320, 520]).map((x) => contrast(bytes, x)),
             ...picture(bytes),
             invalid,
             bytes: owner.bytes(),
             textures: owner.renderer.info.memory.textures,
-            ran: trace && !trace.skipped,
+            ran,
+            format,
+            highlights,
+            fringe: mode === 'middle' || mode === 'narrow' ? silhouette(bytes, original) : undefined,
+            disc: highlight(bytes),
+            order: graph.trace().map((row) => row.node),
             presented: await digest(bytes.slice()),
           }
         }
@@ -148,6 +222,13 @@ export const board = (api: Api) =>
           ]
           graph.controls.resize(width / 2, height / 2)
           graph.controls.resize(width, height)
+          photos.push(await capture('resized'), await capture('ortho-base'), await capture('orthographic'))
+          if (lighting === 'painted') {
+            configure('off', true)
+            photos.push(await capture('hdr-off'))
+            configure('photo', true)
+            photos.push(await capture('hdr-middle'), await capture('hdr-narrow', 5, 16), await capture('hdr-resume'))
+          }
           configure('always')
           const play = await capture('always')
           configure('off')
@@ -157,7 +238,6 @@ export const board = (api: Api) =>
         results.push(...(await series()))
       }
     } finally {
-      renderer.setRenderTarget = target
       graph.controls.close()
     }
     const lines = await Promise.all(

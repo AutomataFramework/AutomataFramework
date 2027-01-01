@@ -1,6 +1,7 @@
 import type { RenderOwner } from '@automataframework/core/render'
 import { attachment } from '../geometry/attachment.ts'
 
+export const bypassInput = attachment<object, string>()
 export const computeGroups = attachment<object, import('three/webgpu').ComputeNode[]>()
 export const computeEnabled = attachment<object, () => boolean>()
 export const skyRebuilt = attachment<object, () => boolean>()

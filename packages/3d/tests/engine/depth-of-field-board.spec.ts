@@ -30,7 +30,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
       expect(find('restored').bytes).toEqual(base.bytes)
       expect(find('restored').textures).toBe(base.textures)
       expect(find('off').ran).toBeUndefined()
-      for (const mode of ['off', 'play', 'neutral', 'resume', 'restored']) {
+      for (const mode of ['off', 'play', 'neutral', 'resume', 'resized', 'restored']) {
         expect(find(mode).presented, lighting + mode).toBe(base.presented)
         expect(find(mode).ran).toBeFalsy()
       }
@@ -43,6 +43,39 @@ for (const api of ['webgpu', 'webgl2'] as const)
           if (plane === (index < 3 ? index : 1)) expect(ratio, label).toBeGreaterThan(0.9)
           else expect(ratio, label).toBeLessThan(0.7)
         }
+      }
+      for (const mode of ['middle', 'narrow']) {
+        const row = find(mode)
+        expect(row.fringe!.outside, lighting + mode).toBe(0)
+        expect(row.fringe!.increase, lighting + mode).toBeLessThanOrEqual(10)
+        const hdr = lighting === 'physical' && api === 'webgpu'
+        expect(row.format).toBe(hdr ? 'rgba16float' : 'rgba8unorm')
+      }
+      const parallel = find('orthographic')
+      expect(parallel.ran).toBe(true)
+      expect(parallel.contrast[1]!).toBeGreaterThan(find('ortho-base').contrast[1]! * 0.9)
+      expect(parallel.contrast[0]!).toBeLessThan(find('ortho-base').contrast[0]! * 0.7)
+      if (lighting === 'painted' || (lighting === 'physical' && api === 'webgpu')) {
+        const prefix = lighting === 'painted' ? 'hdr-' : ''
+        const sharp = find(prefix + 'off')
+        const wide = find(prefix + 'middle')
+        const narrow = find(prefix + 'narrow')
+        expect(wide.format).toBe('rgba16float')
+        expect(sharp.highlights).toBe(16)
+        expect(narrow.highlights).toBeGreaterThan(sharp.highlights)
+        expect(wide.highlights).toBeGreaterThan(narrow.highlights * 4)
+        if (lighting === 'physical') {
+          expect(sharp.disc.area).toBeLessThanOrEqual(25)
+          expect(narrow.disc.area).toBeGreaterThan(sharp.disc.area)
+        }
+        expect(wide.disc.area).toBeGreaterThan(narrow.disc.area * 4)
+        expect(wide.disc.radius).toBeGreaterThan(narrow.disc.radius * 2)
+        expect(wide.disc.holes).toBe(0)
+        expect(wide.disc.outside).toBe(0)
+        expect(find(prefix + 'resume').presented).toBe(sharp.presented)
+        const focus = wide.order.indexOf('depth-of-field')
+        for (const pass of prefix ? ['exposure', 'bloom-down-1', 'composite'] : ['composite'])
+          expect(wide.order.indexOf(pass)).toBeGreaterThan(focus)
       }
       for (const plane of [0, 2])
         expect(find('narrow').contrast[plane]!).toBeGreaterThan(find('middle').contrast[plane]! + 10)

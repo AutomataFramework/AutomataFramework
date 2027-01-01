@@ -27,16 +27,13 @@ const namedImports = {
       const effect =
         context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/stages/candidates.ts') &&
         /^three\/addons\/tsl\/display\/(GTAO|GaussianBlur|TRAA|Bloom)Node\.js$/.test(String(entry))
-      const focus =
-        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/lens/focus/node.ts') &&
-        entry === 'three/addons/tsl/display/DepthOfFieldNode.js'
       const indirect =
         context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/global-light/screen/bounce.ts') &&
         /^three\/addons\/tsl\/display\/(SSGI|Denoise)Node\.js$/.test(String(entry))
       const lighting =
         context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/stages/lighting/clustered.ts') &&
         entry === 'three/addons/lighting/ClusteredLighting.js'
-      if (!named || (entry !== 'three/webgpu' && entry !== 'three/tsl' && !effect && !focus && !indirect && !lighting))
+      if (!named || (entry !== 'three/webgpu' && entry !== 'three/tsl' && !effect && !indirect && !lighting))
         context.report({ node, message })
     }
     return {

@@ -1,38 +1,101 @@
 import { clamp, distance3D } from '@automataframework/core'
 import type { RenderOwner } from '@automataframework/core/render'
-import { uniform, uv } from 'three/tsl'
+import { Fn, Loop, float, ivec2, mix, screenCoordinate, textureLoad, uniform, vec2, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
-import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js'
+import type { PassSettings } from '../../appearance/types.ts'
+import { bypassInput } from '../../render-graph/building.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
+import type { Pair, Scalar } from '../../shaders/shared/records.ts'
+import { sizeOf } from '../../shaders/shared/screen.ts'
 
-export function depthOfField(owner: RenderOwner, mode: 'photo' | 'always') {
+const name = 'depth-of-field'
+
+export function focusFilm(owner: RenderOwner, settings: PassSettings, nodes: RenderNode[], image: string) {
+  const mode = settings.depthOfField
+  if (!settings.hdr || !mode || mode === 'off') return image
+  const { node } = depthOfField(owner, mode, image)
+  bypassInput.set(node, image)
+  nodes.push(node)
+  return name
+}
+
+export function focusScreen(owner: RenderOwner, settings: PassSettings, scene: readonly RenderNode[]) {
+  const mode = settings.depthOfField
+  if (!mode || mode === 'off' || scene.some((node) => node.name === name)) return
+  return depthOfField(owner, mode, 'screen')
+}
+
+function depthOfField(owner: RenderOwner, mode: 'photo' | 'always', source: string) {
   const { targets } = owner
-  const { width, height } = targets.get('screen').description
-  const name = 'depth-of-field'
-  targets.add(name, { size: { width, height }, format: 'rgba8unorm' })
+  const { width, height } = targets.get(source).description
+  targets.add(name, {
+    size: { width, height },
+    format: source === 'screen' ? 'rgba8unorm' : 'rgba16float',
+    filter: 'linear',
+  })
   const near = uniform(0.1),
     far = uniform(400),
     orthographic = uniform(false)
   const distance = uniform(1),
     range = uniform(1),
     radius = uniform(1)
-  let effect: ReturnType<typeof dof> | undefined
   let active = false
+
+  function circle(depth: Scalar) {
+    const span = far.sub(near).mul(depth)
+    const viewZ = orthographic.select(near.add(span), near.mul(far).div(far.sub(span)))
+    return viewZ.sub(distance).div(range).clamp(-1, 1).mul(radius).toVar()
+  }
+
+  function gather(image: TextureNode, depth: TextureNode) {
+    const taps = 128
+    const pixel = screenCoordinate.xy.floor()
+    const limit = sizeOf(image).sub(1)
+    const depthLimit = sizeOf(depth).sub(1)
+    function at(point: Pair) {
+      const coord = point.add(0.5).mul(sizeOf(depth)).div(sizeOf(image)).min(depthLimit)
+      return circle(textureLoad(depth, ivec2(coord)).r)
+    }
+    const centre = textureLoad(image, ivec2(pixel)).toVar()
+    const focus = at(pixel)
+    const background = vec4(0).toVar()
+    const foreground = vec4(0).toVar()
+    const uncovered = float(0).toVar()
+    Loop(taps, ({ i }) => {
+      // Vogel disc. Fetch colour and depth at the same texel to avoid mixing across silhouettes.
+      const angle = float(i).mul(2.39996323)
+      const offset = vec2(angle.cos(), angle.sin()).mul(float(i).add(0.5).div(taps).sqrt(), radius)
+      const point = pixel.add(offset.round()).clamp(vec2(0), limit).toVar()
+      const colour = textureLoad(image, ivec2(point)).rgb.toVar()
+      const tap = at(point)
+      const separation = offset.length()
+      const cover = (size: Scalar) => size.add(0.5).sub(separation).saturate().mul(size.saturate())
+      const front = cover(tap.negate())
+      const back = focus.lessThan(0).select(tap.greaterThanEqual(0).select(1, 0), cover(tap.min(focus)))
+      background.addAssign(vec4(colour, 1).mul(back))
+      foreground.addAssign(vec4(colour, 1).mul(front))
+      uncovered.addAssign(tap.greaterThanEqual(0).select(cover(focus.negate()), 0))
+    })
+    const average = (sum: typeof foreground) => sum.rgb.div(sum.a.max(0.0001))
+    const behind = background.a.greaterThan(0.0001).select(average(background), centre.rgb)
+    const base = mix(centre.rgb, behind, focus.abs().saturate())
+    const area = focus.lessThan(0).select(uncovered.add(foreground.a), float(taps))
+    const alpha = foreground.a.div(area.max(0.0001)).saturate()
+    return vec4(mix(base, average(foreground), alpha), centre.a)
+  }
+
   const node: RenderNode = {
     name,
-    reads: ['screen', 'depth'],
+    reads: [source, 'depth'],
     writes: [name],
     when({ photo, camera }) {
-      active = (mode === 'always' || photo || !!camera.cutscene) && camera.focusStrength !== 0
+      active = (mode === 'always' || photo || !!camera.cutscene) && (camera.focusStrength ?? 1) > 0
       return active
     },
     build(context) {
-      const image = context.read('screen') as TextureNode
-      const depth = (context.read('depth') as TextureNode).sample(uv()).r
-      const span = far.sub(near).mul(depth)
-      const viewZ = orthographic.select(near.add(span), near.mul(far).div(far.sub(span))).negate()
-      effect = dof(image, viewZ, distance, range, radius)
-      return { [name]: effect }
+      const image = context.read(source) as TextureNode
+      const depth = context.read('depth') as TextureNode
+      return { [name]: Fn(() => gather(image, depth))() }
     },
     update({ camera }) {
       near.value = camera.near
@@ -41,11 +104,7 @@ export function depthOfField(owner: RenderOwner, mode: 'photo' | 'always') {
       distance.value = camera.focusDistance ?? distance3D(camera.position3D, camera.target3D)
       range.value = Math.max(0.5, distance.value / 2)
       const aperture = camera.physical?.aperture ?? 2.8
-      // Limit the distance between kernel taps on tall displays to avoid repeated silhouettes.
-      radius.value = Math.min(10, height / (36 * aperture)) * clamp(camera.focusStrength ?? 1)
-    },
-    destroy() {
-      effect?.dispose()
+      radius.value = Math.min(12, height / (28 * aperture)) * clamp(camera.focusStrength ?? 1)
     },
   }
   return { node, active: () => active }

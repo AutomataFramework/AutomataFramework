@@ -118,6 +118,10 @@ test('photo grading follows the focused picture and returns to the original on c
   const [focus, grade] = effects.nodes
   expect(focus!.name).toBe('depth-of-field')
   expect(grade!.reads).toEqual(['depth-of-field'])
+  for (const focusStrength of [0, -1, NaN]) {
+    expect(focus!.when!({ ...shooting, camera: { ...shooting.camera, focusStrength } })).toBe(false)
+    expect(effects.output()).toBe('screen')
+  }
   expect(focus!.when!(shooting)).toBe(true)
   expect(grade!.when!(shooting)).toBe(false)
   expect(effects.output()).toBe('depth-of-field')

@@ -1,3 +1,4 @@
+import { focusFilm } from '../../lens/focus/node.ts'
 import { screenLight } from '../../global-light/screen/bounce.ts'
 import { reflectionNodes } from '../../reflections/screen/nodes.ts'
 import type { View } from './lighting/lighting.ts'
@@ -81,7 +82,7 @@ export function postStages(
   const steps = { owner, add, nodes, settings, view }
   const image = resolveImage(steps)
   if (view.screen) view.screen(nodes, image, view.late!)
-  else finishFrame(steps, image)
+  else finishFrame(steps, focusFilm(owner, settings, nodes, image))
   return nodes
 }
 

@@ -32,6 +32,7 @@ async function start() {
   let previewFocus = !!depthOfField
   const focusDistance = core.clamp(Number(query.get('focusDistance')) || 3.45, 0.5, 50)
   const aperture = core.clamp(Number(query.get('aperture')) || 2.8, 0.5, 128)
+  const focusStrength = core.clamp(Number(query.get('focusStrength') ?? 1))
   const physical = depthOfField
     ? { aperture, shutter: aperture ** 2 / 40000, sensitivity: 100 }
     : query.get('exposure') === 'fixed'
@@ -238,7 +239,7 @@ async function start() {
               far: 35,
               ...(cameraSky && { atmosphere: skies[sky]! }),
               ...(physical && { physical }),
-              ...(depthOfField && { focusDistance, cutscene: depthOfField === 'photo' }),
+              ...(depthOfField && { focusDistance, focusStrength, cutscene: depthOfField === 'photo' }),
             })
             if (recipe)
               studio.drawBox(renderer, {

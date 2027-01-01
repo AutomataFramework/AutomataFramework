@@ -7,6 +7,7 @@ export const laterNotes = {
   fogModel: allLights,
   sunShadow: allLights,
   views: allLights,
+  materialPasses: { plain: 'unread', retro: 'read', physical: 'read' },
   volumetricFog: {
     plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),
     physical: 'read',

@@ -264,10 +264,10 @@ export function physicalStages(
             ],
             parameters: { lights: passes.lights },
           },
-          after ? lateState : { ...clearState(surface), cull },
+          { ...(after ? lateState : { ...clearState(surface), cull }), ...surface.passState },
         )
         const mesh = (after ? cards : pool).add(visible, program.material)
-        stencilMesh(mesh, surface.stencil)
+        stencilMesh(mesh, surface.stencil, surface.passOrder)
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
           ...inputs,
           lights: lighting.data,

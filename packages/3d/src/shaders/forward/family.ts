@@ -1,3 +1,4 @@
+import { growth } from '../geometry/grow.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
 import { bayerThreshold } from '@automataframework/core/render'
@@ -28,6 +29,8 @@ function forward(name: Kind) {
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   if (name === 'mesh') {
+    inputs.push(growth)
+    features.push(growth.feature)
     features.push('DETAIL_MASK')
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }

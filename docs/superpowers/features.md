@@ -407,6 +407,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Outline a mesh, show it behind a wall and flash one instance | `packages/3d/tests/engine/material-passes-board.spec.ts` | "draws a hull, occluded silhouette and shared flash" |
+| Locate a broken material chain | `packages/tools/tests/features/check/material-passes.test.ts` | "three links fit, a fourth names every file and line" |
 | Draw through a stencil mask on either backend | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c masks the same square on WebGPU and WebGL2" |
 | Share a light, tint a batch of boxes and capture a still grade | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c batches 100 tints, shares light and repeats debanding on" |
 | Grade a stage and inspect independent LCD histories in three flat panes | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25 grades 2D bytes without a tone curve and keeps three LCD histories separate" |

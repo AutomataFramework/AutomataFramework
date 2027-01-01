@@ -4845,7 +4845,7 @@ export declare function takeCues(simulation: Simulation | undefined): Cue[];
 ### `DrawState`
 
 ```typescript
-export type DrawState = { readonly stencil?: Omit<StencilTest, 'reference'>; readonly blend?: 'none' | 'over' | 'premultiplied' | 'add'; readonly cull?: 'none' | 'back' | 'front'; readonly depth?: { readonly test: boolean; readonly write: boolean; }; };
+export type DrawState = { readonly stencil?: Omit<StencilTest, 'reference'>; readonly blend?: 'none' | 'over' | 'premultiplied' | 'add'; readonly cull?: 'none' | 'back' | 'front'; readonly depth?: { readonly test: boolean | 'farther' | 'always'; readonly write: boolean; }; };
 ```
 
 ### `FilterAccess`

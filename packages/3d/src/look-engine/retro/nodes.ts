@@ -1,3 +1,4 @@
+import { ownerDraw } from '../../render-graph/order/owners.ts'
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { environmentLight } from '../../environment/filter.ts'
@@ -178,7 +179,8 @@ export function retroStages(
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
-        const { geometry, source, inputs, id, castsShadow, features = [] } = cache.bind(command)
+        const surface = cache.bind(command)
+        const { geometry, source, inputs, id, castsShadow, features = [] } = surface
         const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
         if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
         if (clouds && !features.includes('UNLIT') && accepts('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
@@ -213,30 +215,27 @@ export function retroStages(
         }
         const stencil = command.batch && batchStencil.get(command.batch)
         for (const cull of paneSides(!after && source === sceneShader && draw[mapRows.transmission.x]! > 0)) {
+          const shader = shadowSource(fog?.fogShader?.(source) ?? source, shadows.flags)
+          const output = destination ? (after || command.blend ? destination.linear : destination.features) : []
+          const choice = { features: ['RETRO', ...shadows.flags, ...features, ...output] }
           const program = owner.programs.program(
-            shadowSource(fog?.fogShader?.(source) ?? source, shadows.flags),
-            {
-              features: [
-                'RETRO',
-                ...shadows.flags,
-                ...features,
-                ...(destination ? (after || command.blend ? destination.linear : destination.features) : []),
-              ],
-            },
+            shader,
+            choice,
             after
-              ? lateState
+              ? { ...lateState, ...surface.passState }
               : features.includes('SORTED')
                 ? splatBlend
-                : { cull, ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
+                : { cull, ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }), ...surface.passState },
           )
           const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
           const shadowOnly = command.batch?.geometry.shadowOnly
           const visible = viewGeometry(command.batch, geometry)
           if (!shadowOnly && visible) {
             const mesh = (after ? cards : command.blend ? transparent : opaque).add(visible, program.material)
-            stencilMesh(mesh, stencil)
+            stencilMesh(mesh, stencil, surface.passOrder)
             if (!after) setOwner(mesh, id)
             setInputs(mesh, valuesForDraw)
+            if (!after && !command.blend) ownerDraw(owner, mesh, surface, valuesForDraw, shader, choice)
           }
           if (
             !after &&

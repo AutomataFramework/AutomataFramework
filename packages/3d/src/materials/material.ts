@@ -29,6 +29,18 @@ const stencil = stencilTest.extend({
   order: field(z.number().optional(), { label: 'Draw order', unitless: 'Lower draws first' }),
 })
 const schema = z.strictObject({
+  nextPass: field(id.optional(), { label: 'Draw again with', reference: 'material3D', control: 'reference' }),
+  grow: field(z.number().min(0).max(0.25).default(0), { label: 'Grow', unit: 'metre' }),
+  depth: field(
+    z
+      .strictObject({
+        test: field(z.enum(['nearer', 'farther', 'always']).default('nearer'), { label: 'Depth test' }),
+        write: field(z.boolean().default(true), { label: 'Write depth' }),
+      })
+      .optional(),
+    { label: 'Depth' },
+  ),
+  faces: field(z.enum(['front', 'back', 'both']).default('front'), { label: 'Faces' }),
   stencil: stencil.optional(),
   afterFinish: field(z.boolean().optional(), { label: 'Draw after the finish' }),
   shading,
@@ -58,8 +70,10 @@ const schema = z.strictObject({
 /** Specifies how a surface is shaded. */
 export type Material = Omit<
   z.infer<typeof schema>,
-  'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params'
+  'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params' | 'grow' | 'faces'
 > & {
+  grow?: number | undefined
+  faces?: 'front' | 'back' | 'both' | undefined
   readonly id: string
   linearColour?: LinearColour | undefined
   repeat: readonly [number, number]

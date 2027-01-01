@@ -45,6 +45,7 @@ export function pickingView(owner: RenderOwner, { draws, camera, width, height }
       const ray = line(x, y)
       const result = mesh.originalHit(ray, unpackOwner(labels!)[0]!)
       let id = result.id
+      if (id === 65535) id = 0
       let entity = entities.get(id)
       const surface = position(x, y, unpackDepth(depth!)[0]!)
       const { hit } = result

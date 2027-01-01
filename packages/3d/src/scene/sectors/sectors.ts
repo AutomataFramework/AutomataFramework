@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { envelope, field, navigation3D } from '@automataframework/core'
+import { foliage } from '../placed/foliage.ts'
 import { fracture } from '../placed/fracture.ts'
 import { crosses2D, insideLoop, loopsMeet, signedArea2D } from './loops.ts'
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
@@ -36,6 +37,7 @@ const sector = z
     use: field(z.enum(['outside', 'interior', 'roofed']), { label: 'Use' }),
     components: z
       .strictObject({
+        foliage3D: foliage.optional(),
         navigation3D: navigation3D.optional(),
         navigationLink3D: navigationLink.optional(),
         navigationObstacle3D: navigationObstacle.optional(),

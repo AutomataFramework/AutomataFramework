@@ -18,6 +18,34 @@ const webgl2: GpuInfo = {
   features: new Set(),
 }
 
+test('GPU culling requires Medium, compute and indirect instance offsets', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).gpuCulling).toBe(false)
+    expect(schema.safeParse({ gpuCulling: true }).success).toBe(tier !== 'low')
+    expect(qualityPresets[tier].gpuCulling).toBe(false)
+  }
+  for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
+    const settings = { gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 }
+    const requested = { ...qualityPresets.medium, ...settings }
+    expect(look.fit(webgpu, requested).passes).toMatchObject(settings)
+    for (const gpu of [webgl2, { ...webgl2, features: webgpu.features }, { ...webgpu, features: new Set<string>() }]) {
+      const fitted = look.fit(gpu, requested)
+      expect(fitted.passes.gpuCulling).toBe(false)
+      expect(fitted.passes.grassBlades).toBe(2000)
+      expect(fitted.passes.gpuParticles).toBe(gpu.api === 'webgpu' ? 4096 : 0)
+      expect(fitted.lowered).toContainEqual(
+        expect.objectContaining({
+          pass: 'gpuCulling',
+          from: true,
+          to: false,
+          reason: expect.stringContaining('CPU frustum and sector culling with direct draws'),
+        }),
+      )
+    }
+  }
+})
+
 test('screen reflections need float targets, while the other choices remain distinct', () => {
   const capable = { ...webgl2, features: new Set(['EXT_color_buffer_half_float']) }
   for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
@@ -53,9 +81,12 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'volumetricFog',
     'clouds',
     'globalLight',
+    'gpuParticles',
     'reflections',
     'lightmapFilter',
     'detailLevels',
+    'grassBlades',
+    'gpuCulling',
     'specularAntiAliasing',
     'paletteTable',
     'translucentSplats',
@@ -90,6 +121,9 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     expect(Object.keys(schema.unwrap().shape).toSorted(), tier).toEqual(baseline.toSorted())
   for (const key of [
     'detailLevels',
+    'gpuCulling',
+    'gpuParticles',
+    'grassBlades',
     'lightmapFilter',
     'specularAntiAliasing',
     'materialPasses',
@@ -214,8 +248,9 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
 test('screen light needs renderable packed float targets on WebGPU', () => {
   expect(traceTable.globalLight).toEqual({ plain: 'unread', engine: 'read' })
   for (const look of [createLook(modern), createLook(vintage)]) {
-    const request = { ...qualityPresets.ultra, globalLight: 'screen' } as const
-    expect(look.fit(webgpu, request).passes.globalLight).toBe('screen')
+    const settings = { globalLight: 'screen', gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 } as const
+    const request = { ...qualityPresets.ultra, ...settings }
+    expect(look.fit(webgpu, request).passes).toMatchObject(settings)
     const limited = look.fit({ ...webgpu, features: new Set(['float32-filterable']) }, request)
     expect(limited.passes.globalLight).toBe('probes')
     expect(limited.lowered).toContainEqual(
@@ -223,7 +258,12 @@ test('screen light needs renderable packed float targets on WebGPU', () => {
     )
     expect(passNotes3D(vintage, limited.passes).unread).not.toContain('lightFieldCoefficients')
     const result = look.fit(webgl2, request)
-    expect(result.passes.globalLight).toBe('probes')
+    expect(result.passes).toMatchObject({
+      globalLight: 'probes',
+      gpuCulling: false,
+      gpuParticles: 0,
+      grassBlades: 2000,
+    })
     expect(result.lowered.filter((row) => row.pass === 'globalLight')).toMatchObject([{ from: 'screen', to: 'probes' }])
     for (const globalLight of ['baked', 'probes'] as const)
       expect(look.fit(webgl2, { ...request, globalLight }).passes.globalLight).toBe(globalLight)
@@ -296,5 +336,41 @@ test('mesh levels are optional on every tier of both renderers', () => {
       for (const gpu of [webgpu, webgl2])
         expect(look.fit(gpu, { ...qualityPresets[tier], detailLevels }).passes.detailLevels).toBe(true)
     }
+  }
+})
+
+test('both backends retain the foliage budget for both looks', () => {
+  for (const look of [createLook(modern), createLook(vintage)])
+    for (const gpu of [webgpu, webgl2])
+      expect(look.fit(gpu, { ...qualityPresets.low, grassBlades: 2000 }).passes.grassBlades).toBe(2000)
+})
+
+test('particle budgets are opt-in and require compute', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const ceiling = { low: 0, medium: 4096, high: 16384, ultra: 65536 }[tier]
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].gpuParticles).toBe(0)
+    expect(schema.parse({}).gpuParticles).toBe(0)
+    for (const gpuParticles of [-1, 0.5, ceiling + 1]) expect(schema.safeParse({ gpuParticles }).success).toBe(false)
+    const { gpuParticles } = schema.parse({ gpuParticles: ceiling })
+    const requested = { ...qualityPresets[tier], gpuParticles }
+    for (const look of [plainLook(), createLook(vintage), createLook(modern)]) {
+      expect(look.fit(webgpu, requested).passes.gpuParticles).toBe(ceiling)
+      const fitted = look.fit(webgl2, requested)
+      expect(fitted.passes.gpuParticles).toBe(0)
+      if (ceiling)
+        expect(fitted.lowered.find((row) => row.pass === 'gpuParticles')).toMatchObject({ from: ceiling, to: 0 })
+    }
+  }
+})
+
+test('plain lighting fits other passes independently of the particle budget', () => {
+  const look = plainLook()
+  for (const gpuParticles of [0, 128]) {
+    const request = { ...qualityPresets.medium, gpuParticles, sky: 'scattering' as const }
+    const fitted = look.fit(webgl2, request)
+    expect(fitted.passes.sky).toBe('gradient')
+    expect(fitted.lowered).toContainEqual(expect.objectContaining({ pass: 'sky', from: 'scattering', to: 'gradient' }))
+    expect(look.fit(webgpu, request)).toEqual({ passes: request, lowered: [] })
   }
 })

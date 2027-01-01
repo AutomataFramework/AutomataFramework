@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { Matrix4, SphereGeometry } from 'three/webgpu'
+import type { RenderOwner } from '@automataframework/core/render'
+import { pickingView } from '../../../src/picking/view.ts'
+import { frameView } from '../../../src/stage/frame/view.ts'
 import { meshHit } from '../../../src/picking/tree.ts'
 import {
   boxesTouch,
@@ -57,4 +60,28 @@ test('A-29 generated shapes, inside rays and touching faces use world distances'
       ]),
     )?.distance,
   ).toBe(1)
+})
+
+test('decorative grass has no object pick while neighbouring owner ids remain selectable', async () => {
+  const labels = new Uint8Array([255, 255, 0, 255])
+  const owner = {
+    targets: { get: (name: string) => name },
+    read: async (name: string) => (name === 'owner' ? labels : new Uint8Array(4)),
+  } as unknown as RenderOwner
+  const frame = frameView(
+    { width: 1, height: 1, lines: 0 },
+    {
+      projection: new Float32Array(new Matrix4().elements),
+      solid: { program: { pass: 'mesh' }, background: [], draws: [] },
+      faded: [],
+    },
+    { position3D: ray.origin3D, target3D: { x: 0, y: 0, z: 0 } },
+    'low',
+    0,
+    0,
+  )
+  const pick = pickingView(owner, frame)
+  expect(await pick.object(0.5, 0.5)).toBeUndefined()
+  labels[0] = 254
+  expect((await pick.object(0.5, 0.5))?.id).toBe('65534')
 })

@@ -104,7 +104,7 @@ export function physicalStages(
   const environment = environmentLight(owner)
   let imageLight: ReturnType<typeof environment>
   function bind(command: Command3D) {
-    const surface = cache.bind(command)
+    const surface = cache.bind(command, !!passes.grassBlades)
     const { inputs } = surface
     if (command.shader === forward.scene) volume?.bind(surface.features!, inputs)
     if (imageLight && surface.source.features.includes('IBL')) {

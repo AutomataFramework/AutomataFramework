@@ -1,3 +1,5 @@
+import { meadowView } from '../../foliage/grass/meadow.ts'
+import { particleNodes } from '../../particles/nodes.ts'
 import { drawLimits } from '../../appearance/later/passes.ts'
 import { detailFrame } from '../../detail-levels/blend.ts'
 import { maskView } from '../../figure-draw/view-mask/index.ts'
@@ -64,6 +66,7 @@ export function graphView(
   const { targets, renderer } = owner
   const head: RenderNode[] = []
   const tail: RenderNode[] = []
+  let meadow: ReturnType<typeof meadowView>
   let detail: ReturnType<typeof detailFrame>
   let prepareSplats = splatView()
   let splats: ReturnType<typeof prepareSplats> | undefined
@@ -89,6 +92,8 @@ export function graphView(
     fade?.destroy()
     fade = undefined
     graph?.destroy()
+    meadow?.destroy()
+    meadow = undefined
     material?.dispose()
     graph = undefined
     if (!keepScene) {
@@ -144,10 +149,12 @@ export function graphView(
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
     const activeLook = selection.current() === look.name
+    const particles = secondary ? 0 : settings.passes[level].gpuParticles
     const scene = JSON.stringify([
       look.name,
       lighting,
       activeLook,
+      particles,
       settings.edges,
       [settings.vertexSnap, settings.affineWarp, settings.ditherFades],
       passes,
@@ -155,19 +162,11 @@ export function graphView(
       state?.revision?.(),
     ])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
-    const size = [width, height, across, down]
-    const next = JSON.stringify([
-      orthographic,
-      materialStencil,
-      head.length,
-      tail.length,
-      size,
-      scene,
-      enabled,
-      palettes?.key,
-    ])
+    const layout = [orthographic, materialStencil, head.length, tail.length, width, height, across, down]
+    const next = JSON.stringify([layout, scene, enabled, palettes?.key])
     if (next === key && graph) return
     close(sceneKey === scene)
+    if (lighting !== 'plain') meadow = meadowView(state, level, passes.grassBlades)
     sceneKey = scene
     if (!secondary) releaseScene = state?.releaseScene
     if (!destination) renderer.setSize(across, down, false)
@@ -193,7 +192,7 @@ export function graphView(
     const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
     const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock)
     output = effects.output
-    const passesInOrder = [...nodes, ...effects.nodes]
+    const passesInOrder = [...particleNodes(particles, lighting === 'physical'), ...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
     const early = head.map((node) => ({ ...node, before: [...passesInOrder, ...extra].map((pass) => pass.name) }))
     graph = buildGraph(owner, [...passesInOrder, ...last], [...early, ...extra], now, materialStencil, effects.warm)
@@ -324,7 +323,8 @@ export function graphView(
           first = false
         }
         let pick: ReturnType<typeof pickingView> | undefined
-        afterSolid.set(frame, () => {
+        const rendered = meadow ? { ...frame, draws: meadow.append(draws) } : frame
+        afterSolid.set(rendered, () => {
           pick = pickingView(owner, frame)
           phase = 'postSolid'
           try {
@@ -333,7 +333,7 @@ export function graphView(
             phase = 'final'
           }
         })
-        graph!.run(frame)
+        graph!.run(rendered)
         pick ??= pickingView(owner, frame)
         compose?.(output())
         hooks.beforePresent(frameTargets)

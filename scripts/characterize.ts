@@ -7,11 +7,12 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
   / \| (SCREEN_ALBEDO|GLOBAL_PROBES|SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
     line,
   )
-const detail = (line: string) => line.includes(' | DETAIL_MASK | ')
+const geometryProgram = (line: string) => / \| (DETAIL_MASK|WIND|visibility cull) \| /.test(line)
 const unifiedProgram = (line: string) =>
   / \| forward \w+ (height fog|distance fog|froxel) \| /.test(line) ||
   line.includes(' | SCATTERING_SKY | ') ||
@@ -83,8 +84,11 @@ if (mode === '--times' && output) {
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
-      check('shaders-m4b-3', programs.filter(detail))
-      const existing = programs.filter((line) => !detail(line))
+      const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
+      const volumes = effects.filter((line) => line.includes(' | light volume '))
+      check('shaders-m4b-7', [...volumes, ...programs.filter(particle)])
+      check('shaders-m4b-3', programs.filter(geometryProgram))
+      const existing = programs.filter((line) => !geometryProgram(line) && !particle(line))
       check('shaders-m4b-2', existing.filter(lightingProgram))
       const previousPrograms = existing.filter((line) => !lightingProgram(line))
       check('shaders-unify', previousPrograms.filter(unifiedProgram))

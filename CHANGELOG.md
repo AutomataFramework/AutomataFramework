@@ -9,6 +9,18 @@
 
 <!-- Public API: cc8d827c41067072eea7154bec670cea51ad2c070a6c24bcf6931250836f071b -->
 
+### Indirect mesh draws
+
+- Set `gpuCulling` to `true` at Medium or higher to cull rigid meshes on WebGPU. A stable view can skip instances hidden behind opaque surfaces. All presets leave it off. WebGL2 keeps CPU frustum and sector culling with direct draws.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### Instanced particles
+
+- Set `gpu.count` on a 3D emitter and `gpuParticles` on a quality tier to draw larger feedback bursts with compute. All presets start at zero. The CPU path draws each burst in one instanced batch. Game code still reads the same particles.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
 ### Volumes of light
 
 - Add `lightVolume3D` to a scene object for a beam or cone along local -Y or a camera-facing halo. Set `door` to hide it when a door or partition closes. Sector presentation updates closed boxes automatically. Custom renderers can call `setClosedBoxes3D`.

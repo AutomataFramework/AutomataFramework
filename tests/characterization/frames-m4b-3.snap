@@ -191,6 +191,198 @@
       "width": 320,
       "height": 180,
       "presented": "cda0d2f6ac32c06a384051b7b494a86b3b9927dd2f9ea6062285aef455fc00f6"
+    },
+    "webgpu-physical-wall-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "9ad713236eea7a1191b6ab3bb8ba266707cc92d92dc03839a4e9c11ee4cfcbbc"
+    },
+    "webgpu-physical-wall-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "9ad713236eea7a1191b6ab3bb8ba266707cc92d92dc03839a4e9c11ee4cfcbbc"
+    },
+    "webgpu-physical-reveal-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "90243260c2bd2fa97dac5e9f0fa3aac39c79b4a4a44dbc9b87f0b1283c1e94e1"
+    },
+    "webgpu-physical-reveal-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "90243260c2bd2fa97dac5e9f0fa3aac39c79b4a4a44dbc9b87f0b1283c1e94e1"
+    },
+    "webgpu-retro-wall-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "cee8b36439b3ebd5affae8a4fa420d0d9fcc9d666d5dceafbc5f366cc02c162d"
+    },
+    "webgpu-retro-wall-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "cee8b36439b3ebd5affae8a4fa420d0d9fcc9d666d5dceafbc5f366cc02c162d"
+    },
+    "webgpu-retro-reveal-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "2b5b9ed4d678d0625513a3ecc826a60cfce7789efa4844f43503aad2208feb1d"
+    },
+    "webgpu-retro-reveal-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "2b5b9ed4d678d0625513a3ecc826a60cfce7789efa4844f43503aad2208feb1d"
+    },
+    "webgpu-painted-wall-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "cee8b36439b3ebd5affae8a4fa420d0d9fcc9d666d5dceafbc5f366cc02c162d"
+    },
+    "webgpu-painted-wall-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "cee8b36439b3ebd5affae8a4fa420d0d9fcc9d666d5dceafbc5f366cc02c162d"
+    },
+    "webgpu-painted-reveal-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "2b5b9ed4d678d0625513a3ecc826a60cfce7789efa4844f43503aad2208feb1d"
+    },
+    "webgpu-painted-reveal-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "2b5b9ed4d678d0625513a3ecc826a60cfce7789efa4844f43503aad2208feb1d"
+    },
+    "webgl2-physical-wall-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "5e1d687d7a50137129c84062f5416028a56964788b90e56c03a015522e9007e3"
+    },
+    "webgl2-physical-wall-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "5e1d687d7a50137129c84062f5416028a56964788b90e56c03a015522e9007e3"
+    },
+    "webgl2-physical-reveal-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "fee4178f8a324cf78bdbdb120321ba6f7a31da045f94db25df676c1c05b3a01f"
+    },
+    "webgl2-physical-reveal-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "fee4178f8a324cf78bdbdb120321ba6f7a31da045f94db25df676c1c05b3a01f"
+    },
+    "webgl2-retro-wall-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "cee8b36439b3ebd5affae8a4fa420d0d9fcc9d666d5dceafbc5f366cc02c162d"
+    },
+    "webgl2-retro-wall-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "cee8b36439b3ebd5affae8a4fa420d0d9fcc9d666d5dceafbc5f366cc02c162d"
+    },
+    "webgl2-retro-reveal-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "2b5b9ed4d678d0625513a3ecc826a60cfce7789efa4844f43503aad2208feb1d"
+    },
+    "webgl2-retro-reveal-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "2b5b9ed4d678d0625513a3ecc826a60cfce7789efa4844f43503aad2208feb1d"
+    },
+    "webgl2-painted-wall-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "cee8b36439b3ebd5affae8a4fa420d0d9fcc9d666d5dceafbc5f366cc02c162d"
+    },
+    "webgl2-painted-wall-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "cee8b36439b3ebd5affae8a4fa420d0d9fcc9d666d5dceafbc5f366cc02c162d"
+    },
+    "webgl2-painted-reveal-off": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "2b5b9ed4d678d0625513a3ecc826a60cfce7789efa4844f43503aad2208feb1d"
+    },
+    "webgl2-painted-reveal-cull": {
+      "status": "provisional",
+      "unit": "M4B.3b",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "2b5b9ed4d678d0625513a3ecc826a60cfce7789efa4844f43503aad2208feb1d"
     }
   }
 }

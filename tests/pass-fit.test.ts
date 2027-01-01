@@ -18,6 +18,31 @@ const webgl2: GpuInfo = {
   features: new Set(),
 }
 
+test('GPU culling requires Medium, compute and indirect instance offsets', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).gpuCulling).toBe(false)
+    expect(schema.safeParse({ gpuCulling: true }).success).toBe(tier !== 'low')
+    expect(qualityPresets[tier].gpuCulling).toBe(false)
+  }
+  for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
+    const requested = { ...qualityPresets.medium, gpuCulling: true }
+    expect(look.fit(webgpu, requested).passes.gpuCulling).toBe(true)
+    for (const gpu of [webgl2, { ...webgl2, features: webgpu.features }, { ...webgpu, features: new Set<string>() }]) {
+      const fitted = look.fit(gpu, requested)
+      expect(fitted.passes.gpuCulling).toBe(false)
+      expect(fitted.lowered).toContainEqual(
+        expect.objectContaining({
+          pass: 'gpuCulling',
+          from: true,
+          to: false,
+          reason: expect.stringContaining('CPU frustum and sector culling with direct draws'),
+        }),
+      )
+    }
+  }
+})
+
 test('screen reflections need float targets, while the other choices remain distinct', () => {
   const capable = { ...webgl2, features: new Set(['EXT_color_buffer_half_float']) }
   for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
@@ -59,9 +84,11 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'gpuParticles',
     'reflections',
     'lightmapFilter',
     'detailLevels',
+    'gpuCulling',
     'specularAntiAliasing',
     'paletteTable',
     'translucentSplats',
@@ -96,6 +123,8 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     expect(Object.keys(schema.unwrap().shape).toSorted(), tier).toEqual(baseline.toSorted())
   for (const key of [
     'detailLevels',
+    'gpuCulling',
+    'gpuParticles',
     'lightmapFilter',
     'specularAntiAliasing',
     'materialPasses',
@@ -273,5 +302,35 @@ test('mesh levels are optional on every tier of both renderers', () => {
       for (const gpu of [webgpu, webgl2])
         expect(look.fit(gpu, { ...qualityPresets[tier], detailLevels }).passes.detailLevels).toBe(true)
     }
+  }
+})
+
+test('particle budgets are opt-in and require compute', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const ceiling = { low: 0, medium: 4096, high: 16384, ultra: 65536 }[tier]
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].gpuParticles).toBe(0)
+    expect(schema.parse({}).gpuParticles).toBe(0)
+    for (const gpuParticles of [-1, 0.5, ceiling + 1]) expect(schema.safeParse({ gpuParticles }).success).toBe(false)
+    const { gpuParticles } = schema.parse({ gpuParticles: ceiling })
+    const requested = { ...qualityPresets[tier], gpuParticles }
+    for (const look of [plainLook(), createLook(vintage), createLook(modern)]) {
+      expect(look.fit(webgpu, requested).passes.gpuParticles).toBe(ceiling)
+      const fitted = look.fit(webgl2, requested)
+      expect(fitted.passes.gpuParticles).toBe(0)
+      if (ceiling)
+        expect(fitted.lowered.find((row) => row.pass === 'gpuParticles')).toMatchObject({ from: ceiling, to: 0 })
+    }
+  }
+})
+
+test('plain lighting fits other passes independently of the particle budget', () => {
+  const look = plainLook()
+  for (const gpuParticles of [0, 128]) {
+    const request = { ...qualityPresets.medium, gpuParticles, sky: 'scattering' as const }
+    const fitted = look.fit(webgl2, request)
+    expect(fitted.passes.sky).toBe('gradient')
+    expect(fitted.lowered).toContainEqual(expect.objectContaining({ pass: 'sky', from: 'scattering', to: 'gradient' }))
+    expect(look.fit(webgpu, request)).toEqual({ passes: request, lowered: [] })
   }
 })

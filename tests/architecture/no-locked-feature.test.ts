@@ -26,3 +26,10 @@ test('only plain ignores reflections and only planar needs a fallback note', () 
     }
   }
 })
+
+test('only plain leaves the compute particle budget unread', () => {
+  for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
+    const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, gpuParticles: 4096 })
+    expect(notes.unread.includes('gpuParticles')).toBe(lighting === 'plain')
+  }
+})

@@ -7,7 +7,20 @@
 - Set `atmosphere` on a camera rig or second view to give it its own sky and fog. Add `atmosphereVolume3D` to a scene object to blend selected groups as the camera enters it. The baker still uses the scene atmosphere.
 - Set `physical` on a rig with aperture (f-number), shutter (seconds) and sensitivity (ISO) to replace automatic exposure. Omit it to keep the current meter.
 
-<!-- Public API: a6f2268feca99afa9e08044dc8016f530fdd7f2e1f6658e09c6fc0b9351f531d -->
+<!-- Public API: 4ff90134b4261f9e6776314bdbf0a4a446c2edcef2a33596f2cb59ace393b4a1 -->
+
+### Linked 3D materials
+
+- Set `materialPasses` on a quality tier to draw up to three additional materials with `nextPass`. The default is zero. Use `grow` and `faces` for an outline or a `farther` depth test for an occluded silhouette. Linked draws share the same instance values.
+- Content checks report file names and lines for missing materials, cycles and chains longer than three links.
+
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
+
+### Specular anti-aliasing and baked reflection visibility
+
+- Set `specularAntiAliasing` from Medium quality to soften shimmering highlights on distant surfaces. Enable `specularOcclusion` alongside it to shade reflections with existing baked sky samples. All presets leave specular anti-aliasing off.
+
+<!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
 
 ### Lightmap filtering
 

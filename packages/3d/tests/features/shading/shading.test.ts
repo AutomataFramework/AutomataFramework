@@ -26,11 +26,11 @@ test('S30 materials and scene overrides round-trip without adding a mode to old 
   expect(effectComponents.material3D.shape.shading.meta()?.['x-automata']).toEqual({ label: 'Shading' })
   for (const shading of modes) {
     const file = { ...brick, shading }
-    expect<unknown>(material.schema.parse(file)).toEqual(file)
+    expect<unknown>(material.schema.parse(file)).toEqual({ ...file, grow: 0, faces: 'front' })
     const component = { material: 'brick', shading }
     expect(effectComponents.material3D.parse(component)).toEqual(component)
   }
-  expect<unknown>(material.schema.parse(brick)).toEqual(brick)
+  expect<unknown>(material.schema.parse(brick)).toEqual({ ...brick, grow: 0, faces: 'front' })
   expect(material.schema.safeParse({ ...brick, shading: 'dark' }).success).toBe(false)
   expect(effectComponents.material3D.safeParse({ material: 'brick', shading: 'dark' }).success).toBe(false)
 })

@@ -1,3 +1,4 @@
+import { growVertex } from '../../geometry/grow.ts'
 import { warp } from '../../geometry/grid.ts'
 import { modulate, paintedInput } from '../../shared/paint.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
@@ -52,13 +53,21 @@ export function pose(
     point?.order,
     splat ? () => restNormal(point?.axes) : undefined,
   )
-  const world = box
+  const placed = box
     ? model.mul(place)
     : model.mul((moved ? vec4(moved.position, 1) : matrix.mul(place)).add(vec4(delta, 0)))
-  const prior =
-    !moved && !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : world
-  const view = projection(context, data)
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(matrix))
+  const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
+  const world = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
+  let prior = world
+  if (!moved && !box && choice.features.includes('HDR')) {
+    const previous = previousModel(draw)
+    const joints = skin('priorRows')
+    prior = growVertex(context, previous.mul(joints).mul(place), () =>
+      mat3(previous).inverse().transpose().mul(mat3(joints)).mul(attribute<'vec3'>('normal', 'vec3')),
+    )
+  }
+  const view = projection(context, data)
   return {
     data,
     box,
@@ -68,7 +77,7 @@ export function pose(
     prior: varying(prior.xyz),
     position: view.mul(world),
     normals,
-    movedNormal: moved ? figureNormals(draw).mul(moved.normal) : undefined,
+    movedNormal,
     transform: view.mul(model).mul(matrix),
   }
 }

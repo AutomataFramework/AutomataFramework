@@ -377,6 +377,13 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       if (source !== family.rain || mode === 'PHYSICAL')
         builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: geometryFlags })
     }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR', 'OCCLUSION']]
+      for (const mode of modes)
+        for (const flags of [[], ['BENT_OCCLUSION']])
+          builds.push({ ...base, sample: [...mode, 'SPECULAR_AA', ...flags] })
+    }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
     for (const { source, targets, geometry, state, variants, sample, mode, flags } of builds)

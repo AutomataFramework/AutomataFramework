@@ -7,6 +7,7 @@ export const laterNotes = {
   fogModel: allLights,
   sunShadow: allLights,
   views: allLights,
+  materialPasses: { plain: 'unread', retro: 'read', physical: 'read' },
   volumetricFog: {
     plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),
     physical: 'read',
@@ -14,6 +15,7 @@ export const laterNotes = {
   },
   fogVolumes: { plain: 'unread', retro: 'read', physical: 'read' },
   lightmapFilter: { plain: 'unread', retro: 'read', physical: 'read' },
+  specularAntiAliasing: { plain: 'unread', retro: 'read', physical: 'read' },
   clouds: { plain: 'unread', retro: 'read', physical: 'read' },
   sky: { plain: 'unread', retro: 'read', physical: 'read' },
   painted: { plain: 'unread', retro: 'read', physical: 'unread' },

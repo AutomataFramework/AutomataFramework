@@ -141,7 +141,7 @@ export function programManager(
     const { key } = program.handle
     const id = pipelineKey(key, targets, geometry)
     const { source, choice, state } = program.entry
-    const parameters = Object.entries(choice.parameters).map(([name, value]) => `${name} ${value}`)
+    const parameters = Object.entries(choice.parameters).map((entry) => entry.join(' '))
     const asked = pipelines.get(id) ?? {
       program,
       entry: { id, ...program.entry, targets, geometry },

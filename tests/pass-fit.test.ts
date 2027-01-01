@@ -34,12 +34,14 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'fogModel',
     'sunShadow',
     'views',
+    'materialPasses',
     'sky',
     'fogVolumes',
     'volumetricFog',
     'clouds',
     'lightmapFilter',
     'detailLevels',
+    'specularAntiAliasing',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',
@@ -95,6 +97,16 @@ for (const look of [plainLook(), createLook(vintage), createLook(modern)])
         })
       }
     })
+
+test('both renderers keep the requested material links for every lighting tier', () => {
+  expect(traceTable.materialPasses).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const materialPasses = { low: 1, medium: 2, high: 3, ultra: 3 }[tier]
+    const requested = { ...qualityPresets[tier], materialPasses }
+    for (const look of [createLook(vintage), createLook(modern)])
+      for (const gpu of [webgpu, webgl2]) expect(look.fit(gpu, requested).passes.materialPasses).toBe(materialPasses)
+  }
+})
 
 for (const [tier, ceiling] of Object.entries({ low: 1, medium: 1, high: 2, ultra: 4 })) {
   test(tier + ' leaves second views off and admits the full budget on both backends', () => {

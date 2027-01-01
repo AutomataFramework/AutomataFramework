@@ -13,14 +13,14 @@ import { sceneOffset } from '../../shaders/physical/forward/layout.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, clearState, type Surface } from '../../render-graph/geometry/surfaces.ts'
-import { linearForward } from '../../render-graph/stages/lighting/lighting.ts'
+import { linearForward } from '../../render-graph/passes/forward.ts'
 import { filmStages } from '../../render-graph/stages/nodes.ts'
 import type { BuiltScene, PassSettings } from '../../index.ts'
 import type { PhysicalSettings } from '../surface/settings.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 import { figures3D } from '../../physical/figures/splats.ts'
-import { cameraFrame3D } from '../../film/post/frame.ts'
+import { cameraFrame3D } from '../surface/frame.ts'
 import { lights3D } from '../../physical/lights/lights.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
 import { poseHistory3D } from '../../physical/vertices/history.ts'
@@ -32,8 +32,7 @@ import { neutral3D } from '../baked-light/atlas.ts'
 import { fogProbes, probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
 import type { Command3D } from '../../physical/vertices/vertices.ts'
 
-export { frameTiming } from '../quality/time.ts'
-export { filmFromLook } from '../../film/post/grade.ts'
+export { filmFromLook } from '../surface/grade.ts'
 export { regionLightmaps } from '../baked-light/atlas.ts'
 export const sources = [forward.sprite, forward.scene, forward.mesh, forward.splat, forward.pond] as const
 
@@ -80,10 +79,11 @@ export function physicalStages(
   orthographic = false,
   edges = false,
   current?: () => FrameLook3D | undefined,
+  screen?: Parameters<typeof filmStages>[2]['screen'],
 ) {
   const weather = surfaceWeather(owner)
   const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
-  const linearSky = passes.hdr || passes.volumetricFog === 'froxel'
+  const linearSky = passes.hdr || (!screen && passes.volumetricFog === 'froxel')
   if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
   const { cache, figure, meshes, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
@@ -150,6 +150,7 @@ export function physicalStages(
   const clear: [number, number, number, number] = [0, 0, 0, 1]
   const view: Parameters<typeof filmStages>[2] = {
     probe,
+    screen,
     samples:
       field?.positions3D.length && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
         ? fogProbes(field)

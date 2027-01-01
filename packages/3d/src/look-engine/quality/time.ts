@@ -38,7 +38,7 @@ export function frameClock3D(
 export function frameTiming(
   film: Parameters<typeof resolutionFeedback>[0] & Pick<NonNullable<Parameters<typeof dynamicResolution>[1]>, 'passes'>,
   options: Parameters<typeof frameClock3D>[1] & Parameters<typeof dynamicResolution>[1],
-  physical: () => boolean,
+  enabled: () => boolean,
 ) {
   let active: QualityLevel = 'medium',
     scale = 1
@@ -49,14 +49,16 @@ export function frameTiming(
   })
 
   return {
-    frameTime,
+    frameTime(milliseconds: number) {
+      if (clock && enabled()) frameTime(milliseconds)
+    },
     activeQuality: () => active,
     scale: () => scale,
     activate(level: QualityLevel, webgpu: boolean, now: () => number) {
       active = level
       scale = 1
       clock = undefined
-      if (!physical()) return
+      if (!enabled()) return
       reset(
         active,
         dynamicResolution(active, {

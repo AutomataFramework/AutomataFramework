@@ -1,3 +1,4 @@
+import { display, linear } from '../../encode/encode.ts'
 import { packLight } from '../../screen/sun.ts'
 import { parallelEye } from '../../shared/view-position.ts'
 import { clipTransform } from '../../shared/slots.ts'
@@ -32,17 +33,20 @@ export const projection = (context: ShaderContext, data: Lighting) =>
 type Fragment = { colour: Triple; alpha: Scalar; normal: Triple; rough: Scalar; point: Triple; prior: Triple }
 export function surfaceResult(context: ShaderContext, data: Lighting, fragment: Fragment) {
   const { draw, film } = data
-  const { colour, alpha, normal, rough, point, prior } = fragment
+  const { colour: light, alpha, normal, rough, point, prior } = fragment
   const eye = data.orthographic ? parallelEye(film, point) : drawEye(draw)
-  const fogged = (fogReader(context) ?? heightFog)(film, colour, eye, point, data.direct)
+  const fogged = (fogReader(context) ?? heightFog)(film, light, eye, point, data.direct)
   if (!context.choice.features.includes('HDR')) {
     const clip = clipTransform(draw).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
     const deband = context.choice.features.includes('DEBAND')
-    return { colour: vec4(gradeFilter.tone(filmRows(context.input), fogged, uv, deband), alpha) }
+    const colour = display(fogged, alpha, (value) => gradeFilter.tone(filmRows(context.input), value, uv, deband))
+    return context.choice.features.includes('SCREEN_NORMAL')
+      ? { colour, outputs: { normal: vec4(normal.mul(0.5).add(0.5), rough) } }
+      : { colour }
   }
   return {
-    colour: vec4(fogged, alpha),
+    colour: linear(fogged, alpha),
     outputs: {
       // An out-of-view history coordinate excludes this pixel from temporal anti-aliasing.
       velocity: context.choice.features.includes('UNLIT')

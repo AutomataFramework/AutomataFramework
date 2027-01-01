@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Post-processing across shading modes
+
+- Set each quality tier's `post` to `screen` for keyed bloom and grading or `film` for exposure, bloom and tone mapping. Retro and painted looks default to screen. Physical looks default to film. Film falls back to screen when a required floating-point target is unavailable.
+
+<!-- Public API: 2a6df00f09035bf93514f47456759f865f60eb5a22d5ce39fc4fc8fb1073878c -->
+
 ### Painted lighting and pass defaults
 
 - Switch shading with `stage.setLook3D({ lighting: 'painted' })`. Set `painted.base`, `shadow`, `lampGain`, `lampFalloff` and `vertexLamps` to tune the light. Retro and painted looks inherit missing passes from Vintage. Physical looks inherit the quality presets.

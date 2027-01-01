@@ -24,6 +24,18 @@ test('frame time follows the live lighting when a vintage look switches in place
   expect(state.scale!()).toBe(scale)
 })
 
+test('film accepts frame samples even when only the retro stages have loaded', async () => {
+  let controls!: LookControls
+  const look = createLook(vintage, { ready: (value) => (controls = value) })
+  const state = await definitionOf(look)!.load({} as RenderType<'owner'>, {} as ViewControls, null)
+  const selection = selectLook3D([look], new Map([[look, state]]), 'vintage')
+  const medium = { ...modern.passes.medium, minimumScale: 0.98 }
+  selection.setLook3D({ gridLines: 0, passes: { ...vintage.passes, medium } })
+  state.activate!('medium', true, () => 0)
+  for (let frame = 0; frame < 4; frame++) controls.frameTime(40)
+  expect(state.scale!()).toBe(0.98)
+})
+
 test('the public options cover both adapters with one clock and lamp list', () => {
   type AdapterKeys = keyof PhysicalLookOptions | keyof RetroOptions
   type SharedKeys = Exclude<AdapterKeys, 'shadows' | 'pointLights' | 'points' | 'now'>

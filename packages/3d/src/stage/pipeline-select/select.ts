@@ -117,7 +117,7 @@ export function selectLook3D(
     quality: () => level,
     wind: () => adaptLook3D(settings, level, lessMotion, files, weather).air.wind,
     qualities() {
-      const tiers = (settings.lighting === 'physical' ? lookPresets.modern : selected.start).passes
+      const tiers = (settings.lighting === 'physical' ? lookPresets.modern : settings).passes
       return (Object.keys(tiers) as QualityLevel[]).filter((tier) => !fit(tiers[tier]).lowered.length)
     },
     current: () => selected.name,

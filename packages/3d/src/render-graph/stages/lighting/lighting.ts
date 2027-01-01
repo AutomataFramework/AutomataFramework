@@ -1,3 +1,4 @@
+import { linearForward } from '../../passes/forward.ts'
 import { scene as sceneShader, mesh as meshShader, splat as splatShader } from '../../../shaders/forward/physical.ts'
 import { sheetBase } from '../../../shaders/shared/cloth.ts'
 import { lightOffset } from '../../../shaders/physical/frame/layout.ts'
@@ -90,17 +91,12 @@ export function clusters(owner: RenderOwner, lights: View['lights'], limit: numb
   }
 }
 
-// The MRT shader writes linear colour alongside normals and velocity, even on an eight-bit target.
-export function linearForward(settings: PassSettings) {
-  const { hdr, contactShadows, antiAliasing, ambientOcclusion } = settings
-  return hdr || contactShadows > 0 || antiAliasing === 'temporal' || ambientOcclusion !== 'off'
-}
-
 export function forwardChoice(settings: PassSettings, source: ShaderSource, shadow = false) {
   const features = ['PHYSICAL']
   if (shadow) features.push('DEPTH_ONLY')
   else {
     if (linearForward(settings)) features.push('HDR')
+    else if (settings.ambientOcclusion !== 'off') features.push('SCREEN_NORMAL')
     if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
       features.push('OCCLUSION')
@@ -287,6 +283,7 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
   targets.add('depth', { format: 'depth24plus' })
   const outputs = ['owner']
   if (hdr || settings.extra) outputs.unshift('velocity', 'normal')
+  else if (settings.ambientOcclusion !== 'off') outputs.unshift('normal')
   for (const name of outputs)
     targets.add(name, {
       format:

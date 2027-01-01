@@ -1,13 +1,18 @@
 import { floatsPerRow } from '../../shaders/shared/layout.ts'
-import { screenOffset } from '../../shaders/retro/screen/layout.ts'
-import { gradeData3D } from '../../scene.ts'
-import type { RetroSettings } from '../../look-engine/grid/settings.ts'
+import { screenOffset } from '../../shaders/screen/layout.ts'
+import { gradeData as gradeData3D, type GradeSettings } from '@automataframework/core'
+import type { Atmosphere } from '../../appearance/types.ts'
 // Row three is the unit view direction, orthogonal to the centred image axes.
 export function gridOffset3D(matrix: Float32Array, width: number, height: number) {
   const shift = (row: number) => [0, 4, 8].reduce((sum, i) => sum + matrix[i + row]! * matrix[i + 3]!, 0)
   return [Math.round((shift(0) * width) / 2), Math.round((-shift(1) * height) / 2)]
 }
-export function screenData3D(settings: RetroSettings, time: number, output: number[], stage = false) {
+export function screenData3D(
+  settings: { grade?: GradeSettings; atmosphere: Atmosphere; bloom: boolean; lessMotion?: boolean },
+  time: number,
+  output: number[],
+  stage = false,
+) {
   const { atmosphere, bloom, lessMotion } = settings
   // An orthographic stage has its own clear colour. A sky behind it would brighten blended cards.
   const { top: zenith, horizon } = stage ? { top: [0, 0, 0], horizon: [0, 0, 0] } : atmosphere.sky

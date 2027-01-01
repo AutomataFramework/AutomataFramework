@@ -9,7 +9,7 @@ import { pondSlots } from '../../../src/shaders/water/slots.ts'
 import { atmosphereSlots, retroLightSlots } from '../../../src/shaders/retro/light/slots.ts'
 import { retroSceneSlots } from '../../../src/shaders/retro/scene/slots.ts'
 import { figureSlots, probeLobes } from '../../../src/shaders/retro/figures/slots.ts'
-import { screenSlots } from '../../../src/shaders/retro/screen/slots.ts'
+import { screenSlots } from '../../../src/shaders/screen/screen-slots.ts'
 
 const rawSlot =
   /\b(?:(?:draw|film|lights|settings)(?:\.element)?\s*\(|matrixAt\s*\(\s*(?:draw|film|lights|settings)\s*,|rows\s*\([^)]*\)\s*\()\s*\d+\s*\)/g

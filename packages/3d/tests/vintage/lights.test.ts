@@ -12,7 +12,7 @@ import { type PointLight } from '../../src/look.ts'
 import { lantern, lampPower } from '../../src/light/lamps.ts'
 import { retroLightRows } from '../../src/shaders/retro/light/layout.ts'
 import { lighting3D, sunMatrix3D } from '../../src/retro/light/sun.ts'
-import { defaultRetroScreen } from '../../src/shaders/retro/screen/screen.ts'
+import { defaultRetroScreen } from '../../src/shaders/screen/screen.ts'
 const origin = { x: 0, y: 0, z: 0 }
 const lamp: PointLight = lantern(origin, 'none', 1000, 2, [1, 0.5, 0])
 function packLights3D(pointLights: PointLight[], focus: typeof origin, time: number, lessMotion = false) {

@@ -1,30 +1,25 @@
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
+import { screenPost } from '../../render-graph/passes/post.ts'
 import { cloudMap } from '../../clouds/shadow.ts'
 import { paintFrame } from '../../painted/settings.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'
-import { lateCards, lateState } from '../../render-graph/late.ts'
+import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
 import { surfaceWeather } from '../../look/weather/uniforms.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
-import { finishScreen } from '../../render-graph/finish.ts'
-import { physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
 import type { PassSettings } from '../../appearance/types.ts'
 import { splatBlend } from '../../figure-draw/splats/buffers.ts'
-import { figureOffset, mapRows, filmLength, filmOffset } from '../../shaders/shared/layout.ts'
+import { figureOffset, mapRows } from '../../shaders/shared/layout.ts'
 import { retroLightRows } from '../../shaders/retro/light/layout.ts'
-import { screenOffset } from '../../shaders/retro/screen/layout.ts'
-import { nativeColour, nativeScreen } from '../../render-graph/geometry/read.ts'
+import { nativeColour } from '../../render-graph/geometry/read.ts'
 import { Scene } from 'three/webgpu'
-import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
+import { setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment as sceneEnvironment } from '../grid/grid.ts'
 import type { BuiltScene } from '../../draw/list.ts'
 import { passes3D, prepareMaterial3D } from '../../retro/figures/order.ts'
-import { screenData3D, gridOffset3D } from '../../retro/screen/screen.ts'
 import { environmentFlag, lighting3D, resolution } from '../../retro/light/sun.ts'
 import type { RetroSettings } from '../grid/settings.ts'
-import { retroScreen, defaultRetroScreen } from '../../shaders/retro/screen/screen.ts'
-import { screenNode } from '../../render-graph/passes/screen.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
 import type { Command3D } from '../../retro/scene/scene.ts'
@@ -44,12 +39,19 @@ export function retroStages(
   gridLines = 0,
   current?: () => FrameLook3D | undefined,
   pixelGrid?: Float32Array,
+  destination?: {
+    outputs: string[]
+    bindings: Record<string, Float32Array>
+    features: string[]
+    linear: string[]
+    update(frame: import('../../render-graph/types.ts').FrameView3D, sun: Float32Array): Float32Array<ArrayBuffer>
+    finish(nodes: RenderNode[], late: Scene): RenderNode[]
+  },
 ): RenderNode[] {
   const clouds = passes && passes.clouds !== 'off' ? cloudMap(owner) : undefined
   const weather = surfaceWeather(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
-  const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
   const cache = surfaceCache(owner, false)
   const meshes = scene?.meshes ?? []
   const environment = sceneEnvironment(meshes, settings)
@@ -69,88 +71,22 @@ export function retroStages(
   const pools = [opaque, transparent, shadows, cards]
   const size = { width: resolution, height: resolution }
   targets.add('shadow', { format: 'depth24plus', size })
-  targets.add('colour', { format: 'rgba8unorm', filter: 'linear' })
+  targets.add('colour', { format: destination && passes?.hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
   targets.add('owner', { format: 'rgba8unorm' })
-  targets.add('screen', {
-    format: 'rgba8unorm',
-    size: { width: screenSize.width, height: screenSize.height },
-  })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
-  const features = settings.grade?.deband ? ['DEBAND'] : []
-  // Fixed and scaled grids need the same one-sided depth normals at their edges.
-  const gridFeatures = gridLines ? ['LINE_DISTANCE'] : []
-  const scaled = passes?.lineDistance ? gridFeatures : []
-  features.push(...scaled)
-  const screen = new Float32Array(36)
-  const ambient = passes?.ambientOcclusion ?? 'off'
-  const film = new Float32Array(filmLength * 4)
-  const scale = ambient === 'half' ? 0.5 : 1
-  const gridSizes = gridLines && (settings.edges || ambient !== 'off') ? new Float32Array(4) : undefined
-  const sizes = gridSizes ? { grid: gridSizes } : {}
-  const picture = settings.edges || ambient !== 'off' ? 'finished' : 'colour'
-  const finish: RenderNode[] = []
-  if (ambient !== 'off') {
-    targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
-    finish.push(
-      screenNode({
-        name: 'ambient-occlusion',
-        source: physicalOcclusion,
-        output: 'occlusion',
-        inputs: { depth: 'depth', film, ...sizes },
-        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...gridFeatures] : gridFeatures },
-      }),
-    )
-  }
-  if (picture === 'finished') {
-    targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
-    finish.push(
-      screenNode(
-        finishScreen(
-          'colour',
-          film,
-          settings.edges,
-          passes?.outlineSeams,
-          ambient !== 'off',
-          scaled.length ? gridSizes : undefined,
-        ),
-      ),
-    )
-  }
-  nativeColour.set(owner, async (phase) => {
-    const { width, height } = targets
-    const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
-    const pass = screenPass(renderer)
-    const values = screen.slice()
-    values[screenOffset.bloomMode] = -1
-    values.set([width, height], screenOffset.outputSize)
-    try {
-      pass.draw(owner.programs.program(defaultRetroScreen, { features }), output.target, {
-        picture: targets.get(phase === 'postSolid' ? 'colour' : picture),
-        owners: targets.get('owner'),
-        settings: values.subarray(0, screenOffset.film),
-        film: values.subarray(screenOffset.film),
-      })
-      return await owner.read(output.texture)
-    } finally {
-      pass.destroy()
-      output.destroy()
-    }
-  })
+  const screen = destination ? undefined : screenPost(owner, settings, passes, orthographic, gridLines, late, viewport)
+  const outputs = destination?.outputs ?? ['owner']
   const shadow: RenderNode = {
     name: 'shadow',
     reads: [],
     writes: ['shadow'],
-    update({ draws, camera, width, height, photo }) {
+    update(frame) {
+      const { camera, width, height, photo } = frame
+      let { draws } = frame
       pixelGrid?.set([width, height])
       viewport[2] = width
       viewport[3] = height
-      if (finish.length) {
-        const { x, y, z } = camera.position3D
-        gridSizes?.set([width, height, Math.round(width * scale), Math.round(height * scale)])
-        film.set([x, y, z], filmOffset.eye)
-        film.set(draws.projection, filmOffset.projection)
-      }
       vertexLightRequested.delete(draws)
       cache.begin()
       for (const pool of pools) pool.begin()
@@ -165,6 +101,10 @@ export function retroStages(
       )
       const lights = lighting3D(settings, camera.target3D, time)
       const sun = retroLightRows.sunDirectionStrength
+      if (destination) {
+        const matrix = destination.update(frame, lights.subarray(sun.x, sun.x + 4))
+        draws = { ...draws, projection: matrix }
+      }
       clouds?.update(
         settings.atmosphere,
         { x: lights[sun.x]!, y: lights[sun.y]!, z: lights[sun.z]! },
@@ -198,6 +138,7 @@ export function retroStages(
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
           ...inputs,
+          ...destination?.bindings,
           ...(painted && { paintControls: painted }),
           ...(pixelGrid && { pixelGrid }),
           draw,
@@ -209,7 +150,13 @@ export function retroStages(
         for (const cull of paneSides(!after && source === sceneShader && draw[mapRows.transmission.x]! > 0)) {
           const program = owner.programs.program(
             source,
-            { features: ['RETRO', ...surfaceFeatures] },
+            {
+              features: [
+                'RETRO',
+                ...surfaceFeatures,
+                ...(destination ? (after || command.blend ? destination.linear : destination.features) : []),
+              ],
+            },
             after
               ? lateState
               : surfaceFeatures.includes('SORTED')
@@ -264,13 +211,13 @@ export function retroStages(
       pass.finish(submit)
       pass.late((command) => submit(command, true))
       for (const pool of pools) pool.finish()
-      const stage = camera.projection.type === 'orthographic'
-      const offset = gridOffset3D(draws.projection, width, height)
-      const data = screenData3D(settings, time, [screenSize.width, screenSize.height, ...offset], stage)
-      for (let channel = 0; channel < 3; channel++) clearColour[channel] = stage ? draws.solid.background[channel]! : 0
-      screen.set(data.subarray(0, 36))
-      screen[screenOffset.gridWidth] = width
-      screen[screenOffset.gridHeight] = height
+      const background = orthographic
+        ? draws.solid.background
+        : destination
+          ? settings.atmosphere.sky.horizon
+          : [0, 0, 0]
+      for (let channel = 0; channel < 3; channel++) clearColour[channel] = background[channel]!
+      screen?.update(frame, time)
     },
     build: (context) =>
       context.scene({
@@ -288,38 +235,25 @@ export function retroStages(
       cache.destroy()
     },
   }
-  return [
+  const nodes: RenderNode[] = [
     shadow,
     {
       name: 'forward',
       reads: ['shadow'],
-      writes: ['colour', 'owner', 'depth'],
+      writes: ['colour', ...outputs, 'depth'],
       build(context) {
         const result = context.scene({
           name: 'forward',
           scene: solid,
           viewport,
           draws: 'solid',
-          outputs: ['owner'],
+          outputs,
           clear: clearColour,
         })
         context.scene({ name: 'clear', scene: clear, draws: 'clear', viewport })
         return result
       },
     },
-    ...finish,
-    lateCards(finish.at(-1)?.name ?? 'forward', picture, late, undefined, viewport),
-    screenNode({
-      name: 'screen',
-      source: passes?.bloomKeys ? retroScreen(passes.bloomKeys) : defaultRetroScreen,
-      choice: { features },
-      output: 'screen',
-      inputs: {
-        picture,
-        owners: 'owner',
-        settings: screen.subarray(0, screenOffset.film),
-        film: screen.subarray(screenOffset.film),
-      },
-    }),
   ]
+  return destination ? destination.finish(nodes, late) : [...nodes, ...screen!.nodes]
 }

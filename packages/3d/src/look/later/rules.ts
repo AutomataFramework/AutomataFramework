@@ -9,7 +9,8 @@ export type MissingInput = { node: string; input?: string; reason?: string }
 type Note = 'read' | 'unread' | { omitted: MissingInput; unread: boolean }
 type Rule = Note | ((passes: PassSettings, defaults?: PassSettings) => Note)
 type Row = Record<'plain' | 'retro' | 'physical', Rule>
-const temporal: Rule = (passes) => (passes.antiAliasing === 'temporal' ? 'read' : 'unread')
+const post = (rule: Rule): Row => ({ plain: 'read', retro: rule, physical: rule })
+const film = post((passes) => (passes.post === 'film' ? 'read' : 'unread'))
 const water: Rule = (passes) => (passes.refraction ? 'read' : 'unread')
 
 export const traceTable: Record<Setting, Row> = {
@@ -35,30 +36,27 @@ export const traceTable: Record<Setting, Row> = {
   skyCubeSize: { plain: 'read', retro: 'unread', physical: 'read' },
   lightFieldCoefficients: { plain: 'read', retro: 'unread', physical: 'read' },
   ambientOcclusion: allLights,
-  contactShadows: {
-    plain: 'read',
-    retro: (passes, defaults) =>
-      !defaults || passes.contactShadows
+  contactShadows: post((passes, defaults) =>
+    passes.post === 'screen' && (!defaults || passes.contactShadows)
+      ? { omitted: { node: 'contact-shadows', reason: 'Contact shadows need the film sun term.' }, unread: false }
+      : 'read',
+  ),
+  bloom: allLights,
+  antiAliasing: post((passes) =>
+    passes.post === 'film'
+      ? 'read'
+      : passes.antiAliasing === 'temporal'
         ? {
             omitted: {
-              node: 'contact-shadows',
-              reason: 'Needs the sun term, which the retro forward pass alone holds.',
+              node: 'temporal-aa',
+              input: 'velocity',
+              reason: 'Temporal anti-aliasing needs the film velocity target.',
             },
-            unread: false,
+            unread: true,
           }
-        : 'read',
-    physical: 'read',
-  },
-  bloom: allLights,
-  antiAliasing: {
-    plain: 'read',
-    retro: (passes, defaults) =>
-      passes.antiAliasing === 'temporal' && defaults?.antiAliasing !== 'temporal'
-        ? { omitted: { node: 'temporal-aa', input: 'velocity' }, unread: true }
         : 'unread',
-    physical: 'read',
-  },
-  hdr: { plain: 'read', retro: 'unread', physical: 'read' },
+  ),
+  hdr: film,
   refraction: {
     plain: 'read',
     retro: (passes, defaults) =>
@@ -74,22 +72,17 @@ export const traceTable: Record<Setting, Row> = {
     retro: 'unread',
     physical: (passes) => (passes.ambientOcclusion === 'off' ? 'unread' : 'read'),
   },
-  exposure: {
-    plain: 'read',
-    retro: 'unread',
-    physical: (passes) =>
-      !passes.bloom && passes.exposure === 'bloom-histogram'
+  exposure: post((passes) =>
+    passes.post === 'screen'
+      ? 'unread'
+      : !passes.bloom && passes.exposure === 'bloom-histogram'
         ? { omitted: { node: 'histogram', input: 'bloom-down-1' }, unread: false }
         : 'read',
-  },
-  jitter: { plain: 'read', retro: 'unread', physical: temporal },
+  ),
+  jitter: film,
   splatSky: { plain: 'read', retro: 'unread', physical: 'read' },
-  toneMap: { plain: 'read', retro: 'unread', physical: 'read' },
+  toneMap: film,
   pixelRatio: allLights,
   resolutionScale: allLights,
-  minimumScale: {
-    plain: 'read',
-    retro: 'unread',
-    physical: (passes) => (passes.resolutionScale === 'dynamic' ? 'read' : 'unread'),
-  },
+  minimumScale: film,
 }

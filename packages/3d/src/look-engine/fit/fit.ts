@@ -1,4 +1,4 @@
-import { laterDefaults, fitLater } from '../../appearance/later/passes.ts'
+import { laterDefaults, fitLater, floatTargets } from '../../appearance/later/passes.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
 import type { RenderType } from '@automataframework/core'
 import type { PassSettings } from '../../appearance/types.ts'
@@ -7,11 +7,26 @@ import type { LookFeatures } from '../features/features.ts'
 
 export function fit(gpu: RenderType<'gpu'>, passes: PassSettings, shading: LookFeatures['shading']) {
   const result = fitLater(gpu, passes)
-  if (shading !== 'physical' || gpu.api === 'webgpu') return result
   const { passes: fitted } = result
   const lowered: LoweredPass[] = [...result.lowered]
+  // WebGL2 physical lighting already selects the eight-bit Low presenter.
+  if (shading !== 'physical' || gpu.api === 'webgpu') {
+    const needsFloat =
+      passes.hdr || passes.antiAliasing === 'temporal' || passes.contactShadows || passes.exposure === 'reduction'
+    if (passes.post === 'film' && needsFloat && !floatTargets(gpu)) {
+      fitted.post = 'screen'
+      lowered.push({
+        pass: 'post',
+        from: 'film',
+        to: 'screen',
+        reason: gpu.name + ' lacks floating-point render targets for film.',
+      })
+    }
+    return { passes: fitted, lowered }
+  }
   for (const pass of Object.keys(qualityPresets.low) as (keyof typeof passes)[]) {
     if (Object.hasOwn(laterDefaults, pass)) continue
+    if (pass === 'bloom' && passes.post === 'screen') continue
     if (pass === 'outlineSeams' || pass === 'bloomKeys') continue
     if (pass === 'lineDistance' || pass === 'lineScale') continue
     if (pass === 'pixelRatio' || pass === 'resolutionScale' || pass === 'minimumScale') continue

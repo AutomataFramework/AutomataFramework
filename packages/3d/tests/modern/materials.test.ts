@@ -10,7 +10,7 @@ import { loadStockTextures } from '../../src/look/textures.ts'
 import { contactPool, type PhysicalMaterial } from '../../src/look.ts'
 import { lights3D } from '../../src/physical/lights/lights.ts'
 import { stockMaterial } from '../../src/look/stock.ts'
-import { mapRows } from '../../src/shaders/shared/layout.ts'
+import { filmOffset, mapRows } from '../../src/shaders/shared/layout.ts'
 import { surfaceMaps } from '../../src/render-graph/geometry/maps.ts'
 import { mip3D } from '../../src/draw/load/mips.ts'
 import { tintedPicture } from '../../src/physical/materials/file.ts'
@@ -18,7 +18,7 @@ import { sceneCommands3D } from '../../src/physical/surface/scene.ts'
 import { neutral3D as white3D } from '../../src/look-engine/baked-light/atlas.ts'
 import { sky3D, sunlight3D } from '../../src/sky/gradient/sky.ts'
 import { bloomLimit3D } from '../../src/film/post/chain.ts'
-import { cameraFrame3D } from '../../src/film/post/frame.ts'
+import { cameraFrame3D } from '../../src/look-engine/surface/frame.ts'
 const origin = { x: 0, y: 0, z: 0 }
 for (const name of ['brick', 'cobble', 'stone', 'plaster', 'wood', 'slate', 'iron', 'brass'] as const)
   test(name + ' has filtered colour, tangent normals and roughness across both repeat axes', async () => {
@@ -52,6 +52,14 @@ for (const name of ['brick', 'cobble', 'stone', 'plaster', 'wood', 'slate', 'iro
       expect(energy / (2 * count * variance)).toBeLessThan(1)
     }
   })
+test('metered film uses the exposure texture instead of the fixed atmosphere value', () => {
+  const settings = { film: films.night }
+  const response = (metered: boolean) =>
+    cameraFrame3D(settings, qualityPresets.medium, 640, 360, metered)(new Float32Array(16), origin)
+  expect(response(true).data[filmOffset.hasFixedExposure]).toBe(0)
+  expect(response(false).data[filmOffset.hasFixedExposure]).toBe(1)
+})
+
 test('the camera and the two lamp classes follow the same five moods across tiers', () => {
   const gains = []
   for (const name of Object.keys(films) as (keyof typeof films)[]) {

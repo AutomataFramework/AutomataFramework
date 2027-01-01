@@ -30,9 +30,13 @@ test('a new pass without a row names the uncovered key and lighting model', () =
 
 const contactShadows = {
   node: 'contact-shadows',
-  reason: 'Needs the sun term, which the retro forward pass alone holds.',
+  reason: 'Contact shadows need the film sun term.',
 }
-const antiAliasing = { node: 'temporal-aa', input: 'velocity' }
+const antiAliasing = {
+  node: 'temporal-aa',
+  input: 'velocity',
+  reason: 'Temporal anti-aliasing needs the film velocity target.',
+}
 const refraction = { node: 'clear-and-water', input: 'shadows' }
 
 test('each preset and tier keeps its ordered trace, with lights read by retro', () => {
@@ -93,7 +97,7 @@ test('only changed retro omissions reach the stage and authored notes name each 
     antiAliasing: 'temporal',
     refraction: true,
   } as const
-  expect(passNotes3D(look, { ...qualityPresets.low, ...low, antiAliasing: 'temporal' }).omitted).toEqual({
+  expect(passNotes3D(look, { ...look.passes.low, ...low, antiAliasing: 'temporal' }).omitted).toEqual({
     contactShadows,
     antiAliasing,
     refraction,
@@ -103,7 +107,7 @@ test('only changed retro omissions reach the stage and authored notes name each 
     'splatSky is unread.',
     'toneMap is unread.',
     'passes.low.contactShadows: omitted contact-shadows. ' + contactShadows.reason,
-    'passes.low.antiAliasing: omitted temporal-aa (missing input "velocity").',
+    'passes.low.antiAliasing: omitted temporal-aa. Temporal anti-aliasing needs the film velocity target.',
     'passes.low.antiAliasing is unread.',
     'passes.low.refraction: omitted clear-and-water (missing input "shadows").',
     'passes.low.refraction is unread.',
@@ -116,12 +120,11 @@ test('physical notes keep conditional settings in order and report the missing b
   const look = { ...lookPresets.modern, edges: true, ditherFades: false, jitter: true }
   const low = { exposure: 'bloom-histogram' as const, resolutionScale: 0.75 }
   expect(passNotes3D(look, { ...qualityPresets.low, ...low })).toEqual({
-    unread: ['ditherFades', 'caustics', 'waves', 'specularOcclusion', 'jitter', 'minimumScale'],
+    unread: ['ditherFades', 'caustics', 'waves', 'specularOcclusion'],
     omitted: { exposure: { node: 'histogram', input: 'bloom-down-1' } },
   })
   expect(lookNotes({ ...look, passes: { low } })).toEqual([
     'ditherFades is unread.',
-    'jitter is unread.',
     'passes.low.exposure: omitted histogram (missing input "bloom-down-1").',
   ])
 })
@@ -132,8 +135,7 @@ test('a fixed grid marks each scale once, including for plain and custom lightin
     for (const resolutionScale of ['dynamic', 0.75] as const) {
       const passes = { ...qualityPresets.low, resolutionScale }
       const scales = passNotes3D(look, passes).unread.filter((key) => key.endsWith('Scale'))
-      const minimumFirst = lighting === 'retro' || (lighting === 'physical' && resolutionScale !== 'dynamic')
-      expect(scales).toEqual(minimumFirst ? ['minimumScale', 'resolutionScale'] : ['resolutionScale', 'minimumScale'])
+      expect(scales).toEqual(['resolutionScale', 'minimumScale'])
     }
   }
 })
@@ -142,7 +144,7 @@ test('retro keeps supplied pass order, while plain and custom lighting accept th
   const settings = { ...lookPresets.modern, jitter: true, splatSky: 0.5 }
   const reversed = Object.fromEntries(Object.entries(qualityPresets.high).toReversed())
   const mixed = { ...reversed, ...qualityPresets.high }
-  const retro = passNotes3D({ ...settings, lighting: 'retro' }, mixed)
+  const retro = passNotes3D({ ...settings, lighting: 'retro' }, { ...mixed, post: 'screen' })
   expect(retro.unread.slice(0, 4)).toEqual(['minimumScale', 'exposure', 'waves', 'caustics'])
   expect(retro.unread.slice(-3)).toEqual(['jitter', 'splatSky', 'toneMap'])
   for (const lighting of ['plain', 'custom'])
@@ -160,4 +162,18 @@ test('contact steps are discrete and independent of ambient occlusion', () => {
   }
   for (const steps of [-1, 1, 4.5, 32])
     expect(passSchema.safeParse({ low: { contactShadows: steps } }).success).toBe(false)
+})
+
+test('the post destination determines the film inputs under every shading mode', () => {
+  for (const lighting of ['retro', 'painted', 'physical']) {
+    const look = { ...lookPresets.modern, lighting, jitter: true }
+    for (const post of ['film', 'screen'] as const) {
+      const notes = passNotes3D(look, { ...qualityPresets.high, post })
+      for (const key of ['hdr', 'exposure', 'toneMap', 'jitter', 'minimumScale'])
+        expect(notes.unread.includes(key), lighting + '/' + post + '/' + key).toBe(post === 'screen')
+      for (const key of ['post', 'sunShadow', 'fogModel']) expect(notes.unread).not.toContain(key)
+      expect(notes.omitted.contactShadows).toEqual(post === 'screen' ? contactShadows : undefined)
+      expect(notes.omitted.antiAliasing).toEqual(post === 'screen' ? antiAliasing : undefined)
+    }
+  }
 })

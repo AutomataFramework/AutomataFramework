@@ -1,3 +1,7 @@
+import { peak } from '../../encode/retro.ts'
+import { velocity } from '../../encode/encode.ts'
+import { packLight } from '../../screen/sun.ts'
+import type { ShaderContext } from '@automataframework/core/render'
 import { retroPointLimit } from './layout.ts'
 import { contactLimit } from '../../shared/layout.ts'
 import { atmosphereSlots } from './slots.ts'
@@ -25,23 +29,19 @@ import type { TextureNode } from 'three/webgpu'
 import { blocked } from './environment.ts'
 import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 
-export const peak = (colour: Triple) => colour.r.max(colour.g).max(colour.b)
+export { peak, encodeRetro, retroGrade } from '../../encode/retro.ts'
 export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
 
-export const retroGrade = Fn(([input, world, eye, horizon, warm]: [Triple, Triple, Triple, Row, Scalar]) => {
-  const haze = length(eye.sub(world)).sub(1.5).max(0).mul(horizon.w.negate()).exp().oneMinus()
-  const cool = input.mul(vec3(0.73, 0.86, 1.24)).add(vec3(0.012, 0.014, 0.06))
-  const adjusted = mix(cool, input.mul(vec3(1.1, 1.045, 0.88)), smoothstep(0.065, 0.39, input.r))
-  const colour = mix(warm.greaterThan(0).select(adjusted, input), horizon.rgb, haze).toVar()
-  const top = peak(colour).toVar(),
-    shoulder = top.sub(0.85).max(0).toVar()
-  return colour.mul(
-    shoulder
-      .mul(shoulder)
-      .div(shoulder.add(0.145).mul(top.max(0.001)))
-      .oneMinus(),
-  )
-})
+export function filmOutputs(context: ShaderContext, data: Lighting, point: Triple, axis: Triple) {
+  const motion = context.choice.features.includes('FILM_VELOCITY') ? { velocity: velocity(context, point) } : {}
+  if (!context.choice.features.includes('FILM_NORMAL')) return motion
+  const normal = unitDirection(axis)
+  const rough = float(context.choice.features.includes('UNLIT') ? 0 : 1)
+  return {
+    ...motion,
+    normal: data.share ? packLight(normal, rough, data.share, vec3(1)) : vec4(normal.mul(0.5).add(0.5), rough),
+  }
+}
 
 const lampCurve = (hardCones: boolean, exponent?: Scalar) =>
   Fn(([delta, radius, cone, normal, knee]: [Triple, Scalar, Row, Triple, Scalar]) => {
@@ -182,6 +182,7 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
     const shade = contactShade(lights, world, normal)
     const daylight = ambient.mul(tint.w).add(direct)
     const total = daylight.add(data.lamps ?? pointLights(data, world, normal))
+    data.share?.assign(direct.div(total.max(vec3(0.000001))))
     return total.mul(shade)
   })()
 export const skyLight = Fn(([sky, tint]: [Triple, Triple]) => {

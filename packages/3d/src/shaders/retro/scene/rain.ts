@@ -1,3 +1,4 @@
+import { linear } from '../../encode/encode.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { retroLightSlots } from '../light/slots.ts'
 import { rainEyeTime } from './slots.ts'
@@ -21,7 +22,7 @@ export const rainOpacity = (tip: Scalar, depth: Scalar) =>
 export const buildRetroRain: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: [],
   inputs: drawInputs,
-  build({ input }) {
+  build({ input, choice }) {
     const draw = rows(input, 'draw'),
       lights = retroLightSlots(rows(input, 'lights'))
     const corner = attribute<'vec3'>('position', 'vec3').xy.mul(0.5)
@@ -35,7 +36,10 @@ export const buildRetroRain: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       position,
       colour: Fn(() => {
         Discard(sheltered(recordAt(input('environment') as TextureNode), lights.hasEnvironment, place))
-        return vec4(0.63, 0.82, 1, opacity)
+        const colour = vec3(0.63, 0.82, 1)
+        return choice.features.includes('FILM_LINEAR')
+          ? linear(colour.mul(colour), opacity)
+          : vec4(0.63, 0.82, 1, opacity)
       })(),
     }
   },

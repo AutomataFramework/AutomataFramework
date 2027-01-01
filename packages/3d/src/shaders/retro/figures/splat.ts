@@ -1,3 +1,4 @@
+import { filmOutputs } from '../light/light.ts'
 import { paintInput, vertexLighting } from '../../painted/light.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { figureTint } from '../../shared/slots.ts'
@@ -30,6 +31,7 @@ export const buildRetroSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'
     const tint = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
     return {
       position,
+      outputs: filmOutputs(context, data, world, axis),
       colour: Fn(() => {
         const finish = splatColour(local, tint.a, filter, mask, point?.sorted)
         if (depthOnly) return vec4(0)

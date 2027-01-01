@@ -19,7 +19,7 @@ export { tierFor, tierBudgets } from './look-engine/quality/table.ts'
 export { dynamicResolution, resolutionFeedback } from './look-engine/quality/scale.ts'
 export { gpuTiming } from './look-engine/quality/timing.ts'
 export { ev100, referenceEV } from './look-engine/quality/meter.ts'
-export type { Film } from './film/post/grade.ts'
+export type { Film } from './look-engine/surface/grade.ts'
 export type { HeightFog } from './physical/vertices/fog.ts'
 export type { PhysicalMaterial, PointLight, Sun, ContactPool, Water, ExposureArea }
 
@@ -54,7 +54,7 @@ export type LookOptions = {
   log?: (step: string) => void
 }
 
-/** Controls the open view. Retro looks ignore frame time samples. */
+/** Controls the open view. Film and physical rendering accept frame time samples. */
 export type LookControls = ViewControls & {
   update(changes: LookOptions): Promise<void>
   frameTime: (milliseconds: number) => void
@@ -113,7 +113,7 @@ export function createLook(preset: LookSettings = modern, options: LookOptions =
               : { retro: retroOptions(changes) },
         ),
       frameTime: (milliseconds) => {
-        if (state.lighting === 'physical') state.frameTime?.(milliseconds)
+        state.frameTime?.(milliseconds)
       },
     })
     return state

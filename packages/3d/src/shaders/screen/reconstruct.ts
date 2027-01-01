@@ -1,8 +1,8 @@
-import type { ScreenSettings } from './slots.ts'
+import type { ScreenSettings } from './screen-slots.ts'
 import { Fn, float, int, ivec2, mix, smoothstep, textureLoad, textureSize, vec2, vec3 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import { unpackOwnerNode } from '@automataframework/core/render'
-import type { Pair, Row, Scalar, Triple } from '../light/inputs.ts'
+import type { Pair, Row, Scalar, Triple } from '../shared/records.ts'
 
 const weather = Fn(([colour, row, height, id, sky, horizon]: [Row, Scalar, Scalar, Scalar, Row, Triple]) => {
   const top = sky.w.lessThan(0).select(0.165, 0.42)

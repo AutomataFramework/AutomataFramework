@@ -1,4 +1,4 @@
-import { filmOffset } from '../../shaders/physical/frame/layout.ts'
+import { filmOffset } from '../../shaders/shared/layout.ts'
 export function halton3D(index: number, base: number) {
   let value = 0,
     weight = 1

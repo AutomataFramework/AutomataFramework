@@ -4,12 +4,26 @@ import { z } from 'zod'
 export type LaterPasses = {
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
   views: number
+  /** Selects keyed screen grading or the film post-processing chain. */
+  post: 'screen' | 'film'
+  /** Distance haze or height-dependent extinction. */
+  fogModel: 'distance' | 'height'
+  /** Directional shadow projection. */
+  sunShadow: 'off' | 'map' | 'cascades'
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
   clouds: 'off' | 'layer' | 'volume'
 }
 
-export const laterDefaults: LaterPasses = { views: 0, sky: 'gradient', volumetricFog: 'off', clouds: 'off' }
+export const laterDefaults: LaterPasses = {
+  post: 'film',
+  fogModel: 'height',
+  sunShadow: 'cascades',
+  views: 0,
+  sky: 'gradient',
+  volumetricFog: 'off',
+  clouds: 'off',
+}
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
@@ -20,6 +34,9 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'layer'])
         : z.enum(['off', 'layer', 'volume'])
   return {
+    post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
+    fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
+    sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
     views: field(z.int().min(0).max(ceilings[tier]).default(laterDefaults.views), {
       label: 'Second views',
       unit: 'count',
@@ -35,13 +52,15 @@ export function laterFields(tier: QualityLevel) {
 }
 
 type Capability = (gpu: RenderType<'gpu'>) => boolean
+export const floatTargets: Capability = (gpu) =>
+  gpu.api === 'webgpu' || gpu.features.has('EXT_color_buffer_float') || gpu.features.has('EXT_color_buffer_half_float')
 const supported: Record<keyof LaterPasses, Capability> = {
+  post: () => true,
+  fogModel: () => true,
+  sunShadow: () => true,
   volumetricFog: (gpu) => gpu.api === 'webgpu',
   clouds: (gpu) => gpu.api === 'webgpu',
-  sky: (gpu) =>
-    gpu.api === 'webgpu' ||
-    gpu.features.has('EXT_color_buffer_float') ||
-    gpu.features.has('EXT_color_buffer_half_float'),
+  sky: floatTargets,
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
 }
 

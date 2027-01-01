@@ -22,12 +22,18 @@
   ],
   "passes": {
     "low": {
+      "post": "screen",
+      "fogModel": "distance",
+      "sunShadow": "map",
       "bloom": 0,
       "antiAliasing": "off",
       "waves": 0,
       "exposure": "off"
     },
     "medium": {
+      "post": "screen",
+      "fogModel": "distance",
+      "sunShadow": "map",
       "clusteredLights": false,
       "bloom": 0,
       "antiAliasing": "off",
@@ -37,6 +43,9 @@
       "exposure": "off"
     },
     "high": {
+      "post": "screen",
+      "fogModel": "distance",
+      "sunShadow": "map",
       "localShadows": 0,
       "clusteredLights": false,
       "contactShadows": 0,
@@ -50,6 +59,9 @@
       "exposure": "off"
     },
     "ultra": {
+      "post": "screen",
+      "fogModel": "distance",
+      "sunShadow": "map",
       "localShadows": 0,
       "clusteredLights": false,
       "contactShadows": 0,

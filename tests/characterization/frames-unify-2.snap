@@ -322,5 +322,55 @@
       ],
       "replaces": "4895796bd0d797b2c4d5aae7e9bc78081f532f2f4913d965514e60cff0e86d9d"
     }
+  },
+  "mixes": {
+    "webgpu/post-board/retro-film": {
+      "status": "provisional",
+      "unit": "U2b",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6d4767ae523a1bdb9c70b87c0fc82ed29bc054dc41589cbe541fbbaad9f02b5e"
+    },
+    "webgpu/post-board/physical-screen": {
+      "status": "provisional",
+      "unit": "U2b",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "8c458d4cf0df654cf7da23154d68fdd37e284ceb7599122b25fbd98576e84543"
+    },
+    "webgpu/post-board/painted-film": {
+      "status": "provisional",
+      "unit": "U2b",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6ee71a1e08f8c6cd9461008009c69ae82fdb48158a658d983e4cc0007e677e09"
+    },
+    "webgl2/post-board/retro-film": {
+      "status": "provisional",
+      "unit": "U2b",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "cacf43daab1243dde8558c8366942f0163584762381643cb5c99703b84b3ee09"
+    },
+    "webgl2/post-board/physical-screen": {
+      "status": "provisional",
+      "unit": "U2b",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "7c824c3a07f45428657650b70918716dfcdbc2c40787941cf6a04eea3da05ee2"
+    },
+    "webgl2/post-board/painted-film": {
+      "status": "provisional",
+      "unit": "U2b",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "2ed3dd8ce080e70bb096dc402a910d51d75728d4cdaeed44781c9285d25ff52f"
+    }
   }
 }

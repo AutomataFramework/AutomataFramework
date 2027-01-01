@@ -30,7 +30,7 @@ import type { TextureNode } from 'three/webgpu'
 import { bayerThreshold, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import { parallelEye } from '../../shared/view-position.ts'
 import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
-import { skyLight, peak, retroGrade } from '../light/light.ts'
+import { skyLight, peak, encodeRetro, filmOutputs } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface } from './finish.ts'
 import { mappedSurface, wornColour } from '../../surface/tint.ts'
@@ -55,7 +55,8 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const eye = choice.features.includes('ORTHOGRAPHIC')
     ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world)
     : undefined
-  const grade = (lit: Triple) => retroGrade(lit, world, eye ?? air.eye, air.fog, air.lowSun)
+  const grade = (lit: Triple, alpha: Row['a']) =>
+    encodeRetro(data, lit, alpha, world, eye ?? air.eye, air.fog, air.lowSun)
   const settings = vertexLighting(data, choice.features, place, rawNormal)
   const corners = cornerOcclusion(choice.features)
   if (corners && settings.paint) settings.paint = settings.paint.mul(corners)
@@ -65,10 +66,11 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   if (decal)
     return {
       position: snap(position, context),
+      outputs: filmOutputs(context, data, world, axis),
       colour: Fn(() => {
         const ink = picture.sample(vec2(uv.x, uv.y.oneMinus())).toVar()
         Discard(ink.a.lessThan(0.08).or(back))
-        return vec4(grade(ink.rgb.mul(lighting(axis))), ink.a.mul(sceneDraw.opacity))
+        return grade(ink.rgb.mul(lighting(axis)), ink.a.mul(sceneDraw.opacity))
       })(),
     }
   // Two records per vertex keep the tangent and material outside the common mesh layout.
@@ -78,6 +80,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     info = varying(read(index.add(1))).setInterpolation('flat')
   return {
     position: snap(position, context),
+    outputs: filmOutputs(context, data, world, axis),
     colour: Fn(() => {
       const maps = mappedSurface(input, draw, uv, axis, tangent)
       const metal = sceneDraw.metallic
@@ -142,11 +145,11 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       If(properties.z.greaterThan(0), () => {
         // Keep the hue of the light when its brightest channel exceeds the display range.
         const emission = sceneDraw.colour.mul(properties.z).add(base.mul(irradiance).mul(properties.y)).toVar()
-        lit.assign(emission.div(peak(emission).max(1)))
+        lit.assign(data.linear ? emission : emission.div(peak(emission).max(1)))
       })
       Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)).or(back.and(sceneDraw.opacity.equal(1))))
       const finish = finishSurface(data, lit, world, normal, uv, transmission, wet.w, view).toVar()
-      return vec4(grade(finish.rgb), finish.a)
+      return grade(finish.rgb, finish.a)
     })(),
   }
 }

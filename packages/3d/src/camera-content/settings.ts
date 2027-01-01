@@ -4,9 +4,11 @@ import {
   degreesPerRadian,
   fastestTurn,
   fullDipSpeed,
-  type CameraSettings,
+  type CameraSettings as BaseSettings,
 } from '../camera-settings/schema.ts'
-export type { CameraSettings }
+import { cameraFields, type CameraPresentation } from '../camera-physical/schema.ts'
+/** Camera behaviour and optional per-view settings. */
+export type CameraSettings = BaseSettings & CameraPresentation
 
 /** Supplies the tracked body's pose and movement to a camera. */
 export type CameraTarget = {
@@ -52,7 +54,7 @@ export const camerasKind: ContentKind<CameraSettings> = kind({
   name: 'cameras3D',
   format: 4,
   path: 'config/{id}.json',
-  schema: settings,
+  schema: settings.extend(cameraFields),
   moreReferences: ({ rail }) => (rail?.id ? [{ kind: 'path3D', id: rail.id, path: ['rail', 'id'] }] : []),
   upgrades: { 1: inDegrees, 2: (file) => file, 3: upgradeFraming },
   explain(issue, file) {

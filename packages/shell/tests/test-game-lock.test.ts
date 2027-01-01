@@ -2,7 +2,7 @@
 // browser test workers that build it at once read each other's half-written files (main, 2026-12-08: "Unexpected end of
 // JSON input" from the words plugin). These check that the builds take turns.
 import { describe, expect, test } from 'bun:test'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, utimesSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, statSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildTestGame, gameDir, lockPath, oneAtATime } from './lib/test-game.ts'
@@ -44,23 +44,20 @@ describe('the test game is built by one worker at a time', () => {
 
   test('buildTestGame waits while another worker holds the lock, then builds', async () => {
     const settings = join(gameDir, 'node_modules', '.automata', 'project.inlang', 'settings.json')
-    mkdirSync(join(gameDir, 'node_modules'), { recursive: true })
-    mkdirSync(lockPath)
-    const before = existsSync(settings) ? statSync(settings).mtimeMs : 0
-    let finished = false
-    const building = buildTestGame().then((dir) => {
-      finished = true
-      return dir
-    })
-    try {
+    const { building } = await oneAtATime(lockPath, async () => {
+      const before = existsSync(settings) ? statSync(settings).mtimeMs : 0
+      let finished = false
+      const pendingBuild = buildTestGame().then((dir) => {
+        finished = true
+        return dir
+      })
       await wait(1500)
       expect(finished).toBe(false)
       expect(existsSync(settings) ? statSync(settings).mtimeMs : 0).toBe(before)
-    } finally {
-      rmSync(lockPath, { recursive: true, force: true })
-    }
+      return { building: pendingBuild }
+    })
     const built = await building
     expect(existsSync(join(built, 'index.html'))).toBe(true)
-    expect(existsSync(lockPath)).toBe(false)
+    expect(await oneAtATime(lockPath, () => Promise.resolve('free'))).toBe('free')
   }, 120_000)
 })

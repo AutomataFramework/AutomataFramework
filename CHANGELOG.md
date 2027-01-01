@@ -7,7 +7,13 @@
 - Register `chromaticAberrationFilter()` or `lensFlareFilter()` and raise strength above zero to enable the effect. Less motion disables chromatic aberration.
 - Choose off, light or strong debanding in a 3D grade. Existing boolean settings keep their appearance. Edge anti-aliasing works with both screen and film presentation. All preset defaults stay the same.
 
-<!-- Public API: 99f56e83e4f66ac1d3e82c89165cba79bfc6720f2eb6fc8fde41ef96d0ea40e2 -->
+<!-- Public API: 8d851a377eceb1538263905f0eb01ae77755651a31e0f4a2fd556c7f89eb9489 -->
+### Camera atmospheres and exposure
+
+- Set `atmosphere` on a camera rig or second view to give it its own sky and fog. Add `atmosphereVolume3D` to a scene object to blend selected groups as the camera enters it. The baker still uses the scene atmosphere.
+- Set `physical` on a rig with aperture (f-number), shutter (seconds) and sensitivity (ISO) to replace automatic exposure. Omit it to keep the current meter.
+
+<!-- Public API: f6d09c56fb552cf6d5222ef04d81af477addfdcff2072a2e312dc830a04c52a0 -->
 
 ### Five 3D material recipes
 

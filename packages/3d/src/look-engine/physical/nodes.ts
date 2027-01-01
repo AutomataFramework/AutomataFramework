@@ -175,7 +175,7 @@ export function physicalStages(
       camera: { position3D: eye },
     } = frame
     vertexLightRequested.delete(draws)
-    const { projection, data: values } = camera(draws.projection, eye)
+    const { projection, data: values } = camera(draws.projection, eye, frame.camera.physical)
     geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()

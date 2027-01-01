@@ -11,9 +11,19 @@ type Mode = 'RETRO' | 'PHYSICAL'
 type Modes = Partial<Record<Mode, Builder>>
 type Kind = 'scene' | 'decal' | 'pond' | 'mesh' | 'splat' | 'sprite' | 'rain'
 
+export function addSpecularFeatures(
+  selected: string[],
+  source: ShaderSource,
+  passes?: { specularAntiAliasing: boolean; specularOcclusion: boolean },
+) {
+  if (!passes?.specularAntiAliasing || !source.features.includes('SPECULAR_AA')) return
+  selected.push('SPECULAR_AA')
+  if (passes.specularOcclusion) selected.push('BENT_OCCLUSION')
+}
+
 function forward(name: Kind) {
   const modes: Modes = {}
-  const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION'] : []
+  const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
   features.push(...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   const source: ShaderSource = {

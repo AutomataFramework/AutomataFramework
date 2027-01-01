@@ -67,8 +67,8 @@ export const traceTable: Record<Setting, Row> = {
   waves: lit(water),
   specularOcclusion: {
     plain: 'read',
-    retro: 'unread',
-    physical: (passes) => (passes.ambientOcclusion === 'off' ? 'unread' : 'read'),
+    retro: (passes) => (passes.specularAntiAliasing ? 'read' : 'unread'),
+    physical: (passes) => (passes.specularAntiAliasing || passes.ambientOcclusion !== 'off' ? 'read' : 'unread'),
   },
   exposure: lit((passes) =>
     passes.post === 'screen'

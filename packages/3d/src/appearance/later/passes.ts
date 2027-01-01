@@ -12,6 +12,8 @@ export type LaterPasses = {
   sunShadow: 'off' | 'map' | 'cascades'
   volumetricFog: 'off' | 'froxel'
   sky: 'gradient' | 'scattering'
+  /** Widen highlights from screen-space normal variation. Available from medium quality. */
+  specularAntiAliasing: boolean
   clouds: 'off' | 'layer' | 'volume'
 }
 
@@ -22,6 +24,7 @@ export const laterDefaults: LaterPasses = {
   views: 0,
   sky: 'gradient',
   volumetricFog: 'off',
+  specularAntiAliasing: false,
   clouds: 'off',
 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
@@ -47,6 +50,9 @@ export function laterFields(tier: QualityLevel) {
     volumetricFog: field((tier === 'low' ? z.literal('off') : z.enum(['off', 'froxel'])).default('off'), {
       label: 'Volumetric fog',
     }),
+    specularAntiAliasing: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Specular anti-aliasing',
+    }),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
   }
 }
@@ -59,6 +65,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   fogModel: () => true,
   sunShadow: () => true,
   volumetricFog: (gpu) => gpu.api === 'webgpu',
+  specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

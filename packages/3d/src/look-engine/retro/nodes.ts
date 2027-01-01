@@ -1,3 +1,4 @@
+import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
 import type { View } from '../../render-graph/stages/lighting/lighting.ts'
@@ -185,6 +186,7 @@ export function retroStages(
           !surfaceFeatures.includes('CLOUD_SHADOW')
         )
           surfaceFeatures.push('CLOUD_SHADOW')
+        addSpecularFeatures(surfaceFeatures, source, passes)
         const painted = paint(source.features, surfaceFeatures, !!inputs.painted)
         if (
           passes?.sky === 'scattering' &&

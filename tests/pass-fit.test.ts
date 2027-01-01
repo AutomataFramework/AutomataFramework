@@ -37,6 +37,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'sky',
     'volumetricFog',
     'clouds',
+    'specularAntiAliasing',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',

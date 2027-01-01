@@ -16,7 +16,7 @@ import { renderLines } from '../../../src/appearance/lines.ts'
 import { retroStages } from '../../../src/look-engine/retro/nodes.ts'
 import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import type { NodeContext, RenderNode, ScenePass } from '../../../src/render-graph/types.ts'
-import { lateCards } from '../../../src/render-graph/late.ts'
+import { lateCards, lateLayers } from '../../../src/render-graph/late.ts'
 import { filmCards } from '../../../src/render-graph/cards/film.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
@@ -279,6 +279,28 @@ function cardGraph(cards: (scene: Scene) => RenderNode) {
   )
   return { graph, pictures, clears, renders, displayTargets: () => displayTargets, bound: () => bound }
 }
+
+test('a weather emitter draws without activating an empty light volume layer', () => {
+  const { graph, renders } = cardGraph((scene) => {
+    scene.add(new Scene())
+    const cards = lateCards('finish', 'late-colour', scene)
+    lateLayers.set(cards, {
+      active: () => false,
+      draw() {
+        throw Error('No light volume submitted')
+      },
+      destroy() {},
+    })
+    return cards
+  })
+  try {
+    graph.run(frame(32, 32))
+    expect(renders.at(-1)).toEqual([true, true])
+    expect(graph.trace().at(-1)?.passes).toBe(1)
+  } finally {
+    graph.destroy()
+  }
+})
 
 test('a custom card layer is released once whether or not it ever draws', () => {
   for (const active of [false, true]) {

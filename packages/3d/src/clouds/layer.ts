@@ -18,7 +18,7 @@ export function cloudLayer(owner: RenderOwner, mode: 'layer' | 'volume') {
   const position = new Vector3()
   let previous = ''
   function update(frame: FrameView3D, { look, sun }: SkyInput) {
-    const { x, z, scale, base, thickness, cover, density } = field.update(
+    const { x, z, scale, base, thickness, cover, density, changed } = field.update(
       look?.air,
       sun,
       frame.photo || look?.lessMotion ? 0 : look?.seconds,
@@ -26,11 +26,12 @@ export function cloudLayer(owner: RenderOwner, mode: 'layer' | 'volume') {
     const eye = frame.camera.position3D
     position.set(x + eye.x * scale, (base - eye.y) * scale, z + eye.z * scale)
     const key = [base, thickness, cover, density, frame.quality, frame.photo].join()
-    march?.update(position, thickness * scale, frame.quality === 'ultra', key)
-    const dirty = previous !== key || !origin.value.equals(position)
+    const dirty = march
+      ? march.update(position, thickness * scale, frame.quality === 'ultra', key, changed)
+      : previous !== key || !origin.value.equals(position)
     origin.value.copy(position)
     previous = key
-    return !!march || dirty
+    return dirty
   }
   function shade(ray: Node<'vec3'>, sky: Node<'vec4'>) {
     const uv = origin.xz.add(ray.xz.mul(origin.y.div(ray.y.max(0.02))))

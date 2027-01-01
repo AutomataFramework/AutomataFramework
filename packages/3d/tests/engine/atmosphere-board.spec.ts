@@ -54,6 +54,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
         expect(row.ramp.flat, name).toBeLessThan(10)
         expect(row.ramp.step, name).toBeLessThanOrEqual(4)
       }
+      if (api === 'webgpu' && mode === 'combined') expect(row.settledSteps, name).toBe(2)
       if (mode === 'gradient') expect(row.png === find('gradient').png, name).toBe(true)
       if (mode === 'scattering' || mode === 'combined') {
         expect(row.nodes, name).toContain('sky-cube')

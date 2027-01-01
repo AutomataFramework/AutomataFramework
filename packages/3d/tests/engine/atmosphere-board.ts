@@ -147,6 +147,7 @@ export const board = (api: Api) =>
               ),
               floor: sample(bytes, 260, 350),
               nodes: [...nodes],
+              settledSteps: graph.trace().find((row) => row.node === 'atmosphere')?.passes,
               orphaned: orphaned(),
               lowered: selection.lowered(),
             })

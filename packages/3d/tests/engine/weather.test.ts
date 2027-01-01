@@ -43,7 +43,7 @@ test('a clear start allocates only the original surface inputs and a thaw clears
   write()
   const clear = { ...atmospherePresets.day!, rain: 0, snow: 0 }
   write(clear)
-  expect([...names]).toEqual(['grown', 'surfaceRain'])
+  expect([...names]).toEqual(['grown', 'surfaceRain', 'windDirection', 'windSpeed', 'windTime'])
   write({ ...clear, rain: 0.3, snow: 1 })
   expect(values.get('snowStrength')).toBe(1)
   write(clear)

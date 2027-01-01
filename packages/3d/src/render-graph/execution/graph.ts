@@ -7,7 +7,7 @@ import { texture } from 'three/tsl'
 import type { RenderOwner, ShaderNode } from '@automataframework/core/render'
 import { building, computeGroups, computeEnabled, skyRebuilt } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
-import { isLate, lateLayers, hasLate, noLateDraw, type CardLayer } from '../late.ts'
+import { isLate, lateLayers, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
 import { beforeSolid, cullSolids, scenePass } from '../passes/scene.ts'
 import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
@@ -107,8 +107,9 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
             build.release.push(() => (cards ? cards.destroy() : draw.layer?.destroy()))
           }
           const layer = lateLayers.get(node)
-          if (layer) schedule({ ...pass, layer }, (frame) => !hasLate(frame) || layer.active(frame))
-          schedule(pass, (frame) => !!pass.scene?.children.length || hasLate(frame))
+          const drawCards = node.when!
+          if (layer) schedule({ ...pass, layer }, (frame) => !drawCards(frame) || layer.active(frame))
+          schedule(pass, drawCards)
           return { [pass.colour]: output }
         }
         const scene = scenePass(owner, pass, node.stencil)

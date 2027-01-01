@@ -63,7 +63,7 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     expect(Math.abs(red(0) - red(2))).toBeGreaterThan(4)
     expect(results[0]!.memory.listeners).toBeGreaterThan(0)
     for (const [index, row] of results.entries()) {
-      expect(row.passes).toBe(api === 'webgpu' ? 3 : 0)
+      expect(row.passes).toBe(api === 'webgpu' ? 2 : 0)
       expect(row.pixel).toHaveLength(4)
       if (index % 2) expect(row.memory).toEqual(results[index - 1]!.memory)
       if (index >= 10) expect(Math.abs(red(index) - red(9))).toBeLessThanOrEqual(2)

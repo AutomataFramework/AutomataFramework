@@ -1,4 +1,4 @@
-import { sceneLightmap } from '../../shared/lightmap.ts'
+import { sceneLightmap } from '../../surface/lightmap.ts'
 import { cornerOcclusion } from '../../shared/corners.ts'
 import { pixelInput, warp } from '../../geometry/grid.ts'
 import { mapRows } from '../../shared/layout.ts'

@@ -33,6 +33,12 @@ for (const api of ['webgpu', 'webgl2'] as const)
       ] as const)
         expect(curve[index]!).toBeCloseTo((peak * (1 + 254 * weight)) / 255, 2)
     }
+    for (const sample of result.single) {
+      expect(sample.every((value) => Number.isFinite(value) && value >= 0)).toBe(true)
+      expect(sample.slice(3)).toEqual(sample.slice(0, 3))
+      for (const [channel, byte] of [255, 128, 64].entries())
+        expect(sample[channel]!).toBeCloseTo((8 * byte * 16) / (255 * 255), 4)
+    }
     const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
     mkdirSync(directory, { recursive: true })
     for (const { lighting, filter, png, invalid } of result.frames) {
@@ -40,6 +46,13 @@ for (const api of ['webgpu', 'webgl2'] as const)
       writeFileSync(join(directory, [api, lighting, filter].join('-') + '.png'), Buffer.from(png, 'base64'))
     }
     for (const lighting of ['physical', 'retro', 'painted']) {
+      const [, constantLinear, constantCubic] = result.constant.filter((frame) => frame.lighting === lighting)
+      expect(constantCubic!.invalid, lighting).toBe(0)
+      expect(constantCubic!.png === constantLinear!.png, lighting + ' 1x1').toBe(true)
+      if (lighting !== 'physical') {
+        const [, linear, cubic] = result.physicalOnly.filter((frame) => frame.lighting === lighting)
+        expect(cubic!.png === linear!.png, lighting + ' without an explicit atlas').toBe(true)
+      }
       const [initial, linear, cubic] = result.frames.filter((frame) => frame.lighting === lighting)
       expect(initial!.png === linear!.png, lighting).toBe(true)
       const edge = cubic!.edge

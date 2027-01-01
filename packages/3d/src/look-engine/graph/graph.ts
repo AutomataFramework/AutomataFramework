@@ -96,7 +96,7 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     features.post === 'film' || features.water
       ? retroDestination(owner, shadowSettings(passes, orthographic), context, grid.snap)
       : undefined,
-    retroLightmaps(context.retro, context.physical, passes),
+    retroLightmaps(context.retro, passes),
   )
 }
 

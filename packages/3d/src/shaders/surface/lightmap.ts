@@ -1,7 +1,7 @@
 import type { ShaderContext } from '@automataframework/core/render'
 import { float, textureBicubic, varying, vec2 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
-import type { Pair, Records, Triple } from './records.ts'
+import type { Pair, Records, Triple } from '../shared/records.ts'
 
 export function sampleLightmap(image: TextureNode, uv: Pair, features: readonly string[]): Triple {
   const sample = image.sample(uv)

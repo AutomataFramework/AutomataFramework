@@ -31,6 +31,7 @@ import { poseHistory3D, surfaceKindsChanged } from '../../physical/vertices/hist
 import { intersects3D } from '../../physical/lights/bounds.ts'
 import { skyClear3D, sunlight3D } from '../../sky/gradient/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../../physical/surface/scene.ts'
+import { bicubicLightmap } from '../baked-light/filter.ts'
 import { neutral3D } from '../baked-light/atlas.ts'
 import { fogProbes, probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
 import type { Command3D } from '../../physical/vertices/vertices.ts'
@@ -108,14 +109,14 @@ export function physicalStages(
       Object.assign(inputs, imageLight.inputs)
     }
     if (geometryGrid) surface.features?.push(...geometryGrid.flags(surface.source.features))
-    if (command.shader === forward.scene && passes.lightmapFilter === 'bicubic' && command.atlas !== neutral3D)
+    if (command.shader === forward.scene && bicubicLightmap(command.atlas, passes))
       surface.features?.push('BICUBIC_LIGHTMAP')
     if (command.shader === forward.scene && geometryGrid?.ditherFades) surface.features?.push('DITHER_FADES')
     if (command.shader === forward.scene && geometryGrid?.blendFades) surface.features?.push('BLEND_FADES')
     Object.assign(inputs, {
       ...geometryGrid?.inputs,
       sky,
-      atlas: cache.picture(command.atlas),
+      atlas: cache.lightmap(command.atlas),
       grid: cache.picture(),
       previousAO: cache.picture(),
     })

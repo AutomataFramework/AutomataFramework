@@ -58,6 +58,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const lifetime = keeper3D(() => {})
   const shader = figureShaders(owner.programs ?? owner, owner, lifetime)
   const pictures = new Map<object, GpuTexture>()
+  const atlases = new Map<object, GpuTexture>()
   const nearestMips = new Map<object, GpuTexture>()
   const points = new Map<object, GpuTexture>()
   const meshes = new Map<object, { geometry: BufferGeometry; details?: GpuTexture }>()
@@ -66,6 +67,12 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const zero = new Float32Array(4)
   function picture(value = white as TextureSource, nearest = false, mipmapped = false) {
     const cache = nearest ? (mipmapped ? nearestMips : points) : pictures
+    return upload(value, cache, nearest, mipmapped)
+  }
+  function lightmap(atlas?: TextureSource) {
+    return atlas ? upload(atlas, atlases, false, true) : picture()
+  }
+  function upload(value: TextureSource, cache: Map<object, GpuTexture>, nearest: boolean, mipmapped: boolean) {
     let found = cache.get(value)
     if (!found) {
       const { width, height, bytes, wrapS, wrapT } = value
@@ -76,8 +83,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         mipLevels,
         format: 'rgba8unorm',
         filter: nearest ? 'nearest' : 'linear',
-        wrapS: textureWrap(wrapS),
-        wrapT: textureWrap(wrapT),
+        wrapS: cache === atlases ? 'clamp' : textureWrap(wrapS),
+        wrapT: cache === atlases ? 'clamp' : textureWrap(wrapT),
         use: ['read'],
       })
       found.write(bytes)
@@ -273,7 +280,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     if (command.baked) {
       features.push('BAKED_LIGHTMAP')
       if (command.baked.bicubic) features.push('BICUBIC_LIGHTMAP')
-      inputs.bakedAtlas = picture(command.baked.atlas)
+      inputs.bakedAtlas = lightmap(command.baked.atlas)
     }
     if (mesh.details) inputs.details = mesh.details
     const paint = paintedVertices.get(vertices)
@@ -305,6 +312,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   }
   return {
     bind,
+    lightmap,
     picture,
     records,
     begin() {
@@ -318,6 +326,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       lifetime.close()
       meshes.clear()
       pictures.clear()
+      atlases.clear()
       points.clear()
       nearestMips.clear()
     },

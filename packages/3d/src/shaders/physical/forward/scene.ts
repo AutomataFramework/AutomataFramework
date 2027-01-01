@@ -1,4 +1,4 @@
-import { sampleLightmap } from '../../shared/lightmap.ts'
+import { sampleLightmap } from '../../surface/lightmap.ts'
 import { warp } from '../../geometry/grid.ts'
 import { cornerOcclusion } from '../../shared/corners.ts'
 import { faceViewer, glassSurface } from '../../surface/glass.ts'

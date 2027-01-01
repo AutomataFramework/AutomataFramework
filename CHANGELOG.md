@@ -2,15 +2,15 @@
 
 ## Unreleased
 
-### GPU particle effects
-
-- Add `trail`, `collide`, `bounce`, `pulls` or `child` inside an emitter's `gpu` block to draw ribbons, bounce off visible or baked surfaces, attract or repel particles and start bursts where sparks die. The [sparks example](docs/examples/emitters.md) shows the settings. CPU sampling stays unchanged.
-
-<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
-
 ### Indirect mesh draws
 
 - Set `gpuCulling` to `true` at Medium or higher to cull rigid meshes on WebGPU. A stable view can skip instances hidden behind opaque surfaces. All presets leave it off. WebGL2 keeps CPU frustum and sector culling with direct draws.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### GPU particle effects
+
+- Add `trail`, `collide`, `bounce`, `pulls` or `child` inside an emitter's `gpu` block to draw ribbons, bounce off visible or baked surfaces, attract or repel particles and start bursts where sparks die. The [sparks example](docs/examples/emitters.md) shows the settings. CPU sampling stays unchanged.
 
 <!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
 

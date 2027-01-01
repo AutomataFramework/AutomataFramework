@@ -1,3 +1,4 @@
+import { chooseGalleryLanguage } from '../start.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import type { Vector3D } from '@automataframework/core'
@@ -70,6 +71,7 @@ for (const [name, build, centre] of [
     )
     await page.goto('http://localhost' + name + '?touch')
     await page.getByRole('button', { name: /to try/ }).tap()
+    if (name === '/modern/' || name === '/looks/') await chooseGalleryLanguage(page)
     await page.getByRole('button', { name: 'Start', exact: true }).tap()
     await page.waitForFunction(() => window['__automata'].state().tick > 1)
     const height = () => cameraHeight(page, centre)

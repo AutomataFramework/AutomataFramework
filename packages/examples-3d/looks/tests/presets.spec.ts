@@ -1,3 +1,4 @@
+import { chooseGalleryLanguage } from '../../camera/start.ts'
 import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
@@ -50,6 +51,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.goto('http://localhost/looks/?touch')
     const button = (name: RegExp | string) => page.getByRole('button', { name, exact: true })
     await button(/to try/).tap()
+    await chooseGalleryLanguage(page)
     await button('Start').tap()
     await page.waitForFunction(() => window['__automata'].screen() === 'play')
     expect(

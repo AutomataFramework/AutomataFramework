@@ -1,7 +1,7 @@
 import type { RenderType, ScreenFilter } from '@automataframework/core'
+import { lightVolumes } from '../../light-volumes/node.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { lampFrame, shadowCount, type LookLamp } from '../../light/lamps.ts'
-import { gridSettings, retroSun, viewGrid } from '../grid/adapter.ts'
 import { stockSceneFiles, overrideStockMaps } from '../../look/stock.ts'
 import { stockPalette } from '../../look/palette.ts'
 import type { BuiltScene } from '../../draw/list.ts'
@@ -15,7 +15,6 @@ import type { Options } from '../grid/adapter.ts'
 import type { PhysicalLookOptions } from '../physical/look.ts'
 import { frameTiming } from '../quality/time.ts'
 import { lookFeatures, type LookFeatures } from '../features/features.ts'
-
 type Physical = typeof import('../physical/nodes.ts')
 type Retro = typeof import('../retro/nodes.ts')
 type Owner = RenderType<'owner'>
@@ -87,7 +86,6 @@ function createState(entry: Open): Runtime {
   let gridSun: RetroSettings['sun']
   let textures: LookSettings['textures'] = 'source'
   let filmTextures: LookSettings['textures'] | undefined
-
   async function bake() {
     const current = ++revision
     let { lightField, bakedMeshes: maps } = physical
@@ -155,9 +153,9 @@ function createState(entry: Open): Runtime {
     lighting = frame.look.lighting === 'physical' ? 'physical' : 'retro'
     Object.assign(film, { passes: frame.look.passes, resolutionScale: frame.passes.resolutionScale })
     if (lighting === 'retro') {
-      Object.assign(grid, gridSettings(retro, frame))
+      Object.assign(grid, screen!.gridSettings(retro, frame))
       gridSun = grid.sun
-      if (stagedSceneSun) grid.sun = retroSun(stagedSceneSun, grid.atmosphere.lightKey ?? '')
+      if (stagedSceneSun) grid.sun = screen!.retroSun(stagedSceneSun, grid.atmosphere.lightKey ?? '')
       if (textures !== frame.look.textures) {
         textures = frame.look.textures
         grid.textures = pictures(textures)
@@ -202,14 +200,16 @@ function createState(entry: Open): Runtime {
       } else assets ??= studio!.physicalAssets(owner, passes, film, scene)
     } else if (secondary && !selected) {
       const maps = pictures(appearance.textures)
-      view = { ...screen!.retroDefaults, ...retro, ...gridSettings(retro, secondary()), textures: maps }
+      view = { ...screen!.retroDefaults, ...retro, ...screen!.gridSettings(retro, secondary()), textures: maps }
     }
     if (secondary && features.shading !== 'physical')
-      view = viewGrid(view, secondary, () => {
+      view = screen!.viewGrid(view, secondary, () => {
         const sun = sceneSun()
-        return sun ? retroSun(sun, secondary().air.lightKey ?? '') : gridSettings(retro, secondary()).sun
+        return sun
+          ? screen!.retroSun(sun, secondary().air.lightKey ?? '')
+          : screen!.gridSettings(retro, secondary()).sun
       })
-    return entry.build(owner, features, {
+    const nodes = entry.build(owner, features, {
       stages: features.shading === 'physical' ? studio! : screen!,
       appearance,
       passes,
@@ -221,6 +221,8 @@ function createState(entry: Open): Runtime {
       secondary: !!secondary,
       current: secondary ?? (() => currentFrame),
     })
+    lightVolumes(owner, nodes)
+    return nodes
   }
   const timed = () => lighting === 'physical' || currentFrame?.passes.post === 'film'
   const timing = frameTiming(film, physical, timed)
@@ -291,7 +293,7 @@ function createState(entry: Open): Runtime {
       stagedSceneSun = directedSun(sun)
       const limit = currentFrame?.passes.lights
       if (lighting === 'retro') {
-        grid.sun = sun ? retroSun(sun, grid.atmosphere.lightKey ?? '') : gridSun
+        grid.sun = sun ? screen!.retroSun(sun, grid.atmosphere.lightKey ?? '') : gridSun
         grid.shadows = (currentFrame?.passes.shadowCascades ?? 1) > 0 && (sun ?? grid.sun)?.shadow !== false
         grid.staged = lamps.retro.select(
           lights,

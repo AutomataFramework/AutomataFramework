@@ -1,3 +1,4 @@
+import { chooseGalleryLanguage } from '../../camera/start.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import type { Stage3D, Targets } from '@automataframework/3d'
@@ -203,6 +204,7 @@ for (const backend of ['webgl2', 'webgpu']) {
       const open = async (look: string) => {
         await page.goto('http://localhost/' + name + '/?look=' + look)
         await tap(/to try/)
+        if (name === 'modern' || name === 'looks') await chooseGalleryLanguage(page)
         await tap('Start')
         await page.waitForFunction(() => window['__automata'].screen() === 'play')
         expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.rendererName3D())).toBe(backend)

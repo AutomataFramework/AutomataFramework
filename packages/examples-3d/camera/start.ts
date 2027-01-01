@@ -1,25 +1,43 @@
 import { expect, type Page } from '@playwright/test'
 
+export async function chooseGalleryLanguage(page: Page) {
+  const proceed = page.getByRole('button', { name: 'Go on', exact: true })
+  const play = page.getByRole('button', { name: 'Start', exact: true })
+  await proceed.or(play).first().waitFor({ timeout: 120000 })
+  if (await proceed.isVisible()) await proceed.tap()
+}
+
+function portraitCourtyard(page: Page) {
+  const size = page.viewportSize()
+  return size && size.width < size.height && new URL(page.url()).pathname === '/looks/'
+}
+
 export async function start(page: Page, firstVisit = true) {
   page.setDefaultTimeout(60000)
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
   // The first gesture starts the renderer. SwiftShader can still be compiling
   // the scene after the button was actionable and the tap was dispatched.
   await button(/^(Tap|Click) to try$/).tap({ timeout: 120000 })
+  if (['/looks/', '/modern/'].includes(new URL(page.url()).pathname)) await chooseGalleryLanguage(page)
   if (firstVisit) {
-    await button('Settings').press('Enter')
+    // Switching input devices between touch down and click can resize the
+    // controls banner and move Start out from under a portrait tap.
+    const touch = portraitCourtyard(page)
+    const navigate = (item: ReturnType<typeof button>) => (touch ? item.tap() : item.press('Enter'))
+    await navigate(button('Settings'))
     // Keep the render targets stable during pixel reads, including on software renderers.
-    await button('Graphics: More').press('Enter')
+    await navigate(button('Graphics: More'))
     await page.waitForFunction(() => window['__automata'].graphics().level === 1)
-    await button('Controls').press('Enter')
+    await navigate(button('Controls'))
     await expect(button('Move the on-screen buttons')).toBeVisible()
-    await page.locator('button.back').press('Enter')
-    await button('Sound').press('Enter')
+    await navigate(page.locator('button.back'))
+    await navigate(button('Sound'))
     await expect(page.getByText('Everything', { exact: true })).toBeVisible()
-    await page.locator('button.back').press('Enter')
-    await page.locator('button.back').press('Enter')
+    await navigate(page.locator('button.back'))
+    await navigate(page.locator('button.back'))
   }
   await button('Start').tap()
+  await page.waitForFunction(() => window['__automata'].screen() === 'play')
   await expect(page.locator('.chip.text').first()).toBeVisible()
   await expect(page.locator('.automata-controls-banner')).toBeVisible()
   if (page.viewportSize()?.width === 1280) {
@@ -36,7 +54,10 @@ export async function start(page: Page, firstVisit = true) {
 }
 export async function resume(page: Page) {
   const button = page.getByRole('button', { name: 'Resume', exact: true })
-  if (await button.isVisible()) await button.tap()
+  if (await button.isVisible()) {
+    if (portraitCourtyard(page)) await button.press('Enter')
+    else await button.tap()
+  }
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
 }
 

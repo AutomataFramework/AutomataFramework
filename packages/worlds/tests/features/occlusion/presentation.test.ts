@@ -5,6 +5,7 @@ import {
   drawFrame,
   hashState,
   openRenderer,
+  rendererHost,
   restoreState,
   serialize,
   sharedAtom,
@@ -90,4 +91,32 @@ test('presentation batches ticks and restores both boxes without changing saved 
     }
   }
   expect(await run(true)).toEqual(await run(false))
+})
+
+test('the active renderer receives closed partitions and doors on attach and on changes', async () => {
+  const world = decode(rooms())
+  const engine = createEngine()
+  const facts = { closed: { door: true }, broken: [] as string[] }
+  engine.systems({ onPrepare: [world.prepareOcclusion(() => facts, undefined, engine)] })
+  const { plan, content } = await engine.build()
+  try {
+    using simulation = createSimulation(plan, content, { players: 1, seed: 7 })
+    using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+    const frames: string[][] = []
+    const draw = () => drawFrame(simulation, renderer, 0)
+    draw()
+    const key = Symbol.for('@automataframework/3d/closed-boxes')
+    rendererHost(renderer).parts.set(key, (ids: Iterable<string>) => frames.push([...ids].toSorted()))
+    draw()
+    draw()
+    facts.closed.door = false
+    draw()
+    facts.broken.push('panel')
+    draw()
+    facts.closed.door = true
+    draw()
+    expect(frames).toEqual([['door', 'panel'], ['panel'], [], ['door']])
+  } finally {
+    plan.destroy()
+  }
 })

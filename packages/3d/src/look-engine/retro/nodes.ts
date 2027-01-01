@@ -34,9 +34,9 @@ import type { Command3D } from '../../retro/scene/scene.ts'
 import { rain3D } from '../../retro/scene/rain.ts'
 import { viewGeometry } from '../../figure-draw/view-mask/index.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
+export { gridSettings, retroSun, viewGrid } from '../grid/adapter.ts'
 export { retroDefaults } from '../grid/settings.ts'
 export const sources = [sprite, sceneShader, decal, meshShader, splat, rain] as const
-
 export function retroStages(
   owner: RenderOwner,
   settings: RetroSettings & { staged?: readonly import('../../light/lamps.ts').LookLamp[] },
@@ -92,6 +92,7 @@ export function retroStages(
   targets.add('depth', { format: 'depth24plus' })
   targets.add('owner', { format: 'rgba8unorm', history: !!geometryGrid?.snap && passes?.antiAliasing === 'temporal' })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
+  const reflected = passes?.reflections === 'screen'
   const screen =
     destination && passes?.post === 'film'
       ? undefined
@@ -103,8 +104,8 @@ export function retroStages(
           gridLines,
           late,
           viewport,
-          destination?.water ? 'water' : 'colour',
-          destination?.water ? 'clear-and-water' : 'forward',
+          destination?.water ? 'water' : reflected ? 'reflected' : 'colour',
+          destination?.water ? 'clear-and-water' : reflected ? 'reflection-blend' : 'forward',
         )
   const outputs = destination?.outputs ?? ['owner']
   const froxel = passes?.fogModel === 'height' && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'

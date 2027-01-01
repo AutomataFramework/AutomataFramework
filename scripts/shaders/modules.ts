@@ -1,5 +1,5 @@
 import { programFog } from '../../packages/3d/src/fog/node.ts'
-import { fogGrid } from '../../packages/3d/src/fog/grid.ts'
+import { fogGrid } from '../../packages/3d/src/fog/grid/grid.ts'
 import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
 import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'

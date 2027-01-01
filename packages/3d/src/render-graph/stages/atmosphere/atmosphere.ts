@@ -1,5 +1,5 @@
 import type { Vector3D } from '@automataframework/core'
-import { retroFogLights } from '../../../fog/retro.ts'
+import { retroFogLights } from '../../../fog/grid/retro.ts'
 import { skyNodes } from '../../../sky/sky-node.ts'
 import { cloudLayer, cloudNode } from '../../../clouds/layer.ts'
 import { environmentSky } from '../../../clouds/environment.ts'
@@ -28,7 +28,7 @@ export function retroAtmosphere(
     passes?.sky === 'scattering' ? environmentSky(owner, passes, linear, outputs, readSun, current) : undefined
   const layer = !sky && passes && passes.clouds !== 'off' ? cloudLayer(owner, passes.clouds) : undefined
   const fog: FogView | undefined =
-    passes?.fogModel === 'height'
+    passes?.fogModel === 'height' || passes?.fogVolumes
       ? {
           retro: true,
           tier: current().level,

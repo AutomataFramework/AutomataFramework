@@ -4974,6 +4974,118 @@ exports[`prefab3D editor schema 1`] = `
                 ],
                 "type": "object",
               },
+              "fogVolume3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "blend": {
+                    "default": "add",
+                    "enum": [
+                      "add",
+                      "replace",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Blend",
+                    },
+                  },
+                  "colour": {
+                    "items": false,
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "prefixItems": [
+                      {
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      {
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      {
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                    ],
+                    "type": "array",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "Colour",
+                      "unitless": "Linear RGB",
+                    },
+                  },
+                  "density": {
+                    "maximum": 8,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Density",
+                      "unitless": "Per metre",
+                    },
+                  },
+                  "edge": {
+                    "default": 0.25,
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Soft edge",
+                      "unit": "share",
+                    },
+                  },
+                  "priority": {
+                    "default": 0,
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-automata": {
+                      "label": "Priority",
+                      "unitless": "Higher blends last",
+                    },
+                  },
+                  "shape": {
+                    "enum": [
+                      "box",
+                      "sphere",
+                      "cone",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Shape",
+                    },
+                  },
+                  "size3D": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                      },
+                      "y": {
+                        "type": "number",
+                      },
+                      "z": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                    ],
+                    "type": "object",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "Size",
+                      "unit": "metre",
+                    },
+                  },
+                },
+                "required": [
+                  "shape",
+                  "size3D",
+                  "density",
+                ],
+                "type": "object",
+              },
               "fracture3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -9228,6 +9340,105 @@ exports[`prefab3D editor schema 1`] = `
                           "x-automata": {
                             "label": "Strength",
                             "unit": "newton",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "fogVolume3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "blend": {
+                          "enum": [
+                            "add",
+                            "replace",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Blend",
+                          },
+                        },
+                        "colour": {
+                          "items": false,
+                          "maxItems": 3,
+                          "minItems": 3,
+                          "prefixItems": [
+                            {
+                              "minimum": 0,
+                              "type": "number",
+                            },
+                            {
+                              "minimum": 0,
+                              "type": "number",
+                            },
+                            {
+                              "minimum": 0,
+                              "type": "number",
+                            },
+                          ],
+                          "type": "array",
+                          "x-automata": {
+                            "control": "vector3D",
+                            "label": "Colour",
+                            "unitless": "Linear RGB",
+                          },
+                        },
+                        "density": {
+                          "maximum": 8,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Density",
+                            "unitless": "Per metre",
+                          },
+                        },
+                        "edge": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Soft edge",
+                            "unit": "share",
+                          },
+                        },
+                        "priority": {
+                          "maximum": 255,
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Priority",
+                            "unitless": "Higher blends last",
+                          },
+                        },
+                        "shape": {
+                          "enum": [
+                            "box",
+                            "sphere",
+                            "cone",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Shape",
+                          },
+                        },
+                        "size3D": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                            },
+                            "y": {
+                              "type": "number",
+                            },
+                            "z": {
+                              "type": "number",
+                            },
+                          },
+                          "type": "object",
+                          "x-automata": {
+                            "control": "vector3D",
+                            "label": "Size",
+                            "unit": "metre",
                           },
                         },
                       },

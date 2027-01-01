@@ -1,3 +1,4 @@
+import { chooseGalleryLanguage } from '../start.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import {
@@ -163,6 +164,7 @@ for (const renderer of ['webgl2', 'webgpu'])
       await page.setViewportSize({ width: 640, height: 360 })
       await page.goto('http://localhost' + route + '?touch')
       await page.getByRole('button', { name: /^(Tap|Click) to try$/ }).tap()
+      if (route === '/modern/' || route === '/looks/') await chooseGalleryLanguage(page)
       await page.getByRole('button', { name: /^(Start|New game)$/ }).tap()
       await expect(page.locator('.pad.stick')).toBeVisible()
       await page.waitForFunction(() => window['__automata'].state().tick > 1)

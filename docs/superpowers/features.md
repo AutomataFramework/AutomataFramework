@@ -597,6 +597,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Turn the camera in /modern/?look=modern&fog=froxel&hdr=false. Compare the wood and sky with HDR while temporal AA, occlusion and contact shadows are active. | `packages/3d/tests/modern/fog.spec.ts` | "froxel fog preserves LDR surface brightness and motion with extra targets" |
 | In /modern/?look=modern&fog=froxel&sky=scattering&hdr=false, check that fog covers the sky on WebGL2 and in LDR with extra render targets. | `packages/3d/tests/modern/fog.spec.ts` | "froxel fog covers LDR scattering sky before FXAA and with extra targets" |
 | Move the sun across the gradient sky. Check its bright side with clouds off, layered and volumetric on WebGPU. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds keep the gradient sun on the same side in all three modes" |
+| U2f unified engine gate. Check the two-column trace table for shading-specific rules. | `tests/architecture/no-locked-feature.test.ts` | "only plain and engine select trace rules" |
+| U2f matrix guard. Build and destroy each shading and switch combination on both backends and check every input has a writer. | `tests/looks/matrix.test.ts` | "engine graph" |
+| Open /modern/?station=one-engine and switch presets at the One engine station. | `packages/examples-3d/modern/tests/modern.spec.ts` | "one engine opens directly with cross-preset switches" |
+| Compare lighting and post in /looks/?station=one-engine. | `packages/examples-3d/looks/tests/looks.spec.ts` | "one engine switches shading and post in the courtyard" |
 | Open /modern/?look=modern&sky=scattering&clouds=volume at High. Compare the layer and volume across viewport sizes. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds shade sunlight and reproject over resize" |
 | Open /modern/?sky=scattering at Medium or above and move the sun. | `packages/3d/tests/modern/sky.spec.ts` | "rebuilds the scattering sky only when the sun or air changes" |
 | Open /modern/?time=day at Medium or above and follow the sun for one minute. | `packages/3d/tests/modern/clock.spec.ts` | "time of day moves the scattering sky from morning to noon to sunset" |

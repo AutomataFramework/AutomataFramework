@@ -8,6 +8,12 @@
 
 <!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
 
+### U2f unified 3D engine gate
+
+- Try lighting, post, atmosphere, shadows and pixel controls on either preset at the One engine station in `/modern/` or `/looks/`. Look notes now report the same pass requirements for retro, physical and painted shading.
+
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
+
 ### Linked 3D materials
 
 - Set `materialPasses` on a quality tier to draw up to three additional materials with `nextPass`. The default is zero. Use `grow` and `faces` for an outline or a `farther` depth test for an occluded silhouette. Linked draws share the same instance values.

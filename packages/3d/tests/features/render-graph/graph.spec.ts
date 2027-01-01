@@ -145,7 +145,7 @@ test('module3D keeps custom nodes across view rebuilds and shuts them down betwe
   ])
   const unread = retro!.trace.flatMap((row) => row.unread ?? [])
   expect(unread).not.toContain('ambientOcclusion')
-  expect(unread).toContain('specularOcclusion')
+  expect(unread).not.toContain('specularOcclusion')
   const reason = 'Contact shadows need the film sun term.'
   expect(retro!.trace.find((row) => row.node === 'contact-shadows')).toMatchObject({ skipped: true, reason })
   expect(retro!.lowered).toContainEqual(expect.objectContaining({ pass: 'contact-shadows', reason }))
@@ -163,10 +163,8 @@ test('module3D keeps custom nodes across view rebuilds and shuts them down betwe
     })
   }
   expect(retro!.lighting).toBe('physical')
-  expect(retro!.settings).toEqual(['lighting'])
-  expect(retro!.fallback).toEqual([
-    { pass: 'lighting', from: 'physical', to: 'retro', reason: expect.stringContaining('createLook(modern)') },
-  ])
+  expect(retro!.settings).toEqual([])
+  expect(retro!.fallback).toEqual([])
   expect(calls).toEqual([
     ...Array.from({ length: 5 }, () => ['build', 'reads 1']).flat(),
     'shutdown',

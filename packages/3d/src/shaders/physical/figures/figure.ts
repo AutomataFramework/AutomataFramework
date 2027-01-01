@@ -1,3 +1,4 @@
+import { overlayColour } from '../../figure-surface/overlay.ts'
 import { growVertex } from '../../geometry/grow.ts'
 import { warp } from '../../geometry/grid.ts'
 import { modulate, paintedInput } from '../../shared/paint.ts'
@@ -168,6 +169,8 @@ export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'buil
     const texel = imageAt(context.input, 'picture').sample(uv)
     const base = texel.rgb.mul(pigment)
     const result = figureResult(context, vertex, axis, base, false)
+    if (context.choice.features.includes('PASS_COLOUR'))
+      result.colour = overlayColour(context, axis, () => eyeDirection(data.draw, vertex.point, data.orthographic))
     if (context.choice.features.includes('CARD')) {
       const fade = glancingFade(normal, eyeDirection(data.draw, vertex.vertexPoint, data.orthographic))
       return { position, colour: vec4(result.colour.rgb, result.colour.a.mul(texel.a).mul(fade)) }

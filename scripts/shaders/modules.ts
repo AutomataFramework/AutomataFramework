@@ -288,7 +288,15 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         }
         const grid = [...mode, 'VERTEX_SNAP', 'AFFINE_WARP']
         builds.push({ ...base, sample: grid })
-        if (base.source === family.mesh) builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
+        if (base.source === family.mesh) {
+          builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
+          for (const flags of [['GROW'], [], ['FRESNEL']])
+            builds.push({
+              ...base,
+              sample: [...mode, 'UNLIT', 'PASS_COLOUR', ...flags],
+              state: { blend: flags.includes('GROW') ? 'none' : 'add', depth: { test: true, write: false } },
+            })
+        }
         if (base.mode === 'PHYSICAL') {
           if (base.source === family.scene) builds.push({ ...base, sample: ['BLEND_FADES'] })
           if (base.source !== family.pond) builds.push({ ...base, sample: [...grid, 'DITHER_FADES', 'HDR'] })

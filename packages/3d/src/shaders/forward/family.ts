@@ -31,7 +31,8 @@ function forward(name: Kind) {
   if (name === 'mesh') {
     inputs.push(growth)
     features.push(growth.feature)
-    features.push('DETAIL_MASK')
+    features.push('DETAIL_MASK', 'PASS_COLOUR', 'FRESNEL')
+    inputs.push({ name: 'passColour', type: 'vec4', feature: 'PASS_COLOUR' })
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
   if (name !== 'rain') {

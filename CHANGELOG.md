@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Five 3D material recipes
+
+- Try `outline-hull`, `outline-through-wall`, `hit-flash`, `rim-highlight` and `x-ray` at `/looks/?station=material-recipes`. Set `recipe` to choose one.
+- A mesh material can now draw a flat `overlay` with optional additive blending, a Fresnel rim and an instance strength slot. Hit flashes read slot 0 and rim highlights read slot 1. Existing materials keep their shading.
+
+<!-- Public API: 59aa0a79eb78a84a8eff54463fc9868ff7ca1713d714cff0be2abefb7c24ef04 -->
+
 ### U2f unified 3D engine gate
 
 - Try lighting, post, atmosphere, shadows and pixel controls on either preset at the One engine station in `/modern/` or `/looks/`. Look notes now report the same pass requirements for retro, physical and painted shading.

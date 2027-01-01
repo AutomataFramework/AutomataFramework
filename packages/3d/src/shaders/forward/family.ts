@@ -14,7 +14,9 @@ function forward(name: Kind) {
     name: 'forward ' + name,
     features,
     parameters: name === 'decal' || name === 'rain' ? [] : lightLimit,
-    inputs,
+    get inputs() {
+      return inputs
+    },
     build(context) {
       const selected = context.choice.features
       const retro = selected.includes('RETRO')
@@ -31,6 +33,7 @@ function forward(name: Kind) {
     link(mode: Mode, builder: Builder) {
       Object.defineProperty(modes, mode, { value: builder })
       features.push(mode, ...builder.features.filter((flag) => !features.includes(flag)))
+      if (!features.includes('SUN_OFF')) features.push('SUN_MAP', 'SUN_OFF', 'NO_SHADOWS', 'SHADOW_ATLAS')
       if (mode === 'RETRO') {
         features.push('FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')
         for (const matrix of ['currentView', 'priorView'])

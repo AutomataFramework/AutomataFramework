@@ -142,6 +142,8 @@ const drawingParts = new Set([
   'fog',
   'clouds',
   'render-graph/stages',
+  'render-graph/shadows',
+  'render-graph/sky',
   'filters',
   'stage/cards',
   'stage/shards',

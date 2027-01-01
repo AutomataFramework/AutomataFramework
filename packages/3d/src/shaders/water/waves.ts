@@ -1,10 +1,12 @@
 import { pondSlots } from './slots.ts'
 import { parallelBack } from '../shared/view-position.ts'
 import { clipTransform } from '../shared/slots.ts'
-import { drawEye, type Film } from '../physical/frame/slots.ts'
+import { drawEye } from '../surface/slots.ts'
+import type { Film } from '../screen/slots.ts'
 import { Fn, cos, dot, exp, mix, normalize, reflect, sin, smoothstep, vec2, vec3 } from 'three/tsl'
 import type { Rows, Pair, Scalar, Triple } from '../shared/records.ts'
-import { sunlight, type ShadowData } from '../physical/shadow/filter.ts'
+import type { ShadowData } from '../shared/shadows/filter.ts'
+import { sunVisibility } from '../shared/shadows/visibility.ts'
 
 const phase = (flow: Pair, direction: Pair, k: number, time: Scalar) =>
   dot(flow, direction)
@@ -27,7 +29,7 @@ export const displacement = (film: Film, place: Pair, count: number) =>
     return result
   })()
 export function waterLight(data: ShadowData, point: Triple) {
-  const sun = data.lights.sunRadiance.mul(sunlight(data, point, vec3(0, 1, 0)))
+  const sun = data.lights.sunRadiance.mul(sunVisibility(data, point, vec3(0, 1, 0)))
   const diffuse = vec3(0.14, 0.2, 0.27).add(sun.mul(data.lights.sunHeight.max(0)))
   return { sun, diffuse }
 }

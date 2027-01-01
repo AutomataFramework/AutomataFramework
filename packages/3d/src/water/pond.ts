@@ -1,10 +1,5 @@
-/** Defines a water surface and its bounds. */
-export type Water = {
-  bounds: [number, number, number, number]
-  height: number
-  flow?: [number, number]
-  depth?: number
-}
+import type { Water } from '../render-graph/stages/water.ts'
+export type { Water } from '../render-graph/stages/water.ts'
 export function pond3D(water: Water) {
   const [left, near, right, far] = water.bounds
   const grid = 48

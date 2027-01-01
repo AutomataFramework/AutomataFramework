@@ -24,6 +24,8 @@ test('every authored look retains the features resolved before shading defaults'
                 post: 'screen',
                 fogModel: 'distance',
                 sunShadow: 'map',
+                localShadows: 0,
+                refraction: false,
                 bloom: path.endsWith('troupe/public/content/vintage.json') ? 0 : 1,
                 ...(raw.passes[level].pixelRatio && { pixelRatio: raw.passes[level].pixelRatio }),
               },
@@ -126,4 +128,15 @@ for (const [lighting, post] of [
       antiAliasing: post === 'film' ? 'temporal' : 'off',
       contactShadows: post === 'film' ? 4 : 0,
     })
+  })
+
+for (const lighting of ['retro', 'painted', 'physical'] as const)
+  test(lighting + ' saves the shadow source, local shadow count and refraction', () => {
+    const base = lighting === 'physical' ? files.modern : files.vintage
+    const sunShadow = lighting === 'physical' ? 'map' : 'cascades'
+    const medium = { sunShadow, localShadows: 2, refraction: true, caustics: true, waves: 4 }
+    const lookFile = contentValue(look, { ...base, lighting, passes: { medium } })
+    const saved = contentValue(look, JSON.parse(writeContent(look, lookFile)))
+    expect(saved.passes.medium).toMatchObject(medium)
+    expect(lookFeatures(saved, saved.passes.medium)).toMatchObject({ sunShadow, localShadows: 2, water: true })
   })

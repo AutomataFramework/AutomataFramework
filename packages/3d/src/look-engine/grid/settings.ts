@@ -34,6 +34,7 @@ export type RetroSettings = {
   pointLights?: readonly PointLight[]
   contactPools?: readonly ContactPool[]
   shadows?: boolean
+  water?: import('../../render-graph/stages/water.ts').Water | undefined
   sun?: Sun | undefined
   time?: () => number
   lessMotion?: boolean

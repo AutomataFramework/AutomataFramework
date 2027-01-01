@@ -21,7 +21,7 @@ export function lights3D(passes: PassSettings, settings: Partial<PhysicalSetting
     ...passes,
     atlases: Math.ceil(passes.localShadows / 4),
     cascades: Math.min(
-      passes.shadowCascades,
+      passes.sunShadow === 'cascades' ? passes.shadowCascades : 0,
       typeof settings.shadowCascades === 'number' ? settings.shadowCascades : 4,
     ),
     cubeSize: passes.skyCubeSize,

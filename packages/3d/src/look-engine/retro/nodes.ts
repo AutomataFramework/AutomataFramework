@@ -13,13 +13,16 @@ import { splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { figureOffset, mapRows } from '../../shaders/shared/layout.ts'
 import { retroLightRows } from '../../shaders/retro/light/layout.ts'
 import { nativeColour } from '../../render-graph/geometry/read.ts'
+import { receivers } from '../../render-graph/shadows/receivers.ts'
+import { shadowSettings, shadowSource } from '../../render-graph/shadows/atlas.ts'
+import { qualityPresets } from '../../appearance/passes.ts'
 import { Scene } from 'three/webgpu'
 import { filmSky } from '../../render-graph/passes/backdrop.ts'
 import { setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment as sceneEnvironment } from '../grid/grid.ts'
 import type { BuiltScene } from '../../draw/list.ts'
 import { passes3D, prepareMaterial3D } from '../../retro/figures/order.ts'
-import { environmentFlag, lighting3D, resolution } from '../../retro/light/sun.ts'
+import { environmentFlag, lighting3D } from '../../retro/light/sun.ts'
 import type { RetroSettings } from '../grid/settings.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
@@ -33,7 +36,7 @@ export const sources = [sprite, sceneShader, decal, meshShader, splat, rain] as 
 
 export function retroStages(
   owner: RenderOwner,
-  settings: RetroSettings,
+  settings: RetroSettings & { staged?: readonly import('../../light/lamps.ts').LookLamp[] },
   scene: BuiltScene | null,
   passes?: PassSettings,
   orthographic = false,
@@ -46,7 +49,14 @@ export function retroStages(
     features: string[]
     linear: string[]
     update(frame: import('../../render-graph/types.ts').FrameView3D, sun: Float32Array): Float32Array<ArrayBuffer>
-    finish(nodes: RenderNode[], late: Scene): RenderNode[]
+    water: boolean
+    finish(
+      nodes: RenderNode[],
+      late: Scene,
+      transparent: Scene,
+      shadows: ReturnType<typeof receivers>,
+      screen?: RenderNode[],
+    ): RenderNode[]
   },
 ): RenderNode[] {
   const clouds = passes && passes.clouds !== 'off' ? cloudMap(owner) : undefined
@@ -62,27 +72,36 @@ export function retroStages(
     settings,
   )
   const solid = new Scene(),
-    clear = new Scene(),
-    casters = new Scene()
+    clear = new Scene()
+  const nodes: RenderNode[] = []
+  const setup = shadowSettings(passes ?? { ...qualityPresets.low, sunShadow: 'map' }, orthographic)
+  const shadows = receivers(owner, setup, settings.staged ?? settings.pointLights ?? [], nodes, !!destination?.water)
   const opaque = meshPool(solid)
   const transparent = meshPool(clear)
-  const shadows = meshPool(casters)
   const late = new Scene()
   const cards = meshPool(late)
-  const pools = [opaque, transparent, shadows, cards]
-  const size = { width: resolution, height: resolution }
-  targets.add('shadow', { format: 'depth24plus', size })
+  const pools = [opaque, transparent, ...shadows.pools, cards]
   targets.add('colour', { format: destination && passes?.hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
   targets.add('owner', { format: 'rgba8unorm' })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
-  const screen = destination ? undefined : screenPost(owner, settings, passes, orthographic, gridLines, late, viewport)
+  const screen =
+    destination && passes?.post === 'film'
+      ? undefined
+      : screenPost(
+          owner,
+          settings,
+          passes,
+          orthographic,
+          gridLines,
+          late,
+          viewport,
+          destination?.water ? 'water' : 'colour',
+          destination?.water ? 'clear-and-water' : 'forward',
+        )
   const outputs = destination?.outputs ?? ['owner']
-  const sky = destination && !orthographic ? filmSky(outputs, !!passes?.hdr) : undefined
-  const shadow: RenderNode = {
-    name: 'shadow',
-    reads: [],
-    writes: ['shadow'],
+  const sky = destination && passes?.post === 'film' && !orthographic ? filmSky(outputs, !!passes?.hdr) : undefined
+  const lifecycle: Pick<RenderNode, 'update' | 'destroy'> = {
     update(frame) {
       const { camera, width, height, photo } = frame
       let { draws } = frame
@@ -101,7 +120,7 @@ export function retroStages(
         photo ? look?.still : look?.grown,
         settings.lessMotion,
       )
-      const lights = lighting3D(settings, camera.target3D, time)
+      const lights = lighting3D(settings, camera.target3D, time, shadows.slots, setup.localShadows)
       const sun = retroLightRows.sunDirectionStrength
       if (destination) {
         const matrix = destination.update(frame, lights.subarray(sun.x, sun.x + 4))
@@ -115,9 +134,12 @@ export function retroStages(
       const air = environment()
       lights[environmentFlag] = Number(!!air)
       const grid = cache.records(air?.offsets, !air?.immutable)
-      const view = lights.slice(retroLightRows.sunProjection.x, retroLightRows.sunDirectionStrength.x)
-      for (const index of [2, 6, 10, 14]) view[index] = (view[index]! + view[index + 1]!) * 0.5
-      const projection = clipTransform(view, renderer.coordinateSystem)
+      const views = shadows.update(
+        frame,
+        lights.subarray(sun.x, sun.x + 4),
+        lights.subarray(retroLightRows.sunTintAmbient.x, retroLightRows.sunTintAmbient.x + 4),
+        lights.subarray(retroLightRows.sunProjection.x, sun.x),
+      )
       function submit(command: Command3D, after = false) {
         const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
         if (
@@ -146,15 +168,16 @@ export function retroStages(
           draw,
           lights,
           environment: grid,
-          shadow: targets.get('shadow'),
+          ...shadows.bindings(),
         }
         const stencil = command.batch && batchStencil.get(command.batch)
         for (const cull of paneSides(!after && source === sceneShader && draw[mapRows.transmission.x]! > 0)) {
           const program = owner.programs.program(
-            source,
+            shadowSource(source, shadows.flags),
             {
               features: [
                 'RETRO',
+                ...shadows.flags,
                 ...surfaceFeatures,
                 ...(destination ? (after || command.blend ? destination.linear : destination.features) : []),
               ],
@@ -176,7 +199,7 @@ export function retroStages(
           }
           if (
             !after &&
-            settings.shadows !== false &&
+            views.length &&
             castsShadow !== false &&
             !command.blend &&
             source.features.includes('DEPTH_ONLY')
@@ -194,15 +217,17 @@ export function retroStages(
               },
               shadowOnly === 'front' ? { cull: 'back' } : {},
             )
-            const caster = shadows.add(geometry, depth.material)
-            // Shadow casters keep the depth sort used by the recorded Vintage pass.
-            caster.renderOrder = 0
-            const values = draw.slice()
-            values.set(projection)
-            if (sheetBase(source) === splat)
-              values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / resolution
-            const depthInputs = Object.fromEntries(depth.inputs.map(({ name }) => [name, bindings[name]!]))
-            setInputs(caster, { ...depthInputs, draw: values })
+            for (const [index, projection] of views.entries()) {
+              if (!projection || (index < setup.shadowCascades && settings.shadows === false)) continue
+              const caster = shadows.pools[index]!.add(geometry, depth.material)
+              caster.renderOrder = 0
+              const values = draw.slice()
+              values.set(projection)
+              if (sheetBase(source) === splat)
+                values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / setup.shadowSize
+              const depthInputs = Object.fromEntries(depth.inputs.map(({ name }) => [name, bindings[name]!]))
+              setInputs(caster, { ...depthInputs, draw: values })
+            }
           }
         }
       }
@@ -222,16 +247,8 @@ export function retroStages(
       }
       screen?.update(frame, time)
     },
-    build: (context) =>
-      context.scene({
-        name: 'shadow',
-        scene: casters,
-        draws: 'shadow-casters',
-        colour: null,
-        depth: 'shadow',
-        clear: [0, 0, 0, 0],
-      }),
     destroy() {
+      shadows.destroy()
       for (const pool of pools) pool.destroy()
       sky?.material.dispose()
       clouds?.destroy()
@@ -239,25 +256,23 @@ export function retroStages(
       cache.destroy()
     },
   }
-  const nodes: RenderNode[] = [
-    shadow,
-    {
-      name: 'forward',
-      reads: ['shadow'],
-      writes: ['colour', ...outputs, 'depth'],
-      build(context) {
-        const result = context.scene({
-          name: 'forward',
-          scene: solid,
-          viewport,
-          draws: 'solid',
-          outputs,
-          clear: clearColour,
-        })
-        context.scene({ name: 'clear', scene: clear, draws: 'clear', viewport })
-        return result
-      },
+  nodes.push({
+    name: 'forward',
+    reads: shadows.pools.length ? ['shadow'] : [],
+    writes: ['colour', ...outputs, 'depth'],
+    build(context) {
+      const result = context.scene({
+        name: 'forward',
+        scene: solid,
+        viewport,
+        draws: 'solid',
+        outputs,
+        clear: clearColour,
+      })
+      if (!destination?.water) context.scene({ name: 'clear', scene: clear, draws: 'clear', viewport })
+      return result
     },
-  ]
-  return destination ? destination.finish(nodes, late) : [...nodes, ...screen!.nodes]
+  })
+  Object.assign(nodes[0]!, lifecycle)
+  return destination ? destination.finish(nodes, late, clear, shadows, screen?.nodes) : [...nodes, ...screen!.nodes]
 }

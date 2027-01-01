@@ -40,3 +40,26 @@ Look for single lines along the masonry and at clothing boundaries. The figures'
 keep their painted detail. In `/looks/?look=modern&edges=1`, the ink goes on after bloom and temporal
 anti-aliasing. Use the same quality level for both sides of a comparison. At night, Low lights
 the courtyard with four of its five lanterns. Medium draws all five.
+
+## Compare the sun and lamps separately
+
+Set `sunShadow` to `'off'`, `'map'` or `'cascades'` on the same quality tier. A map follows the camera target.
+Cascades use `shadowReach`, `shadowSize` and `shadowTaps`. Set `shadowCascades` to zero to disable either sun path.
+A lamp with `shadow: true` can still cast a shadow when the sun is off.
+
+This example adds a shallow basin to a retro scene. Change `lighting` to `'painted'` for painted surfaces.
+To compare the two post-processing paths, change `post` to `'film'` and set `hdr` to `true`.
+
+```ts
+const medium = {
+  ...vintage.passes.medium,
+  sunShadow: 'cascades' as const,
+  localShadows: 2,
+  refraction: true,
+  caustics: true,
+  waves: 4,
+}
+const look = createLook({ ...vintage, passes: { ...vintage.passes, medium } }, {
+  water: { bounds: [-1.85, -1.15, 1.85, 2.7], height: 0.15, depth: 0.4 },
+})
+```

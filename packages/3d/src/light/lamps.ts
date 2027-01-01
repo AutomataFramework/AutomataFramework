@@ -108,6 +108,11 @@ export function lookLamps(
   return { lamps, lowered: { pass: 'lights', from: ranked.length, to: lamps.length, reason } }
 }
 
+export function shadowCount(lamps: readonly LookLamp[] = [], limit = 0) {
+  if (!limit) return 0
+  return Math.min(limit, lamps.filter((lamp) => lamp.shadow).length)
+}
+
 const kinds = { none: 0, exterior: 1, interior: 2 }
 export function packLamps(
   lamps: readonly LookLamp[],

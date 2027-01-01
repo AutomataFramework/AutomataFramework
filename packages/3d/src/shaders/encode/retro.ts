@@ -15,6 +15,28 @@ export function encodeRetro(
   if (data.linear) return linear(linearGrade(input, world, eye, horizon, warm), alpha)
   return display(input, alpha, (colour) => retroGrade(colour, world, eye, horizon, warm))
 }
+export function shoulder(colour: Triple) {
+  const top = peak(colour).toVar(),
+    excess = top.sub(0.85).max(0).toVar()
+  return colour.mul(
+    excess
+      .mul(excess)
+      .div(excess.add(0.145).mul(top.max(0.001)))
+      .oneMinus(),
+  )
+}
+
+// Retro compresses only the top 15 percent. Invert that shoulder before mixing the bottom with sky light.
+export function decodeShoulder(colour: Triple) {
+  const top = peak(colour)
+  const amount = top.sub(0.85).max(0)
+  return colour.mul(
+    amount
+      .mul(amount)
+      .div(amount.negate().add(0.145).max(0.002).mul(top.max(0.001)))
+      .add(1),
+  )
+}
 const grade = (hdr: boolean) =>
   Fn(([input, world, eye, horizon, warm]: [Triple, Triple, Triple, Row, Scalar]) => {
     const haze = length(eye.sub(world)).sub(1.5).max(0).mul(horizon.a.negate()).exp().oneMinus()
@@ -22,14 +44,7 @@ const grade = (hdr: boolean) =>
     const adjusted = mix(cool, input.mul(vec3(1.1, 1.045, 0.88)), smoothstep(0.065, 0.39, input.r))
     const colour = mix(warm.greaterThan(0).select(adjusted, input), horizon.rgb, haze).toVar()
     if (hdr) return colour
-    const top = peak(colour).toVar(),
-      shoulder = top.sub(0.85).max(0).toVar()
-    return colour.mul(
-      shoulder
-        .mul(shoulder)
-        .div(shoulder.add(0.145).mul(top.max(0.001)))
-        .oneMinus(),
-    )
+    return shoulder(colour)
   })
 
 export const retroGrade = grade(false)

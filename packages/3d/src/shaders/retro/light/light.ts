@@ -13,19 +13,17 @@ import {
   dot,
   float,
   int,
-  ivec2,
   length,
   mix,
   normalize,
   smoothstep,
   step,
-  textureLoad,
-  textureSize,
   vec2,
   vec3,
   vec4,
 } from 'three/tsl'
-import type { TextureNode } from 'three/webgpu'
+import { localShadow } from '../../shared/shadows/filter.ts'
+import { sunVisibility } from '../../shared/shadows/visibility.ts'
 import { blocked } from './environment.ts'
 import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 
@@ -72,7 +70,7 @@ const lampCurve = (hardCones: boolean, exponent?: Scalar) =>
 
 export const lampLight = lampCurve(false)
 export const pointLights = (
-  { draw, lights, record, radial }: Lighting,
+  { draw, lights, record, radial, atlas }: Lighting,
   world: Triple,
   normal: Triple,
   reflection?: Triple,
@@ -111,7 +109,8 @@ export const pointLights = (
                 )
             : curve(delta, lamp.w, point.cone, normal, knee)
           const weight = radial ? factor.mul(radial(point.reserved, delta)) : factor
-          total.addAssign(power.rgb.mul(power.w).mul(weight))
+          const lit = atlas ? weight.mul(localShadow(atlas, delta.negate(), normal, int(point.shadowSlot))) : weight
+          total.addAssign(power.rgb.mul(power.w).mul(lit))
         })
       })
     })
@@ -120,36 +119,23 @@ export const pointLights = (
     return total.mul(ratio.mul(float(2).sub(ratio)))
   })()
 
-export const shadowDepth = Fn(([depth, cosine]: [Scalar, Scalar]) =>
-  depth.sub(0.00015).sub(cosine.mul(cosine).oneMinus().max(0).sqrt().mul(0.0011).div(cosine.max(0.1))),
-)
-
-const shadowSamples = (shadow: TextureNode, point: Triple, cosine: Scalar) =>
-  Fn(() => {
-    const sum = float(0).toVar()
-    const size = ivec2(textureSize(shadow, int(0))).toVar()
-    const pixel = ivec2(point.xy.mul(vec2(size))).toVar()
-    const centre = ivec2(pixel.x, size.y.sub(1).sub(pixel.y))
-    const depth = shadowDepth(point.z, cosine)
-    for (const x of [-1, 0, 1])
-      for (const y of [-1, 0, 1]) {
-        const sample = textureLoad(shadow, centre.add(ivec2(x, y))).r
-        sum.addAssign(sample.greaterThanEqual(depth).select(1, 0))
-      }
-    return sum.div(9)
-  })()
-
-export const visibility = ({ lights, shadow }: Lighting, world: Triple, cosine: Scalar) =>
-  Fn(() => {
-    const point = lights.sunProjection.mul(vec4(world, 1)).xyz.mul(0.5).add(0.5).toVar()
-    const visible = float(1).toVar()
-    const edge = peak(point.sub(0.5).abs())
-    const fade = smoothstep(0.44, 0.498, edge)
-    If(edge.lessThanEqual(0.498), () => {
-      visible.assign(mix(shadowSamples(shadow, point, cosine), float(1), fade))
-    })
-    return visible
-  })()
+export { shadowDepth } from '../../shared/shadows/visibility.ts'
+export function visibility(
+  data: Lighting,
+  world: Triple,
+  cosine: Scalar,
+  normal = data.lights.sunDirectionStrength.xyz,
+) {
+  const { atlas, shadow, lights } = data
+  if (atlas && atlas.mode !== 'map') return sunVisibility(atlas, world, normal)
+  return sunVisibility(
+    shadow
+      ? { shadow, cosine, projection: lights.sunProjection, ...(atlas && { tile: atlas.lights.shadowSize }) }
+      : undefined,
+    world,
+    normal,
+  )
+}
 
 export const contactWeight = Fn(([world, pool, settings]: [Triple, Row, Row]) => {
   const delta = world.sub(pool.xyz)
@@ -180,7 +166,7 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
       tint = lights.sunTintAmbient
     const cosine = dot(normal, sun.xyz).max(0).toVar()
     const sunLight = tint.rgb.mul(sun.w).mul(cosine).mul(weight)
-    const direct = sunLight.mul(data.cloud(world, visibility(data, world, cosine)))
+    const direct = sunLight.mul(data.cloud(world, visibility(data, world, cosine, normal)))
     const shade = contactShade(lights, world, normal)
     const daylight = ambient.mul(tint.w).add(direct)
     const total = daylight.add(data.lamps ?? pointLights(data, world, normal))

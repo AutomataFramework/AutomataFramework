@@ -4,7 +4,7 @@ import { recordAt } from '../shaders/shared/records.ts'
 import { cellNoise } from '../shaders/shared/hash.ts'
 import { densityAt } from '../shaders/fog/sample.ts'
 import { physicalLightSlots } from '../shaders/physical/frame/slots.ts'
-import { sunlight } from '../shaders/physical/shadow/filter.ts'
+import { sunVisibility } from '../shaders/shared/shadows/visibility.ts'
 import { clusterMask } from '../shaders/physical/lighting/light.ts'
 import type { Grid } from './grid.ts'
 
@@ -15,6 +15,7 @@ export function inject(
   probes?: BufferAttribute,
   shadows?: TextureNode,
   clusters?: TextureNode,
+  mode: 'off' | 'map' | 'cascades' = 'cascades',
 ) {
   const buffer = storage(records, 'vec4').toReadOnly()
   const field = probes && storage(probes, 'vec4').toReadOnly()
@@ -35,7 +36,7 @@ export function inject(
         .pow(1.5)
         .mul(4 * Math.PI),
     )
-    const sun = shadows ? sunlight({ lights, shadows, orthographic }, point, lights.sunDirection) : float(1)
+    const sun = shadows ? sunVisibility({ lights, shadows, orthographic, mode }, point, lights.sunDirection) : float(1)
     const illumination = (field ? vec3(0) : ambient).toVar()
     if (field && probes) {
       const sum = float(0).toVar()

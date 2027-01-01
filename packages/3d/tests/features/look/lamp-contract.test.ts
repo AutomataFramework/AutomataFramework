@@ -199,7 +199,7 @@ test('C6 only the shared lamp slots index lamp rows', () => {
     )
     expect(expressions, file).not.toMatch(direct)
   }
-  for (const path of ['physical/frame', 'retro/light'])
+  for (const path of ['shared/shadows', 'retro/light'])
     expect(readFileSync(join(root, path, 'slots.ts'), 'utf8')).toContain('lampSlots(lights, index')
 })
 

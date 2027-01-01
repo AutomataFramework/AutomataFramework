@@ -1,3 +1,4 @@
+import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
 import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
 import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
@@ -144,6 +145,7 @@ export const modules: Record<string, Module> = {
   physicalBlur: { source: physicalBlur, ...step },
   physicalWater: {
     source: physicalWater,
+    flags: ['ORTHOGRAPHIC', 'CAUSTICS', 'DISPLAY'],
     ...step,
     variants: () => [
       { waves: 4, lights: 16 },
@@ -284,6 +286,30 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
             sample: ['SCREEN_NORMAL'],
             targets: ['rgba8unorm', 'rgba8unorm', 'rgba8unorm', 'depth24plus'],
           })
+      }
+    }
+    for (const base of Object.values(modules)) {
+      if (base.mode && base.source !== family.rain) {
+        builds.push({ ...base, source: shadowSource(base.source, ['NO_SHADOWS']), sample: ['NO_SHADOWS'] })
+        if (base.mode === 'PHYSICAL') {
+          for (const sun of ['SUN_MAP', 'SUN_OFF']) builds.push({ ...base, sample: [sun] })
+        } else {
+          const modes: string[][] = [[]]
+          if (base.flags?.includes('PAINTED')) modes.push(['PAINTED'])
+          if (base.flags?.includes('VERTEX_LAMPS')) modes.push(['PAINTED', 'VERTEX_LAMPS'])
+          for (const mode of modes) {
+            builds.push({ ...base, sample: [...mode, 'SHADOW_ATLAS'] })
+            builds.push({ ...base, sample: [...mode, 'SHADOW_ATLAS', 'SUN_MAP'] })
+            builds.push({ ...base, sample: [...mode, 'SHADOW_ATLAS', 'SUN_OFF'] })
+          }
+        }
+      }
+      if (base.source === physicalWater) {
+        for (const sun of [[], ['NO_SHADOWS'], ['SUN_MAP']])
+          for (const post of [[], ['DISPLAY']]) {
+            if (sun.length) builds.push({ ...base, sample: [...sun, ...post] })
+            builds.push({ ...base, sample: [...sun, ...post, 'CAUSTICS', 'RETRO_WATER'] })
+          }
       }
     }
     programs.add(builds.map(({ source }) => source))

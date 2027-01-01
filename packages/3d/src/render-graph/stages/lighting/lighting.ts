@@ -15,7 +15,8 @@ import {
   type ShaderSource,
 } from '@automataframework/core/render'
 import { lightClusters } from '../../../shaders/physical/compute/clusters.ts'
-import type { RenderNode, ScenePass } from '../../types.ts'
+import { shadowNodes, shadowFlags, shadowSource } from '../../shadows/atlas.ts'
+import type { RenderNode } from '../../types.ts'
 
 import type { PassSettings } from '../../../appearance/types.ts'
 type LightingSettings = PassSettings & { extra: boolean }
@@ -158,8 +159,9 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
       for (const feature of features ?? [])
         if (layer === undefined || feature === 'INSTANCES' || feature === 'LINEAR') choice.features.push(feature)
       if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
+      if (layer === undefined) choice.features.push(...shadowFlags(settings, view.shadowViews.length))
       const program = owner.programs.program(
-        layer === undefined && view.fogShader ? view.fogShader(source) : source,
+        shadowSource(layer === undefined && view.fogShader ? view.fogShader(source) : source, choice.features),
         choice,
         surface.shadowOnly === 'front' ? { cull: 'back' } : layer === undefined && stencil ? { stencil } : {},
       )
@@ -169,7 +171,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
       const shared: Record<string, InputValue> = {
         lights: view.lights,
         film: view.film,
-        shadows: targets.get('shadows'),
+        ...(view.shadowViews.length && { shadows: targets.get('shadows') }),
       }
       if (layer !== undefined) shared.lightView = view.shadowViews[layer]!
       else if (settings.clusteredLights && owner.gpu.api === 'webgpu') shared.grid = targets.get('grid')
@@ -220,65 +222,16 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
   }
 }
 
-/** Keep full resolution when the stack of cascades and local-light tiles exceeds one column. */
-export function shadowAtlas(width: number, layers: number, limit: number) {
-  const rows = Math.max(1, Math.floor(limit / width))
-  const columns = Math.max(1, Math.ceil(layers / rows))
-  return { columns, size: { width: width * columns, height: width * Math.max(1, Math.ceil(layers / columns)) } }
-}
+export { shadowAtlas } from '../../shadows/atlas.ts'
 export function lightingNodes(owner: RenderOwner, settings: LightingSettings, view: View, tileScale: number) {
   const { targets } = owner
   const nodes: RenderNode[] = []
   const { shadowCascades, hdr, clusteredLights } = settings
-  const width = settings.shadowSize * tileScale
   lightBlock(settings, view.lights)
   if (clusteredLights && owner.gpu.api === 'webgpu')
     nodes.push(clusters(owner, view.lights, settings.lights, view.orthographic))
   const local = Math.min(settings.localShadows, Math.floor((view.shadowViews.length - shadowCascades) / 6))
-  const layers = shadowCascades + Math.ceil(local / 4)
-  const { columns, size } = shadowAtlas(width, layers, owner.gpu.limits.maxTextureSize)
-  targets.add('shadows', { format: 'depth24plus', size })
-  for (let layer = 0; layer < layers; layer++) {
-    const cascade = layer < shadowCascades
-    const name = cascade ? 'shadow-cascade-' + (layer + 1) : 'shadow-local-' + (layer - shadowCascades + 1)
-    const previous = nodes.at(-1)
-    const first = (layer - shadowCascades) * 4
-    const views = cascade ? 1 : 6 * Math.min(4, local - first)
-    const tile = cascade ? width : width / 8
-    const tiles: ReturnType<typeof surfaces>[] = []
-    const passes = Array.from({ length: views }, (_, index): ScenePass => {
-      const matrix = cascade ? layer : shadowCascades + first * 6 + index
-      const tileScene = surfaces(owner, settings, view, matrix)
-      tiles.push(tileScene)
-      return {
-        name,
-        draws: 'shadow-casters',
-        scene: tileScene.scene,
-        colour: null,
-        depth: 'shadows',
-        viewport: [
-          (layer % columns) * width + (index % 6) * tile,
-          Math.floor(layer / columns) * width + Math.floor(index / 6) * tile,
-          tile,
-          tile,
-        ],
-        ...(layer === 0 && index === 0 && { clear: [0, 0, 0, 0] }),
-      }
-    })
-    nodes.push({
-      name,
-      reads: [],
-      writes: ['shadows'],
-      update: () => {
-        for (const surface of tiles) surface.update()
-      },
-      destroy() {
-        for (const surface of tiles) surface.destroy()
-      },
-      after: previous ? [previous.name] : [],
-      build: (context) => passes.map((pass) => context.scene(pass)).at(-1)!,
-    })
-  }
+  shadowNodes(owner, nodes, settings, local, 'shadows', (matrix) => surfaces(owner, settings, view, matrix), tileScale)
   targets.add('colour', { format: hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
   const outputs = forwardOutputs(settings, settings.extra)
@@ -288,7 +241,7 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
         name === 'velocity' ? 'rg16float' : name === 'normal' && settings.contactShadows ? 'rgba16float' : 'rgba8unorm',
     })
   const { scene, update, destroy } = surfaces(owner, settings, view)
-  const reads = layers ? ['shadows'] : []
+  const reads = shadowCascades || local ? ['shadows'] : []
   if (clusteredLights && owner.gpu.api === 'webgpu') reads.push('grid')
   nodes.push({
     name: 'forward',

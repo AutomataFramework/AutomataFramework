@@ -1,3 +1,5 @@
+import { slab3D } from '../vintage/hall.ts'
+import { material } from '../../src/materials/material.ts'
 import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { vec4 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
@@ -30,6 +32,7 @@ const base = { ...clay, shading: 'unlit' }
 const files = [
   { ...clay, id: 'grown', shading: 'lit', grow: 0.08 },
   { ...base, id: 'flat', grow: 0.08 },
+  { ...base, id: 'body' },
   { ...base, id: 'subject', nextPass: 'outline' },
   { ...base, id: 'outline', colour: '#0a1120', grow: 0.03, faces: 'back' },
   { ...base, id: 'hidden', nextPass: 'silhouette' },
@@ -69,7 +72,8 @@ export const board = (api: Api, preset: 'modern' | 'vintage') =>
     const drawing = drawing3D(renderer, batchStore3D())
     await drawing.load(options, definitions)
     const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
-    async function sample(id: string, materialPasses: number, hit = 0, skinned = false) {
+    let built = false
+    async function sample(id: string, materialPasses: number, hit = 0, skinned = false, z = 0) {
       const passes = selection.look3D().passes
       selection.setLook3D({ gridLines: 0, passes: { ...passes, low: { ...passes.low, materialPasses } } })
       graph.sync(selection, 'low')
@@ -77,14 +81,14 @@ export const board = (api: Api, preset: 'modern' | 'vintage') =>
       drawing.begin()
       drawing.drawing.shot = shot
       drawing.drawing.background = '#c7d9e4'
-      if (id === 'hidden')
+      if (id === 'hidden' && !built)
         drawBox(renderer, {
           position3D: { x: 0, y: 0, z: 1 },
           scale3D: { x: 2.4, y: 2.3, z: 0.1 },
           color: '#687a89',
           shading: 'unlit',
         })
-      drawCapsule(renderer, { material: id, position3D: shot.target3D, instanceUniforms: { hit } })
+      drawCapsule(renderer, { material: id, position3D: { ...shot.target3D, z }, instanceUniforms: { hit } })
       const list = drawing.list(matrix, () => {})
       if (id === 'flat') {
         const subject = list.solid.draws[0]!
@@ -93,7 +97,8 @@ export const board = (api: Api, preset: 'modern' | 'vintage') =>
         subject.geometry = { ...subject.geometry, vertices }
       }
       if (skinned) {
-        const subject = list.solid.draws.at(-1)!
+        const subject = { ...list.solid.draws.at(-1)! }
+        list.solid.draws[list.solid.draws.length - 1] = subject
         const vertices = subject.geometry.vertices.slice()
         // Only the posed mesh covers the centre pixel.
         for (let offset = 0; offset < vertices.length; offset += 11) vertices[offset]! -= 1
@@ -104,6 +109,10 @@ export const board = (api: Api, preset: 'modern' | 'vintage') =>
       }
       const pick = graph.draw(list, shot, { postSolid() {}, beforePresent() {} })
       const trace = graph.trace()
+      const frame = await graph.read()
+      const label = (x: number) =>
+        frame.owner[Math.floor(frame.height / 2) * frame.width + Math.floor((x * frame.width) / width)]
+      const labels = await crypto.subtle.digest('SHA-256', new Uint16Array(frame.owner))
       const bytes = await graph.readScreen()
       const canvas = document.createElement('canvas')
       canvas.width = width
@@ -115,6 +124,9 @@ export const board = (api: Api, preset: 'modern' | 'vintage') =>
         png: canvas.toDataURL().split(',')[1]!,
         draws: trace.find((row) => row.node === 'forward')!.draws,
         dropped: trace.some((row) => row.node === 'materialPasses' && row.skipped),
+        owners: Array.from(new Uint8Array(labels)).join(','),
+        owner: label(160.5),
+        ownerEdge: label(120.5),
         picked: (await pick.object(160.5 / width, 0.5))?.id,
         pickedEdge: (await pick.object(120.5 / width, 0.5))?.id,
         centre: pixel(160),
@@ -132,10 +144,10 @@ export const board = (api: Api, preset: 'modern' | 'vintage') =>
       temporal.setLook3D({ gridLines: 0, jitter: false, passes: { ...passes, medium } })
       graph.sync(temporal, 'medium')
       graph.controls.resize(width, height)
-      const draw = () => {
+      const draw = (id = 'grown') => {
         drawing.begin()
         drawing.drawing.shot = shot
-        drawCapsule(renderer, { material: 'grown', position3D: shot.target3D })
+        drawCapsule(renderer, { material: id, position3D: shot.target3D })
         graph.draw(
           drawing.list(matrix, () => {}),
           shot,
@@ -154,7 +166,38 @@ export const board = (api: Api, preset: 'modern' | 'vintage') =>
         samples++
         if ((motion[2 * pixel]! | motion[2 * pixel + 1]!) & 0x7fff) moving++
       }
-      return { samples, moving }
+      temporal.setLook3D({
+        vertexSnap: 120,
+        passes: { ...passes, medium: { ...medium, materialPasses: 1, antiAliasing: 'temporal' } },
+      })
+      draw('body')
+      const expected = await owner.read(owner.targets.get('owner'))
+      draw('subject')
+      await new Promise(requestAnimationFrame)
+      draw('body')
+      const prior = await owner.read(owner.targets.previous('owner')!)
+      return { samples, moving, sameHistory: prior.every((value, index) => value === expected[index]) }
+    }
+    async function behindWall() {
+      built = true
+      graph.controls.close()
+      const wall = slab3D(-1.2, -1.15, 1, 2.4, 2.3, 0.1, 'wall', 513)
+      const surfaces = { materials: { wall: material.schema.parse({ ...base, id: 'wall', maps: {} }) }, pictures: {} }
+      await selection.state()!.prepare!({ meshes: [wall], surfaces }, read)
+      return {
+        bare: await sample('hidden', 0),
+        visible: await sample('subject', 0, 0, false, 2),
+        mesh: await sample('hidden', 1),
+        figure: await sample('hidden', 1, 0, true),
+        outline: await sample('subject', 1, 0, false, 2),
+        skinned: await sample('subject', 1, 0, true, 2),
+        behind: await sample('grown', 0),
+        posedBehind: await sample('grown', 0, 0, true),
+        farther: await sample('silhouette', 0),
+        posedFarther: await sample('silhouette', 0, 0, true),
+        grown: await sample('grown', 0, 0, false, 2),
+        posedGrown: await sample('grown', 0, 0, true, 2),
+      }
     }
     try {
       return {
@@ -173,6 +216,7 @@ export const board = (api: Api, preset: 'modern' | 'vintage') =>
           'skinned-wall': await sample('hidden', 1, 0, true),
         },
         motion: preset === 'modern' ? await stationaryMotion() : undefined,
+        staticWall: await behindWall(),
       }
     } finally {
       graph.controls.close()

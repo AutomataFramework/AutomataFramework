@@ -80,7 +80,7 @@ export function retroStages(
       prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures, lightmap?.(mesh)),
     ),
     settings,
-    passes?.staticSunShadow ? scene?.opacity : undefined,
+    scene?.opacity,
   )
   const solid = new Scene(),
     clear = new Scene()

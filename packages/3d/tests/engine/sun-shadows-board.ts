@@ -171,9 +171,11 @@ export const board = (api: Api) =>
           }
         }
         const door = []
-        if (changes.staticSunShadow) {
+        let openDoor
+        if (name === 'off' || changes.staticSunShadow) {
           open = true
           door.push(draw(), draw())
+          openDoor = (await picture(await graph.readScreen())).presented
           open = false
         }
         const key = [lighting, parallel ? 'parallel' : 'perspective', name].join('-')
@@ -183,6 +185,7 @@ export const board = (api: Api) =>
           first,
           second,
           door,
+          openDoor,
           green,
           red,
           owner: (await picture(ids)).presented,

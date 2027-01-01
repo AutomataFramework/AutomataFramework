@@ -12,16 +12,20 @@ export function cascadeHistory(size: number) {
   let revision = ''
   function changed(matrix: Float32Array, key: string) {
     if (!previous || key !== revision) return true
-    let product = 0,
-      before = 0,
-      after = 0
-    for (const index of [2, 6, 10]) {
-      product += previous[index]! * matrix[index]!
-      before += previous[index]! ** 2
-      after += matrix[index]! ** 2
+    for (const row of [0, 1, 2]) {
+      let product = 0,
+        before = 0,
+        after = 0
+      for (const column of [0, 4, 8]) {
+        const index = row + column
+        product += previous[index]! * matrix[index]!
+        before += previous[index]! ** 2
+        after += matrix[index]! ** 2
+      }
+      if (before <= 0 || after <= 0) return true
+      if (product < (minimumCosine - 1e-12) * Math.sqrt(before * after)) return true
+      if (Math.abs(Math.sqrt(before / after) - 1) * size >= 1) return true
     }
-    if (product < (minimumCosine - 1e-12) * Math.sqrt(before * after)) return true
-    if (Math.abs(Math.sqrt(before / after) - 1) * size >= 1) return true
     for (const index of [12, 13, 14]) {
       const step = index === 14 ? 0.5 : 2
       if (Math.abs(previous[index]! - matrix[index]!) * size >= step) return true
@@ -71,6 +75,8 @@ export function cacheCascades(owner: RenderOwner, lights: Float32Array) {
             [
               geometry.id,
               attributeVersion(geometry.attributes.position),
+              attributeVersion(geometry.index ?? undefined),
+              geometry.drawRange.start,
               geometry.drawRange.count,
               Array.isArray(material) ? material.map((part) => part.id) : material.id,
               userData.revision,

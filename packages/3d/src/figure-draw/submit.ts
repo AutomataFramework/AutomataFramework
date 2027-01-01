@@ -135,6 +135,7 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
     joints,
     skeleton: prepared.rig,
     poseRows: joints,
+    jointOrder: order,
     layerMask: mask,
     tag,
     [cardOwner]: { root, owner, layer },

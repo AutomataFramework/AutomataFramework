@@ -156,7 +156,7 @@ export function physicalStages(
     casters(index, layer) {
       const command = opaque[index]
       if (!command) return true
-      if (passes.staticSunShadow && layer < shadowCascades && !command.data[sceneOffset.opacity]) return false
+      if (!command.data[sceneOffset.opacity]) return false
       if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
       const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
       return !light || intersects3D(command, light)

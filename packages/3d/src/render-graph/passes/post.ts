@@ -50,7 +50,7 @@ export function screenPost(
   const picture = settings.edges || occluded ? 'finished' : image
   const finish: RenderNode[] = []
   if (occluded) {
-    if (capsules && ambient === 'off') gridFeatures.push('CONTACT_ONLY')
+    const occlusionFeatures = [...gridFeatures, ...(capsules && ambient === 'off' ? ['CONTACT_ONLY'] : [])]
     targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
     finish.push(
       screenNode({
@@ -58,7 +58,7 @@ export function screenPost(
         source: capsules?.source ?? physicalOcclusion,
         output: 'occlusion',
         inputs: { depth: 'depth', film, ...sizes, ...(capsules && { capsules: capsules.data }) },
-        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...gridFeatures] : gridFeatures },
+        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...occlusionFeatures] : occlusionFeatures },
       }),
     )
   }

@@ -14,10 +14,10 @@ const stride = 2
 const rowCount = header + stride * capacity
 
 // A skin matrix transforms a bind-space joint centre to its current world position.
-function centre(rig: Rig, pose: Float32Array, joint: number) {
+function centre(rig: Rig, pose: Float32Array, joint: number, slot: number) {
   const { bind } = rig.joints[joint]!
   return [0, 1, 2].map((axis) => {
-    const row = joint * 12 + axis * 4
+    const row = slot * 12 + axis * 4
     return pose[row]! * bind[12]! + pose[row + 1]! * bind[13]! + pose[row + 2]! * bind[14]! + pose[row + 3]!
   })
 }
@@ -38,17 +38,27 @@ export function capsuleBlock(limit: number, sun: Float32Array) {
     update(draws: DrawList) {
       let count = 0
       const seen = new Set<Float32Array>()
-      function collect(batch: DrawList['solid']['draws'][number] & { skeleton?: Rig; poseRows?: Float32Array }) {
-        const { skeleton: rig, poseRows } = batch
+      function collect(
+        batch: DrawList['solid']['draws'][number] & {
+          skeleton?: Rig
+          poseRows?: Float32Array
+          jointOrder?: readonly number[]
+        },
+      ) {
+        const { skeleton: rig, poseRows, jointOrder } = batch
         if (!isFigureBatch(batch) || !rig || batch.opacity === 0) return
         const pose = poseRows ?? batch.joints
-        if (seen.has(pose)) return
+        if (count >= limit || count >= capacity || seen.has(pose)) return
         seen.add(pose)
+        const slots = jointOrder && new Map(jointOrder.map((joint, slot) => [joint, slot]))
         for (const [index, joint] of rig.joints.entries()) {
           if (count >= limit || count >= capacity) break
-          if (joint.parent < 0 || Math.max(index, joint.parent) * 12 + 12 > pose.length) continue
-          const start = centre(rig, pose, joint.parent)
-          const end = centre(rig, pose, index)
+          if (joint.parent < 0) continue
+          const parent = slots ? slots.get(joint.parent) : joint.parent
+          const child = slots ? slots.get(index) : index
+          if (parent === undefined || child === undefined || (Math.max(parent, child) + 1) * 12 > pose.length) continue
+          const start = centre(rig, pose, joint.parent, parent)
+          const end = centre(rig, pose, index, child)
           const squared = end.reduce((sum, value, axis) => sum + (value - start[axis]!) ** 2, 0)
           const radius = clamp(Math.sqrt(squared) * 0.23, 0.035, 0.18)
           data.set([...start, radius, ...end, batch.opacity ?? 1], (header + stride * count++) * 4)

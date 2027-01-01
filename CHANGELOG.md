@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Local fog in 3D scenes
+
+- Add a `fogVolume3D` box, sphere or downward cone to a scene or prefab and raise the `fogVolumes` pass budget. Add coloured mist or clear a room with `blend: "replace"` and zero density. Existing presets keep local fog off. Analytic fog draws the nearest four at most.
+
+<!-- Public API: c93c3b7c01bc3820e6758d48d0eec9d9f5465166178e0c65f6c06199a54df44e -->
+
 ### Sky, fog and clouds across shading modes
 
 - Choose a scattering sky, distance or height fog, and layer or volume clouds with retro, painted or physical lighting. With height fog, set `volumetricFog` to `froxel` for light shafts on WebGPU. WebGL2 uses analytic height fog and a cloud layer. Every preset still starts with a gradient sky.

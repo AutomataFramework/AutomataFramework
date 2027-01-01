@@ -332,7 +332,7 @@ export async function openSurface3D(
           : camera
       const lens = matrix.projection
       focalLength = lens.type === 'orthographic' ? height / lens.height : focalLength3D(height, lens.fieldOfView)
-      const frame = list(matrix.toPicture, counter.count)
+      const frame = Object.assign(list(matrix.toPicture, counter.count), { scene: cards.scene() })
       beforeDraw3D?.(frameDraws3D(own, frame, drawnShot), renderer)
       live.flush()
       pipelines.state()?.contacts?.(drawing.contactPools)

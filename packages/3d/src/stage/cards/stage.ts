@@ -89,13 +89,16 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
   const drawing = renderer.shared(commands3D)
   const casters = shadowShapes(renderer)
   let last: string | undefined
+  let room: ResolvedScene | undefined
   let lightOf = stageLight
   let sceneLights: ReturnType<typeof stageLight>[] = []
   let cards = cardLighting()
   let frameLights: ReturnType<typeof stageLight>[] = []
   return {
+    scene: () => room,
     finish: source?.finish,
     lights(simulation: SimulationView, scene?: ResolvedScene) {
+      room = scene
       const { flicker } = simulation.shared(sceneLighting)
       const key = rendererHost(renderer).hitFlash ? 'normal' : 'reduced'
       lightOf = (item) => {

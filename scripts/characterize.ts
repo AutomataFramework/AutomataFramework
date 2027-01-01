@@ -53,7 +53,19 @@ const radialLight = (line: string) =>
   /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
-if (mode === '--times' && output) {
+if (mode === '--particle-frames' && output) {
+  const file = join(baseline, 'frames-m4b-7.snap')
+  const snapshot = JSON.parse(readFileSync(file, 'utf8'))
+  for (const renderer of ['webgpu', 'webgl2']) {
+    const rows = JSON.parse(readFileSync(join(output, renderer + '-behaviors.json'), 'utf8'))
+    for (const { lighting, mode: behavior, presented } of rows) {
+      const key = [renderer, lighting, 'particles', behavior].join('-')
+      if (snapshot.frames[key] && snapshot.frames[key].status !== 'provisional') throw Error('Approved frame ' + key)
+      snapshot.frames[key] = { status: 'provisional', unit: 'M4B.7b', renderer, width: 640, height: 360, presented }
+    }
+  }
+  writeFileSync(file, JSON.stringify(snapshot, null, 2) + '\n')
+} else if (mode === '--times' && output) {
   const { chromium, times } = await withBuild((directory) => measure(directory, true))
   writeFileSync(output, JSON.stringify({ chromium, platform: process.platform, times }, null, 2) + '\n')
 } else {

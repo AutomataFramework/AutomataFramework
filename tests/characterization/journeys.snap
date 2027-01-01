@@ -157,6 +157,8 @@
   "3d/tests/engine/painted-board.spec.ts / webgpu keeps GPU bytes and listeners flat through 100 shading switches",
   "3d/tests/engine/painted-board.spec.ts / webgpu painted light calibrates base, shadows, falloff and lamp stages",
   "3d/tests/engine/painted-board.spec.ts / webgpu renders the four painted board scenes",
+  "3d/tests/engine/particle-behaviors-board.spec.ts / webgl2 keeps sparks above the floor, trails their paths, pulls them and starts children at death",
+  "3d/tests/engine/particle-behaviors-board.spec.ts / webgpu keeps sparks above the floor, trails their paths, pulls them and starts children at death",
   "3d/tests/engine/particles-board.spec.ts / webgl2 draws one particle batch per burst and honours motion settings",
   "3d/tests/engine/particles-board.spec.ts / webgpu draws one particle batch per burst and honours motion settings",
   "3d/tests/engine/post-board.spec.ts / webgl2 switches screen and film in place across all shading modes",

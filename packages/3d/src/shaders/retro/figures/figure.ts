@@ -17,7 +17,7 @@ import { bayerThreshold } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
 import type { Settings } from '../../painted/light.ts'
 import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
-import { unitDirection, retroGrade } from '../light/light.ts'
+import { unitDirection, encodeRetro, filmOutputs } from '../light/light.ts'
 import { lightingInputs, litInputs, type Rows, type Scalar, type Triple } from '../light/inputs.ts'
 
 export const figureInputs: readonly ShaderInput[] = [
@@ -105,7 +105,7 @@ export function figureColour(
   const air = atmosphereSlots(draw)
   const eye = orthographic ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world) : air.eye
   Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)))
-  if (unlit) return vec4(retroGrade(pigment, world, eye, air.fog, air.lowSun), figureOpacity(draw))
+  if (unlit) return encodeRetro(data, pigment, figureOpacity(draw), world, eye, air.fog, air.lowSun)
   const normal = unitDirection(axis).toVar()
   const light = surfaceLight(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
   const reflected = rough
@@ -117,7 +117,7 @@ export function figureColour(
   const lit = (finish ? light.mul(finish.pigment).add(finish.emission) : light.mul(pigment)).toVar()
   if (reflected) lit.addAssign(reflected)
   const colour = bark ? figure.bark.greaterThan(0).select(barkGrain(lit, world), lit) : lit
-  return vec4(retroGrade(colour, world, eye, air.fog, air.lowSun), figureOpacity(draw))
+  return encodeRetro(data, colour, figureOpacity(draw), world, eye, air.fog, air.lowSun)
 }
 export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'> = {
   features: [
@@ -147,28 +147,29 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       : undefined
     const uv = warp(position, context)
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
+    const fragment = Fn(() => {
+      const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
+      const late = context.choice.features.includes('LATE')
+      if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
+      const surface = layerOverlays(context, pigment.mul(texel.rgb))
+      const colour = figureColour(
+        vertexLighting(data, context.choice.features, vertexPoint, normal),
+        world,
+        axis,
+        surface.base,
+        true,
+        context.choice.features.includes('UNLIT'),
+        undefined,
+        context.choice.features.includes('ORTHOGRAPHIC'),
+        surface.rough,
+      )
+      if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
+      return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
+    })()
     return {
       position: snap(position, context),
-      ...(box && { outputs: box.outputs }),
-      colour: Fn(() => {
-        const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
-        const late = context.choice.features.includes('LATE')
-        if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
-        const surface = layerOverlays(context, pigment.mul(texel.rgb))
-        const colour = figureColour(
-          vertexLighting(data, context.choice.features, vertexPoint, normal),
-          world,
-          axis,
-          surface.base,
-          true,
-          context.choice.features.includes('UNLIT'),
-          undefined,
-          context.choice.features.includes('ORTHOGRAPHIC'),
-          surface.rough,
-        )
-        if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
-        return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
-      })(),
+      colour: fragment,
+      outputs: { ...filmOutputs(context, data, world, axis, fragment), ...box?.outputs },
     }
   },
 }

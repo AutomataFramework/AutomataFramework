@@ -64,7 +64,23 @@ function waves(x: number, z: number, count: number): Vector {
   }
   return [a, b, c]
 }
-function water(x: number, y: number, caustics: boolean) {
+function aces(light: number) {
+  return Math.sqrt(clamp((light * (2.51 * light + 0.03)) / (light * (2.43 * light + 0.59) + 0.14)))
+}
+
+// Invert the reference curve numerically, independently of the shader's quadratic solution.
+function sceneLight(value: number) {
+  let low = 0,
+    high = 8
+  for (let i = 0; i < 20; i++) {
+    const middle = (low + high) / 2
+    if (aces(middle) < value) low = middle
+    else high = middle
+  }
+  return high
+}
+
+function water(x: number, y: number, caustics: boolean, exposure?: number) {
   const count = caustics ? 6 : 4
   const depth = at(x, y, depths)
   const [dx, , dz] = point(x, y, depth)
@@ -85,7 +101,8 @@ function water(x: number, y: number, caustics: boolean) {
   const u = clamp(x + 0.5 + n[0] * offset * 4, 0, 4),
     v = clamp(y + 0.5 + n[2] * offset * 4, 0, 4)
   const behind = 1 - at(Math.floor(u), Math.floor(v), depths)
-  const bottom = (behind < level ? sample(u - 0.5, v - 0.5) : at(x, y)) / 255
+  const sampleValue = (behind < level ? sample(u - 0.5, v - 0.5) : at(x, y)) / 255
+  const bottom = exposure ? sceneLight(sampleValue) / exposure : sampleValue
   const a = ((u - 2) / 8) * 17 + wave[0] * 28 + time,
     b = ((v - 2) / 8) * 17 + wave[2] * 28 + time
   const focus = Math.abs(Math.sin(a + Math.sin(b)) + Math.cos(b + 0.4 * Math.sin(a)))
@@ -103,7 +120,8 @@ function water(x: number, y: number, caustics: boolean) {
       const light = caustics ? sun * [0.36, 0.94, 0.83][i]! * Math.exp(-12 * focus - 2 * thickness) : 0
       const colour = mix(bottom + light, tint * diffuse, absorb)
       const reflected = mix(colour, [0.46, 0.71, 0.94][i]! * diffuse, fresnel) + sun * gleam * 5
-      return mix([0.18, 0.32, 0.24][i]!, mix(reflected, 0.92 * diffuse, foam), fog)
+      const fogged = mix([0.18, 0.32, 0.24][i]!, mix(reflected, 0.92 * diffuse, foam), fog)
+      return exposure ? aces(fogged * exposure) : fogged
     }),
     1,
   ])
@@ -116,3 +134,5 @@ export function surfaceReference() {
     caustics: pixels((x, y) => water(x, y, true)),
   }
 }
+
+export const screenWaterReference = (exposure: number) => pixels((x, y) => water(x, y, false, exposure))

@@ -4,6 +4,9 @@ import { matrixAt, rows, type Rows } from '../shared/records.ts'
 import { filmSharpness } from '../shared/slots.ts'
 
 export const filmSlots = (film: Rows) => ({
+  get exposure() {
+    return film(filmLayout.exposure.index).x
+  },
   get sharpness() {
     return filmSharpness(film)
   },

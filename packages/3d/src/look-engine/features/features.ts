@@ -33,26 +33,27 @@ export type LookFeatures = {
  */
 export function lookFeatures(look: LookSettings, passes: PassSettings, gpu?: RenderType<'gpu'>): LookFeatures {
   const physical = look.lighting === 'physical'
+  const film = passes.post === 'film'
   const entry = look.filters.find(({ name, on }) => on && name === 'pixel')
   const pixel = entry && pixelSchema.parse(entry.settings)
   return {
     shading: physical ? 'physical' : look.lighting === 'painted' ? 'painted' : 'retro',
-    encode: physical && passes.hdr ? 'linear' : 'display',
+    encode: film && passes.hdr ? 'linear' : 'display',
     sky: passes.sky,
-    fog: !physical ? 'distance' : passes.volumetricFog === 'froxel' ? 'froxel' : 'height',
+    fog: passes.fogModel === 'height' && passes.volumetricFog === 'froxel' ? 'froxel' : passes.fogModel,
     clouds: gpu?.api === 'webgl2' && passes.clouds === 'volume' ? 'layer' : passes.clouds,
-    sunShadow: physical ? 'cascades' : 'map',
+    sunShadow: passes.sunShadow,
     localShadows: physical ? passes.localShadows : 0,
-    contactShadows: physical ? passes.contactShadows : 0,
+    contactShadows: film ? passes.contactShadows : 0,
     water: physical && passes.refraction,
     pixelGrid: look.gridLines ?? 0,
     vertexSnap: Number(pixel?.snap ?? false),
     affineWarp: pixel?.warp ?? 0,
     palette: look.textures === 'palette',
     ditherFades: look.ditherFades ?? false,
-    post: physical ? 'film' : 'screen',
+    post: passes.post,
     bloom: passes.bloom,
-    antiAliasing: physical ? passes.antiAliasing : 'off',
+    antiAliasing: film ? passes.antiAliasing : 'off',
     ambientOcclusion: passes.ambientOcclusion,
     edges: look.edges,
   }

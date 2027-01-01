@@ -3,7 +3,7 @@ import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.t
 import { frame } from '../render-graph/frame.ts'
 import { withOwner } from '../../../../core/tests/lib/shader-fixture.ts'
 import { lightClusters } from '../../../src/shaders/physical/compute/clusters.ts'
-import { countLight, resolveLight } from '../../../src/shaders/physical/compute/histogram.ts'
+import { countLight, resolveLight } from '../../../src/shaders/film/meter/histogram.ts'
 import { grey, shades } from './modern-screen.ts'
 
 export const compute = () =>

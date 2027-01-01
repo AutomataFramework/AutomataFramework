@@ -1,5 +1,5 @@
 import { screenRows } from './layout.ts'
-import type { Rows } from '../../shared/records.ts'
+import type { Rows } from '../shared/records.ts'
 
 export const screenSlots = (settings: Rows, scaled = false) => ({
   get gridSize() {

@@ -7,8 +7,11 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
-const newPaint = (line: string) =>
-  line.includes(' | PAINTED | ') || (line.includes(' | PHYSICAL | ') && line.includes(' | PAINTED_LIGHT | '))
+const unifiedProgram = (line: string) =>
+  / \| (FILM_LINEAR|SCREEN_NORMAL) \| /.test(line) ||
+  (line.includes(' | modern clear and water | ') && line.includes(' | DISPLAY | ')) ||
+  line.includes(' | PAINTED | ') ||
+  (line.includes(' | PHYSICAL | ') && line.includes(' | PAINTED_LIGHT | '))
 const paintedProgram = (line: string) => /\b(PAINTED_LIGHT|VERTEX_LAMPS)\b/.test(line)
 const changedProgram = (line: string) => {
   const name = line.split(' | ')[1] ?? ''
@@ -72,8 +75,8 @@ if (mode === '--times' && output) {
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
-      check('shaders-unify', programs.filter(newPaint))
-      const priorPrograms = programs.filter((line) => !newPaint(line))
+      check('shaders-unify', programs.filter(unifiedProgram))
+      const priorPrograms = programs.filter((line) => !unifiedProgram(line))
       const shaders = priorPrograms.filter((line) => !paintedProgram(line))
       check('states', states)
       check('plain-data', findings)

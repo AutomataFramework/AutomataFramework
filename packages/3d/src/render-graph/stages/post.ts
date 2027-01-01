@@ -1,0 +1,261 @@
+import type { FogView as View } from '../../fog/node.ts'
+import { filmCards, bloomChain } from '../cards/film.ts'
+
+import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
+import type { TextureNode } from 'three/webgpu'
+import { nativeScreen } from '../geometry/read.ts'
+import type { RenderOwner } from '@automataframework/core/render'
+import { physicalBlur, physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
+import { filmCopy, filmPresent, filmTemporal } from '../../shaders/film/screen/resolve.ts'
+
+import {
+  filmBloomDown,
+  filmBloomUp,
+  filmComposite,
+  fogComposite,
+  filmExposure,
+} from '../../shaders/film/meter/bloom.ts'
+import { countLight, resolveLight } from '../../shaders/film/meter/histogram.ts'
+import type { RenderNode } from '../types.ts'
+
+import { screenNode, type Screen } from '../passes/screen.ts'
+import { finishScreen } from '../finish.ts'
+import { candidate } from './candidates.ts'
+
+import type { PassSettings } from '../../appearance/types.ts'
+function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, image: string) {
+  const empty = new Uint32Array(65)
+  const bins = owner.buffer('histogram', 'storage', empty)
+  const { width, height } = owner.targets.get('bloom-down-1').description
+  const count = first.build,
+    resolve = last.build
+  const update = first.update
+  const destroy = first.destroy
+  first.update = (frame) => {
+    bins.write(empty)
+    update?.(frame)
+  }
+  first.destroy = () => {
+    destroy?.()
+    bins.destroy()
+  }
+  first.build = (context) => {
+    context.compute(countLight(context.read(image) as TextureNode, bins.attribute, width, height))
+    return count(context)
+  }
+  last.build = (context) => {
+    context.compute(resolveLight(bins.attribute))
+    const word = storage(bins.attribute, 'uint').toReadOnly().element(64)
+    return { ...resolve(context), meter: vec4(uintBitsToFloat(word) as never) }
+  }
+  return { ...last, writes: [...last.writes, 'meter'] }
+}
+
+type PostView = Pick<View, 'film' | 'orthographic' | 'edges' | 'dynamic' | 'deband' | 'late' | 'fogShader'> & {
+  screen?: ((nodes: RenderNode[], image: string, late: NonNullable<View['late']>) => void) | undefined
+  sun: Float32Array
+  linear?: boolean
+  water?: (add: Steps['add'], image: string) => string
+}
+export function postStages(
+  owner: RenderOwner,
+  settings: PassSettings,
+  view: PostView,
+  nodes: RenderNode[],
+  library = false,
+) {
+  const { targets } = owner
+  const { bloom, hdr } = settings
+  const format = hdr ? 'rgba16float' : 'rgba8unorm'
+  function add(screen: Screen, scale = 1, history = false) {
+    targets.add(screen.output, { format, scale, history, filter: 'linear' })
+    const replace = [physicalOcclusion, physicalBlur, filmTemporal, filmBloomDown, filmBloomUp].includes(screen.source)
+    if (view.orthographic && screen.source.features.includes('ORTHOGRAPHIC')) {
+      screen.choice = { ...screen.choice, features: [...(screen.choice?.features ?? []), 'ORTHOGRAPHIC'] }
+    }
+    const row = library && replace ? candidate(screen, bloom) : screenNode(screen)
+    nodes.push(row)
+    return row
+  }
+  const image = resolveImage({ add, nodes, settings, view })
+  if (view.screen) view.screen(nodes, image, view.late!)
+  else finishFrame({ owner, nodes, settings, view, add }, image)
+  return nodes
+}
+
+export type Steps = {
+  owner: RenderOwner
+  nodes: RenderNode[]
+  settings: PassSettings
+  view: PostView
+  add: (screen: Screen, scale?: number, history?: boolean) => RenderNode
+}
+function ambientLight(add: Steps['add'], { film, sun }: PostView, { ambientOcclusion, contactShadows }: PassSettings) {
+  if (ambientOcclusion === 'off' && !contactShadows) return
+  const features = ['NORMALS']
+  if (contactShadows) features.push('CONTACT')
+  if (ambientOcclusion === 'off') features.push('CONTACT_ONLY')
+  const scale = ambientOcclusion === 'half' ? 0.5 : 1
+  add(
+    {
+      name: 'ambient-occlusion',
+      source: physicalOcclusion,
+      output: 'occlusion',
+      inputs: {
+        depth: 'depth',
+        normals: 'normal',
+        film,
+        ...(contactShadows && { sun }),
+      },
+      choice: { features, parameters: { steps: contactShadows } },
+    },
+    scale,
+  )
+  if (ambientOcclusion === 'off') return
+  add({ name: 'blur-x', source: physicalBlur, output: 'horizontal', inputs: { image: 'occlusion' } }, scale)
+  add(
+    {
+      name: 'blur-y',
+      source: physicalBlur,
+      output: 'ambient',
+      inputs: { image: 'horizontal' },
+      choice: { features: ['VERTICAL'] },
+    },
+    scale,
+    true,
+  )
+}
+
+function resolveImage({ add, settings, view }: Omit<Steps, 'owner'>) {
+  const { film } = view
+  const { ambientOcclusion, antiAliasing } = settings
+  const occluded = ambientOcclusion !== 'off' || settings.contactShadows > 0
+  ambientLight(add, view, settings)
+  let image = 'colour'
+  if (settings.refraction || occluded) {
+    add({
+      name: 'colour-copy',
+      source: filmCopy,
+      output: 'copy',
+      inputs: occluded
+        ? {
+            image,
+            normal: 'normal',
+            occlusion: ambientOcclusion === 'off' ? 'occlusion' : 'ambient',
+            ...(settings.contactShadows && { contact: 'occlusion' }),
+          }
+        : { image },
+      choice: { features: occluded ? (settings.contactShadows ? ['OCCLUSION', 'CONTACT'] : ['OCCLUSION']) : [] },
+    })
+    image = 'copy'
+  }
+  if (settings.refraction) image = view.water!(add, image)
+  if (antiAliasing === 'temporal') {
+    add(
+      {
+        name: 'temporal-aa',
+        source: filmTemporal,
+        output: 'resolved',
+        inputs: {
+          image,
+          film,
+          velocity: 'velocity',
+          depth: 'depth',
+          history: (context) => context.previous('resolved'),
+        },
+      },
+      1,
+      true,
+    )
+    image = 'resolved'
+  }
+  return image
+}
+
+export function filmMeter(owner: RenderOwner, { exposure, bloom }: PassSettings) {
+  if (exposure === 'reduction') return exposure
+  if (exposure === 'bloom-histogram' && bloom > 0 && owner.gpu.api === 'webgpu') return exposure
+  return undefined
+}
+
+function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string) {
+  const { targets } = owner
+  const { film } = view
+  const { bloom, hdr, antiAliasing } = settings
+  const exposure = filmMeter(owner, settings)
+  const measured = exposure !== undefined
+  if (measured) targets.add('meter', { format: 'rgba16float', size: { width: 1, height: 1 } })
+  if (exposure === 'reduction')
+    nodes.push(screenNode({ name: 'exposure', source: filmExposure, output: 'meter', inputs: { image } }))
+  const start = nodes.length
+  const glow = bloomChain(settings, image, add)
+  if (exposure === 'bloom-histogram') nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
+  const display = {
+    format: 'rgba8unorm' as const,
+    ...(view.dynamic &&
+      !nativeScreen.get(owner) && {
+        size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height },
+      }),
+  }
+  targets.add('screen', display)
+  // Ink is display colour. Keep it out of history, exposure, bloom and the tone curve.
+  const output = view.edges ? 'graded' : 'screen'
+  function presentFrame(node: RenderNode) {
+    nodes.push(node)
+    if (view.edges) {
+      targets.add(output, display)
+      nodes.push(screenNode({ ...finishScreen(output, film, true, settings.outlineSeams), output: 'screen' }))
+    }
+    if (view.late) nodes.push(filmCards(nodes.at(-1)!.name, view.late, settings, film, measured, !!view.deband))
+  }
+  const features = view.deband ? ['DEBAND'] : []
+  if (view.orthographic) features.push('ORTHOGRAPHIC')
+  if (!hdr) {
+    const fast = antiAliasing === 'fast'
+    const linear =
+      view.linear ??
+      (settings.antiAliasing === 'temporal' || settings.ambientOcclusion !== 'off' || settings.contactShadows > 0)
+    if (view.fogShader || linear) {
+      const source = fogComposite(false, linear)
+      const sky = {
+        name: fast ? (view.fogShader ? 'sky-fog' : 'grade') : 'present',
+        source: view.fogShader?.(source) ?? source,
+        inputs: { image, film, depth: 'depth' },
+        choice: { features },
+        output: fast ? 'fogged' : output,
+      }
+      if (!fast) return presentFrame(screenNode(sky))
+      targets.add(sky.output, { format: 'rgba8unorm', filter: 'linear' })
+      nodes.push(screenNode(sky))
+      image = sky.output
+    }
+    presentFrame(screenNode({ name: 'present', source: fast ? filmPresent : filmCopy, output, inputs: { image } }))
+    return
+  }
+  const blanks: ReturnType<RenderOwner['texture']>[] = []
+  function constant(name: string, level: number) {
+    const picture = owner.texture(name, { format: 'rgba8unorm', width: 1, height: 1, use: ['read'] })
+    picture.write(new Uint8Array([level, level, level, 255]))
+    blanks.push(picture)
+    return picture
+  }
+  const inputs = {
+    image,
+    film,
+    glow: bloom ? glow : constant('no bloom', 0),
+    meter: measured ? 'meter' : constant('unit exposure', 255),
+  }
+  const composite = screenNode({
+    name: 'composite',
+    source: view.fogShader?.(fogComposite(true)) ?? filmComposite,
+    choice: { features },
+    output,
+    inputs: view.fogShader ? { ...inputs, depth: 'depth' } : inputs,
+  })
+  presentFrame({
+    ...composite,
+    destroy: () => {
+      for (const picture of blanks) picture.destroy()
+    },
+  })
+}

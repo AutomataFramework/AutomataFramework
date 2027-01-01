@@ -73,11 +73,11 @@ test('the sky cache compares optical values, including in-place edits, and belon
 
 test('a non-HDR scattering backdrop writes the extra forward targets only when requested', () => {
   const cube = new CubeTexture()
-  for (const extra of [false, true]) {
-    const { fragmentNode } = backdrop(cube, false, extra)
+  for (const outputs of [['owner'], ['normal', 'owner'], ['velocity', 'normal', 'owner']]) {
+    const { fragmentNode } = backdrop(cube, false, outputs)
     expect(fragmentNode.has('output')).toBe(true)
     expect(fragmentNode.has('owner')).toBe(true)
-    expect(fragmentNode.has('velocity')).toBe(extra)
-    expect(fragmentNode.has('normal')).toBe(extra)
+    expect(fragmentNode.has('velocity')).toBe(outputs.includes('velocity'))
+    expect(fragmentNode.has('normal')).toBe(outputs.includes('normal'))
   }
 })

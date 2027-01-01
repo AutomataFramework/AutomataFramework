@@ -50,7 +50,10 @@ export function inheritPasses(raw: unknown) {
   const passes = { ...raw.passes }
   for (const level of levels) {
     const explicit = passes[level]
-    if (explicit === undefined || record(explicit)) passes[level] = { ...vintage.passes[level], ...explicit }
+    if (explicit !== undefined && !record(explicit)) continue
+    const base = vintage.passes[level]
+    const film = explicit?.post === 'film' ? { hdr: undefined, exposure: undefined } : {}
+    passes[level] = { ...base, ...film, ...explicit }
   }
   return { ...raw, passes }
 }

@@ -2,6 +2,9 @@ import type { LaterPasses } from '../../appearance/later/passes.ts'
 
 export const allLights = { plain: 'read', retro: 'read', physical: 'read' } as const
 export const laterNotes = {
+  post: allLights,
+  fogModel: allLights,
+  sunShadow: allLights,
   views: allLights,
   volumetricFog: {
     plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),

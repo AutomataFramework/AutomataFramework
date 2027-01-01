@@ -144,6 +144,7 @@ const drawingParts = new Set([
   'render-graph/stages',
   'filters',
   'stage/cards',
+  'stage/shards',
   'stage/frame',
   'stage/pipelines',
   'stage/pipeline-select',
@@ -191,7 +192,7 @@ test('each look loads only its own shader family, including lazy renderer import
   }
 })
 test('retro and physical shaders depend only on their own layers and shared helpers', () => {
-  const shared = ['splat', 'screen', 'surface', 'figure-surface']
+  const shared = ['encode', 'splat', 'screen', 'surface', 'figure-surface']
   const groups = [
     ['retro', 'painted', 'grid'],
     ['physical', 'film', 'fog', 'sky', 'water', 'occlusion'],

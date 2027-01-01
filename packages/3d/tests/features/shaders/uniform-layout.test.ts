@@ -39,8 +39,8 @@ import { atmosphereSlots, retroLightSlots } from '../../../src/shaders/retro/lig
 import { retroSceneOffset } from '../../../src/shaders/retro/scene/layout.ts'
 import { rainEyeTime, retroSceneSlots } from '../../../src/shaders/retro/scene/slots.ts'
 import { figureSlots, probeLobes, probeStart } from '../../../src/shaders/retro/figures/slots.ts'
-import { screenOffset } from '../../../src/shaders/retro/screen/layout.ts'
-import { screenSlots } from '../../../src/shaders/retro/screen/slots.ts'
+import { screenOffset } from '../../../src/shaders/screen/layout.ts'
+import { screenSlots } from '../../../src/shaders/screen/screen-slots.ts'
 import { air3D } from '../../../src/retro/light/atmosphere.ts'
 import { retroDefaults } from '../../../src/look-engine/grid/settings.ts'
 import { paneRegion3D } from '../../../src/surfaces/world.ts'
@@ -181,6 +181,7 @@ test('material and scene draws agree on the shared finish and use distinct fourt
 test('film and pond layouts agree across the two packed water rows', () => {
   const film = filmSlots(addresses)
   columns((rows) => filmSlots(rows).projection, filmOffset.projection)
+  channels(film.exposure, 0)
   channels(film.time, filmOffset.time)
   channels(film.sharpness, 18)
   channels(film.hasFixedExposure, filmOffset.hasFixedExposure)

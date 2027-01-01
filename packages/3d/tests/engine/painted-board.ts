@@ -25,7 +25,7 @@ const colours = {
   blue: '#5276a3',
 }
 const position = (x: number, y: number, z: number) => ({ x, y, z })
-function room(scene: Scene, neutral: boolean) {
+export function room(scene: Scene, neutral: boolean) {
   const meshes: BuiltMesh[] = []
   const lamps = []
   const outside = scene === 'dusk-exterior'

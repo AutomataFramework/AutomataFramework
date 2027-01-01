@@ -9,8 +9,8 @@ import { lookState } from '../../../src/look-engine/state/state.ts'
 import { lookNodes } from '../../../src/look-engine/graph/graph.ts'
 import { air3D, emission3D } from '../../../src/retro/light/atmosphere.ts'
 import { lighting3D } from '../../../src/retro/light/sun.ts'
-import { screenData3D } from '../../../src/retro/screen/screen.ts'
-import { filmData3D, filmFromLook } from '../../../src/film/post/grade.ts'
+import { screenData3D } from '../../../src/render-graph/passes/screen-data.ts'
+import { filmData3D, filmFromLook } from '../../../src/look-engine/surface/grade.ts'
 import { dynamicResolution } from '../../../src/look-engine/quality/scale.ts'
 const modernTiers = JSON.parse(readFileSync(new URL('./tiers.snap', import.meta.url), 'utf8'))
 import { lights3D } from '../../../src/physical/lights/lights.ts'
@@ -60,6 +60,9 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
       const old = modernTiers[level]
       const { passes } = adaptLook3D(look, level, false)
       expect<unknown>(passes, id + '/' + level).toEqual({
+        post: id === 'vintage' ? 'screen' : 'film',
+        fogModel: id === 'vintage' ? 'distance' : 'height',
+        sunShadow: id === 'vintage' ? 'map' : 'cascades',
         views: 0,
         sky: 'gradient',
         volumetricFog: 'off',
@@ -187,7 +190,7 @@ test('Ultra keeps every shadow tile at full resolution on an 8192 pixel device',
 })
 
 import { skyCubes3D } from '../../../src/sky/gradient/cube.ts'
-import { cameraFrame3D } from '../../../src/film/post/frame.ts'
+import { cameraFrame3D } from '../../../src/look-engine/surface/frame.ts'
 import { irradianceVolume } from '../../../src/look-engine/baked-light/field.ts'
 import type { LightField } from '../../../src/light/field.ts'
 import { lookNotes, passNotes3D } from '../../../src/look/notes.ts'

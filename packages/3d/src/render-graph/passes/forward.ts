@@ -1,0 +1,16 @@
+import type { PassSettings } from '../../appearance/types.ts'
+
+// The MRT shader writes linear colour alongside normals and velocity, even on an eight-bit target.
+export function linearForward(settings: PassSettings) {
+  const { hdr, contactShadows, antiAliasing, ambientOcclusion } = settings
+  return (
+    settings.post === 'film' && (hdr || contactShadows > 0 || antiAliasing === 'temporal' || ambientOcclusion !== 'off')
+  )
+}
+
+export function forwardOutputs(settings: PassSettings, extra: boolean) {
+  const outputs = ['owner']
+  if (settings.hdr || extra) outputs.unshift('velocity', 'normal')
+  else if (settings.ambientOcclusion !== 'off') outputs.unshift('normal')
+  return outputs
+}

@@ -1,16 +1,16 @@
 import { qualityPresets } from '../../src/scene.ts'
 import { films, suns, filmFor, grades } from './presets.ts'
-import { filmData3D } from '../../src/film/post/grade.ts'
+import { filmData3D } from '../../src/look-engine/surface/grade.ts'
 import { expect, test } from 'bun:test'
 import { lights3D } from '../../src/physical/lights/lights.ts'
 import { graphOutline, ev100 } from '../../src/look.ts'
 import { areaExposure3D } from '../../src/look-engine/quality/meter.ts'
 import { bloomSizes3D } from '../../src/film/post/chain.ts'
-import { cameraFrame3D } from '../../src/film/post/frame.ts'
+import { cameraFrame3D } from '../../src/look-engine/surface/frame.ts'
 import { posedRows } from '../../src/draw/figure.ts'
 import { poseHistory3D } from '../../src/physical/vertices/history.ts'
 import { pond3D } from '../../src/water/pond.ts'
-import { halton3D } from '../../src/film/post/resolve.ts'
+import { halton3D } from '../../src/look-engine/surface/resolve.ts'
 const eye = { x: 0, y: 2, z: 0 }
 test('RST-48 exact Phase 1 totals include only the reserved hooks and no prepass', () => {
   for (const [tier, full, smaller, compute, cascades, atlases] of [

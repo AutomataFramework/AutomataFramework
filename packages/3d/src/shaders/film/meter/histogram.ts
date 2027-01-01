@@ -12,7 +12,7 @@ import {
   vec2,
 } from 'three/tsl'
 import type { BufferAttribute, Texture, TextureNode } from 'three/webgpu'
-import { downsample, exposure, logLight } from '../../film/meter/bloom.ts'
+import { downsample, exposure, logLight } from './bloom.ts'
 
 // Count the unfiltered first bloom level. Resolution runs in a separate dispatch so all bins are complete.
 export function countLight(image: Texture | TextureNode, bins: BufferAttribute, width: number, height: number) {

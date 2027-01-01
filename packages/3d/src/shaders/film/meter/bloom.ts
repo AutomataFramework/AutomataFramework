@@ -5,16 +5,10 @@ import { Fn, Loop, dot, exp2, float, ivec2, textureLoad, log2, mix, screenUV, ve
 import type { TextureNode } from 'three/webgpu'
 import { sharpen, gradeFilter, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
-import {
-  filmInput,
-  filmRows,
-  frame,
-  fogReader,
-  worldPosition,
-  imageAt,
-  pictures,
-  sizeOf,
-} from '../../physical/frame/frame.ts'
+import { frame } from '../../screen/slots.ts'
+import { fogReader } from '../../fog/sample.ts'
+import { worldPosition } from '../../shared/view-position.ts'
+import { filmInput, filmRows, imageAt, pictures, sizeOf } from '../../shared/screen.ts'
 
 export const logLight = (rgb: Triple) => log2(dot(rgb, vec3(0.2126, 0.7152, 0.0722)).max(0.0001))
 export const exposure = (mean: Scalar) =>

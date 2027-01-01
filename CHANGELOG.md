@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Sun shadows
+
+- Enable `staticSunShadow` to reuse static depth and inspect `staticCasters` on each cascade. Set `softShadows` from High to soften distant shadows or `capsuleShadows` from Medium to ground posed figures. All three are off in every preset.
+
+<!-- Public API: 3f22cd126c862ecd6c036a2060e8ef2a5c97399ec0efe77383060162fe7a0511 -->
+
 ### Camera atmospheres and exposure
 
 - Set `atmosphere` on a camera rig or second view to give it its own sky and fog. Add `atmosphereVolume3D` to a scene object to blend selected groups as the camera enters it. The baker still uses the scene atmosphere.

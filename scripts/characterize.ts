@@ -7,6 +7,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const sunUpgrade = (line: string) => / \| (SOFT_SUN|CAPSULES|bone and contact occlusion) \| /.test(line)
 const overlay = (line: string) => line.includes(' | PASS_COLOUR | ')
 const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
@@ -96,7 +97,9 @@ if (mode === '--particle-frames' && output) {
       check('digests', digests)
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
-      const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
+      const { chromium, states, findings, frames, shaders: compiled } = await measure(directory, false)
+      check('shaders-m4b-5', compiled.filter(sunUpgrade))
+      const programs = compiled.filter((line) => !sunUpgrade(line))
       check('shaders-m4b-4', programs.filter(overlay))
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
       const volumes = effects.filter((line) => line.includes(' | light volume '))

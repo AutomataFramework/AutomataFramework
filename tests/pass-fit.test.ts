@@ -74,6 +74,9 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'post',
     'fogModel',
     'sunShadow',
+    'staticSunShadow',
+    'softShadows',
+    'capsuleShadows',
     'views',
     'materialPasses',
     'sky',
@@ -153,6 +156,28 @@ for (const look of [plainLook(), createLook(vintage), createLook(modern)])
         })
       }
     })
+
+for (const [tier, limit] of Object.entries({ low: 0, medium: 8, high: 16, ultra: 32 })) {
+  test(tier + ' caps sun shadow upgrades and keeps fitted values on both devices', () => {
+    const level = tier as keyof typeof qualityPresets
+    const schema = passes.unwrap().shape[level]
+    const off = { staticSunShadow: false, softShadows: false, capsuleShadows: 0 }
+    expect(schema.parse({})).toMatchObject(off)
+    expect(qualityPresets[level]).toMatchObject(off)
+    for (const capsuleShadows of [-1, 0.5, limit + 1]) expect(schema.safeParse({ capsuleShadows }).success).toBe(false)
+    const softShadows = limit >= 16
+    expect(schema.safeParse({ softShadows: true }).success).toBe(softShadows)
+    const changes = { staticSunShadow: true, softShadows, capsuleShadows: limit }
+    expect(schema.parse(changes)).toMatchObject(changes)
+    const requested = { ...qualityPresets[level], ...changes }
+    for (const look of [createLook(vintage), createLook(modern)])
+      for (const gpu of [webgpu, webgl2]) {
+        const fitted = look.fit(gpu, requested).passes
+        expect(fitted).toMatchObject(changes)
+        if (softShadows) expect(fitted.shadowTaps).toBe(requested.shadowTaps)
+      }
+  })
+}
 
 test('both renderers keep the requested material links for every lighting tier', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {

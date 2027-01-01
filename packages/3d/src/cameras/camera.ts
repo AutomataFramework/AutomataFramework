@@ -39,6 +39,8 @@ export type Shot = import('../camera-physical/schema.ts').CameraPresentation & {
   shakeShare?: number
   /** Sweep radius kept clear around the eye, in metres. Defaults to 0.3. */
   shakeRoom?: number
+  /** True while a sequence owns this camera shot. */
+  cutscene?: boolean
   mask?: ShotMask
   sway?: ShotSway
   playerFieldOfView?: { base: number; most: number }

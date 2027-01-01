@@ -1,7 +1,21 @@
 import { Fn, mat4, transpose, vec4 } from 'three/tsl'
 import type { Node, UniformArrayNode } from 'three/webgpu'
 import { jointLimit } from '../../geometry/rows.ts'
-import type { ShaderInput } from '@automataframework/core/render'
+import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
+
+export const movingVertex = ({ choice }: ShaderContext) =>
+  choice.features.includes('WIND') || choice.features.includes('MOTION_MODEL')
+
+export function priorVertex(
+  { input, choice }: ShaderContext,
+  skin: Node<'mat4'>,
+  place: Node<'vec3'>,
+  rest: Node<'vec4'>,
+) {
+  return choice.features.includes('MOTION_MODEL')
+    ? (input('priorModel') as Node<'mat4'>).mul(skin).mul(vec4(place, 1))
+    : rest
+}
 
 /** Three rows for each joint: the upper part of its matrix, row by row. */
 export const boneRows = {

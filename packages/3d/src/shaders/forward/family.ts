@@ -34,6 +34,8 @@ function forward(name: Kind) {
     inputs.push({ name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' })
   }
   if (name === 'mesh') {
+    features.push('MOTION_MODEL')
+    inputs.push({ name: 'priorModel', type: 'mat4', feature: 'MOTION_MODEL' })
     inputs.push(growth)
     features.push(growth.feature)
     features.push('DETAIL_MASK', 'WIND', 'PASS_COLOUR', 'FRESNEL')
@@ -120,7 +122,7 @@ function forward(name: Kind) {
         for (const matrix of ['currentView', 'priorView'])
           inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
       } else {
-        features.push('SCREEN_NORMAL')
+        features.push('SCREEN_NORMAL', 'SCREEN_VELOCITY')
         if (name === 'scene') features.push('BLEND_FADES')
         if (name !== 'rain' && name !== 'pond' && name !== 'decal') features.push('DITHER_FADES')
       }

@@ -69,6 +69,7 @@ export function pose(
       mat3(previous).inverse().transpose().mul(mat3(joints)).mul(attribute<'vec3'>('normal', 'vec3')),
     )
   }
+  if (!moved && !box && choice.features.includes('SCREEN_VELOCITY')) prior = previousModel(draw).mul(matrix).mul(place)
   const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind, previous: prior })
   const view = projection(context, data)
   return {

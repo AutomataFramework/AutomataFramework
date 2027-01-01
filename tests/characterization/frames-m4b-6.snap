@@ -383,6 +383,630 @@
       "width": 320,
       "height": 180,
       "presented": "dbe62c459c129bc0d1849962f3e3bbdc9b735eb46dbe33d9d2e823007d4a8d6e"
+    },
+    "webgpu-physical-motion-baseline": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "3fb1591ef943d9c9d6d098b5ffd27eff82bd38ed211677d4e719098de260ecfa"
+    },
+    "webgpu-physical-motion-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "3fb1591ef943d9c9d6d098b5ffd27eff82bd38ed211677d4e719098de260ecfa"
+    },
+    "webgpu-physical-motion-play": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "3fb1591ef943d9c9d6d098b5ffd27eff82bd38ed211677d4e719098de260ecfa"
+    },
+    "webgpu-physical-motion-photo": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "0c86eac92d5829e154d91a794b7a73608d6ca6160e77b40e5dbc5ff2136f6481"
+    },
+    "webgpu-physical-motion-cutscene": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "0c86eac92d5829e154d91a794b7a73608d6ca6160e77b40e5dbc5ff2136f6481"
+    },
+    "webgpu-physical-motion-moving": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "0c86eac92d5829e154d91a794b7a73608d6ca6160e77b40e5dbc5ff2136f6481"
+    },
+    "webgpu-physical-motion-static": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "3fb1591ef943d9c9d6d098b5ffd27eff82bd38ed211677d4e719098de260ecfa"
+    },
+    "webgpu-physical-motion-reduced": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "3fb1591ef943d9c9d6d098b5ffd27eff82bd38ed211677d4e719098de260ecfa"
+    },
+    "webgpu-physical-motion-temporal-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "21a3e7825ad3eda7fe0b80a6731cd1d1b60f23c9727f4fcda849ce4683dd3589"
+    },
+    "webgpu-physical-motion-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "88567149893da346e719f43ce065f7b491d4c4bae69c2f0339be91cbb5d46d5b"
+    },
+    "webgpu-physical-motion-reference": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "34344886f0531ae669133a92cf8c0e7476894c18abe5e0358b0fe90d8d7d8777"
+    },
+    "webgpu-physical-motion-slow": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "621b51c3b7542197b4c70677ec2a7b2c7d45640b5a51684edd68e845e519a317"
+    },
+    "webgpu-physical-motion-fast": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "a401fcd007798af85fa5bfa82323d1772299c4dee56788f77d797ded34df200e"
+    },
+    "webgpu-retro-motion-baseline": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "49b960a4f69894bd1dad1a80f3585747ed2a551d9469149b460871c56867108b"
+    },
+    "webgpu-retro-motion-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "49b960a4f69894bd1dad1a80f3585747ed2a551d9469149b460871c56867108b"
+    },
+    "webgpu-retro-motion-play": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "49b960a4f69894bd1dad1a80f3585747ed2a551d9469149b460871c56867108b"
+    },
+    "webgpu-retro-motion-photo": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "99fe9dad781c0524398c8204c935066d2725c18bb0308faf11c5d9044ee70cac"
+    },
+    "webgpu-retro-motion-cutscene": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "99fe9dad781c0524398c8204c935066d2725c18bb0308faf11c5d9044ee70cac"
+    },
+    "webgpu-retro-motion-moving": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "99fe9dad781c0524398c8204c935066d2725c18bb0308faf11c5d9044ee70cac"
+    },
+    "webgpu-retro-motion-static": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "49b960a4f69894bd1dad1a80f3585747ed2a551d9469149b460871c56867108b"
+    },
+    "webgpu-retro-motion-reduced": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "49b960a4f69894bd1dad1a80f3585747ed2a551d9469149b460871c56867108b"
+    },
+    "webgpu-retro-motion-temporal-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "55472aede41ba00f5ef2a7543dcf8d1fca663c2140332df903519572eb92369c"
+    },
+    "webgpu-retro-motion-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "bed8fa09dec0c495090e8579cb58e9995dd627ab0a04fa5d71e82cab9d4f6ffa"
+    },
+    "webgpu-retro-motion-reference": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "722ea2c8f9e03a1203c978c24a891ac17726fe73a78a0f80c49dde3d3d6c5d0d"
+    },
+    "webgpu-retro-motion-slow": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "fcf57788dd0b8db79e5ef89c8a30f91d13c92e4ca0bc65cb7fce941d4fd5ccc5"
+    },
+    "webgpu-retro-motion-fast": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "1a25a1aa8e91e40ba798aa934219aeed17ead917003df66a57076756c25e3284"
+    },
+    "webgpu-painted-motion-baseline": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c4d535cd4a48db721b41b3be0b00737ea2bfff704cdb91f4ae36c94e2d8f5944"
+    },
+    "webgpu-painted-motion-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c4d535cd4a48db721b41b3be0b00737ea2bfff704cdb91f4ae36c94e2d8f5944"
+    },
+    "webgpu-painted-motion-play": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c4d535cd4a48db721b41b3be0b00737ea2bfff704cdb91f4ae36c94e2d8f5944"
+    },
+    "webgpu-painted-motion-photo": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b5819a87e64bd8bd8b3ca46656689cf13182e11613ed96d912e9bf6de67633c6"
+    },
+    "webgpu-painted-motion-cutscene": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b5819a87e64bd8bd8b3ca46656689cf13182e11613ed96d912e9bf6de67633c6"
+    },
+    "webgpu-painted-motion-moving": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b5819a87e64bd8bd8b3ca46656689cf13182e11613ed96d912e9bf6de67633c6"
+    },
+    "webgpu-painted-motion-static": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c4d535cd4a48db721b41b3be0b00737ea2bfff704cdb91f4ae36c94e2d8f5944"
+    },
+    "webgpu-painted-motion-reduced": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c4d535cd4a48db721b41b3be0b00737ea2bfff704cdb91f4ae36c94e2d8f5944"
+    },
+    "webgpu-painted-motion-temporal-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "aeb422928bdc613e7cf5585bd0a75a7146e4b1adf97e2bbde706bce4dde79baf"
+    },
+    "webgpu-painted-motion-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "0c101cf0a11d6cf27591599c9815c8f0928bcbd9469f4f7f2e2c3d3ad66f25d0"
+    },
+    "webgpu-painted-motion-reference": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "890bf37086c631721d74860b1832866dc6ca99bd4937b082527cec616aed9895"
+    },
+    "webgpu-painted-motion-slow": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ab62c524e938f1bb0603a689d3da84b365e8f891f0f41656e546c8a93091ec81"
+    },
+    "webgpu-painted-motion-fast": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "9f8cd17ed634dfe00af667102a9bf0e2aae153899cd9acf0e2af4a2aa42e2a47"
+    },
+    "webgl2-physical-motion-baseline": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "6441615bb276b43237980f4bda49fbee63b6e0a7e8c94a9dca8c8d110e8485f1"
+    },
+    "webgl2-physical-motion-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "6441615bb276b43237980f4bda49fbee63b6e0a7e8c94a9dca8c8d110e8485f1"
+    },
+    "webgl2-physical-motion-play": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "6441615bb276b43237980f4bda49fbee63b6e0a7e8c94a9dca8c8d110e8485f1"
+    },
+    "webgl2-physical-motion-photo": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "f82b14983727d7e460f766a0682ea5797603cb4fe1380caaf1b2c6f6333519e3"
+    },
+    "webgl2-physical-motion-cutscene": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "f82b14983727d7e460f766a0682ea5797603cb4fe1380caaf1b2c6f6333519e3"
+    },
+    "webgl2-physical-motion-moving": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "f82b14983727d7e460f766a0682ea5797603cb4fe1380caaf1b2c6f6333519e3"
+    },
+    "webgl2-physical-motion-static": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "6441615bb276b43237980f4bda49fbee63b6e0a7e8c94a9dca8c8d110e8485f1"
+    },
+    "webgl2-physical-motion-reduced": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "6441615bb276b43237980f4bda49fbee63b6e0a7e8c94a9dca8c8d110e8485f1"
+    },
+    "webgl2-physical-motion-temporal-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "6441615bb276b43237980f4bda49fbee63b6e0a7e8c94a9dca8c8d110e8485f1"
+    },
+    "webgl2-physical-motion-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "f82b14983727d7e460f766a0682ea5797603cb4fe1380caaf1b2c6f6333519e3"
+    },
+    "webgl2-physical-motion-reference": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "99521b15db069cec4da4c55e8619fb7ba8d1adba4e3182d62e4046494a1ae88c"
+    },
+    "webgl2-physical-motion-slow": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e5383928a0f405ce0c21e336c79a40fb234e68ac53fd80c6c370fc27d5be05a2"
+    },
+    "webgl2-physical-motion-fast": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "70fd808b9149ab86ef7678533434c2bdc16940fe829d7548da1fcf1f6b18b688"
+    },
+    "webgl2-retro-motion-baseline": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "52e5f536b5f1b452cec7b19e07144a4429988127f6bd120caf1713ca2c16997d"
+    },
+    "webgl2-retro-motion-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "52e5f536b5f1b452cec7b19e07144a4429988127f6bd120caf1713ca2c16997d"
+    },
+    "webgl2-retro-motion-play": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "52e5f536b5f1b452cec7b19e07144a4429988127f6bd120caf1713ca2c16997d"
+    },
+    "webgl2-retro-motion-photo": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "233efba4902911abf27c2fb223990b8733241267a2d64b4e05e86f0c6f12eda1"
+    },
+    "webgl2-retro-motion-cutscene": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "233efba4902911abf27c2fb223990b8733241267a2d64b4e05e86f0c6f12eda1"
+    },
+    "webgl2-retro-motion-moving": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "233efba4902911abf27c2fb223990b8733241267a2d64b4e05e86f0c6f12eda1"
+    },
+    "webgl2-retro-motion-static": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "52e5f536b5f1b452cec7b19e07144a4429988127f6bd120caf1713ca2c16997d"
+    },
+    "webgl2-retro-motion-reduced": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "52e5f536b5f1b452cec7b19e07144a4429988127f6bd120caf1713ca2c16997d"
+    },
+    "webgl2-retro-motion-temporal-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "487103f18026e33fd12843c02bb2c3d2b8d7f0c1e1eb6ccae2d1054284f55525"
+    },
+    "webgl2-retro-motion-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "1ec671836b4fc563aafa24c658feffbe58e142ffa20692dcecd496a8da65fa06"
+    },
+    "webgl2-retro-motion-reference": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e9a323e8ddb87c9b0975f12f0441a4d980338c5cb9552ca5c0fe9179134541b1"
+    },
+    "webgl2-retro-motion-slow": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "afa1556ee5b1ea6a94967bd9769df89328dcc06f0bbfa9a8a77f7438e788404f"
+    },
+    "webgl2-retro-motion-fast": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "f21d43582376293baaacd6d0dcd9ce9a3651477cb026e83afb37d4c0542c8ebe"
+    },
+    "webgl2-painted-motion-baseline": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "949c0f1773e42c6ec63fef8f30f6a52d5891cd4cb46bae93705070e3ff34eff3"
+    },
+    "webgl2-painted-motion-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "949c0f1773e42c6ec63fef8f30f6a52d5891cd4cb46bae93705070e3ff34eff3"
+    },
+    "webgl2-painted-motion-play": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "949c0f1773e42c6ec63fef8f30f6a52d5891cd4cb46bae93705070e3ff34eff3"
+    },
+    "webgl2-painted-motion-photo": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "5b71b73c2d4ce62e974bafbc7043729e6bc32d97fd8608b2c405a8b08b7ba16e"
+    },
+    "webgl2-painted-motion-cutscene": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "5b71b73c2d4ce62e974bafbc7043729e6bc32d97fd8608b2c405a8b08b7ba16e"
+    },
+    "webgl2-painted-motion-moving": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "5b71b73c2d4ce62e974bafbc7043729e6bc32d97fd8608b2c405a8b08b7ba16e"
+    },
+    "webgl2-painted-motion-static": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "949c0f1773e42c6ec63fef8f30f6a52d5891cd4cb46bae93705070e3ff34eff3"
+    },
+    "webgl2-painted-motion-reduced": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "949c0f1773e42c6ec63fef8f30f6a52d5891cd4cb46bae93705070e3ff34eff3"
+    },
+    "webgl2-painted-motion-temporal-off": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "97e6552f659cd2045b7ab91bc0788b57b16948d7ee3ce0380506dd4ff064a268"
+    },
+    "webgl2-painted-motion-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "228e8297a97a71fa1edae07caf1951ff57d7674aa0eb47495cfa47856a98a8ed"
+    },
+    "webgl2-painted-motion-reference": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "a4e0e386c3ea47d59d0fc4aa703970c1649997c28239598746d132a497678074"
+    },
+    "webgl2-painted-motion-slow": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "d306bc71cc07f84a3c6c381bd8e58f6bd41ba396e634af04e7a23334e9ff5b38"
+    },
+    "webgl2-painted-motion-fast": {
+      "status": "provisional",
+      "unit": "M4B.6c",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "aa69aebd18f42b7608e5609879402c5bcc74ab9a6eed3737310ed42f8ad050b8"
     }
   }
 }

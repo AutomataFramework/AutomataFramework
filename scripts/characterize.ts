@@ -7,6 +7,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const motion = (line: string) => line.includes(' | motion-blur | ')
 const sunUpgrade = (line: string) => / \| (SOFT_SUN|CAPSULES|bone and contact occlusion) \| /.test(line)
 const overlay = (line: string) => line.includes(' | PASS_COLOUR | ')
 const particle = (line: string) => line.startsWith('webgpu | particle ')
@@ -97,7 +98,9 @@ if (mode === '--particle-frames' && output) {
       check('digests', digests)
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
-      const { chromium, states, findings, frames, shaders: compiled } = await measure(directory, false)
+      const { chromium, states, findings, frames, shaders: allPrograms } = await measure(directory, false)
+      check('shaders-m4b-6', allPrograms.filter(motion))
+      const compiled = allPrograms.filter((line) => !motion(line))
       check('shaders-m4b-5', compiled.filter(sunUpgrade))
       const programs = compiled.filter((line) => !sunUpgrade(line))
       check('shaders-m4b-4', programs.filter(overlay))

@@ -20,6 +20,16 @@ import {
   type LookSettings,
 } from './appearance-settings.ts'
 import type { QualityLevel } from '@automataframework/core'
+type Fit = { passes: PassSettings; lowered: readonly LoweredPass[] }
+export function motionPreference(result: Fit, lessMotion: boolean): Fit {
+  const from = result.passes.motionBlur
+  if (!lessMotion || from === 'off') return result
+  const reason = 'Less motion disables motion blur.'
+  return {
+    passes: { ...result.passes, motionBlur: 'off' },
+    lowered: [...result.lowered, { pass: 'motionBlur', from, to: 'off', reason }],
+  }
+}
 export type Appearance = { looks: Map<string, LookSettings>; atmospheres: Map<string, Atmosphere> }
 
 function liveAtmosphere(from: Atmosphere, to: Atmosphere, strength: number): Atmosphere {

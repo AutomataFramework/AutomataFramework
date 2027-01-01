@@ -12,6 +12,7 @@ import * as physical from '../../packages/3d/src/look-engine/physical/nodes.ts'
 import { createRenderGraph3D } from '../../packages/3d/src/render-graph/execution/graph.ts'
 
 const switches = {
+  motionBlur: ['off', 'photo', 'always'],
   globalLight: ['baked', 'probes', 'screen'],
   gpuCulling: [false, true],
   detailLevels: [false, true],
@@ -95,7 +96,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
         test('engine graph ' + [api, lighting, key, String(value)].join('/'), () => {
           const { owner, held } = adapter(api)
           const appearance = { ...modern, lighting }
-          const tier = key === 'globalLight' ? 'ultra' : 'high'
+          const tier = key === 'globalLight' || key === 'motionBlur' ? 'ultra' : 'high'
           const requested = { ...modern.passes[tier], skyCubeSize: 64 as const }
           if (key === 'paletteTable') {
             requested.paletteTable = value ? 64 : 0
@@ -133,6 +134,16 @@ for (const api of ['webgpu', 'webgl2'] as const)
             const graph = createRenderGraph3D(owner, nodes)
             try {
               expect(graph.names).toHaveLength(nodes.length)
+              if (key === 'motionBlur') {
+                const active = passes.motionBlur !== 'off'
+                const motion = nodes.find((node) => node.name === 'motion-blur')
+                expect(!!motion).toBe(active)
+                if (motion) {
+                  expect(motion.reads).toContain('velocity')
+                  expect(nodes.filter((node) => node.writes.includes('velocity'))).toHaveLength(1)
+                  if (passes.antiAliasing === 'temporal') expect(motion.reads).toContain('resolved')
+                }
+              }
               if (key === 'globalLight') {
                 const fallback = requested.globalLight === 'screen' && api === 'webgl2'
                 expect(passes.globalLight).toBe(fallback ? 'probes' : requested.globalLight)

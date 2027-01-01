@@ -231,7 +231,8 @@ export function physicalStages(
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
       data.set([eye.x, eye.y, eye.z], drawView.x)
       data.set(previous ?? (geometryGrid?.snap ? projection : draws.projection), figureOffset.previousClip)
-      if (!after && command.rows && extra) command.prior = remember(data, command.rows, command.batch?.geometry)
+      if (!after && command.rows && (extra || passes.motionBlur !== 'off'))
+        command.prior = remember(data, command.rows, command.batch?.geometry)
       const surface = prepared ?? bind(command)
       if (faded && geometryGrid?.ditherFades) {
         surface.features?.push('DITHER_FADES')

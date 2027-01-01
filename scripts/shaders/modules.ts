@@ -49,6 +49,7 @@ import { defaultRetroScreen } from '../../packages/3d/src/shaders/screen/screen.
 
 import { cardComposite } from '../../packages/3d/src/shaders/film/screen/cards.ts'
 import { lateState } from '../../packages/3d/src/render-graph/late.ts'
+import { motionGather } from '../../packages/3d/src/lens/motion/blur.ts'
 import { filmCopy, filmPresent, filmTemporal } from '../../packages/3d/src/shaders/film/screen/resolve.ts'
 import { screenFinish, retroFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
 import { physicalOcclusion, physicalBlur } from '../../packages/3d/src/shaders/occlusion/horizons.ts'
@@ -143,6 +144,7 @@ export const modules: Record<string, Module> = {
   'pond PHYSICAL': forward('pond', 'PHYSICAL', 'mesh'),
   'mesh PHYSICAL': forward('mesh', 'PHYSICAL', 'skinned'),
   'splat PHYSICAL': forward('splat', 'PHYSICAL', 'skinnedSplat'),
+  motionGather: { source: motionGather, ...step },
   filmCopy: { source: filmCopy, ...step },
   filmTemporal: { source: filmTemporal, ...step },
   filmPresent: { source: filmPresent, ...step },

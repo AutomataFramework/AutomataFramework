@@ -6,7 +6,7 @@ import { physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
 import type { PassSettings } from '../../appearance/types.ts'
 import { filmLength, filmOffset } from '../../shaders/shared/layout.ts'
 import { screenOffset } from '../../shaders/screen/layout.ts'
-import { nativeColour, nativeScreen } from '../geometry/read.ts'
+import { currentPicture, nativeColour, nativeScreen } from '../geometry/read.ts'
 import { screenPass, type RenderOwner } from '@automataframework/core/render'
 import { screenData3D, gridOffset3D } from './screen-data.ts'
 import { retroScreen, defaultRetroScreen } from '../../shaders/screen/screen.ts'
@@ -14,6 +14,12 @@ import { screenNode } from './screen.ts'
 import type { RenderNode } from '../types.ts'
 import type { Scene } from 'three/webgpu'
 import type { FrameView3D, ScenePass } from '../types.ts'
+
+export function screenSource(passes?: PassSettings, water?: boolean): [string, string] {
+  if (passes && passes.motionBlur !== 'off') return ['blurred', 'motion-blur']
+  if (water) return ['water', 'clear-and-water']
+  return passes?.reflections === 'screen' ? ['reflected', 'reflection-blend'] : ['colour', 'forward']
+}
 
 export function screenPost(
   owner: RenderOwner,
@@ -91,7 +97,7 @@ export function screenPost(
       values.set([width, height], screenOffset.outputSize)
       try {
         pass.draw(owner.programs.program(defaultRetroScreen, { features }), output.target, {
-          picture: targets.get(phase === 'postSolid' ? 'colour' : picture),
+          picture: currentPicture(owner, phase === 'postSolid' ? 'colour' : picture),
           owners: targets.get('owner'),
           settings: values.subarray(0, screenOffset.film),
           film: values.subarray(screenOffset.film),

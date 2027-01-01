@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Camera motion blur
+
+- Set `motionBlur` to `photo` on High or Ultra for photo mode and cutscene shots, or to `always` on Ultra for gameplay too. A longer camera shutter increases blur. All presets default to `off`, and less motion disables the pass.
+
+<!-- Public API: 5bfeda02216241390eb75013b4f6dad7cfa5af0eedf4bec7d18a7c2ca7dfef30 -->
+
 ### Sun shadows
 
 - Enable `staticSunShadow` to reuse static depth and inspect `staticCasters` on each cascade. Set `softShadows` from High to soften distant shadows or `capsuleShadows` from Medium to ground posed figures. All three are off in every preset.

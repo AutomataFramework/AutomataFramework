@@ -1,3 +1,4 @@
+import { motionPass } from '../../lens/motion/blur.ts'
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
 import { screenLight } from '../../global-light/screen/bounce.ts'
 import { reflectionNodes } from '../../reflections/screen/nodes.ts'
@@ -180,9 +181,8 @@ function resolveImage({ owner, add, nodes, settings, view }: Steps) {
       1,
       true,
     )
-    image = 'resolved'
   }
-  return image
+  return motionPass(add, antiAliasing === 'temporal' ? 'resolved' : image, settings.motionBlur)
 }
 
 export function filmMeter(owner: RenderOwner, { exposure, bloom }: PassSettings) {

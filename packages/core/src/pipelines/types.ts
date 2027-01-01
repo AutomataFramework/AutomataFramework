@@ -33,7 +33,7 @@ export type DrawState = {
   /** The side that is not drawn. `none` when left out. */
   readonly cull?: 'none' | 'back' | 'front'
   /** Left out, it tests, and writes when the program does not blend. */
-  readonly depth?: { readonly test: boolean; readonly write: boolean }
+  readonly depth?: { readonly test: boolean | 'farther' | 'always'; readonly write: boolean }
 }
 /** One program as the cache knows it. Plain data, so a list of them is a file. */
 export type PipelineEntry = {

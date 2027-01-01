@@ -47,12 +47,15 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'fogModel',
     'sunShadow',
     'views',
+    'materialPasses',
     'sky',
     'fogVolumes',
     'volumetricFog',
     'clouds',
     'reflections',
+    'lightmapFilter',
     'detailLevels',
+    'specularAntiAliasing',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',
@@ -109,6 +112,16 @@ for (const look of [plainLook(), createLook(vintage), createLook(modern)])
       }
     })
 
+test('both renderers keep the requested material links for every lighting tier', () => {
+  expect(traceTable.materialPasses).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const materialPasses = { low: 1, medium: 2, high: 3, ultra: 3 }[tier]
+    const requested = { ...qualityPresets[tier], materialPasses }
+    for (const look of [createLook(vintage), createLook(modern)])
+      for (const gpu of [webgpu, webgl2]) expect(look.fit(gpu, requested).passes.materialPasses).toBe(materialPasses)
+  }
+})
+
 for (const [tier, ceiling] of Object.entries({ low: 1, medium: 1, high: 2, ultra: 4 })) {
   test(tier + ' leaves second views off and admits the full budget on both backends', () => {
     const schema = passes.unwrap().shape[tier as keyof typeof qualityPresets]
@@ -132,6 +145,16 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
     expect(schema.safeParse({ sky: 'scattering' }).success).toBe(tier !== 'low')
     expect(schema.safeParse({ sky: 'unknown' }).success).toBe(false)
   })
+
+test('both backends keep the requested filter in all lit modes', () => {
+  for (const lighting of ['retro', 'painted', 'physical'] as const) {
+    const look = createLook({ ...(lighting === 'physical' ? modern : vintage), lighting })
+    for (const gpu of [webgpu, webgl2])
+      expect(look.fit(gpu, { ...look.start.passes.medium, lightmapFilter: 'bicubic' }).passes.lightmapFilter).toBe(
+        'bicubic',
+      )
+  }
+})
 
 test('only missing float targets lower scattering to the gradient', () => {
   const requested = { ...qualityPresets.medium, sky: 'scattering' } as const

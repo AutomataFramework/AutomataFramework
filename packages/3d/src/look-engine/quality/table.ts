@@ -1,3 +1,4 @@
+import { drawLimits } from '../../appearance/later/passes.ts'
 import type { FilmTier } from './graph.ts'
 function capabilities(index: number) {
   const pick = <Value>(...values: [Value, Value, Value, Value]) => values[index]!
@@ -6,7 +7,7 @@ function capabilities(index: number) {
     smaller: pick(0, 8, 12, 24),
     compute: pick(0, 2, 6, Infinity),
     triangles: pick(150000, 400000, 1000000, 3000000),
-    draws: pick(150, 300, 600, 2000),
+    draws: pick(drawLimits.low, drawLimits.medium, drawLimits.high, drawLimits.ultra),
     figures: pick(4, 8, 16, 32),
     textureMB: pick(96, 192, 384, 1024),
     gpuMB: pick(160, 320, 640, 1536),

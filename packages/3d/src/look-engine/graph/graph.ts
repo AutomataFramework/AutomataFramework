@@ -1,3 +1,4 @@
+import { retroLightmaps } from '../baked-light/filter.ts'
 import { waterStage } from '../../render-graph/stages/water.ts'
 import { shadowSettings } from '../../render-graph/shadows/atlas.ts'
 import type { receivers } from '../../render-graph/shadows/receivers.ts'
@@ -95,17 +96,16 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
     features.post === 'film' || features.water || passes.reflections === 'screen'
       ? retroDestination(owner, shadowSettings(passes, orthographic), context, grid.snap)
       : undefined,
+    retroLightmaps(context.retro, passes),
   )
 }
 
 function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, context: GraphContext, snapped: boolean) {
   const { targets } = owner
   const { current, appearance, orthographic } = context
-  const screen = passes.post === 'screen'
-  if (screen) passes = { ...passes, ambientOcclusion: 'off' }
+  if (passes.post === 'screen') passes = { ...passes, ambientOcclusion: 'off' }
   const { contactShadows, antiAliasing, ambientOcclusion } = passes
   const temporal = antiAliasing === 'temporal'
-  const normals = passes.reflections === 'screen' || contactShadows > 0 || ambientOcclusion !== 'off'
   const linear = linearForward(passes) ? ['FILM_LINEAR'] : []
   const features = [...linear]
   const outputs: string[] = []
@@ -114,7 +114,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
     outputs.push('velocity')
     targets.add('velocity', { format: 'rg16float' })
   }
-  if (normals) {
+  if (passes.reflections === 'screen' || contactShadows > 0 || ambientOcclusion !== 'off') {
     features.push('FILM_NORMAL')
     if (passes.reflections === 'screen') features.push('REFLECTIVE')
     if (contactShadows) features.push('SUN_SHARE')

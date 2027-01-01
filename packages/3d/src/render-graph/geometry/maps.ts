@@ -6,6 +6,7 @@ import type { TextureSource } from '../../geometry/batches.ts'
 import { wearLevels } from '../../materials/stock.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
 
+export type BakedSurface = { atlas: TextureSource; coordinates: Float32Array; bicubic: boolean }
 export const cornerVertices = attachment<Float32Array, Uint8Array>()
 
 export function surfaceVertices(mesh: BuiltMesh) {

@@ -290,6 +290,12 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           for (const probe of [['PROBE'], ['PROBE', 'MANUAL_PROBE'], ['PANORAMA']])
             builds.push({ ...base, sample: [...mode, 'IBL', ...probe] })
         }
+        if (base.source === family.scene) {
+          const flags = retro ? [...mode, 'BAKED_LIGHTMAP'] : []
+          if (retro) builds.push({ ...base, sample: flags })
+          builds.push({ ...base, sample: [...flags, 'BICUBIC_LIGHTMAP'] })
+          if (!retro) builds.push({ ...base, sample: ['HDR', 'BICUBIC_LIGHTMAP'] })
+        }
         const grid = [...mode, 'VERTEX_SNAP', 'AFFINE_WARP']
         builds.push({ ...base, sample: grid })
         if (base.source === family.mesh) builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
@@ -380,6 +386,13 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: [...geometryFlags, 'PAINTED'] })
       if (source !== family.rain || mode === 'PHYSICAL')
         builds.push({ source, mode, geometry: () => geometry, targets: surface, sample: geometryFlags })
+    }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR', 'OCCLUSION']]
+      for (const mode of modes)
+        for (const flags of [[], ['BENT_OCCLUSION']])
+          builds.push({ ...base, sample: [...mode, 'SPECULAR_AA', ...flags] })
     }
     for (const source of [screenReflections, reflectionBlend, depthReduction(true), depthReduction(false)])
       builds.push({ ...step, source, targets: ['rgba16float'] })

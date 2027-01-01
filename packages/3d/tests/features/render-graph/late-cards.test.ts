@@ -37,7 +37,7 @@ async function setup(renderer: Renderer) {
   return drawing
 }
 test('afterFinish is opt-in and excludes even opaque materials from both solid bindings', () => {
-  expect<unknown>(material.schema.parse(brick)).toEqual(brick)
+  expect<unknown>(material.schema.parse(brick)).toEqual({ ...brick, grow: 0, faces: 'front' })
   expect(material.schema.safeParse({ ...file, afterFinish: 1 }).success).toBe(false)
   const parsed = material.schema.parse(file)
   for (const physical of [false, true]) {

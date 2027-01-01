@@ -7,8 +7,8 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
-const reflectionProgram = (line: string) =>
-  / \| (IBL|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
+const lightingProgram = (line: string) =>
+  / \| (SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
     line,
   )
 const detail = (line: string) => line.includes(' | DETAIL_MASK | ')
@@ -85,8 +85,8 @@ if (mode === '--times' && output) {
       const { chromium, states, findings, frames, shaders: programs } = await measure(directory, false)
       check('shaders-m4b-3', programs.filter(detail))
       const existing = programs.filter((line) => !detail(line))
-      check('shaders-m4b-2', existing.filter(reflectionProgram))
-      const previousPrograms = existing.filter((line) => !reflectionProgram(line))
+      check('shaders-m4b-2', existing.filter(lightingProgram))
+      const previousPrograms = existing.filter((line) => !lightingProgram(line))
       check('shaders-unify', previousPrograms.filter(unifiedProgram))
       const priorPrograms = previousPrograms.filter((line) => !unifiedProgram(line))
       const shaders = priorPrograms.filter((line) => !paintedProgram(line))

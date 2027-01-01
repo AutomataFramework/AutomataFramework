@@ -2,6 +2,8 @@ import { field, type QualityLevel, type RenderType } from '@automataframework/co
 import { z } from 'zod'
 
 export type LaterPasses = {
+  /** Maximum additional material draws per thing. */
+  materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
   /** Maximum game cameras drawn into textures per frame. Editor panes are free. */
@@ -18,6 +20,9 @@ export type LaterPasses = {
   sky: 'gradient' | 'scattering'
   /** Screen hits replace environment light on smooth surfaces. */
   reflections: 'off' | 'probes' | 'screen' | 'planar'
+  lightmapFilter: 'bilinear' | 'bicubic'
+  /** Widen highlights from screen-space normal variation. Available from medium quality. */
+  specularAntiAliasing: boolean
   clouds: 'off' | 'layer' | 'volume'
 }
 
@@ -26,13 +31,18 @@ export const laterDefaults: LaterPasses = {
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
+  materialPasses: 0,
   views: 0,
   sky: 'gradient',
   fogVolumes: 0,
   volumetricFog: 'off',
+  lightmapFilter: 'bilinear',
+  specularAntiAliasing: false,
   clouds: 'off',
   reflections: 'off',
 }
+export const drawLimits = { low: 150, medium: 300, high: 600, ultra: 2000 } as const
+const links = { low: 1, medium: 2, high: 3, ultra: 3 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
@@ -54,6 +64,10 @@ export function laterFields(tier: QualityLevel) {
     post: field(z.enum(['screen', 'film']).default(laterDefaults.post), { label: 'Post-processing' }),
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
+    materialPasses: field(z.int().min(0).max(links[tier]).default(0), {
+      label: 'Additional material passes',
+      unit: 'count',
+    }),
     views: field(z.int().min(0).max(ceilings[tier]).default(laterDefaults.views), {
       label: 'Second views',
       unit: 'count',
@@ -64,6 +78,13 @@ export function laterFields(tier: QualityLevel) {
     fogVolumes: field(z.int().min(0).max(volumeLimits[tier]).default(0), { label: 'Fog volumes', unit: 'count' }),
     volumetricFog: field((tier === 'low' ? z.literal('off') : z.enum(['off', 'froxel'])).default('off'), {
       label: 'Volumetric fog',
+    }),
+    lightmapFilter: field(
+      (tier === 'low' ? z.literal('bilinear') : z.enum(['bilinear', 'bicubic'])).default('bilinear'),
+      { label: 'Lightmap filter' },
+    ),
+    specularAntiAliasing: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Specular anti-aliasing',
     }),
     clouds: field(clouds.default('off'), { label: 'Clouds' }),
     reflections: field(reflections.default('off'), { label: 'Reflections' }),
@@ -80,9 +101,12 @@ const supported: Record<keyof LaterPasses, Capability> = {
   sunShadow: () => true,
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   volumetricFog: (gpu) => gpu.api === 'webgpu',
+  lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
+  specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   sky: floatTargets,
   reflections: floatTargets,
+  materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
 }
 

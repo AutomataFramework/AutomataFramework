@@ -115,7 +115,7 @@ export const pointLights = (
                 .mul(
                   dot(reflection, delta.div(distance.max(0.0001)))
                     .max(0)
-                    .pow(80),
+                    .pow(exponent ?? 80),
                 )
             : curve(delta, lamp.w, point.cone, normal, knee)
           const weight = radial ? factor.mul(radial(point.reserved, delta)) : factor

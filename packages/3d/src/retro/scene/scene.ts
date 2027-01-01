@@ -2,6 +2,7 @@ import type { ShaderSource } from '@automataframework/core/render'
 import { type Vertices3D } from '../materials/resources.ts'
 import type { BoneRows, TextureSource } from '../../index.ts'
 export type Command3D = {
+  baked?: import('../../render-graph/geometry/maps.ts').BakedSurface | undefined
   unlit?: boolean
   nearest?: boolean
   shader: ShaderSource

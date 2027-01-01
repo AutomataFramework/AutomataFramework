@@ -1,3 +1,4 @@
+import { warmMaterials } from '../../material-draw/library.ts'
 import { spritePipelines } from '../../sprites/pipelines.ts'
 import { plainSprite } from '../../shaders/plain/sprite.ts'
 import { coreKinds, type Renderer, type Shading } from '@automataframework/core'
@@ -7,7 +8,6 @@ import { plainScene } from '../../shaders/plain/scene.ts'
 import { plainCard } from '../../shaders/plain/card.ts'
 import { plainSplat } from '../../shaders/plain/splat.ts'
 import recorded from './looks.generated.json' with { type: 'json' }
-
 export async function warmLooks(
   owner: RenderOwner,
   renderer: Renderer,
@@ -28,7 +28,7 @@ export async function warmLooks(
       (owner.gpu.api === 'webgpu' ||
         (!targets.some((format) => format.endsWith('float')) && Number(choice?.parameters?.lights ?? 4) <= 4)),
   )
-  const modes = []
+  const modes = warmMaterials(owner, sources, builtin)
   for (const entry of builtin) {
     const source = sources.find((item) => item.name === entry.source)!
     const features = entry.choice?.features ?? []

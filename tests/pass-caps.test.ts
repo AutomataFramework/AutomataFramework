@@ -117,6 +117,7 @@ for (const [name, preset] of Object.entries(presets))
         definitions.find((entry) => entry.name === name) ??
         definitions.find((entry) => entry.lighting === preset.lighting)!
       expect(preset.passes[tier].reflections).toBe('off')
+      expect(preset.passes[tier].lightmapFilter).toBe('bilinear')
       expect(preset.passes[tier].volumetricFog).toBe('off')
       expect(look.lighting).toBe(preset.lighting)
       if (!hasCaps(preset.lighting)) throw new Error(`Missing pass caps for ${preset.lighting}`)

@@ -1,3 +1,5 @@
+import { ownerDraw } from '../../render-graph/order/owners.ts'
+import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
 import { environmentLight } from '../../environment/filter.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
@@ -60,6 +62,7 @@ export function retroStages(
       screen?: RenderNode[],
     ): RenderNode[]
   },
+  lightmap?: (mesh: BuiltScene['meshes'][number]) => Command3D['baked'],
 ): RenderNode[] {
   const weather = surfaceWeather(owner)
   const light = environmentLight(owner)
@@ -70,7 +73,9 @@ export function retroStages(
   const environment = sceneEnvironment(meshes, settings)
   const files = scene?.surfaces
   const prepare = passes3D(
-    meshes.map((mesh) => prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures)),
+    meshes.map((mesh) =>
+      prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures, lightmap?.(mesh)),
+    ),
     settings,
   )
   const solid = new Scene(),
@@ -175,26 +180,27 @@ export function retroStages(
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
       function submit(command: Command3D, after = false) {
-        const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
-        const accepts = (flag: string) => source.features.includes(flag) && !surfaceFeatures.includes(flag)
-        if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) surfaceFeatures.push('ORTHOGRAPHIC')
-        if (clouds && !surfaceFeatures.includes('UNLIT') && accepts('CLOUD_SHADOW'))
-          surfaceFeatures.push('CLOUD_SHADOW')
+        const surface = cache.bind(command)
+        const { geometry, source, inputs, id, castsShadow, features = [] } = surface
+        const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
+        if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
+        if (clouds && !features.includes('UNLIT') && accepts('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
         if (probe && source.features.includes('IBL')) {
-          surfaceFeatures.push(...probe.features)
+          features.push(...probe.features)
           Object.assign(inputs, probe.inputs)
         }
-        const painted = paint(source.features, surfaceFeatures, !!inputs.painted)
+        addSpecularFeatures(features, source, passes)
+        const painted = paint(source.features, features, !!inputs.painted)
         if (
           !probe &&
           passes?.sky === 'scattering' &&
-          !surfaceFeatures.includes('PAINTED') &&
+          !features.includes('PAINTED') &&
           source !== rain &&
           source.features.includes('SCATTERING_SKY')
         )
-          surfaceFeatures.push('SCATTERING_SKY')
-        if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
-        if (geometryGrid) surfaceFeatures.push(...geometryGrid.flags(source.features))
+          features.push('SCATTERING_SKY')
+        if (after && source.features.includes('LATE')) features.push('LATE')
+        if (geometryGrid) features.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
@@ -210,30 +216,27 @@ export function retroStages(
         }
         const stencil = command.batch && batchStencil.get(command.batch)
         for (const cull of paneSides(!after && source === sceneShader && draw[mapRows.transmission.x]! > 0)) {
+          const shader = shadowSource(fog?.fogShader?.(source) ?? source, shadows.flags)
+          const output = destination ? (after || command.blend ? destination.linear : destination.features) : []
+          const choice = { features: ['RETRO', ...shadows.flags, ...features, ...output] }
           const program = owner.programs.program(
-            shadowSource(fog?.fogShader?.(source) ?? source, shadows.flags),
-            {
-              features: [
-                'RETRO',
-                ...shadows.flags,
-                ...surfaceFeatures,
-                ...(destination ? (after || command.blend ? destination.linear : destination.features) : []),
-              ],
-            },
+            shader,
+            choice,
             after
-              ? lateState
-              : surfaceFeatures.includes('SORTED')
+              ? { ...lateState, ...surface.passState }
+              : features.includes('SORTED')
                 ? splatBlend
-                : { cull, ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
+                : { cull, ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }), ...surface.passState },
           )
           const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
           const shadowOnly = command.batch?.geometry.shadowOnly
           const visible = viewGeometry(command.batch, geometry)
           if (!shadowOnly && visible) {
             const mesh = (after ? cards : command.blend ? transparent : opaque).add(visible, program.material)
-            stencilMesh(mesh, stencil)
+            stencilMesh(mesh, stencil, surface.passOrder)
             if (!after) setOwner(mesh, id)
             setInputs(mesh, valuesForDraw)
+            if (!after && !command.blend) ownerDraw(owner, mesh, surface, valuesForDraw, shader, choice)
           }
           if (
             !after &&
@@ -249,7 +252,7 @@ export function retroStages(
                   'RETRO',
                   'DEPTH_ONLY',
                   ...shadows.flags.filter((flag) => flag === 'SHADOW_ATLAS'),
-                  ...surfaceFeatures.filter(
+                  ...features.filter(
                     (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
                   ),
                 ],

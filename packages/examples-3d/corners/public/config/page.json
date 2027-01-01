@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "page",
+  "uid": "uid://5ted9qq0iftlg",
+  "kind": "page",
+  "gpuWarning": false,
+  "turnSideways": false,
+  "flashingWarning": false,
+  "topBar": {
+    "source": "https://github.com/AutomataFramework/AutomataFramework/tree/main/packages/examples-3d/corners"
+  },
+  "pressToStart": true,
+  "controlsBanner": "paged"
+}

@@ -7,7 +7,13 @@
 - Switch shading with `stage.setLook3D({ lighting: 'painted' })`. Set `painted.base`, `shadow`, `lampGain`, `lampFalloff` and `vertexLamps` to tune the light. Retro and painted looks inherit missing passes from Vintage. Physical looks inherit the quality presets.
 - Replace `vertexLight` in code with the lighting switch or use `painted: { vertexLamps: true }` for vertex lamps under retro lighting. Format 1 files upgrade on load. Imported vertex light now works in all three engine modes.
 
-<!-- Public API: 1ac4730633bc0ef27ffa4d64abdf315c3033fd15ac8dc8aa4ec4c5e803b55e15 -->
+<!-- Public API: 957dc7d3b4a2ee6a90dbf1db33e31738b68fcfd12de7307b777081d2e377d2ec -->
+
+### Baked corner light
+
+- Set `bake.cornerOcclusion` to `true` in a sector plan and rebuild the environment. Modern and Vintage use one byte per vertex to darken ambient light near adjoining surfaces. Plans without the setting keep their original baked files.
+
+<!-- Public API: 8373642572d52891abf3037574be197cd9a851a63b8b834513a182b23302b504 -->
 
 ### One 3D look entry
 

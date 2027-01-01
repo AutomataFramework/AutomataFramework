@@ -1,0 +1,21 @@
+{
+  "format": 2,
+  "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "switch-look",
+      "label": "Look",
+      "kind": "button",
+      "keys": [
+        "KeyL",
+        "Space"
+      ],
+      "pad": [
+        "button:0"
+      ]
+    }
+  ],
+  "players": []
+}

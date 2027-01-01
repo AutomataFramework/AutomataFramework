@@ -100,7 +100,17 @@ test('every baked region matches the original RGBA pixels in both readers', asyn
     const files = [...new Bun.Glob('**/light.bin').scanSync({ cwd: root, dot: true })]
       .map((file) => file.replaceAll('\\', '/'))
       .toSorted()
-    const maps = files.flatMap((file) => Object.values(readLightField(readFileSync(join(root, file))).lightmaps ?? {}))
+    const regions = (file: string) => Object.values(readLightField(readFileSync(join(root, file))).lightmaps ?? {})
+    const cove = 'packages/examples-3d/corners/public/built/cove/light.bin'
+    expect(files).toContain(cove)
+    const added = regions(cove)
+    expect(added).toHaveLength(1)
+    expect(
+      createHash('sha256')
+        .update(await checkAtlas(added[0]!))
+        .digest('hex'),
+    ).toBe('5ce2ae077df6c61b7654b9647e8648c166c5420f3fc097d8ebf3e339ad384ec6')
+    const maps = files.filter((file) => file !== cove).flatMap(regions)
     expect(maps).toHaveLength(48)
     const hash = createHash('sha256')
     for (const pixels of await Promise.all(maps.map(checkAtlas))) hash.update(pixels)

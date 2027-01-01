@@ -18,7 +18,8 @@ import {
 } from '@automataframework/core/render'
 import { srgbToLinear } from '@automataframework/core'
 import { paintedVertices } from '../../geometry/vertex-colour.ts'
-import type { BufferGeometry } from 'three/webgpu'
+import { cornerVertices } from './maps.ts'
+import { BufferAttribute, type BufferGeometry } from 'three/webgpu'
 import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
@@ -169,6 +170,15 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       coordinates: column(9, 2),
       tint: column(11, 3),
     })
+    const corners = cornerVertices.get(vertices)
+    if (corners)
+      geometry.setAttribute(
+        'cornerOcclusion',
+        new BufferAttribute(
+          Float32Array.from(corners, (value) => value / 255),
+          1,
+        ),
+      )
     const extra = derived(vertices, new Float32Array(count * 8))
     for (let i = 0; i < count; i++) {
       const v = vertices.subarray(i * 17, i * 17 + 17)
@@ -250,6 +260,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
           cardPlane: cards.layer,
         })
     }
+    if (mesh.geometry.hasAttribute('cornerOcclusion') && source.features.includes('CORNER_OCCLUSION'))
+      features.push('CORNER_OCCLUSION')
     if (mesh.details) inputs.details = mesh.details
     const paint = paintedVertices.get(vertices)
     if (paint && batch && source.features.includes('PAINTED_LIGHT') && !features.includes('UNLIT'))

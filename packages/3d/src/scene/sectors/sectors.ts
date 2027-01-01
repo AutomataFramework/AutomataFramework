@@ -142,6 +142,11 @@ export const sectorsSchema = z
     ...envelope('sectors3D', 1, id),
     palette: field(z.string().min(1).optional(), { label: 'Palette' }),
     seed: field(z.int(), { label: 'Seed', unitless: 'Any whole number' }),
+    bake: z
+      .strictObject({
+        cornerOcclusion: field(z.boolean().optional(), { label: 'Bake corner occlusion' }),
+      })
+      .optional(),
     navigationMesh: field(z.boolean().optional(), { label: 'Bake a navigation mesh' }),
     start: field(id, { label: 'First sector' }),
     reach: field(z.array(id), { label: 'Must be reachable' }),

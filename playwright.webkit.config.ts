@@ -35,6 +35,7 @@ export default defineConfig({
     ...['webkit-3d', 'webkit-webgl2'].map((name) => ({
       name,
       testMatch: [
+        '**/examples-3d/corners/tests/corners.spec.ts',
         '**/3d/tests/engine/dual-look.spec.ts',
         '**/3d/tests/vintage/pixel-grid.spec.ts',
         '**/3d/tests/features/render-graph/painted-light.spec.ts',
@@ -48,7 +49,7 @@ export default defineConfig({
       grep: new RegExp(
         'sustained play|M4A\\.1o|' +
           (name === 'webkit-3d' ? 'webgpu' : 'WebGL2 without float targets|webgl2') +
-          ' (?:repeats the|Vintage fills|Vintage paints|time of day|clouds|froxel fog|keeps all eleven|renders a non-HDR|rebuilds the scattering)',
+          ' (?:shades baked corners|repeats the|Vintage fills|Vintage paints|time of day|clouds|froxel fog|keeps all eleven|renders a non-HDR|rebuilds the scattering)',
       ),
       use: { browserName: 'webkit' as const },
     })),

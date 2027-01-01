@@ -3,6 +3,7 @@ import { normalize3D, cross, dot, subtract3D, type Vector3D } from '@automatafra
 import { point3D, type CompiledSectors } from '../plan-compile/compile.ts'
 import type { Sector } from '@automataframework/3d/scene'
 import { unwrapLightmaps } from './pack.ts'
+import { subdivide } from './subdivide.ts'
 import { writeShell } from './write.ts'
 
 export function wallCorners({
@@ -88,6 +89,13 @@ export function surfaceSpans(plan: CompiledSectors) {
  */
 export function buildSurfaces(plan: CompiledSectors, far: readonly string[] = []) {
   const { owners, spans } = surfaceSpans(plan)
+  if (plan.bake?.cornerOcclusion) {
+    for (const span of spans) {
+      span.points = subdivide(span.points)
+      const { x, y, z } = span.normal
+      span.uv = span.points.flatMap((point) => (y === 0 ? [point.x * z - point.z * x, point.y] : [point.x, point.z]))
+    }
+  }
   const layout = unwrapLightmaps(spans, far)
   const charts = new Map(
     layout.atlases.flatMap((atlas) => atlas.charts.map((chart) => [chart.id, chart.lightmapUV] as const)),

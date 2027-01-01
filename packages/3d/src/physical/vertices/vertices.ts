@@ -1,3 +1,4 @@
+import { surfaceVertices } from '../../render-graph/geometry/maps.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import type { BuiltMesh, BoneRows, TextureSource } from '../../index.ts'
 export type Command3D = {
@@ -28,7 +29,7 @@ export const sceneVertex = {
 } as const
 
 export function packScene3D(mesh: BuiltMesh) {
-  const vertices = new Float32Array(mesh.sky.length * sceneVertex.stride)
+  const vertices = surfaceVertices(mesh)
   for (let i = 0; i < mesh.sky.length; i++) {
     const offset = i * sceneVertex.stride
     const vector = i * 3

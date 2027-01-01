@@ -8,7 +8,7 @@ type Kind = 'scene' | 'decal' | 'pond' | 'mesh' | 'splat' | 'sprite' | 'rain'
 
 function forward(name: Kind) {
   const modes: Modes = {}
-  const features: string[] = []
+  const features: string[] = name === 'scene' ? ['CORNER_OCCLUSION'] : []
   const inputs: ShaderSource['inputs'][number][] = []
   const source: ShaderSource = {
     name: 'forward ' + name,

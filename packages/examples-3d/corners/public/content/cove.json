@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "id": "cove",
+  "uid": "uid://e6rdov84em8gn",
+  "kind": "sectors3D",
+  "seed": 7,
+  "bake": {
+    "cornerOcclusion": true
+  },
+  "start": "room",
+  "reach": [],
+  "sectors": [
+    {
+      "id": "room",
+      "region": "room",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [0, 1],
+        [2, 1],
+        [2, 0],
+        [4, 0],
+        [4, 1],
+        [6, 1],
+        [6, 7],
+        [0, 7]
+      ],
+      "floor": 0,
+      "ceiling": 3.5,
+      "surfaces": {
+        "floor": {
+          "material": "tile"
+        },
+        "ceiling": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      }
+    }
+  ],
+  "openings": []
+}

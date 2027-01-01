@@ -1,3 +1,4 @@
+import { cornerOcclusion } from '../../shared/corners.ts'
 import { faceViewer, glassSurface } from '../../surface/glass.ts'
 import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { lightingMode } from '../lighting/layout.ts'
@@ -98,6 +99,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       normal: fragmentNormal,
       point,
       ambient,
+      corners: cornerOcclusion(context.choice.features),
       mode,
       sky: sky.x,
       ao,

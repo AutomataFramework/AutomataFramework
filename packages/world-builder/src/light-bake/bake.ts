@@ -1,5 +1,6 @@
 import { bakeAtlases } from './gather.ts'
 import { createHash } from 'node:crypto'
+import { cornerStream } from '../light/corners/stream.ts'
 import { paintStream } from '../light/paint/stream.ts'
 import { readBuiltScene, type Scene3D } from '@automataframework/3d/scene'
 import { clamp, type Vector3D } from '@automataframework/core'
@@ -96,14 +97,21 @@ export function bakeLight(input: LightInput, options: LightOptions = {}) {
   const cast = lightOcclusion(scene, input.assets, input.anatomy)
   const { sky, bentNormals } = bakeSky(scene, cast)
   const paint = paintStream(scene, input.world, input.paintedLight, sky.length)
+  const corners = input.world.bake?.cornerOcclusion ? cornerStream(scene, cast, sky.length) : undefined
   const positions = grid(input.world, config.spacing)
   const keys = config.sunKeys.map((key) => new TextEncoder().encode(key.name))
   const header = 52 + keys.reduce((sum, key) => sum + 1 + key.length, 0)
-  const bytes = new Uint8Array(header + positions.length * (12 + 108 * keys.length) + sky.length * (paint ? 6 : 3))
+  const bytes = new Uint8Array(
+    header +
+      positions.length * (12 + 108 * keys.length) +
+      sky.length * 3 +
+      (paint?.length ?? 0) +
+      (corners?.length ?? 0),
+  )
   bytes.set(lightHash(input, config))
   const view = new DataView(bytes.buffer)
   view.setUint32(32, lightBakeMagic)
-  view.setUint32(36, paint ? 3 : 2, true)
+  view.setUint32(36, (corners ? 4 : 2) + Number(!!paint), true)
   view.setUint32(40, sky.length, true)
   view.setUint32(44, positions.length, true)
   view.setUint32(48, keys.length, true)
@@ -142,6 +150,7 @@ export function bakeLight(input: LightInput, options: LightOptions = {}) {
   bytes.set(sky, offset)
   bytes.set(new Uint8Array(bentNormals.buffer), offset + sky.length)
   if (paint) bytes.set(paint, offset + sky.length * 3)
+  if (corners) bytes.set(corners, offset + sky.length * 3 + (paint?.length ?? 0))
   return new Uint8Array(Buffer.concat([bytes, indirect, bakeAtlases(scene.meshes, cast, config)]))
 }
 

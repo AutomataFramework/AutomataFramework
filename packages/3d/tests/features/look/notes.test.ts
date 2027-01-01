@@ -7,14 +7,14 @@ import { look as lookKind } from '../../../src/appearance/schema.ts'
 
 function checkRows(keys: Iterable<string>) {
   for (const key of keys) {
-    for (const lighting of ['plain', 'retro', 'physical'] as const) {
+    for (const lighting of ['plain', 'engine'] as const) {
       if (!Object.hasOwn(traceTable, key) || !Object.hasOwn(traceTable[key as keyof typeof traceTable], lighting))
         throw Error('Missing trace row for ' + key + ' under ' + lighting)
     }
   }
 }
 
-test('every pass and optional look field has a rule under each lighting model', () => {
+test('every pass and optional look field has a rule under each column', () => {
   for (const level of Object.values(passSchema.unwrap().shape)) checkRows(Object.keys(level.unwrap().shape))
   const schema = lookKind.schema
   if (!(schema instanceof z.ZodPreprocess) || !(schema.out instanceof z.ZodObject))
@@ -23,7 +23,7 @@ test('every pass and optional look field has a rule under each lighting model', 
   checkRows(Object.keys(shape).filter((key) => z.safeParse(shape[key]!, undefined).success))
 })
 
-test('a new pass without a row names the uncovered key and lighting model', () => {
+test('a new pass without a row names the uncovered key and column', () => {
   const planted = passSchema.unwrap().shape.low.unwrap().extend({ unlistedPass: z.boolean() })
   expect(() => checkRows(Object.keys(planted.shape))).toThrow('Missing trace row for unlistedPass under plain')
 })
@@ -38,24 +38,23 @@ const antiAliasing = {
   reason: 'Temporal anti-aliasing needs the film velocity target.',
 }
 
+const screenUnread = (occlusion: string) => [
+  'shadowCascades',
+  'shadowReach',
+  'shadowSize',
+  'shadowTaps',
+  ...(occlusion === 'off' ? ['specularOcclusion'] : []),
+  'antiAliasing',
+  'hdr',
+  'caustics',
+  'waves',
+  'exposure',
+  'minimumScale',
+  'toneMap',
+  'resolutionScale',
+]
+
 test('each preset and tier keeps its ordered trace, with lights read by retro', () => {
-  const retroUnread = [
-    'shadowCascades',
-    'shadowReach',
-    'shadowSize',
-    'shadowTaps',
-    'clusteredLights',
-    'lightFieldCoefficients',
-    'specularOcclusion',
-    'antiAliasing',
-    'hdr',
-    'caustics',
-    'waves',
-    'exposure',
-    'minimumScale',
-    'toneMap',
-    'resolutionScale',
-  ]
   const retroOmitted = {
     low: { contactShadows },
     medium: { contactShadows },
@@ -72,7 +71,7 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
     for (const level of ['low', 'medium', 'high', 'ultra'] as const) {
       const passes = preset.passes[level]
       const retro = preset.lighting === 'retro'
-      const unread = retro ? retroUnread : physicalUnread[level]
+      const unread = retro ? screenUnread(passes.ambientOcclusion) : physicalUnread[level]
       expect(passNotes3D(preset, passes)).toEqual({ unread, omitted: retro ? retroOmitted[level] : {} })
       expect(passNotes3D(preset, passes, qualityPresets[level])).toEqual({
         unread,
@@ -82,9 +81,13 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
   }
 })
 
-test('both lit families read sun upgrades while plain reports them unused', () => {
-  for (const name of ['staticSunShadow', 'softShadows', 'capsuleShadows'] as const)
-    expect(traceTable[name]).toEqual({ plain: 'unread', physical: 'read', retro: 'read' })
+test('all shading modes read enabled sun upgrades while plain reports them unused', () => {
+  const passes = { ...qualityPresets.high, staticSunShadow: true, softShadows: true, capsuleShadows: 8 }
+  for (const lighting of ['retro', 'physical', 'painted', 'custom', 'plain']) {
+    const { unread } = passNotes3D({ ...lookPresets.modern, lighting }, passes)
+    for (const name of ['staticSunShadow', 'softShadows', 'capsuleShadows'] as const)
+      expect(unread.includes(name), lighting + '/' + name).toBe(lighting === 'plain')
+  }
 })
 
 test('a soft fitted map reads the requested blocker tap count', () => {
@@ -129,12 +132,12 @@ test('only changed retro omissions reach the stage and authored notes name each 
   })
   expect(lookNotes({ ...look, passes: { low } })).toEqual([
     'jitter is unread.',
-    'splatSky is unread.',
     'toneMap is unread.',
     'passes.low.contactShadows: omitted contact-shadows. ' + contactShadows.reason,
     'passes.low.antiAliasing: omitted temporal-aa. Temporal anti-aliasing needs the film velocity target.',
     'passes.low.antiAliasing is unread.',
   ])
+  expect(passNotes3D(look, look.passes.low).unread).not.toContain('splatSky')
   const changed = { ...qualityPresets.medium, ambientOcclusion: 'half' as const }
   expect(passNotes3D(look, changed, qualityPresets.medium).omitted).toEqual({})
 })
@@ -169,28 +172,30 @@ test('a fixed grid marks each scale once, including for plain and custom lightin
   }
 })
 
-test('retro keeps supplied pass order, while plain and custom lighting accept the same mix', () => {
+test('screen preserves supplied pass order for every engine shading mode', () => {
   const settings = { ...lookPresets.modern, jitter: true, splatSky: 0.5 }
   const reversed = Object.fromEntries(Object.entries(qualityPresets.high).toReversed())
   const mixed = { ...reversed, ...qualityPresets.high }
-  const retro = passNotes3D({ ...settings, lighting: 'retro' }, { ...mixed, post: 'screen' })
-  expect(retro.unread.slice(0, 4)).toEqual(['minimumScale', 'exposure', 'hdr', 'antiAliasing'])
-  expect(retro.unread.slice(-3)).toEqual(['jitter', 'splatSky', 'toneMap'])
-  for (const lighting of ['plain', 'custom'])
-    expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({
-      unread: [
-        'detailLevels',
-        'staticSunShadow',
-        'softShadows',
-        'capsuleShadows',
-        'fogVolumes',
-        'lightmapFilter',
-        'specularAntiAliasing',
-        'clouds',
-        'sky',
-      ],
-      omitted: {},
-    })
+  for (const lighting of ['retro', 'physical', 'painted', 'custom']) {
+    const notes = passNotes3D({ ...settings, lighting }, { ...mixed, post: 'screen' })
+    expect(notes.unread).toEqual(['minimumScale', 'exposure', 'hdr', 'antiAliasing', 'jitter', 'toneMap'])
+    expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({ unread: [], omitted: {} })
+  }
+  expect(passNotes3D({ ...settings, lighting: 'plain' }, mixed)).toEqual({
+    unread: [
+      'detailLevels',
+      'staticSunShadow',
+      'softShadows',
+      'capsuleShadows',
+      'materialPasses',
+      'fogVolumes',
+      'lightmapFilter',
+      'specularAntiAliasing',
+      'clouds',
+      'sky',
+    ],
+    omitted: {},
+  })
 })
 
 test('contact steps are discrete and independent of ambient occlusion', () => {

@@ -1,4 +1,5 @@
 import { depthLayers } from '../building.ts'
+import { solidOwners } from '../order/owners.ts'
 import type { CardLayer } from '../late.ts'
 import { orderedCards } from '../order/pass.ts'
 import { translucent } from '../../figure-draw/splats/split.ts'
@@ -20,6 +21,7 @@ function draw(
   frame: FrameView3D,
   camera: Camera,
   batches: ReturnType<typeof batchPass> | undefined,
+  owners: ReturnType<typeof solidOwners> | undefined,
 ) {
   const prepare =
     pass.draws === 'solid' && pass.outputs?.includes('owner')
@@ -30,7 +32,8 @@ function draw(
     const previous = owner.renderer.lighting
     try {
       if (pass.lighting) owner.renderer.lighting = pass.lighting
-      owner.renderer.render(pass.scene, camera)
+      if (owners) owners.draw(pass.scene, camera, frame.draws)
+      else owner.renderer.render(pass.scene, camera)
     } finally {
       owner.renderer.lighting = previous
     }
@@ -96,6 +99,7 @@ export function scenePass(
     }),
   )
   if (initial.depthTexture) pictures[depth] = texture(initial.depthTexture)
+  const owners = pass.scene && !into && outputs.includes('owner') ? solidOwners(owner, attachments, depth) : undefined
   const batches = pass.scene ? undefined : batchPass(owner)
   const camera = viewCamera()
   const previous = new Color()
@@ -104,6 +108,7 @@ export function scenePass(
   return {
     pictures,
     destroy() {
+      owners?.destroy()
       batches?.destroy()
       layer?.destroy()
     },
@@ -133,8 +138,8 @@ export function scenePass(
         if (layers) return layers.render(view)
         batches?.begin()
         if (layer) return layer.draw(view, frame)
-        if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view, batches))
-        else draw(owner, pass, frame, view, batches)
+        if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view, batches, owners))
+        else draw(owner, pass, frame, view, batches, owners)
         if (pass.draws === 'solid' && outputs.includes('owner')) afterSolid.get(frame)?.()
       } finally {
         batches?.finish()

@@ -6,7 +6,20 @@
 
 - Enable `staticSunShadow` to reuse static depth and inspect `staticCasters` on each cascade. Set `softShadows` from High to soften distant shadows or `capsuleShadows` from Medium to ground posed figures. All three are off in every preset.
 
-<!-- Public API: 3f0e7e00cab9088d4770708904ea4ff4eabe8e115861dbb22d6aa801d2b600fe -->
+<!-- Public API: eac3b554832bf1476fd4cf0faada4a7157ddb1aacabba1cf184a88ac2dcfc351 -->
+
+### U2f unified 3D engine gate
+
+- Try lighting, post, atmosphere, shadows and pixel controls on either preset at the One engine station in `/modern/` or `/looks/`. Look notes now report the same pass requirements for retro, physical and painted shading.
+
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
+
+### Linked 3D materials
+
+- Set `materialPasses` on a quality tier to draw up to three additional materials with `nextPass`. The default is zero. Use `grow` and `faces` for an outline or a `farther` depth test for an occluded silhouette. Linked draws share the same instance values.
+- Content checks report file names and lines for missing materials, cycles and chains longer than three links.
+
+<!-- Public API: 7d41582e70d8e43af0a4eaee6c7b68f9a0799149660d04b2c8ea565b418341c3 -->
 
 ### Specular anti-aliasing and baked reflection visibility
 

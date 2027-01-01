@@ -20,7 +20,7 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
   })
 
 test('only lit surfaces read the lightmap filter', () => {
-  expect(traceTable.lightmapFilter).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
+  expect(traceTable.lightmapFilter).toEqual({ plain: 'unread', engine: 'read' })
 })
 
 for (const lightmapFilter of ['bilinear', 'bicubic'] as const)

@@ -1,3 +1,4 @@
+import { passPipelines } from './passes/draw.ts'
 import { spriteShaders } from '../sprites/shader.ts'
 import { contentValue, shader, type OpenStage, type ShaderFile } from '@automataframework/core'
 import type { RenderOwner, ShaderSource, GpuTexture, InputValue } from '@automataframework/core/render'
@@ -9,6 +10,12 @@ import { parameters } from './parameters.ts'
 export type Custom = ReturnType<typeof instanceShader> & { inputs: Record<string, InputValue> }
 type Entry = { material: Material; custom?: Custom }
 export const materialLibrary = attachment<RenderOwner['programs'], Map<string, Entry>>()
+
+export const warmMaterials = (
+  owner: RenderOwner,
+  sources: readonly ShaderSource[],
+  builtin: Parameters<typeof passPipelines>[3],
+) => passPipelines(owner, materialLibrary.get(owner.programs), sources, builtin)
 
 export async function loadMaterials(
   owner: RenderOwner,

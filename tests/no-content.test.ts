@@ -18,7 +18,12 @@ const fittedClips = new Set(
 const forbidden =
   /\.(bin|glb|png|jpe?g|gif|webp|avif|svg|ico|bmp|mp3|ogg|wav|flac|m4a|aac|opus|mid|ttf|otf|woff2?|eot)$/i
 const words = /(^|\/)(messages|locales|i18n|translations)\/|\.(po|xlf|ftl)$/i
+const galleryLanguages = ['en', 'es', 'pt', 'ja', 'zh', 'ko']
+const galleries = ['looks', 'modern']
 const allowed = new Set([
+  ...galleries.flatMap((game) =>
+    galleryLanguages.map((language) => 'packages/examples-3d/' + game + '/messages/' + language + '.json'),
+  ),
   'packages/shell/messages/en.json',
   'packages/shell/messages/es.json',
   'packages/shell/messages/pt.json',
@@ -27,7 +32,6 @@ const allowed = new Set([
   'packages/shell/messages/ko.json',
   'packages/create-automata/template/messages/en.json',
   'packages/create-automata/template-3d/messages/en.json',
-  'packages/examples-3d/looks/messages/en.json',
   'packages/examples-3d/sectors/messages/en.json',
   'packages/examples-3d/props/messages/en.json',
   'packages/examples-3d/world/messages/en.json',
@@ -35,7 +39,6 @@ const allowed = new Set([
   'packages/examples-3d/orbit/messages/en.json',
   'packages/examples-3d/pose/messages/en.json',
   'packages/examples-3d/capsule/messages/en.json',
-  'packages/examples-3d/modern/messages/en.json',
   'packages/examples-3d/physics/messages/en.json',
   'packages/examples-3d/troupe/messages/en.json',
   'packages/examples-3d/figure/messages/en.json',
@@ -44,6 +47,25 @@ const allowed = new Set([
   'packages/examples-3d/corners/messages/en.json',
   'packages/examples-3d/tinted-glass/messages/en.json',
 ])
+test('each engine gallery translates every message in every supported language', () => {
+  for (const game of galleries) {
+    const folder = 'packages/examples-3d/' + game
+    const messages = (language: string) => JSON.parse(readFileSync(folder + '/messages/' + language + '.json', 'utf8'))
+    const keys = Object.keys(messages('en')).toSorted()
+    const hud = JSON.parse(readFileSync(folder + '/public/screens/hud.json', 'utf8'))
+    const choices = hud.items.flatMap((item: { id: string; choices?: string[] }) =>
+      item.id.startsWith('engine-') ? item.choices : [],
+    )
+    expect(choices.toSorted()).toEqual(keys.filter((key) => /^(option|value)_/.test(key)))
+    expect(JSON.parse(readFileSync(folder + '/public/automata.json', 'utf8')).languages).toEqual(galleryLanguages)
+    for (const language of galleryLanguages) {
+      const translated = messages(language)
+      expect(Object.keys(translated).toSorted(), game + '/' + language).toEqual(keys)
+      for (const key of keys) expect(translated[key], key).toMatch(/\S/)
+    }
+  }
+})
+
 const allowedFolders = [
   'packages/sample-3d/messages/',
   'packages/shell/compiled/',

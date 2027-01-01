@@ -1,3 +1,4 @@
+import { detailFrame } from '../../detail-levels/blend.ts'
 import { maskView } from '../../figure-draw/view-mask/index.ts'
 import { splatView } from './splats.ts'
 import { pickingView } from '../../picking/view.ts'
@@ -49,7 +50,6 @@ export function frameView(
     },
   }
 }
-
 export function graphView(
   owner: RenderOwner,
   extra: readonly RenderNode[],
@@ -63,6 +63,7 @@ export function graphView(
   const { targets, renderer } = owner
   const head: RenderNode[] = []
   const tail: RenderNode[] = []
+  let detail: ReturnType<typeof detailFrame>
   let prepareSplats = splatView()
   let splats: ReturnType<typeof prepareSplats> | undefined
   let fade: ReturnType<typeof fadedObjects> | undefined
@@ -88,6 +89,7 @@ export function graphView(
     material?.dispose()
     graph = undefined
     if (!keepScene) {
+      detail = undefined
       prepareSplats = splatView()
       releaseScene?.()
       releaseScene = undefined
@@ -309,6 +311,7 @@ export function graphView(
         takingPhoto = !!camera
         photo?.select(camera)
         const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, takingPhoto)
+        detail = detailFrame(frame, selection, detail)
         splats = prepareSplats(
           frame,
           selection.passes().translucentSplats,
@@ -344,6 +347,7 @@ export function graphView(
         if (!secondary) selection.state()?.end?.()
         return pick
       } finally {
+        detail?.release()
         materials?.release()
       }
     },

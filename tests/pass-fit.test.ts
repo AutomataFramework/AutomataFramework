@@ -3,7 +3,7 @@ import type { GpuInfo } from '../packages/core/src/render.ts'
 import { passes, qualityPresets } from '../packages/3d/src/appearance/passes.ts'
 import { passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
 import { plainLook } from '../packages/3d/src/look-definition/definition.ts'
-import { createLook, modern, vintage } from '../packages/3d/src/look.ts'
+import { createLook, modern, vintage, vintageHighPixel, vintageLowPixel } from '../packages/3d/src/look.ts'
 
 const webgpu: GpuInfo = {
   api: 'webgpu',
@@ -38,6 +38,7 @@ test('each tier has a trace rule for each light and a fit decision for every pas
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'detailLevels',
     'paletteTable',
     'translucentSplats',
     'shadowCascades',
@@ -210,3 +211,18 @@ for (const lighting of ['retro', 'painted', 'physical'] as const)
     )
     expect(passNotes3D(look, { ...medium, sunShadow: 'map', shadowCascades: 0 }).unread).not.toContain('shadowCascades')
   })
+
+test('mesh levels are optional on every tier of both renderers', () => {
+  expect(traceTable.detailLevels).toEqual({ plain: 'unread', retro: 'read', physical: 'read' })
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).detailLevels).toBe(false)
+    const { detailLevels } = schema.parse({ detailLevels: true })
+    for (const preset of [vintageLowPixel, vintageHighPixel]) expect(preset.passes[tier].detailLevels).toBe(false)
+    for (const look of [createLook(modern), createLook(vintage)]) {
+      expect(look.start.passes[tier].detailLevels).toBe(false)
+      for (const gpu of [webgpu, webgl2])
+        expect(look.fit(gpu, { ...qualityPresets[tier], detailLevels }).passes.detailLevels).toBe(true)
+    }
+  }
+})

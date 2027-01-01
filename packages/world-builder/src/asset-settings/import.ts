@@ -17,7 +17,7 @@ import { local } from './local.ts'
 
 const kind = assetSettingsKind()
 const fields = ['class', 'up', 'camera', 'scale', 'height', 'longest', 'units'] as const
-const extra = ['fit', 'tiling', 'flipGreen', 'vintage', 'palette', 'loop', 'crossfade'] as const
+const extra = ['fit', 'tiling', 'flipGreen', 'vintage', 'palette', 'loop', 'crossfade', 'levels'] as const
 export function intakeSettings(cwd: string, id: string, raw: Record<string, unknown>) {
   const sidecar = (key: string) => local(cwd, 'public/' + kind.path.replace('{id}', key))
   const slot = pictureInput.shape.class.safeParse(raw['class']).data
@@ -36,7 +36,8 @@ export function intakeSettings(cwd: string, id: string, raw: Record<string, unkn
   const options = { ...raw }
   if (options['flip-green'] !== undefined) options['flipGreen'] = options['flip-green']
   for (const key of [...fields, ...extra]) {
-    const saved = Object.hasOwn(prior ?? {}, key) ? prior?.[key as keyof AssetSettings] : prior?.import?.[key]
+    const saved =
+      key !== 'levels' && Object.hasOwn(prior ?? {}, key) ? prior?.[key as keyof AssetSettings] : prior?.import?.[key]
     if (saved === undefined) continue
     if (options[key] !== undefined && !isDeepStrictEqual(options[key], saved))
       throw Error(
@@ -52,6 +53,7 @@ export function intakeSettings(cwd: string, id: string, raw: Record<string, unkn
       )
     options[key] = saved
   }
+  if (options['levels'] === 0) delete options['levels']
   function finish(folder: string) {
     const model = folder.startsWith('public/models/')
     const picture = folder.startsWith('public/textures/')

@@ -282,6 +282,7 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         }
         const grid = [...mode, 'VERTEX_SNAP', 'AFFINE_WARP']
         builds.push({ ...base, sample: grid })
+        if (base.source === family.mesh) builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
         if (base.mode === 'PHYSICAL') {
           if (base.source === family.scene) builds.push({ ...base, sample: ['BLEND_FADES'] })
           if (base.source !== family.pond) builds.push({ ...base, sample: [...grid, 'DITHER_FADES', 'HDR'] })

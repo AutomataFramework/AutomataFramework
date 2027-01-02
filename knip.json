@@ -31,6 +31,11 @@
       "project": ["*.ts"],
       "ignoreDependencies": ["@automataframework/shell", "vite"]
     },
+    "temp/tumblekiln": {
+      "entry": ["src/main.ts", "tests/**/*.test.ts", "vite.config.ts"],
+      "project": ["*.ts", "src/**/*.ts", "tests/**/*.ts"],
+      "vite": false
+    },
     "packages/*": {
       "entry": ["src/index.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]

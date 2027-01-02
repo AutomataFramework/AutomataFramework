@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Runtime surface marks
+
+- Set `decals` on a look to reserve a fixed number of marks. Place and clear them with `addDecal3D` and `clearDecals3D`. Every preset leaves marks off. Try `/modern/?station=materials` for the material gallery.
+
+<!-- Public API: 2bab9bdef40d7c54c4577f1eb545908bbd28a04d3e61d638db67e0b52b325001 -->
+
 ### Skin, eyes and the world station
 
 - Use the skin and eyes presets on mesh or splat figures. Try both in `/modern/?station=world` and press Walk to break the gate.

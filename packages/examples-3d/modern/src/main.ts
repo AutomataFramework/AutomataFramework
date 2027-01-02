@@ -1,3 +1,4 @@
+import { materialStation } from '../../shared/src/materials-station.ts'
 import { weatherStation } from './weather.ts'
 import { engineControls } from '../../shared/src/engine.ts'
 import { pointLight } from '../../shared/src/room.ts'
@@ -96,10 +97,11 @@ async function start() {
   const { owners } = hall
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
   const preview = new URLSearchParams(globalThis.location?.search)
-  const station = preview.get('station') === 'world' ? await (await import('./world.ts')).worldStation(hall) : undefined
-  const direct = preview.get('station') === 'one-engine'
+  const route = preview.get('station')
+  const station = route === 'world' ? await (await import('./world.ts')).worldStation(hall) : undefined
+  const direct = route === 'one-engine'
   const engine = engineControls(preview)
-  const weather = weatherStation(preview.get('station') === 'weather')
+  const weather = weatherStation(route === 'weather')
   let comparing = direct
   const previewFog = !direct && preview.get('fog') === 'froxel'
   const solar = preview.get('time') === 'day' ? solarDay(previewFog ? 'sunmist' : 'day') : undefined
@@ -115,6 +117,7 @@ async function start() {
   materials.glow = { ...materials.glow, emissive: 1.35 }
   const controls = lookControls()
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
+  const exhibit = route === 'materials' ? await materialStation(meshes, preview.get('recipe')) : undefined
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
   let monitor: Awaited<ReturnType<typeof securityMonitor>> | undefined
@@ -153,13 +156,15 @@ async function start() {
       passes.medium.clouds = 'layer'
       passes.high.clouds = passes.ultra.clouds = clouds
     }
+    exhibit?.configure(passes)
     stage.setLook({ passes, ...(fog && { atmosphere: atmosphere('fog') }) })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
+  const touring = !station && !exhibit
   const initial = () => ({
     ...view,
     ...(station && { world: station.initial() }),
-    station: station ? 'world' : weather.active ? 'weather' : direct ? 'oneEngine' : 'Bay',
+    station: exhibit ? 'Materials' : station ? 'world' : weather.active ? 'weather' : direct ? 'oneEngine' : 'Bay',
     walking: false,
     speed: { x: 0, y: 0 },
   })
@@ -172,6 +177,7 @@ async function start() {
       if (station) station.start(simulation)
       else scene.spawnFigure(world, 'watchman-figure', { position3D: stagePlace3D(simulation, 'watchman') })
       scene.stepFigures(world)
+      exhibit?.reset()
       comparing = direct
       return initial()
     },
@@ -191,7 +197,7 @@ async function start() {
               stage.setLook(controls.active())
               sizeLook()
             } else weather.tick(stage, simulation)
-          } else if (!station && !comparing && previous === 'fog' && core.wasPressed(simulation, 'mood')) {
+          } else if (touring && !comparing && previous === 'fog' && core.wasPressed(simulation, 'mood')) {
             weather.apply(stage)
             player.station = 'weather'
             player.walking = player.sun = player.box = false
@@ -257,7 +263,7 @@ async function start() {
           contactPools[0]!.position3D = at(origin.x + player.x + 2.5 * progress ** 2, origin.y, z)
           scene.placeFigure(world.queryFirst(scene.pose)!, { position3D: contactPools[0]!.position3D })
           scene.stepFigures(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer(3 * progress)] : []))
-          if (!weather.active && !comparing && player.station !== 'Monitor')
+          if (!exhibit && !weather.active && !comparing && player.station !== 'Monitor')
             player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
         },
       ],
@@ -297,33 +303,38 @@ async function start() {
           const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
           studio.camera(
             renderer,
-            weather.active
-              ? {
-                  position3D: at(5.6 + x, 1.25, -0.28),
-                  target3D: at(5.6 + x + 4 * Math.sin(yaw), 1.1 + pitch * 4, -0.28 - 4 * Math.cos(yaw)),
-                  fieldOfView: 64,
-                }
-              : box || path.phase >= 0
-                ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.65, -2.65), fieldOfView: lens }
-                : previewClouds && !outside && progress === 0
-                  ? {
-                      position3D: at(centre + 1.75, 2.6, -0.25),
-                      target3D: at(centre + 1.75 + 4 * Math.sin(yaw), 5.5 + pitch * 5, -0.25 - 4 * Math.cos(yaw)),
-                      fieldOfView: 86,
-                    }
-                  : {
-                      fieldOfView: outside ? 56 - 20 * progress : 36,
-                      position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
-                      target3D: at(
-                        centre,
-                        outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
-                        z,
-                      ),
-                    },
+            exhibit
+              ? exhibit.camera(x, aspect)
+              : weather.active
+                ? {
+                    position3D: at(5.6 + x, 1.25, -0.28),
+                    target3D: at(5.6 + x + 4 * Math.sin(yaw), 1.1 + pitch * 4, -0.28 - 4 * Math.cos(yaw)),
+                    fieldOfView: 64,
+                  }
+                : box || path.phase >= 0
+                  ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.65, -2.65), fieldOfView: lens }
+                  : previewClouds && !outside && progress === 0
+                    ? {
+                        position3D: at(centre + 1.75, 2.6, -0.25),
+                        target3D: at(centre + 1.75 + 4 * Math.sin(yaw), 5.5 + pitch * 5, -0.25 - 4 * Math.cos(yaw)),
+                        fieldOfView: 86,
+                      }
+                    : {
+                        fieldOfView: outside ? 56 - 20 * progress : 36,
+                        position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
+                        target3D: at(
+                          centre,
+                          outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
+                          z,
+                        ),
+                      },
           )
           monitor?.place(renderer, simulation.state.game.station === 'Monitor', film.time, aspect)
           const id = 'watchman-figure' + (splat ? '-splat' : '')
-          studio.drawFigure(renderer, id, simulation.query(scene.pose)[0]!, { owner: 60001 })
+          studio.drawFigure(renderer, id, simulation.query(scene.pose)[0]!, {
+            owner: 60001,
+            ...(!splat && exhibit?.figure),
+          })
         },
       ],
     },
@@ -332,7 +343,7 @@ async function start() {
   const ready = (value: looks.LookControls) => (controls.modern = value)
   const timing = (ms: number) => (path.ms = ms)
   const gallery = looks.createLook(looks.modern, {
-    scene: { meshes, ...(station && { shards: station.shards }) },
+    scene: exhibit?.scene ?? { meshes, ...(station && { shards: station.shards }) },
     weatherLayers: weather.layers,
     ...(solar && { sun: solar.sun }),
     ready,
@@ -350,11 +361,15 @@ async function start() {
       studio.module3D({
         scene: station ? 'world-station' : 'stage',
         looks: [vintage, gallery, studio.plainLook()],
-        beforeDraw3D: () => monitor?.draw(),
+        beforeDraw3D: () => {
+          monitor?.draw()
+          exhibit?.paint()
+        },
       }),
       ...(station?.modules ?? []),
       galleryTools(tools, async (surface) => {
         if (hasRenderer(surface)) monitor = await securityMonitor(surface.canvas)
+        if (exhibit && hasRenderer(surface)) await exhibit.connect(surface.canvas)
         stage = surface
         controls.connect(stage)
         sizeLook()

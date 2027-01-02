@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "outline-hull-pass",
+  "uid": "uid://36phpn7jtad60",
+  "kind": "material3D",
+  "grow": 0.02,
+  "depth": {
+    "write": false
+  },
+  "faces": "back",
+  "overlay": {},
+  "shading": "unlit",
+  "colour": "#050a1a",
+  "linearColour": [0.02, 0.04, 0.1],
+  "roughness": 0.65,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {}
+}

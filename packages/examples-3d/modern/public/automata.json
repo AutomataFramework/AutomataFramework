@@ -16,6 +16,30 @@
   "start": "menu",
   "content": [
     {
+      "id": "outline-hull",
+      "uid": "uid://82bp37mtabpai",
+      "kind": "material3D",
+      "path": "content/outline-hull.json"
+    },
+    {
+      "id": "outline-hull-pass",
+      "uid": "uid://36phpn7jtad60",
+      "kind": "material3D",
+      "path": "content/outline-hull-pass.json"
+    },
+    {
+      "id": "rim-highlight",
+      "uid": "uid://56m6236rmlocd",
+      "kind": "material3D",
+      "path": "content/rim-highlight.json"
+    },
+    {
+      "id": "rim-highlight-pass",
+      "uid": "uid://4h9ftm2grv74p",
+      "kind": "material3D",
+      "path": "content/rim-highlight-pass.json"
+    },
+    {
       "id": "sunmist",
       "uid": "uid://6nc8a1fopav3e",
       "kind": "atmosphere3D",

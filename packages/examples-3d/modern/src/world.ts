@@ -25,7 +25,7 @@ function initial() {
 type State = ReturnType<typeof initial>
 
 export async function worldStation(hall: unknown) {
-  const bytes = await (await readAsset('content/gate.bin')).arrayBuffer()
+  const bytes = await (await readAsset('built/world-station/shards.gate.bin')).arrayBuffer()
   const shards = new Map([['gate', scene.decodeShards(new Uint8Array(bytes))]])
   const world = worlds.readBuiltWorld(hall, await (await readAsset('built/hall/colliders.json')).json())
   const tile = { vertices: [2, 0, 0, 2, 0, 3, 7, 0, 3, 7, 0, 0], polys: [{ vertices: [0, 1, 2, 3] }] }

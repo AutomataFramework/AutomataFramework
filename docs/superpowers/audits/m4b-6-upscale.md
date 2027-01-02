@@ -4,7 +4,7 @@ Every preset keeps `upscale: 'off'`. The default walk retains its original prese
 
 ## Windows Chromium comparison
 
-The [board](../../../packages/3d/tests/engine/upscale-station7-board.spec.ts) holds the courtyard, camera and 75% scale fixed. It renders twice per setting from a fresh graph, with exposure adaptation and anti-aliasing off. The input is 480 × 270 and the display is 640 × 360. Explicit off matched the omitted choice byte for byte at all four tiers on both backends. Neither allocated an upscale target or ran an upscale pass.
+The [board](../../../packages/3d/tests/engine/upscale-station7-board.spec.ts) holds the courtyard, camera and 75% scale fixed. It renders twice per setting from a fresh graph, with exposure adaptation and anti-aliasing off. The input is 480 × 270 and the display is 640 × 360. Explicit off matched the omitted choice byte for byte at all four tiers on both backends. Neither allocated an upscale target or ran an upscale pass. When the eight-bit presenter copies a smaller input to the display, it samples normalized coordinates. A pixel-coordinate copy would leave 100,800 pixels outside the input at this size. Equal-size copies keep their original shader. Both spatial paths write opaque alpha. The board decodes each saved PNG, checks every alpha byte and compares the SHA-256 of its RGBA bytes with the original readback.
 
 These are tracked texture bytes after the second draw on WebGPU. Each number links to the provisional image. The spatial column excludes two internal half-float targets, which together add 3,686,400 bytes at this size. Include them when comparing memory at the gate.
 
@@ -22,6 +22,12 @@ The spatial picture makes the lantern posts and the seams between floor tiles mo
 - Spatial wraps `FSR1Node` from the pinned renderer. It runs edge-adaptive upsampling followed by contrast-adaptive sharpening. Its internal targets require half-float rendering and match the drawing buffer. Smaller secondary views and devices without those targets use four neighbouring texels with bounded sharpening.
 - `TAAUNode` expects a camera it can jitter and motion in clip space. The framework supplies its own projection and UV motion. The temporal path uses the framework's jitter, reprojects with velocity when present, clips history to the four input texels and reduces its weight as colour changes. Without velocity it compares the same screen position. History belongs to the view and advances on its frame counter. The first draw and the first draw after resizing have no history. The second draw has one previous picture.
 - D7 keeps the dependency list unchanged. No new preset spends the additional memory. Both reconstruction boards released all tracked buffers and textures.
+
+## Monitor texture accounting
+
+At 640 × 360 on WebGPU, two draws per stop through Bay → Monitor → One engine → Bay gave the same result on the pre-upscale base (`9b35bd2`) and `7fb1058`. On High, tracked texture bytes went from 117,980,888 to 157,812,984 during Monitor and settled at 117,980,924 on both subsequent stops. Low and Medium also retained 36 bytes. Repeating the route added zero bytes. Releasing the stage returned textures and buffers to zero.
+
+The [monitor](../../../packages/examples-3d/modern/src/monitor.ts) draws two boxes and a screen sprite. The first sprite reserves two RGBA32F texels (32 bytes) in the [sprite pool](../../../packages/3d/src/sprites/pool.ts). The box geometry uses a [white 1 × 1 mesh texture](../../../packages/3d/src/surfaces/mesh.ts) that the [surface cache](../../../packages/3d/src/render-graph/surfaces/cache.ts) uploads as an RGBA8 `picture` (4 bytes). These main-view resources stay available for reuse. Leaving Monitor [closes its secondary graph](../../../packages/3d/src/views/view.ts) and [destroys the camera texture](../../../packages/3d/src/views/texture.ts). Neither of the two cached allocations belongs to that graph.
 
 ## Centre parapet joint
 

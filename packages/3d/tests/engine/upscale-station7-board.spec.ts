@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { decodePng } from '../../../art/src/lib/png.ts'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
@@ -7,6 +9,16 @@ import type { Surface } from '../../src/stage/stage.ts'
 import { expect, test } from '@playwright/test'
 import { openRenderPage, renderLaunchOptions, run } from '../../../core/tests/lib/render-page.ts'
 import type * as Checks from './upscale-board.ts'
+
+function savePicture(path: string, png: string, presented: string) {
+  const bytes = Buffer.from(png, 'base64')
+  writeFileSync(path, bytes)
+  const { rgba } = decodePng(bytes)
+  let minAlpha = 255
+  for (let index = 3; index < rgba.length; index += 4) minAlpha = Math.min(minAlpha, rgba[index]!)
+  expect(minAlpha, path).toBe(255)
+  expect(createHash('sha256').update(rgba).digest('hex'), path).toBe(presented)
+}
 
 test.use({
   deviceScaleFactor: 1,
@@ -22,7 +34,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
     mkdirSync(directory, { recursive: true })
     const records = result.results.map(({ png, ...row }) => {
       if (row.mode !== 'baseline')
-        writeFileSync(join(directory, [api, row.tier, row.mode].join('-') + '.png'), Buffer.from(png, 'base64'))
+        savePicture(join(directory, [api, row.tier, row.mode].join('-') + '.png'), png, row.presented)
       return row
     })
     writeFileSync(join(directory, api + '-upscale.json'), JSON.stringify(records))
@@ -115,7 +127,7 @@ test('Station 7 frames the watchman between garden lamps and foliage', async ({ 
       { width, height, sharp },
     )
     const { png, ...record } = result
-    writeFileSync(join(directory, 'station-' + mode + '.png'), Buffer.from(png, 'base64'))
+    savePicture(join(directory, 'station-' + mode + '.png'), png, record.presented)
     writeFileSync(join(directory, 'station-' + mode + '.json'), JSON.stringify(record))
     expect(errors).toEqual([])
     expect([record.width, record.height]).toEqual([width, height])

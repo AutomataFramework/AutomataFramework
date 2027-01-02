@@ -1,3 +1,4 @@
+import { vec4 } from 'three/tsl'
 import { fsr1 } from 'three/addons/tsl/display/FSR1Node.js'
 import type { TextureNode } from 'three/webgpu'
 import type { RenderOwner } from '@automataframework/core/render'
@@ -27,7 +28,7 @@ export function upscaleNode(
     writes: [name],
     build({ read }) {
       spatial = fsr1(read(source) as TextureNode)
-      return { [name]: spatial }
+      return { [name]: vec4(spatial.rgb, 1) }
     },
     destroy: () => spatial?.dispose(),
   }

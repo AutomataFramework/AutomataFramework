@@ -37,7 +37,7 @@ export function reconstruct(name: string, source: string, history: boolean, velo
         const { current, low, high } = neighbourhood(image)
         const detail = current.sub(low.add(high).mul(0.5)).mul(0.2)
         const sharp = current.add(detail).clamp(low, high)
-        if (!previous) return vec4(sharp.rgb, current.a)
+        if (!previous) return vec4(sharp.rgb, 1)
         // Engine motion is UV displacement. TAAUNode expects clip-space motion and a camera it can jitter.
         const delta = motion ? motion.sample(screenUV).xy : vec2(0)
         const prior = screenUV.sub(delta).toVar()

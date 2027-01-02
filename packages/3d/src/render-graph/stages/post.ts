@@ -5,7 +5,7 @@ import { screenLight } from '../../global-light/screen/bounce.ts'
 import { reflectionNodes } from '../../reflections/screen/nodes.ts'
 import type { View } from './lighting/lighting.ts'
 import { filmCards } from '../cards/film.ts'
-import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
+import { screenUV, storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { nativeScreen } from '../geometry/read.ts'
 import type { RenderOwner } from '@automataframework/core/render'
@@ -232,6 +232,14 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, resolved: str
       nodes.push(screenNode(sky))
       image = sky.output
     }
+    // filmCopy loads by pixel coordinate. A smaller input needs normalized display coordinates.
+    if (!fast && canvas && (targets.width < canvas.width || targets.height < canvas.height))
+      return presentFrame({
+        name: 'present',
+        reads: [image],
+        writes: [output],
+        build: ({ read }) => ({ [output]: vec4((read(image) as TextureNode).sample(screenUV).rgb, 1) }),
+      })
     presentFrame(screenNode({ name: 'present', source: fast ? filmPresent : filmCopy, output, inputs: { image } }))
     return
   }

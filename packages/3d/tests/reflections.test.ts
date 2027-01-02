@@ -138,9 +138,7 @@ for (const api of ['webgpu', 'webgl2'] as const) {
           expect(names.has('screen-reflections') && names.has('planar-reflections')).toBe(false)
           expect(names.has('screen-reflections')).toBe(reflections === 'screen')
           expect(names.has('visibility') || names.has('depth-half')).toBe(reflections === 'screen')
-          if (reflections === 'probes') expect(passNotes3D(request, fitted).omitted.reflections).toBeUndefined()
-          if (reflections === 'planar')
-            expect(passNotes3D(request, fitted).omitted.reflections?.reason).toContain('environment')
+          expect(passNotes3D(request, fitted).omitted.reflections).toBeUndefined()
         } finally {
           for (const node of nodes) node.destroy?.()
           owner.targets.destroy()

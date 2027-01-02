@@ -80,6 +80,14 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "label": "Depth",
       },
     },
+    "detailSize": {
+      "exclusiveMinimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Detail size",
+        "unit": "metre",
+      },
+    },
     "emissive": {
       "pattern": "^#[\\da-fA-F]{6}$",
       "type": "string",
@@ -178,12 +186,30 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
             "reference": "image",
           },
         },
+        "detail": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "control": "asset",
+            "label": "Detail",
+            "reference": "image",
+          },
+        },
         "emissive": {
           "minLength": 1,
           "type": "string",
           "x-automata": {
             "control": "asset",
             "label": "Emission",
+            "reference": "image",
+          },
+        },
+        "height": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "control": "asset",
+            "label": "Height",
             "reference": "image",
           },
         },
@@ -261,6 +287,70 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "unit": "share",
       },
     },
+    "overlay": {
+      "additionalProperties": false,
+      "properties": {
+        "blend": {
+          "default": "none",
+          "enum": [
+            "none",
+            "add",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "Blend",
+          },
+        },
+        "fresnel": {
+          "default": false,
+          "type": "boolean",
+          "x-automata": {
+            "label": "Fresnel rim",
+          },
+        },
+        "strengthSlot": {
+          "maximum": 15,
+          "minimum": 0,
+          "type": "integer",
+          "x-automata": {
+            "label": "Strength slot",
+            "unitless": "Instance uniform index",
+          },
+        },
+      },
+      "type": "object",
+      "x-automata": {
+        "label": "Flat colour overlay",
+      },
+    },
+    "parallax": {
+      "additionalProperties": false,
+      "properties": {
+        "scale": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "type": "number",
+          "x-automata": {
+            "label": "Height scale",
+            "unit": "metre",
+          },
+        },
+        "steps": {
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer",
+          "x-automata": {
+            "label": "Steps",
+            "unitless": "Height samples",
+          },
+        },
+      },
+      "required": [
+        "scale",
+        "steps",
+      ],
+      "type": "object",
+    },
     "params": {
       "additionalProperties": {
         "$ref": "#/$defs/__schema0",
@@ -273,6 +363,17 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "type": "string",
       },
       "type": "object",
+    },
+    "projection": {
+      "default": "uv",
+      "enum": [
+        "uv",
+        "triplanar",
+      ],
+      "type": "string",
+      "x-automata": {
+        "label": "Projection",
+      },
     },
     "repeat": {
       "items": false,
@@ -423,6 +524,17 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "reference",
       ],
       "type": "object",
+    },
+    "tiling": {
+      "default": "plain",
+      "enum": [
+        "plain",
+        "broken",
+      ],
+      "type": "string",
+      "x-automata": {
+        "label": "Tiling",
+      },
     },
     "tintMask": {
       "type": "boolean",

@@ -18,7 +18,7 @@ import { registrationOf } from '../packages/core/src/content-set/registry.ts'
 import { kindOf, text } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
 import { loadStockTextures } from '../packages/3d/src/look/textures.ts'
-import { stockMaterial } from '../packages/3d/src/look/stock.ts'
+import { stockMaterial, recipes } from '../packages/3d/src/look/stock.ts'
 import { retroSceneOffset } from '../packages/3d/src/shaders/retro/scene/layout.ts'
 import { surfaceMaterials } from '../packages/3d/src/built-scene/material.ts'
 import { calibrationSphere } from '../packages/3d/tests/fixtures/calibration/sphere.ts'
@@ -87,7 +87,9 @@ test('Both looks bind the same 22 stock materials at every wear level', async ()
   const folder = 'packages/3d/presets/materials/'
   const names = Object.keys(surfaceMaterials)
   expect(names).toHaveLength(22)
-  expect(readdirSync(folder).toSorted()).toEqual(names.map((name) => name + '.json').toSorted())
+  expect(readdirSync(folder).toSorted()).toEqual(
+    [...names, ...recipes.map((file) => file.id)].map((name) => name + '.json').toSorted(),
+  )
   const pictures = await loadStockTextures(
     async (path) => new Blob([readFileSync('packages/3d/presets/textures/' + path)]),
     names.flatMap((name) => Object.values(stockMaterial(name).maps).filter((key): key is string => !!key)),
@@ -221,6 +223,16 @@ test('Vintage packs exact sun, cone and seeded flicker at rest and in motion', (
       new Float32Array([eye.x, eye.y, eye.z, 5, ...linearColour, 0.52 * gain, -axis, 0.7 * axis, 0.3 * axis, 0.62]),
     )
   }
+  const pictures = {
+    profile: [1, 0.75, 0],
+    cookie: [
+      [0, 1],
+      [1, 0],
+    ],
+  }
+  expect(lightSchema.parse({ ...spot, ...pictures })).toMatchObject(pictures)
+  for (const invalid of [{ profile: [] }, { profile: [1.1] }, { cookie: [[1], []] }, { cookie: [[0], [0, 1]] }])
+    expect(lightSchema.safeParse({ ...spot, ...invalid }).success).toBe(false)
   expect(lightSchema.safeParse({ ...spot, retro: { strength: 0.52, radius: 5 } }).success).toBe(false)
   expect(lightSchema.safeParse({ ...spot, cone: { inner: 1, outer: 1 } }).success).toBe(true)
   expect(lightSchema.safeParse({ ...spot, cone: { inner: 0.1, outer: 0.8 } }).success).toBe(false)
@@ -252,6 +264,8 @@ test('area and point lamps use range and flux', () => {
     ].map((colour) => ({ id: 'lamp', position3D: origin, power: { retro: 0.25, physical: 250 }, range: 4, colour })),
   )
   expect(lightSchema.safeParse({ ...area, size: undefined }).success).toBe(false)
+  expect(lightSchema.safeParse({ ...point, cookie: [[1]] }).success).toBe(false)
+  expect(lightSchema.safeParse({ ...area, profile: [1] }).success).toBe(false)
   expect(lightSchema.safeParse({ ...point, cone: { inner: 1, outer: 0.4 } }).success).toBe(false)
 })
 

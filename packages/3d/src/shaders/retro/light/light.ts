@@ -38,10 +38,12 @@ export function filmOutputs(
   axis: Triple,
   colour: Row,
   finish?: Finish,
+  prior = point,
 ) {
-  const motion = context.choice.features.includes('FILM_VELOCITY') ? { velocity: retroVelocity(context, point) } : {}
-  if (!context.choice.features.includes('FILM_NORMAL')) return motion
-  return { ...motion, normal: retroNormal(context.choice.features, axis, colour, data.share, finish) }
+  const { features } = context.choice
+  const motion = features.includes('FILM_VELOCITY') ? { velocity: retroVelocity(context, point, prior) } : {}
+  if (!features.includes('FILM_NORMAL')) return motion
+  return { ...motion, normal: retroNormal(features, axis, colour, data.share, finish) }
 }
 
 const lampCurve = (hardCones: boolean, exponent?: Scalar) =>
@@ -71,7 +73,7 @@ const lampCurve = (hardCones: boolean, exponent?: Scalar) =>
 
 export const lampLight = lampCurve(false)
 export const pointLights = (
-  { draw, lights, record, radial, atlas }: Lighting,
+  { draw, lights, record, radial, atlas, pictures }: Lighting,
   world: Triple,
   normal: Triple,
   reflection?: Triple,
@@ -109,7 +111,8 @@ export const pointLights = (
                     .pow(exponent ?? 80),
                 )
             : curve(delta, lamp.w, point.cone, normal, knee)
-          const weight = radial ? factor.mul(radial(point.reserved, delta)) : factor
+          const shaped = pictures ? factor.mul(pictures(i, point.cone, delta)) : factor
+          const weight = radial ? shaped.mul(radial(point.reserved, delta)) : shaped
           const lit = atlas ? weight.mul(localShadow(atlas, delta.negate(), normal, int(point.shadowSlot))) : weight
           total.addAssign(power.rgb.mul(power.w).mul(lit))
         })
@@ -128,7 +131,7 @@ export function visibility(
   normal = data.lights.sunDirectionStrength.xyz,
 ) {
   const { atlas, shadow, lights } = data
-  if (atlas && atlas.mode !== 'map') return sunVisibility(atlas, world, normal)
+  if (atlas && (atlas.mode !== 'map' || atlas.sunFilter)) return sunVisibility(atlas, world, normal)
   return sunVisibility(
     shadow
       ? { shadow, cosine, projection: lights.sunProjection, ...(atlas && { tile: atlas.lights.shadowSize }) }

@@ -1,0 +1,916 @@
+{
+  "frames": {
+    "webgpu-physical-clear": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "91a3c67d4c018d1d50515783a5723a6904b9bf4f2ac339c766cdc32c3353b8fa"
+    },
+    "webgpu-physical-monitor": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "7d49a8f1a04a191e2c3cded9bbb2eb1fd73ef7c4b5521eab8c0db30e2e4f3412"
+    },
+    "webgpu-physical-inside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "dd19d141fc79fd413762de34d2c60458fdf7293429d0dcdb3c7d438f376d7920"
+    },
+    "webgpu-physical-fade": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "50ae7adf43e0cdef7fe460b6eb5f0b3fcf97edcbd1d1110130c61a384c3539d3"
+    },
+    "webgpu-physical-outside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "7d49a8f1a04a191e2c3cded9bbb2eb1fd73ef7c4b5521eab8c0db30e2e4f3412"
+    },
+    "webgpu-physical-bright": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "d4084647db98bc0f2274c59dd24deba498ffebaec1817b00879946b58a0e844b"
+    },
+    "webgpu-physical-dark": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "e31807622709b54d1ff4453d063a3595c9e38346cd6207b86df9ef92ac3e46b1"
+    },
+    "webgpu-physical-reverse": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "a7f18dfa13443b57c03a8e9ee966dbd26e895e8a41a5d9573b7951a498f6b8ea"
+    },
+    "webgpu-retro-clear": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "ae7414788346ff01aeccf92c0ecf08ea6b9bb010254dc45c6789996a52a69fe7"
+    },
+    "webgpu-retro-monitor": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "72ba832bfef18078593aa32af71531d600591c1a5ea40d07bd8fb30bdce006ba"
+    },
+    "webgpu-retro-inside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "7cf3c7543c44b30b1d0c916a6d546cf3c921f27f16eef18eb7c02fe016b0f509"
+    },
+    "webgpu-retro-fade": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "7d59a7e7c02fb2e534b4d9e84886562ab713111e72caaade1e2bd0e8a4474549"
+    },
+    "webgpu-retro-outside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "72ba832bfef18078593aa32af71531d600591c1a5ea40d07bd8fb30bdce006ba"
+    },
+    "webgpu-retro-bright": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "2188afda431d441df83def5e9c56c69970075dddad98d23ad027fcd8da2e926f"
+    },
+    "webgpu-retro-dark": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "f518a0a4a191571de04ca5682886087ddbcd63b0bc168507c940fe7fd2b9e8d9"
+    },
+    "webgpu-retro-reverse": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "90e494b1e095db94d9c45bc1e5763cb0575d32c76902be91c499649829236bcf"
+    },
+    "webgpu-painted-clear": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "99edd8f55df5ffa90c8d1027b021ad663f9fd942e5c32bd11efc2e053c2ddcd6"
+    },
+    "webgpu-painted-monitor": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "b22827646716b3c5a59ceb4cacde511411ea82b3c49a84ffffc1ff11423f6023"
+    },
+    "webgpu-painted-inside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "f0db2e331f09b0983a8b4cd10edd5ad909c3085aa640059294c87ecb50b8c14a"
+    },
+    "webgpu-painted-fade": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "974c5f0739c5e5ffff46ef56e289e9b6d4b9783dda88dd3dde6490181b19dd09"
+    },
+    "webgpu-painted-outside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "b22827646716b3c5a59ceb4cacde511411ea82b3c49a84ffffc1ff11423f6023"
+    },
+    "webgpu-painted-bright": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "f6bcc8eb997cb977808e25148e8438cb709c8ce28eb816b57dcfe5f94eb398f8"
+    },
+    "webgpu-painted-dark": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "ce442174637a1b3948849db34a71cf553df581d230271fbf11a57d8154c94309"
+    },
+    "webgpu-painted-reverse": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "64345f834426f72b33317c2a6b6895577cf73a3bad2ae850343b5297801c14ae"
+    },
+    "webgl2-physical-clear": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "3f1d89bcb14f78fbca35ddd712dcde9a4cbaf3831ce32da65e89ec22b1f35588"
+    },
+    "webgl2-physical-monitor": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "a5eb733f1325156a5c123de4a322a01b11f36fdd7a3b93568de2f0698558921b"
+    },
+    "webgl2-physical-inside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "a53b9ec02bdee202d90ade6ee86df2348daa3da792ab3c3ccfb2018d9d98df6b"
+    },
+    "webgl2-physical-fade": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "2ab4c3aee30fdee1be0e79b162883753f16e01a42678bc707d2a3b21eecfd3c7"
+    },
+    "webgl2-physical-outside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "a5eb733f1325156a5c123de4a322a01b11f36fdd7a3b93568de2f0698558921b"
+    },
+    "webgl2-physical-bright": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "0f6c4747ad24420585a8c95c700cea57c949504ac5c2da9144a4c27d4379abfb"
+    },
+    "webgl2-physical-dark": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "72d6efb702f65caaff077e33a44041415ffdf48ec53c369237c60ff9e256d73f"
+    },
+    "webgl2-physical-reverse": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "87596aa36eec76f7674c842ab91ac45aa877f308240bbcd791fc1c9fee741cfa"
+    },
+    "webgl2-retro-clear": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "915f4975b076bd93f333295cbc693cbed4158f4014453afa4ee49494a67d7c41"
+    },
+    "webgl2-retro-monitor": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "f63542a9101ec071d076e561f9cd6ecbf904a22d578c2f4c73a634ebec9f6bbd"
+    },
+    "webgl2-retro-inside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "c5f0f6f857f58a03ca227c9d94db9cc8bfa9c301515abc3533a05850a9350eb3"
+    },
+    "webgl2-retro-fade": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "c08d4f79f48be05f6660ca6bf4cce8eeba6287c6baece0e167c00da1342807c0"
+    },
+    "webgl2-retro-outside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "f63542a9101ec071d076e561f9cd6ecbf904a22d578c2f4c73a634ebec9f6bbd"
+    },
+    "webgl2-retro-bright": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "a04949a8f4e54512858cfe05851e3fa3555c17f1fde624c14f5e418c00285b8b"
+    },
+    "webgl2-retro-dark": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "2f54a3a84f9a59126c0550812399c3f010804a0c059ef82ff35e782ab6c66eed"
+    },
+    "webgl2-retro-reverse": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "b605b9bb38afae3ec15a13cd5c5d8fe60289eef8666b9770a694a87cd19589a9"
+    },
+    "webgl2-painted-clear": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "37c82b43892db5799983b22675e723f6162dd031b85289d4ae378bf1c86294b2"
+    },
+    "webgl2-painted-monitor": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "a27eb5a1693ff8da3abd3203af2eccb980930f366c53e776cdfa2458b106c761"
+    },
+    "webgl2-painted-inside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "4be8bd8020d321b366a6d5d078ffcd43ee81f42ab05d426d7cfadf9f2fa905ce"
+    },
+    "webgl2-painted-fade": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "3288f1442672d66bd8ef511874beb9feb949ec4ab5f0baf6a014eddad93be574"
+    },
+    "webgl2-painted-outside": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "a27eb5a1693ff8da3abd3203af2eccb980930f366c53e776cdfa2458b106c761"
+    },
+    "webgl2-painted-bright": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "557040d715533564d2fb279f057a3f165dfb440bfb2277574224d41d30ad30b1"
+    },
+    "webgl2-painted-dark": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "455a16da03e43ef7fdfae15a1870dd08524009a3fb51f9dd7baf191e3a508120"
+    },
+    "webgl2-painted-reverse": {
+      "status": "provisional",
+      "unit": "M4B.6a",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "dbe62c459c129bc0d1849962f3e3bbdc9b735eb46dbe33d9d2e823007d4a8d6e"
+    },
+    "webgpu-physical-lens-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b48edcee23974d22686a5de6e20a7207494c389c0cea980f87e1f5442adbffd3"
+    },
+    "webgpu-physical-lens-aberration-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b48edcee23974d22686a5de6e20a7207494c389c0cea980f87e1f5442adbffd3"
+    },
+    "webgpu-physical-lens-aberration": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ef72324e0ac1b72b4803cdd3ddc44ca3e35bb7afddd4534c869eb371022ebfb2"
+    },
+    "webgpu-physical-lens-aberration-safe": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b48edcee23974d22686a5de6e20a7207494c389c0cea980f87e1f5442adbffd3"
+    },
+    "webgpu-physical-lens-flare-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b48edcee23974d22686a5de6e20a7207494c389c0cea980f87e1f5442adbffd3"
+    },
+    "webgpu-physical-lens-flare": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "df81e068c375b88241cc01df228e9dc3188affd760d3c7fc5fa0b6bad5682cf3"
+    },
+    "webgpu-physical-lens-deband-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b48edcee23974d22686a5de6e20a7207494c389c0cea980f87e1f5442adbffd3"
+    },
+    "webgpu-physical-lens-deband-light": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "79b6a19a84e49de388cf9e2f5f2c91514bacbb95fc2d3b9a663ef83994470241"
+    },
+    "webgpu-physical-lens-deband-strong": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "775174649cc669062c17b33ede24c90c2c15ae6bdb33dabc2cb6dc14961bc89c"
+    },
+    "webgpu-physical-lens-aa-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b48edcee23974d22686a5de6e20a7207494c389c0cea980f87e1f5442adbffd3"
+    },
+    "webgpu-physical-lens-aa-edges": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "0c3873e15b2e4ffbde6ab213f12ad25b0e86e34b9f39be180d7f3f8c44eb1607"
+    },
+    "webgpu-retro-lens-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6ffb073ead4234d9f4da07fcfb1715fa90a6795bbb6d40808e052f65220901f7"
+    },
+    "webgpu-retro-lens-aberration-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6ffb073ead4234d9f4da07fcfb1715fa90a6795bbb6d40808e052f65220901f7"
+    },
+    "webgpu-retro-lens-aberration": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c534ba0e38240471048badc73e14baeb725779f9d1ffa895a8cb7b85e7488db6"
+    },
+    "webgpu-retro-lens-aberration-safe": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6ffb073ead4234d9f4da07fcfb1715fa90a6795bbb6d40808e052f65220901f7"
+    },
+    "webgpu-retro-lens-flare-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6ffb073ead4234d9f4da07fcfb1715fa90a6795bbb6d40808e052f65220901f7"
+    },
+    "webgpu-retro-lens-flare": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "7f9cb4a14d7bb9045bdad2e555a27ba7ff01e0f6c699684aa2309d672c0b612f"
+    },
+    "webgpu-retro-lens-deband-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6ffb073ead4234d9f4da07fcfb1715fa90a6795bbb6d40808e052f65220901f7"
+    },
+    "webgpu-retro-lens-deband-light": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b40a2ae46189486192b97123b84518dc3db2a97cdb6c9d8327f076ccc725a1de"
+    },
+    "webgpu-retro-lens-deband-strong": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "0cbaefea949359d9c9316640f8232bacd307fa00110dc5a91c96ed5ce2b97f0e"
+    },
+    "webgpu-retro-lens-aa-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6ffb073ead4234d9f4da07fcfb1715fa90a6795bbb6d40808e052f65220901f7"
+    },
+    "webgpu-retro-lens-aa-edges": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "dfe549116acf476a5a0599ae898e0f7d5eef3309cf9e9cf01d9ae3585a6ad9f4"
+    },
+    "webgpu-painted-lens-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "97bd6834152c3f4669916fe347263525c87bdcf4903d818aca388d18b55797ed"
+    },
+    "webgpu-painted-lens-aberration-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "97bd6834152c3f4669916fe347263525c87bdcf4903d818aca388d18b55797ed"
+    },
+    "webgpu-painted-lens-aberration": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "67f1ff6c457d8cb8a68252fb764419db9cb361a7bd66cb812635e83d79b1acc1"
+    },
+    "webgpu-painted-lens-aberration-safe": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "97bd6834152c3f4669916fe347263525c87bdcf4903d818aca388d18b55797ed"
+    },
+    "webgpu-painted-lens-flare-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "97bd6834152c3f4669916fe347263525c87bdcf4903d818aca388d18b55797ed"
+    },
+    "webgpu-painted-lens-flare": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "db9597140893fcdfdbfef115ecc6f9313369de327be8b27db585392b02f0d2a6"
+    },
+    "webgpu-painted-lens-deband-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "97bd6834152c3f4669916fe347263525c87bdcf4903d818aca388d18b55797ed"
+    },
+    "webgpu-painted-lens-deband-light": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ff40e39d054a207bba8ac7bde40bc8641dda5bea4e61d18f1558ccbf8ea7a5d2"
+    },
+    "webgpu-painted-lens-deband-strong": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c8dec1be345b6eb5679cce551b7d9325e4312629ddc335358c68daefddfb5a54"
+    },
+    "webgpu-painted-lens-aa-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "97bd6834152c3f4669916fe347263525c87bdcf4903d818aca388d18b55797ed"
+    },
+    "webgpu-painted-lens-aa-edges": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "5d6f904862b94687dedde054ac520ba1b266a07bded4dedc89105ec763c7b1ca"
+    },
+    "webgl2-physical-lens-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "8b54ffdeed8b25391127cbbedc3dad5d589b04027dc16a879b1f6e1fb5f40824"
+    },
+    "webgl2-physical-lens-aberration-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "8b54ffdeed8b25391127cbbedc3dad5d589b04027dc16a879b1f6e1fb5f40824"
+    },
+    "webgl2-physical-lens-aberration": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "f7b22a7ec372bc621d12e38d57f861aac30ec87d17136b02ba271ac27f286e79"
+    },
+    "webgl2-physical-lens-aberration-safe": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "8b54ffdeed8b25391127cbbedc3dad5d589b04027dc16a879b1f6e1fb5f40824"
+    },
+    "webgl2-physical-lens-flare-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "8b54ffdeed8b25391127cbbedc3dad5d589b04027dc16a879b1f6e1fb5f40824"
+    },
+    "webgl2-physical-lens-flare": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "563668ab374b80b7547f074ff701f7ff51723b8545f0f01bba2c9f1b9cfb6335"
+    },
+    "webgl2-physical-lens-deband-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "8b54ffdeed8b25391127cbbedc3dad5d589b04027dc16a879b1f6e1fb5f40824"
+    },
+    "webgl2-physical-lens-deband-light": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "380a4582a3b7f8708a699f5d6d68178efe872bf0a32e607be77e81949930d4a0"
+    },
+    "webgl2-physical-lens-deband-strong": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "bcd23f45024dca96fc87686ea27853bfb121c1e110d9627ab58d05f17de1ba99"
+    },
+    "webgl2-physical-lens-aa-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "8b54ffdeed8b25391127cbbedc3dad5d589b04027dc16a879b1f6e1fb5f40824"
+    },
+    "webgl2-physical-lens-aa-edges": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "0934e781d4a013fb6556c151b49c55270f77823e4fdd4abe214d977bca9a28bf"
+    },
+    "webgl2-retro-lens-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9f9818c0ca71b8aed5a65bcca76784280ddf0d9184ac17748b0de7bd5d5a55e6"
+    },
+    "webgl2-retro-lens-aberration-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9f9818c0ca71b8aed5a65bcca76784280ddf0d9184ac17748b0de7bd5d5a55e6"
+    },
+    "webgl2-retro-lens-aberration": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "d8af0c710bba9e8de0b7c1487931eb3586a3bcfb46ff2e575aca6835a0974752"
+    },
+    "webgl2-retro-lens-aberration-safe": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9f9818c0ca71b8aed5a65bcca76784280ddf0d9184ac17748b0de7bd5d5a55e6"
+    },
+    "webgl2-retro-lens-flare-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9f9818c0ca71b8aed5a65bcca76784280ddf0d9184ac17748b0de7bd5d5a55e6"
+    },
+    "webgl2-retro-lens-flare": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "6ccb2d7106f46afff77ac75180df207ba9eba4c2503437ff9d6273cef1402671"
+    },
+    "webgl2-retro-lens-deband-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9f9818c0ca71b8aed5a65bcca76784280ddf0d9184ac17748b0de7bd5d5a55e6"
+    },
+    "webgl2-retro-lens-deband-light": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "eefdf156a1c9d45ee33c131050c1c9782b6617ce7bb6cb755771eb858536a060"
+    },
+    "webgl2-retro-lens-deband-strong": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "81a22a88446300ffbee33928e39fe6e06ee10e0240aa681f09b3335937e24bbf"
+    },
+    "webgl2-retro-lens-aa-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9f9818c0ca71b8aed5a65bcca76784280ddf0d9184ac17748b0de7bd5d5a55e6"
+    },
+    "webgl2-retro-lens-aa-edges": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "554828f2edf4351bf142b81b6c2695e04588bde6853b69b2984220b75e9d1bc2"
+    },
+    "webgl2-painted-lens-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b26235326fec35b05ed4a08899f31d50e6fbbaa173aea7e406f07ebb684bbfe0"
+    },
+    "webgl2-painted-lens-aberration-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b26235326fec35b05ed4a08899f31d50e6fbbaa173aea7e406f07ebb684bbfe0"
+    },
+    "webgl2-painted-lens-aberration": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "fb0697b3db8033724382b2c9a28403688b836ae3fa41289f520e762966c66e3b"
+    },
+    "webgl2-painted-lens-aberration-safe": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b26235326fec35b05ed4a08899f31d50e6fbbaa173aea7e406f07ebb684bbfe0"
+    },
+    "webgl2-painted-lens-flare-zero": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b26235326fec35b05ed4a08899f31d50e6fbbaa173aea7e406f07ebb684bbfe0"
+    },
+    "webgl2-painted-lens-flare": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "85bb73ce14b6693bb334c05d31094a78b1d17118dd3e9778c1d67b6602260772"
+    },
+    "webgl2-painted-lens-deband-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b26235326fec35b05ed4a08899f31d50e6fbbaa173aea7e406f07ebb684bbfe0"
+    },
+    "webgl2-painted-lens-deband-light": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c7f0793526bafc523cbc36b227594e7a3f0bc9595e21def3299f335373d53ba3"
+    },
+    "webgl2-painted-lens-deband-strong": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "10601b087f109e81a8c8891c9609c1f3325dc221daad381deac09e509c9b8fed"
+    },
+    "webgl2-painted-lens-aa-off": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b26235326fec35b05ed4a08899f31d50e6fbbaa173aea7e406f07ebb684bbfe0"
+    },
+    "webgl2-painted-lens-aa-edges": {
+      "status": "provisional",
+      "unit": "M4B.6d",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c01414aa18d76d9bb3944f0ec47cf18c3f04be58764338ec02d1a44772145b6f"
+    }
+  }
+}

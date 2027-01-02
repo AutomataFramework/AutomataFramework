@@ -51,10 +51,17 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
     const clip = clipTransform(draw).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
     const deband = context.choice.features.includes('DEBAND')
-    const colour = display(fogged, alpha, (value) => gradeFilter.tone(filmRows(context.input), value, uv, deband))
-    return context.choice.features.includes('SCREEN_NORMAL')
-      ? { colour, outputs: { normal: surface ?? vec4(normal.mul(0.5).add(0.5), rough) } }
-      : { colour }
+    const grade = (value: Triple) => gradeFilter.tone(filmRows(context.input), value, uv, deband)
+    const colour = display(fogged, alpha, grade)
+    if (!context.choice.features.includes('SCREEN_NORMAL')) return { colour }
+    // On a display target the removable sunlight is the difference after tone mapping.
+    const direct = data.direct && colour.rgb.sub(grade(fogged.sub(data.direct).max(0)))
+    const packed = direct
+      ? surface
+        ? reflectionSurface(normal, rough, fragment.metal ?? float(0), direct, colour.rgb)
+        : packLight(normal, rough, direct, colour.rgb)
+      : (surface ?? vec4(normal.mul(0.5).add(0.5), rough))
+    return { colour, outputs: { normal: packed } }
   }
   return {
     colour: linear(fogged, alpha),

@@ -32,6 +32,7 @@ export const board = (api: Api, encoded: string) =>
       owner,
       undefined,
       floor(),
+      undefined,
       field,
     )
     const results = []

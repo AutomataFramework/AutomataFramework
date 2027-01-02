@@ -11,6 +11,7 @@ import type { Surface } from '../stage/stage.ts'
 import { sessions } from './texture.ts'
 import type { SecondView } from './types.ts'
 
+type ViewRequest = SecondView & { projection?: ReturnType<typeof projection> }
 const tiers = ['low', 'medium', 'high', 'ultra'] as const
 type Pipelines = Surface['views']['pipelines']
 
@@ -30,35 +31,34 @@ export function viewRecord(stage: Surface, renderer: Renderer, into?: RenderText
     draw(matrix: ReturnType<typeof projection>, shot: Shot, pipelines: Pipelines) {
       tick++
       graph.sync(pipelines, pipelines.quality())
-      return graph.draw(
-        list(matrix, () => {}),
-        shot,
-        hooks,
-      )
+      const draws = list(matrix, () => {})
+      return graph.draw(draws, shot, hooks)
     },
   }
 }
-
-function draw(record: ReturnType<typeof viewRecord>, into: RenderTexture, view: SecondView, main: Pipelines) {
+export function clipProjection(matrix: ReturnType<typeof projection>, clip: NonNullable<SecondView['clip']>) {
+  // Replace the zero-depth plane, preserving the farthest retained corner of the clip volume.
+  const { x, y, z } = clip.normal3D
+  const plane = new Vector4(x, y, z, -clip.distance)
+  const projected = plane.clone().applyMatrix4(new Matrix4().fromArray(matrix).invert().transpose())
+  const span = Math.abs(projected.x) + Math.abs(projected.y) + Math.max(0, projected.z) + projected.w
+  if (!(span > 0)) return false
+  plane.toArray().forEach((value, axis) => (matrix[axis * 4 + 2] = value / span))
+  return true
+}
+function draw(record: ReturnType<typeof viewRecord>, into: RenderTexture, view: ViewRequest, main: Pipelines) {
   const { width, height } = into
   const { camera, look, filters = [], cutAt, clip } = view
   const near = cutAt === undefined ? camera.near : clamp(camera.position3D.y - cutAt, camera.near, camera.far)
   if (!(near < camera.far)) throw RangeError('Cut the view before the far plane.')
-  const shot = { ...camera, near }
-  const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
-  if (clip) {
-    // Replace the zero-depth plane, preserving the opposite far corner in clip space.
-    const { x, y, z } = clip.normal3D
-    const plane = new Vector4(x, y, z, -clip.distance)
-    const projected = plane.clone().applyMatrix4(new Matrix4().fromArray(matrix).invert().transpose())
-    const span = Math.abs(projected.x) + Math.abs(projected.y) + projected.z + projected.w
-    if (!(span > 0)) throw RangeError('Clip plane excludes the whole view.')
-    plane.toArray().forEach((value, axis) => (matrix[axis * 4 + 2] = value / span))
-  }
+  const shot = { ...camera, near, ...(view.atmosphere && { atmosphere: view.atmosphere }) }
+  const matrix = view.projection ?? projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
+  if (clip && !clipProjection(matrix, clip)) return false
   const ceiling = tiers.indexOf(main.quality())
   const requested = view.quality ? tiers.indexOf(view.quality) : ceiling - 1
   const tier = tiers[clamp(requested, 0, ceiling)]!
   record.draw(matrix, shot, { ...main, ...main.forView(look, tier, filters) })
+  return true
 }
 
 export function installViews(stage: Surface, renderer: Renderer) {
@@ -75,7 +75,7 @@ export function installViews(stage: Surface, renderer: Renderer) {
     setClosedBoxes3D(owner, closedBoxes)
     for (const record of records.values()) setClosedBoxes3D(record.owner, closedBoxes)
   })
-  const requests = new Map<RenderTexture, SecondView>()
+  const requests = new Map<RenderTexture, ViewRequest>()
   let requested = 0
   const rows: NodeTrace[] = []
   sessions.set(owner, {
@@ -84,16 +84,8 @@ export function installViews(stage: Surface, renderer: Renderer) {
         if (entry.on && !filters.some((filter) => filter.name === entry.name && filter.space === 'scene'))
           throw Error('Second views need a scene filter: ' + entry.name)
       if (requested++ >= pipelines.passes().views) {
-        rows.push({
-          node: into.name,
-          skipped: true,
-          reason: 'views',
-          passes: 0,
-          draws: 0,
-          triangles: 0,
-          cpuMilliseconds: 0,
-          gpuMilliseconds: undefined,
-        })
+        const idle = { passes: 0, draws: 0, triangles: 0, cpuMilliseconds: 0, gpuMilliseconds: undefined }
+        rows.push({ node: into.name, skipped: true, reason: 'views', ...idle })
         return
       }
       requests.set(into, { ...view, camera: structuredClone(view.camera) })
@@ -119,7 +111,10 @@ export function installViews(stage: Surface, renderer: Renderer) {
         setClosedBoxes3D(record.owner, closedBoxes)
         records.set(into, record)
       }
-      draw(record, into, view, pipelines)
+      if (!draw(record, into, view, pipelines)) {
+        requests.delete(into)
+        continue
+      }
       for (const row of record.trace()) rows.push({ ...row, node: into.name + '/' + row.node })
     }
     // Publish only after every camera has sampled the previous frame.
@@ -138,4 +133,5 @@ export function installViews(stage: Surface, renderer: Renderer) {
     sessions.delete(owner)
     release()
   }
+  return () => Math.max(0, pipelines.passes().views - requested)
 }

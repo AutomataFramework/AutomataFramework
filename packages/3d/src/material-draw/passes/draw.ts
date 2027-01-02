@@ -7,8 +7,8 @@ import {
 } from '@automataframework/core/render'
 import { attachment } from '../../geometry/attachment.ts'
 import type { Batch } from '../../geometry/batches.ts'
-import type { Material } from '../../materials/material.ts'
-import { passSource } from '../../shaders/material/pass.ts'
+import { hasPass, type Material } from '../../materials/material.ts'
+import { bindOverlay, passSource } from '../../shaders/material/pass.ts'
 import { materialChain, passOf, type Library } from './chain.ts'
 
 type PipelineEntry = ReturnType<typeof pipelineEntry>
@@ -21,6 +21,7 @@ function stateFor(material: Material): DrawState {
   const cull = faces === 'both' ? 'none' : faces === 'back' ? 'front' : 'back'
   const state: DrawState = {
     cull,
+    ...(material.overlay && { blend: material.overlay.blend }),
     ...(stencil && { stencil }),
     ...(depth && { depth: { test: depth.test === 'nearer' || depth.test, write: depth.write } }),
   }
@@ -38,6 +39,8 @@ export function bindPass(
   if (!pass) return { source }
   const { material, custom } = pass.entry
   Object.assign(inputs, pass.inputs)
+  if (material.overlay && source.features.includes('PASS_COLOUR'))
+    bindOverlay(material, features, inputs, batch?.instanceUniforms)
   if (material.grow && source.features.includes('GROW')) {
     features.push('GROW')
     inputs.grow = material.grow
@@ -61,7 +64,7 @@ export function passPipelines(
   const entries = []
   for (const first of library.values()) {
     const { material } = first
-    if (!material.nextPass && !material.grow && !material.depth && material.faces === 'front') continue
+    if (!material.nextPass && !hasPass(material)) continue
     for (const { material: file, custom } of materialChain(library, first, 3).chain) {
       const shader = passSource(source, custom?.source)
       owner.programs.add([shader])
@@ -69,6 +72,7 @@ export function passPipelines(
         const flags = entry.choice?.features ?? []
         if (entry.source !== source.name || flags.includes('DEPTH_ONLY')) continue
         const features = [...flags]
+        if (file.overlay) bindOverlay(file, features)
         if (file.grow) features.push('GROW')
         if (file.shading === 'unlit') features.push('UNLIT')
         const choice = { ...entry.choice, features }

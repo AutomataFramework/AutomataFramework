@@ -7,11 +7,75 @@
 - Place a `reflectionProbe3D` in a room and rebuild its environment to capture local reflections. Choose `probes` from Medium quality or `screen` from High to keep local reflections on ray misses.
 - Without float render targets, screen reflections now fall back to probes. Scenes without probes keep their original light files.
 
-<!-- Public API: cc8d827c41067072eea7154bec670cea51ad2c070a6c24bcf6931250836f071b -->
+<!-- Public API: c8bb9b73235a1fb3dcf7e54a2eefc2ecb23a8589585a43e1a09105411acc83aa -->
+
+### Flat mirrors and still water
+
+- Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.
+
+<!-- Public API: 94e48d554bd2ecc0e145da99173d7a1d306b45f129c6628badbe44df07ae225d -->
+
+### Spot lights
+
+- Physical lighting now uses the inner and outer cone angles. At Medium and above, set `lightCookies` to project a grayscale `cookie` or apply an angular `profile` in any lit look. All presets leave pictures off. The trace names spots that exceed the sixteen-picture limit.
+
+<!-- Public API: 1c30b3d8eaaa61548ac4a0cf06f96c62a74333180232dc037a9356ef99d70185 -->
+
+### Surface detail on 3D materials
+
+- Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.
+- Choose `projection: "triplanar"` for steep or curved surfaces and `tiling: "broken"` for large areas. Physical, retro and painted lighting keep the original UVs and plain tiling by default.
+
+<!-- Public API: ae3f34caa66d859ad31af92264a3bc7ad5fd13a64a53d3b42112871500a9cbb8 -->
+
+### Lens filters and edge smoothing
+
+- Register `chromaticAberrationFilter()` or `lensFlareFilter()` and raise strength above zero to enable the effect. Less motion disables chromatic aberration.
+- Choose off, light or strong debanding in a 3D grade. Existing boolean settings keep their appearance. Edge anti-aliasing works with both screen and film presentation. All preset defaults stay the same.
+
+<!-- Public API: 6566159dd5604ee6d3303667da787ebd35bf12e6cbafc6813811e9cf7260f259 -->
+
+### Static, soft and capsule sun shadows
+
+- Enable `staticSunShadow` to reuse static depth and inspect `staticCasters` on each cascade. Set `softShadows` from High to soften distant shadows or `capsuleShadows` from Medium to ground posed figures. All three are off in every preset.
+
+<!-- Public API: 3f22cd126c862ecd6c036a2060e8ef2a5c97399ec0efe77383060162fe7a0511 -->
+
+### Camera atmospheres and exposure
+
+- Set `atmosphere` on a camera rig or second view to give it its own sky and fog. Add `atmosphereVolume3D` to a scene object to blend selected groups as the camera enters it. The baker still uses the scene atmosphere.
+- Set `physical` on a rig with aperture (f-number), shutter (seconds) and sensitivity (ISO) to replace automatic exposure. Omit it to keep the current meter.
+
+<!-- Public API: f6d09c56fb552cf6d5222ef04d81af477addfdcff2072a2e312dc830a04c52a0 -->
+
+### Five 3D material recipes
+
+- Try `outline-hull`, `outline-through-wall`, `hit-flash`, `rim-highlight` and `x-ray` at `/looks/?station=material-recipes`. Set `recipe` to choose one.
+- A mesh material can now draw a flat `overlay` with optional additive blending, a Fresnel rim and an instance strength slot. Hit flashes read slot 0 and rim highlights read slot 1. Existing materials keep their shading.
+
+<!-- Public API: 240fe64d1215f1d7ca8ab8b84d82951a27f8a3f531a49410c204afe82d833c26 -->
+
+### Global light
+
+- Set `globalLight` to `probes` on High or Ultra to sample the baked light field per pixel. Ultra also offers `screen` for colour bleed from nearby surfaces. It falls back to probes unless WebGPU can render to `rg11b10ufloat`. All presets keep `baked` by default.
+
+<!-- Public API: 1a71216a3832d4c754621bbb573256265145caa2f23f7cc556458a0509f0ef32 -->
+
+### Grass and foliage
+
+- Set `grassBlades` on a quality tier and add `foliage3D` to a sector to scatter windblown grass or model instances. All presets leave grass off. Less motion keeps plants still.
+
+<!-- Public API: 1a71216a3832d4c754621bbb573256265145caa2f23f7cc556458a0509f0ef32 -->
 
 ### Indirect mesh draws
 
 - Set `gpuCulling` to `true` at Medium or higher to cull rigid meshes on WebGPU. A stable view can skip instances hidden behind opaque surfaces. All presets leave it off. WebGL2 keeps CPU frustum and sector culling with direct draws.
+
+<!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
+
+### GPU particle effects
+
+- Add `trail`, `collide`, `bounce`, `pulls` or `child` inside an emitter's `gpu` block to draw ribbons, bounce off visible or baked surfaces, attract or repel particles and start bursts where sparks die. The [sparks example](docs/examples/emitters.md) shows the settings. CPU sampling stays unchanged.
 
 <!-- Public API: d17cf7ebc6a3a88e6d830c6a0636ca1c8f02b7acbbbd8c2acc022a3b4e4ce67a -->
 

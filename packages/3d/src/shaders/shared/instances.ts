@@ -13,7 +13,8 @@ export function instance(choice: ShaderContext['choice']) {
   return {
     model: mat4(vec4(x.xyz, 0), vec4(y.xyz, 0), vec4(z.xyz, 0), vec4(x.w, y.w, z.w, 1)),
     normals: mat3(normal(x), normal(y), normal(z)),
-    tint: pigment.rgb,
+    wind: pigment.rgb,
+    tint: choice.features.includes('WIND') ? attribute<'vec3'>('tint', 'vec3').mul(pigment.z) : pigment.rgb,
     outputs: { owner: vec4(id.mod(256), id.div(256).floor(), 0, 255).div(255) },
   }
 }

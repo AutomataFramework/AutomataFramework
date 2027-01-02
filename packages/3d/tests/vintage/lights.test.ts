@@ -75,7 +75,14 @@ test('RST-24 sun projection keeps a ray on one texel and snaps sub-texel focus d
 test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', () => {
   for (const source of [sceneShader, meshShader, splatShader, decal3D, defaultRetroScreen]) {
     const inputs = modeInputs(source, ['RETRO']).filter((input) => !['boneRows', 'priorRows'].includes(input.name))
-    const vectors = inputs.reduce(
+    const numeric = inputs.filter((input) => !['texture', 'cube', 'depth'].includes(input.type))
+    expect(inputs.length - numeric.length).toBeLessThanOrEqual(16)
+    if (source !== defaultRetroScreen) {
+      const pictures = numeric.filter((input) => input.name === 'lampPictures')
+      expect(pictures).toEqual([{ name: 'lampPictures', type: 'vec4', length: 16, feature: 'LAMP_PICTURES' }])
+      expect(Number(pictures[0]!.length) * 4 * Float32Array.BYTES_PER_ELEMENT).toBe(256)
+    }
+    const vectors = numeric.reduce(
       (count, input) => count + Number(input.length ?? 1) * (input.type === 'mat4' ? 4 : 1),
       0,
     )

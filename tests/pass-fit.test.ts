@@ -9,7 +9,7 @@ const webgpu: GpuInfo = {
   api: 'webgpu',
   name: 'WebGPU',
   limits: { maxTextureSize: 8192, maxColourTargets: 8, storageBuffers: 8 },
-  features: new Set(['float32-filterable', 'indirect-first-instance']),
+  features: new Set(['float32-filterable', 'indirect-first-instance', 'rg11b10ufloat-renderable']),
 }
 const webgl2: GpuInfo = {
   api: 'webgl2',
@@ -17,6 +17,28 @@ const webgl2: GpuInfo = {
   limits: { ...webgpu.limits, storageBuffers: 0 },
   features: new Set(),
 }
+
+test('spot pictures need Medium and more than eight spare texture units', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).lightCookies).toBe(false)
+    expect(qualityPresets[tier].lightCookies).toBe(false)
+    expect(schema.safeParse({ lightCookies: true }).success).toBe(tier !== 'low')
+  }
+  const request = { ...qualityPresets.medium, lightCookies: true }
+  for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
+    for (const gpu of [webgpu, webgl2]) {
+      expect(look.fit(gpu, request).passes.lightCookies).toBe(true)
+      const fit = (spareTextureUnits: number) => {
+        const limits = { ...gpu.limits, spareTextureUnits }
+        return look.fit({ ...gpu, limits }, request)
+      }
+      expect(fit(9).passes.lightCookies).toBe(true)
+      expect(fit(8).passes.lightCookies).toBe(false)
+      expect(fit(8).lowered).toContainEqual(expect.objectContaining({ pass: 'lightCookies', from: true, to: false }))
+    }
+  }
+})
 
 test('GPU culling requires Medium, compute and indirect instance offsets', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
@@ -26,11 +48,14 @@ test('GPU culling requires Medium, compute and indirect instance offsets', () =>
     expect(qualityPresets[tier].gpuCulling).toBe(false)
   }
   for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
-    const requested = { ...qualityPresets.medium, gpuCulling: true }
-    expect(look.fit(webgpu, requested).passes.gpuCulling).toBe(true)
+    const settings = { gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 }
+    const requested = { ...qualityPresets.medium, ...settings }
+    expect(look.fit(webgpu, requested).passes).toMatchObject(settings)
     for (const gpu of [webgl2, { ...webgl2, features: webgpu.features }, { ...webgpu, features: new Set<string>() }]) {
       const fitted = look.fit(gpu, requested)
       expect(fitted.passes.gpuCulling).toBe(false)
+      expect(fitted.passes.grassBlades).toBe(2000)
+      expect(fitted.passes.gpuParticles).toBe(gpu.api === 'webgpu' ? 4096 : 0)
       expect(fitted.lowered).toContainEqual(
         expect.objectContaining({
           pass: 'gpuCulling',
@@ -59,7 +84,17 @@ test('screen reflections need float targets, while the other choices remain dist
       }),
     )
     for (const reflections of ['probes', 'planar'] as const)
-      expect(look.fit(webgl2, { ...request, reflections }).passes.reflections).toBe(reflections)
+      for (const gpu of [webgpu, webgl2])
+        expect(look.fit(gpu, { ...request, reflections, views: 2 }).passes).toMatchObject({ reflections, views: 2 })
+  }
+})
+
+test('physical WebGL2 preserves disabled anti-aliasing and only lowers temporal filtering', () => {
+  const look = createLook(modern)
+  for (const antiAliasing of ['off', 'fast', 'temporal'] as const) {
+    const fitted = look.fit(webgl2, { ...qualityPresets.low, antiAliasing })
+    expect(fitted.passes.antiAliasing).toBe(antiAliasing === 'temporal' ? 'fast' : antiAliasing)
+    expect(fitted.lowered.some(({ pass }) => pass === 'antiAliasing')).toBe(antiAliasing === 'temporal')
   }
 })
 
@@ -78,16 +113,22 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'post',
     'fogModel',
     'sunShadow',
+    'staticSunShadow',
+    'softShadows',
+    'capsuleShadows',
     'views',
     'materialPasses',
     'sky',
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'lightCookies',
+    'globalLight',
     'gpuParticles',
     'reflections',
     'lightmapFilter',
     'detailLevels',
+    'grassBlades',
     'gpuCulling',
     'specularAntiAliasing',
     'paletteTable',
@@ -124,7 +165,9 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
   for (const key of [
     'detailLevels',
     'gpuCulling',
+    'lightCookies',
     'gpuParticles',
+    'grassBlades',
     'lightmapFilter',
     'specularAntiAliasing',
     'materialPasses',
@@ -154,6 +197,28 @@ for (const look of [plainLook(), createLook(vintage), createLook(modern)])
         })
       }
     })
+
+for (const [tier, limit] of Object.entries({ low: 0, medium: 8, high: 16, ultra: 32 })) {
+  test(tier + ' caps sun shadow upgrades and keeps fitted values on both devices', () => {
+    const level = tier as keyof typeof qualityPresets
+    const schema = passes.unwrap().shape[level]
+    const off = { staticSunShadow: false, softShadows: false, capsuleShadows: 0 }
+    expect(schema.parse({})).toMatchObject(off)
+    expect(qualityPresets[level]).toMatchObject(off)
+    for (const capsuleShadows of [-1, 0.5, limit + 1]) expect(schema.safeParse({ capsuleShadows }).success).toBe(false)
+    const softShadows = limit >= 16
+    expect(schema.safeParse({ softShadows: true }).success).toBe(softShadows)
+    const changes = { staticSunShadow: true, softShadows, capsuleShadows: limit }
+    expect(schema.parse(changes)).toMatchObject(changes)
+    const requested = { ...qualityPresets[level], ...changes }
+    for (const look of [createLook(vintage), createLook(modern)])
+      for (const gpu of [webgpu, webgl2]) {
+        const fitted = look.fit(gpu, requested).passes
+        expect(fitted).toMatchObject(changes)
+        if (softShadows) expect(fitted.shadowTaps).toBe(requested.shadowTaps)
+      }
+  })
+}
 
 test('both renderers keep the requested material links for every lighting tier', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
@@ -236,6 +301,41 @@ for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
     expect(schema.safeParse({ clouds: 'volume' }).success).toBe(tier === 'high' || tier === 'ultra')
   })
 
+for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
+  test(tier + ' defaults to baked light and limits indirect lighting', () => {
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].globalLight).toBe('baked')
+    expect(schema.parse({}).globalLight).toBe('baked')
+    expect(schema.safeParse({ globalLight: 'probes' }).success).toBe(tier === 'high' || tier === 'ultra')
+    expect(schema.safeParse({ globalLight: 'screen' }).success).toBe(tier === 'ultra')
+    expect(schema.safeParse({ globalLight: 'off' }).success).toBe(false)
+  })
+
+test('screen light needs renderable packed float targets on WebGPU', () => {
+  expect(traceTable.globalLight).toEqual({ plain: 'unread', engine: 'read' })
+  for (const look of [createLook(modern), createLook(vintage)]) {
+    const settings = { globalLight: 'screen', gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 } as const
+    const request = { ...qualityPresets.ultra, ...settings }
+    expect(look.fit(webgpu, request).passes).toMatchObject(settings)
+    const limited = look.fit({ ...webgpu, features: new Set(['float32-filterable']) }, request)
+    expect(limited.passes.globalLight).toBe('probes')
+    expect(limited.lowered).toContainEqual(
+      expect.objectContaining({ pass: 'globalLight', from: 'screen', to: 'probes' }),
+    )
+    expect(passNotes3D(vintage, limited.passes).unread).not.toContain('lightFieldCoefficients')
+    const result = look.fit(webgl2, request)
+    expect(result.passes).toMatchObject({
+      globalLight: 'probes',
+      gpuCulling: false,
+      gpuParticles: 0,
+      grassBlades: 2000,
+    })
+    expect(result.lowered.filter((row) => row.pass === 'globalLight')).toMatchObject([{ from: 'screen', to: 'probes' }])
+    for (const globalLight of ['baked', 'probes'] as const)
+      expect(look.fit(webgl2, { ...request, globalLight }).passes.globalLight).toBe(globalLight)
+  }
+})
+
 test('cloud shadows reach both lights and only the march needs compute', () => {
   expect(traceTable.clouds).toEqual({ plain: 'unread', engine: 'read' })
   for (const look of [createLook(modern), createLook(vintage)]) {
@@ -303,6 +403,12 @@ test('mesh levels are optional on every tier of both renderers', () => {
         expect(look.fit(gpu, { ...qualityPresets[tier], detailLevels }).passes.detailLevels).toBe(true)
     }
   }
+})
+
+test('both backends retain the foliage budget for both looks', () => {
+  for (const look of [createLook(modern), createLook(vintage)])
+    for (const gpu of [webgpu, webgl2])
+      expect(look.fit(gpu, { ...qualityPresets.low, grassBlades: 2000 }).passes.grassBlades).toBe(2000)
 })
 
 test('particle budgets are opt-in and require compute', () => {

@@ -1,3 +1,5 @@
+import { attachment } from '../../geometry/attachment.ts'
+import { meadowView } from '../../foliage/grass/meadow.ts'
 import { particleNodes } from '../../particles/nodes.ts'
 import { drawLimits } from '../../appearance/later/passes.ts'
 import { detailFrame } from '../../detail-levels/blend.ts'
@@ -9,6 +11,7 @@ import { qualityPresets } from '../../appearance/passes.ts'
 import { passNotes3D } from '../../look/notes.ts'
 import type { PhotoSettings } from '../../cameras/photo/photo.ts'
 import { photoFilter } from '../../filters/photo.ts'
+import { enabledFilters } from '../../lens/filters/presentation.ts'
 import { screenFilters } from '../../filters/nodes.ts'
 import { nativeColour, nativeScreen, readPhysical } from '../../render-graph/geometry/read.ts'
 import { afterSolid } from '../../render-graph/passes/scene.ts'
@@ -18,14 +21,16 @@ import { AlwaysDepth, NodeMaterial, QuadMesh } from 'three/webgpu'
 import { mrt, texture } from 'three/tsl'
 import { buildGraph } from '../../render-graph/execution/graph.ts'
 import type { RenderNode, FrameView3D } from '../../render-graph/types.ts'
-import type { FrameTargets, DrawList, Shot } from '../../draw/list.ts'
+import type { FrameTargets, Shot } from '../../draw/list.ts'
 import type { FrameHooks } from './listener.ts'
 import { mostLines, renderLines } from '../../appearance/lines.ts'
 import { distance3D, type Projection, type QualityLevel } from '@automataframework/core'
 import type { selectLook3D } from '../pipeline-select/select.ts'
+type DrawPlanar = (frame: FrameView3D) => void
+export const planarPass = attachment<RenderOwner, (scene: FrameView3D['draws']['scene']) => DrawPlanar | undefined>()
 export function frameView(
   { width, height, lines }: Pick<FrameView3D, 'width' | 'height' | 'lines'>,
-  draws: DrawList,
+  draws: FrameView3D['draws'],
   shot: Shot,
   quality: QualityLevel,
   milliseconds: number,
@@ -63,8 +68,10 @@ export function graphView(
   destination?: import('@automataframework/core/render').RenderTexture,
 ) {
   const { targets, renderer } = owner
+  let reflect: DrawPlanar | undefined
   const head: RenderNode[] = []
   const tail: RenderNode[] = []
+  let meadow: ReturnType<typeof meadowView>
   let detail: ReturnType<typeof detailFrame>
   let prepareSplats = splatView()
   let splats: ReturnType<typeof prepareSplats> | undefined
@@ -90,6 +97,8 @@ export function graphView(
     fade?.destroy()
     fade = undefined
     graph?.destroy()
+    meadow?.destroy()
+    meadow = undefined
     material?.dispose()
     graph = undefined
     if (!keepScene) {
@@ -118,13 +127,7 @@ export function graphView(
       owner.read(targets.get('owner')),
       owner.read(targets.get('depth')),
     ])
-    return {
-      width,
-      height,
-      colour,
-      owner: unpackOwner(labels),
-      depth: unpackDepth(packed),
-    }
+    return { width, height, colour, owner: unpackOwner(labels), depth: unpackDepth(packed) }
   }
   function resize(across: number, down: number) {
     const look = selection.selected()
@@ -133,7 +136,8 @@ export function graphView(
     const lighting = activeLighting()
     const passes = selection.passes()
     const film = passes.post === 'film' && ['physical', 'retro', 'painted'].includes(lighting)
-    const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
+    const enabled = enabledFilters(settings.filters, selection.lessMotion())
+    const grade = selection.frameLook()?.grade
     const pixel = enabled.some((entry) => entry.name === 'pixel')
     grid.gridLines = lighting === 'plain' ? 0 : (settings.gridLines ?? look.start.gridLines ?? 0)
     if (!pixel && passes.lineScale === 1 && !passes.lineDistance && across < down) grid.gridLines *= down / across
@@ -154,14 +158,15 @@ export function graphView(
       settings.edges,
       [settings.vertexSnap, settings.affineWarp, settings.ditherFades],
       passes,
-      selection.frameLook()?.grade.deband,
+      grade?.strongDeband ? 'strong' : grade?.deband,
       state?.revision?.(),
     ])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
-    const layout = [orthographic, materialStencil, head.length, tail.length, width, height, across, down]
+    const layout = [orthographic, materialStencil, !!reflect, head.length, tail.length, width, height, across, down]
     const next = JSON.stringify([layout, scene, enabled, palettes?.key])
     if (next === key && graph) return
     close(sceneKey === scene)
+    if (lighting !== 'plain') meadow = meadowView(state, level, passes.grassBlades)
     sceneKey = scene
     if (!secondary) releaseScene = state?.releaseScene
     if (!destination) renderer.setSize(across, down, false)
@@ -170,6 +175,7 @@ export function graphView(
     nativeScreen.set(
       owner,
       !!destination ||
+        (film && !!reflect) ||
         enabled.some(
           (entry) =>
             entry.name === 'colourMatrix' ||
@@ -185,9 +191,9 @@ export function graphView(
       ? registry.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : registry
     const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
-    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock)
+    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock, grade)
     output = effects.output
-    const passesInOrder = [...particleNodes(particles, lighting === 'physical'), ...nodes, ...effects.nodes]
+    const passesInOrder = [...particleNodes(particles, lighting === 'physical', nodes), ...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
     const early = head.map((node) => ({ ...node, before: [...passesInOrder, ...extra].map((pass) => pass.name) }))
     graph = buildGraph(owner, [...passesInOrder, ...last], [...early, ...extra], now, materialStencil, effects.warm)
@@ -253,12 +259,8 @@ export function graphView(
       const defaults = qualityPresets[level]
       const { unread, omitted } = passNotes3D(look, selection.passes(), defaults, takingPhoto, droppedPasses)
       const rows = [...traces]
-      rows[0] = {
-        ...rows[0]!,
-        unread,
-        splatSorts: splats?.splatSorts ?? 0,
-        splatOrderBytes: splats?.splatOrderBytes ?? 0,
-      }
+      const { splatSorts = 0, splatOrderBytes = 0 } = splats ?? {}
+      rows[0] = { ...rows[0]!, unread, splatSorts, splatOrderBytes }
       for (const { node, input, reason } of Object.values(omitted))
         if (!rows.some((row) => row.node === node))
           rows.push({
@@ -278,17 +280,20 @@ export function graphView(
       level = quality
     },
     draw(
-      draws: DrawList,
+      draws: FrameView3D['draws'],
       shot: Shot,
       hooks: FrameHooks,
       projection?: Projection,
       compose?: (target: string) => void,
       camera?: PhotoSettings,
     ) {
+      const look = selection.frameLook()
+      if (look?.atCamera(shot, draws.scene) && !secondary) selection.state()?.configure?.(look)
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const passes = selection.passes()
       const materials = prepareMaterials(owner, draws, passes.materialPasses, drawLimits[level], activeLighting())
-      materialStencil = !!materials?.stencil
+      reflect = planarPass.get(owner)?.(draws.scene)
+      materialStencil = !!materials?.stencil || !!reflect
       droppedPasses = !!materials?.dropped
       try {
         const { width, height } = destination ?? renderer.domElement
@@ -313,12 +318,12 @@ export function graphView(
         maskView(draws, shot)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
-        if (first) {
-          targets.forget()
-          first = false
-        }
+        if (first) targets.forget()
+        first = false
         let pick: ReturnType<typeof pickingView> | undefined
-        afterSolid.set(frame, () => {
+        const rendered = meadow ? { ...frame, draws: meadow.append(draws) } : frame
+        afterSolid.set(rendered, () => {
+          if (passes.post === 'screen') reflect?.(frame)
           pick = pickingView(owner, frame)
           phase = 'postSolid'
           try {
@@ -327,7 +332,7 @@ export function graphView(
             phase = 'final'
           }
         })
-        graph!.run(frame)
+        graph!.run(rendered, passes.post === 'film' ? reflect : undefined)
         pick ??= pickingView(owner, frame)
         compose?.(output())
         hooks.beforePresent(frameTargets)

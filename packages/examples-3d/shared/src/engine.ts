@@ -19,7 +19,7 @@ const choices = {
   palette: toggle,
   gridLines: [0, 240],
   contactShadows: [0, 4],
-  antiAliasing: ['off', 'fast', 'temporal'],
+  antiAliasing: ['off', 'fast', 'temporal', 'edges'],
   ambientOcclusion: ['off', 'half'],
   edges: toggle,
   bloom: [0, 2],

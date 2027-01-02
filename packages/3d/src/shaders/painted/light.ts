@@ -71,7 +71,8 @@ export function surfaceLight(data: Settings, world: Triple, normal: Triple, ambi
     const contact = contactShade(data.lights, world, axis)
     if (!controls) return paint.add(lamps).mul(contact)
     const cosine = dot(axis, data.lights.sunDirectionStrength.xyz).max(0)
-    const shade = contact.mul(data.cloud(world, visibility(data, world, cosine, axis)))
+    const sun = visibility(data, world, cosine, axis)
+    const shade = contact.mul(data.cloud(world, data.atlas?.sunFilter ? cosine.greaterThan(0).select(sun, 0) : sun))
     if (data.share) {
       const shadow = controls.shadow
       const daylight = vec3(1).sub(shadow).mul(shade)

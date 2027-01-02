@@ -21,6 +21,7 @@ export type FrameView3D = FrameView & {
 /** One step of a 3D frame. In `3d`. */
 export type RenderNode = {
   readonly stencil?: import('../materials/material.ts').StencilState
+  droppedLampPictures?(): readonly string[]
   droppedVolumes?(): readonly string[]
   readonly name: string
   readonly reads: readonly string[]
@@ -77,10 +78,14 @@ export type RenderGraph = {
 }
 /** Reports work performed or skipped by a render node. */
 export type NodeTrace = {
+  /** Static casters submitted to rebuild a cached sun cascade this frame. */
+  staticCasters?: number
   /** Number of atmosphere table pairs built in this frame. */
   skyRebuilds?: number
   /** Local fog volumes omitted by the active camera's budget, farthest first. */
   droppedVolumes?: readonly string[]
+  /** Ranked spots drawn as plain cones after the sixteen pictured lamps. */
+  droppedLampPictures?: readonly string[]
   /** Rest-space splat sorts and index bytes submitted during this frame. */
   splatSorts?: number
   splatOrderBytes?: number

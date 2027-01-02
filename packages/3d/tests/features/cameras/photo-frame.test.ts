@@ -175,3 +175,20 @@ test('a rolled photo fills portrait and landscape with the target centred in the
   expect(passNotes3D(look, qualityPresets.low).omitted.focus).toBeUndefined()
   expect(passNotes3D(look, { ...qualityPresets.high, depthOfField: 'photo' }).omitted).not.toHaveProperty('focus')
 })
+
+test('screen focus follows debanding and edge smoothing and bypasses to their output', () => {
+  const owner = view()
+  const passes = { ...qualityPresets.high, antiAliasing: 'edges' as const, depthOfField: 'photo' as const }
+  const grade = { strongDeband: true }
+  const effects = screenFilters(owner, [], [], undefined, () => 0, passes, undefined, undefined, grade)
+  expect(effects.nodes.map(({ name }) => name)).toEqual(['deband', 'edge-aa', 'depth-of-field'])
+  const focus = effects.nodes.at(-1)!
+  expect(focus.reads).toEqual(['edge-aa', 'depth'])
+  expect(owner.targets.get(focus.name).description.format).toBe('rgba8unorm')
+  expect(focus.when!(shooting)).toBe(true)
+  expect(effects.output()).toBe(focus.name)
+  expect(focus.when!(picture)).toBe(false)
+  expect(effects.output()).toBe('edge-aa')
+  const film = screenFilters(view(), [], [], undefined, () => 0, passes, undefined, undefined, grade, [focus])
+  expect(film.nodes.map(({ name }) => name)).toEqual(['deband', 'edge-aa'])
+})

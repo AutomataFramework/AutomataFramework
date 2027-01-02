@@ -1,7 +1,7 @@
 import { Fn, If, float, dot, int, ivec2, mix, smoothstep, textureLoad, textureSize, vec2, vec4 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import type { Scalar, Triple } from '../records.ts'
-import { sunlight, type ShadowData } from './filter.ts'
+import { receiverSlope, sunlight, type ShadowData, type SunFilter } from './filter.ts'
 
 export const shadowDepth = Fn(([depth, cosine]: [Scalar, Scalar]) =>
   depth.sub(0.00015).sub(cosine.mul(cosine).oneMinus().max(0).sqrt().mul(0.0011).div(cosine.max(0.1))),
@@ -22,8 +22,16 @@ const shadowSamples = (shadow: TextureNode, point: Triple, cosine: Scalar, tile?
     return sum.div(9)
   })()
 
-type Fitted = { projection: Node<'mat4'>; shadow: TextureNode; cosine: Scalar; tile?: Scalar }
-const fitted = ({ projection, shadow, cosine, tile }: Fitted, world: Triple) =>
+type Fitted = {
+  sunFilter?: SunFilter | undefined
+  normal?: Triple
+  width?: Scalar
+  projection: Node<'mat4'>
+  shadow: TextureNode
+  cosine: Scalar
+  tile?: Scalar
+}
+const fitted = ({ projection, shadow, cosine, tile, sunFilter, width, normal }: Fitted, world: Triple) =>
   Fn(() => {
     const point = projection.mul(vec4(world, 1)).xyz.mul(0.5).add(0.5).toVar()
     const visible = float(1).toVar()
@@ -31,7 +39,19 @@ const fitted = ({ projection, shadow, cosine, tile }: Fitted, world: Triple) =>
     const edge = extent.r.max(extent.g).max(extent.b)
     const fade = smoothstep(0.44, 0.498, edge)
     If(edge.lessThanEqual(0.498), () => {
-      visible.assign(mix(shadowSamples(shadow, point, cosine, tile), float(1), fade))
+      const amount =
+        sunFilter && tile && width
+          ? sunFilter(
+              shadow,
+              tile,
+              vec2(0),
+              vec2(point.x, point.y.oneMinus()),
+              shadowDepth(point.z, cosine),
+              int(width),
+              receiverSlope(projection, normal!, 0.25),
+            )
+          : shadowSamples(shadow, point, cosine, tile)
+      visible.assign(mix(amount, float(1), fade))
     })
     return visible
   })()
@@ -48,6 +68,7 @@ export function sunVisibility(data: Fitted | ShadowData | undefined, point: Trip
       shadow: shadows!,
       cosine: dot(normal, lights.sunDirection).max(0),
       tile: lights.shadowSize,
+      ...(data.sunFilter && { sunFilter: data.sunFilter, normal, width: lights.filterWidth }),
     },
     point,
   )

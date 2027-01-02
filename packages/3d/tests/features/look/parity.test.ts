@@ -70,6 +70,14 @@ test('all eleven atmospheres reproduce the original frame uniforms', () => {
     }
   }
 })
+test('a flat reflector changes neither the water waves nor the second camera budget', () => {
+  for (const preset of Object.values(lookPresets)) {
+    const look = structuredClone(preset)
+    Object.assign(look.passes.high, { reflections: 'planar', views: 2 })
+    expect(adaptLook3D(look, 'high', false).passes).toEqual({ ...preset.passes.high, reflections: 'planar', views: 2 })
+  }
+})
+
 test('A-23 gets the old pipeline numbers at every level of every look file', () => {
   for (const [id, look] of Object.entries(lookPresets)) {
     const text = readFileSync('packages/3d/src/look-presets/' + id + '.json', 'utf8')
@@ -81,7 +89,11 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         post: id === 'vintage' ? 'screen' : 'film',
         fogModel: id === 'vintage' ? 'distance' : 'height',
         sunShadow: id === 'vintage' ? 'map' : 'cascades',
+        staticSunShadow: false,
+        softShadows: false,
+        capsuleShadows: 0,
         materialPasses: 0,
+        materialLobes: false,
         views: 0,
         sky: 'gradient',
         fogVolumes: 0,
@@ -93,6 +105,9 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         depthOfField: 'off',
         detailLevels: false,
         gpuCulling: false,
+        lightCookies: false,
+        areaLights: 0,
+        motionBlur: 'off',
         gpuParticles: 0,
         grassBlades: 0,
         specularAntiAliasing: false,

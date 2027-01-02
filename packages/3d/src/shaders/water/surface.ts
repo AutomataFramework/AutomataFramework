@@ -96,7 +96,13 @@ function bottomColour({ input, choice }: ShaderContext, { normal, thickness, fil
 }
 function shadeWater(context: ShaderContext, hit: Hit) {
   const { eye, film, point, ray, normal, thickness } = hit
-  const data = shadowData(context.input, context.choice.features.includes('ORTHOGRAPHIC'), context.choice.features)
+  const data = shadowData(
+    context.input,
+    context.choice.features.includes('ORTHOGRAPHIC'),
+    context.choice.features,
+    undefined,
+    context,
+  )
   const { sun, diffuse } = waterLight(data, point)
   const bottom = bottomColour(context, hit, sun)
   const foam = smoothstep(
@@ -119,7 +125,7 @@ function shadeWater(context: ShaderContext, hit: Hit) {
 }
 export const physicalWater: ShaderSource = {
   name: 'modern clear and water',
-  features: ['ORTHOGRAPHIC', 'CAUSTICS', 'DISPLAY', 'SUN_MAP', 'NO_SHADOWS', 'RETRO_WATER'],
+  features: ['ORTHOGRAPHIC', 'CAUSTICS', 'DISPLAY', 'SUN_MAP', 'SOFT_SUN', 'NO_SHADOWS', 'RETRO_WATER'],
   parameters: [...lightLimit, { name: 'waves', type: 'u32', default: 4 }],
   inputs: [
     filmInput,

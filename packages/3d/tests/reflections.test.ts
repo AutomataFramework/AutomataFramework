@@ -2,6 +2,9 @@ import { expect, test } from 'bun:test'
 import { targetSet, type RenderOwner } from '../../core/src/render.ts'
 import { makeTexture } from '../../core/src/render/pictures/textures.ts'
 import { makeBuffer } from '../../core/src/render/pictures/buffers.ts'
+import { bindReflections } from '../src/environment/filter.ts'
+import { surfaceCache } from '../src/render-graph/surfaces/cache.ts'
+import { scene } from '../src/shaders/forward/family.ts'
 import { passes } from '../src/appearance/passes.ts'
 import { createLook, modern, vintage, vintageHighPixel, vintageLowPixel } from '../src/look.ts'
 import { adaptLook3D } from '../src/look/adapter.ts'
@@ -82,6 +85,26 @@ test('visibility skips with a compute trace when the graph has no compute suppor
 })
 
 for (const api of ['webgpu', 'webgl2'] as const) {
+  test(api + ' shares probe rows across draws and releases them with the scene cache', () => {
+    const owner = fixture(api)
+    const cache = surfaceCache(owner, false)
+    const field = { reflectionProbes: new Float32Array(64) }
+    function bind(mode: string, light?: typeof field) {
+      const surface = { source: scene, features: [] as string[], inputs: {} }
+      bindReflections(surface, undefined, mode, light, cache.records)
+      return surface
+    }
+    expect(bind('off', field).features).toEqual([])
+    expect(bind('probes').features).toEqual([])
+    const before = owner.bytes().textures
+    const probes = bind('probes', field)
+    expect(probes.features).toEqual(['LOCAL_PROBES'])
+    expect(bind('screen', field).inputs).toEqual(probes.inputs)
+    expect(owner.bytes().textures - before).toBe(field.reflectionProbes.byteLength)
+    cache.destroy()
+    expect(owner.bytes().textures).toBe(0)
+  })
+
   test(api + ' releases every depth level on resize and close', () => {
     const owner = fixture(api)
     for (const width of [641, 320, 641]) {
@@ -115,8 +138,7 @@ for (const api of ['webgpu', 'webgl2'] as const) {
           expect(names.has('screen-reflections') && names.has('planar-reflections')).toBe(false)
           expect(names.has('screen-reflections')).toBe(reflections === 'screen')
           expect(names.has('visibility') || names.has('depth-half')).toBe(reflections === 'screen')
-          if (reflections === 'probes' || reflections === 'planar')
-            expect(passNotes3D(request, fitted).omitted.reflections?.reason).toContain('environment')
+          expect(passNotes3D(request, fitted).omitted.reflections).toBeUndefined()
         } finally {
           for (const node of nodes) node.destroy?.()
           owner.targets.destroy()

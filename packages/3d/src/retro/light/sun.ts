@@ -15,10 +15,12 @@ export function lighting3D(
   time = settings.time?.() ?? 0,
   slots: LookLamp[] = [],
   limit = 0,
+  pictures?: (lamps: readonly LookLamp[]) => void,
 ) {
   const { sun, pointLights = [], lessMotion, contactPools = [], atmosphere } = settings
   const data = new Float32Array(retroLightLength * floatsPerRow)
   const lamps = settings.staged ?? retroLamps(pointLights, focus, time, lessMotion)
+  pictures?.(lamps)
   slots.length = 0
   for (const lamp of lamps) if (lamp.shadow && slots.length < limit) slots.push(lamp)
   packLamps(lamps, data, (lamp) => lamp.power.retro, slots)
@@ -39,4 +41,17 @@ export function lighting3D(
     if (start === data.length) break
   }
   return data
+}
+
+export function atmosphereSun(settings: RetroSettings) {
+  const sun = settings.sun ?? settings.atmosphere.sun
+  if (sun && 'type' in sun) return { ...sun, direction: sun.direction3D }
+  return (
+    sun && {
+      direction: sun.direction3D,
+      linearColour: sun.colour,
+      lux: sun.lux ?? sun.strength * 100000,
+      ambient: settings.atmosphere.ambientStrength,
+    }
+  )
 }

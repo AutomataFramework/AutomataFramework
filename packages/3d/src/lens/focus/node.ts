@@ -35,18 +35,23 @@ export function focusFilm(owner: RenderOwner, settings: PassSettings, nodes: Ren
   return name
 }
 
-export function focusScreen(owner: RenderOwner, settings: PassSettings, scene: readonly RenderNode[]) {
+export function focusScreen(owner: RenderOwner, settings: PassSettings, scene: readonly RenderNode[], source: string) {
   const mode = settings.depthOfField
   if (!mode || mode === 'off' || scene.some((node) => node.name === name)) return
-  return depthOfField(owner, mode, 'screen')
+  return depthOfField(owner, mode, source, 'rgba8unorm')
 }
 
-function depthOfField(owner: RenderOwner, mode: 'photo' | 'always', source: string) {
+function depthOfField(
+  owner: RenderOwner,
+  mode: 'photo' | 'always',
+  source: string,
+  format: 'rgba16float' | 'rgba8unorm' = 'rgba16float',
+) {
   const { targets } = owner
   const { width, height } = targets.get(source).description
   targets.add(name, {
     size: { width, height },
-    format: source === 'screen' ? 'rgba8unorm' : 'rgba16float',
+    format,
     filter: 'linear',
   })
   const near = uniform(0.1),

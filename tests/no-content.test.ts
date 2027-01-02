@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { preparedProblems, soundBudgets } from './lib/prepared-content.ts'
 import { prepareAsset, writePng } from '../packages/world-builder/src/index.ts'
 import { writeWav } from '../packages/world-builder/src/codecs/wav.ts'
-import { quayCrate } from '../scripts/quay-crate.ts'
+import { crate, glb } from '../packages/3d/tests/lib/glb.ts'
 import { join } from 'node:path'
 import { automataBase } from '../packages/base-figures/src/index.ts'
 import collection from '../packages/base-figures/clips/sources/100style.json' with { type: 'json' }
@@ -180,9 +180,12 @@ test('RST-84 listed, stripped and cleared models, pictures and sounds', async ()
   try {
     mkdirSync(join(cwd, 'intake'))
     const options = { origin: 'made by hand', clearance: '2026-12-20 I may ship this commercially.' }
+    // A thin prop covers few pixels in each of the 16 impostor views.
+    const model = crate()
+    model.source.nodes[0]!.scale = [1, 0.01, 0.01]
     const samples = Float32Array.from({ length: 44100 }, (_, index) => 0.5 * Math.sin(index / 7))
     for (const [kind, file, bytes] of [
-      ['prop', 'box.glb', quayCrate()],
+      ['prop', 'box.glb', glb(model)],
       ['albedo', 'wood.png', writePng({ width: 4, height: 4, pixels: new Uint8Array(64).fill(255) })],
       ['emitter', 'bell.wav', writeWav({ sampleRate: 44100, channels: [samples] })],
     ] as const) {

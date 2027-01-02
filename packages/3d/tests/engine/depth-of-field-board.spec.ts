@@ -98,5 +98,5 @@ for (const api of ['webgpu', 'webgl2'] as const)
     }
     const shaders: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-6.snap', 'utf8'))
     expect(board.lines.length).toBeGreaterThan(0)
-    expect(board.lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | ')))
+    expect(board.lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | depth-of-field | ')))
   })

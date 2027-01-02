@@ -4,6 +4,8 @@ import { modern } from '../../packages/3d/src/look.ts'
 import { passNotes3D, traceTable } from '../../packages/3d/src/look/notes.ts'
 
 test('only plain and engine select trace rules', () => {
+  for (const key of ['staticSunShadow', 'softShadows', 'capsuleShadows'] as const)
+    expect(traceTable[key], key).toEqual({ plain: 'unread', engine: 'read' })
   const locked = /(lighting|retro|physical|painted)/i
   for (const [key, row] of Object.entries(traceTable)) {
     expect(Object.keys(row).toSorted(), key).toEqual(['engine', 'plain'])
@@ -15,19 +17,26 @@ test('only plain and engine select trace rules', () => {
   }
 })
 
-test('only plain skips the reflection fallback note', () => {
+test('only plain ignores reflections and both probe and planar passes are available', () => {
   for (const reflections of ['probes', 'planar'] as const) {
     for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
       const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, reflections })
       expect(notes.unread.includes('reflections')).toBe(lighting === 'plain')
-      expect(notes.omitted.reflections?.node).toBe(lighting === 'plain' ? undefined : reflections + '-reflections')
+      expect(notes.omitted.reflections).toBeUndefined()
     }
   }
 })
 
-test('only plain leaves global light, culling, particles and grass unread', () => {
+test('only plain leaves light cookies, global light, culling, particles and grass unread', () => {
   for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
-    const settings = { globalLight: 'probes' as const, gpuCulling: true, gpuParticles: 4096, grassBlades: 2000 }
+    const settings = {
+      lightCookies: true,
+      areaLights: 2,
+      globalLight: 'probes' as const,
+      gpuCulling: true,
+      gpuParticles: 4096,
+      grassBlades: 2000,
+    }
     const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, ...settings })
     for (const key of Object.keys(settings)) expect(notes.unread.includes(key), key).toBe(lighting === 'plain')
   }

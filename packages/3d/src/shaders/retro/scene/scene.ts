@@ -1,3 +1,5 @@
+import { layerBlend } from '../../surface/layers/layers.ts'
+import { localReflection } from '../../shared/probes/sample.ts'
 import { globalProbeLight } from '../../surface/probes.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
@@ -11,6 +13,7 @@ import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { sheltered } from '../light/environment.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { atmosphereSlots } from '../light/slots.ts'
+import { sceneRows } from './layout.ts'
 import { retroSceneSlots } from './slots.ts'
 import {
   Discard,
@@ -34,12 +37,13 @@ import {
 import type { Row } from '../../shared/records.ts'
 import type { TextureNode } from 'three/webgpu'
 import { bayerThreshold, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
-import { parallelEye } from '../../shared/view-position.ts'
+import { parallelBack, parallelEye } from '../../shared/view-position.ts'
 import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
 import { skyLight, peak, encodeRetro, filmOutputs } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface } from './finish.ts'
-import { mappedSurface, wornColour } from '../../surface/tint.ts'
+import { shellSign, surfaceMapping } from '../../surface/detail/detail.ts'
+import { wornColour } from '../../surface/tint.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 
 const inputs = [...litInputs, pixelInput, { name: 'picture', type: 'texture' }] as const
@@ -89,6 +93,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     index = int(vertexIndex).mul(2)
   const tangent = varying(read(index).xyz),
     info = varying(read(index.add(1))).setInterpolation('flat')
+  const local = localReflection(context)
   const finishData = choice.features.includes('REFLECTIVE')
     ? { rough: float(1).toVar(), metal: sceneDraw.metallic }
     : undefined
@@ -96,12 +101,21 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     !indirect && choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
   const skyAccess =
-    indirect || choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
+    indirect || choice.features.includes('BENT_OCCLUSION') || choice.features.includes('WEATHERING')
+      ? varying(attribute<'vec3'>('tint', 'vec3'))
+      : undefined
   const receiver = choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
-    const maps = mappedSurface(input, draw, uv, axis, tangent)
-    const metal = sceneDraw.metallic
+    const bitangentSign = shellSign(draw(mapRows.transmission.index).y, axis)
+    const maps = surfaceMapping(
+      context,
+      draw,
+      { uv, axis, tangent, point: world },
+      () => (choice.features.includes('ORTHOGRAPHIC') ? parallelBack(clipTransform(draw)) : air.eye.sub(world)),
+      bitangentSign,
+    )
+    let metal = sceneDraw.metallic
     const transmission = draw(mapRows.transmission.index).x
     const ambient = data.lights.sunTintAmbient.w
     const lift = smoothstep(0.75, 1, ambient)
@@ -114,7 +128,6 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const footprint = footprintOf(uv).toVar()
     const properties = sceneDraw.finish
     const rough = properties.x.toVar()
-    const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
     If(maps.enabled, () => {
       normal.assign(maps.normal())
       rough.assign(maps.rough)
@@ -124,6 +137,18 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       rough.assign(properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1))
       base.assign(wornColour(base, uv, footprint, wear))
     })
+    if (choice.features.includes('SURFACE_LAYERS') || choice.features.includes('WEATHERING')) {
+      const finish = layerBlend(
+        context,
+        { point: world, axis, uv, sky: skyAccess?.x ?? float(1) },
+        { base, rough, metal },
+        (row) => draw(sceneRows.layers.index + row),
+      )
+      base.assign(finish.base)
+      rough.assign(finish.rough)
+      metal = finish.metal
+    }
+    const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
     const view = normalize((eye ?? air.eye).sub(world)).toVar()
     If(transmission.greaterThan(0), () => {
       normal.assign(faceViewer(normal, view))
@@ -168,11 +193,14 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
     const diffuse = irradiance.mul(upwardLight.add(1))
     const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
-    const sky =
+    const globalSky =
       settings.probe?.(reflect(view.negate(), filtered?.direction ?? normal), filtered?.rough ?? rough) ??
       (finishData && data.sky
         ? radiance(data.sky, reflect(view.negate(), filtered?.direction ?? normal), (filtered?.rough ?? rough).mul(5))
         : sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1)))
+    const sky =
+      local?.(world, reflect(view.negate(), filtered?.direction ?? normal), filtered?.rough ?? rough, globalSky) ??
+      globalSky
     const lowSun = air.lowSun.mul(smoothstep(0.15, 0.45, data.lights.sunDirectionStrength.w))
     const gain = mix(0.72, lift.mul(0.5).add(0.22), lowSun)
     const highlight = energy.div(energy.add(0.3)).mul(gain)
@@ -182,8 +210,8 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const reflection = access ? environment.mul(access) : environment
     const reflected = metal.mul(mix(lift.mul(0.85).add(0.15), 1, lowSun))
     const lit = base.mul(settings.paint ? irradiance : mix(diffuse, reflection, reflected)).toVar()
-    if (finishData && settings.paint) {
-      const skyWeight = smoothstep(0.35, 0.6, finishData.rough)
+    if ((finishData || local) && settings.paint) {
+      const skyWeight = smoothstep(0.35, 0.6, finishData?.rough ?? rough)
         .oneMinus()
         .mul(mix(0.04, 0.35, metal))
       lit.assign(mix(lit, sky, skyWeight))
@@ -211,6 +239,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       view,
       filtered?.rough,
       access,
+      local && ((ray, fallback) => local(world, ray, filtered?.rough ?? rough, fallback)),
     ).toVar()
     return grade(finish.rgb, finish.a)
   })()
@@ -229,7 +258,7 @@ export const buildRetroScene: Pick<ShaderSource, 'features' | 'inputs' | 'build'
     paintedInput,
     paintInput,
     { name: 'details', type: 'texture' },
-    { name: 'bakedAtlas', type: 'texture', feature: 'BAKED_LIGHTMAP' },
+    { name: 'indirect', type: 'texture' },
     { name: 'bumps', type: 'texture' },
     { name: 'roughnessMap', type: 'texture' },
   ],

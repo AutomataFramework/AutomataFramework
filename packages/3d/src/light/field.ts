@@ -1,7 +1,9 @@
+import { readCubes } from '../reflections/probes/record.ts'
 import { normalize3D, subtract3D, dot, type Vector3D } from '@automataframework/core'
 
 /** Stores baked directional light samples for a volume. */
 export type LightField = {
+  reflectionProbes?: Float32Array
   indirectCoefficients?: Float32Array
   lightmaps?: Record<string, Uint8Array>
   hash: Uint8Array
@@ -95,7 +97,14 @@ export function readLightField(bytes: Uint8Array, expectedHash?: Uint8Array): Li
     return bytes.subarray(offset - size, offset)
   }
   const lightmaps: Record<string, Uint8Array> = Object.create(null)
-  const regions = length()
+  let regions = length()
+  if (regions === 0x45425543) {
+    const cubeCount = length()
+    const cubes = readCubes(view, offset, cubeCount)
+    field.reflectionProbes = cubes.rows
+    offset = cubes.offset
+    regions = length()
+  }
   for (let index = 0; index < regions; index++) {
     const name = new TextDecoder('utf-8', { fatal: true }).decode(section())
     if (Object.hasOwn(lightmaps, name)) throw invalid()

@@ -1,5 +1,25 @@
 # Shadows in the courtyard
 
+At High or Ultra, open `/looks/?look=modern&areaLights=on&atmosphere=night`.
+Change `areaLights=on` to `areaLights=off` to compare the light on the paving.
+The panel is 3 metres wide and 0.6 metres high. Its `direction3D` points down and towards the wall.
+Vintage uses a point at its centre and reports `area lowered` in the trace.
+
+All presets start with `areaLights` at zero. Set the pass to at most 2 at High or 8 at Ultra.
+The first panels in scene order fill those slots independently of point and spot lamps.
+
+For baked daylight, place a `lightPortal3D` component at a window with `size2D: [2, 1]`.
+Rotate the object's local XY plane to match the opening and rebuild the environment.
+The baker aims sky rays through the rectangle first. Walls still block those rays.
+
+Compare the courtyard paving at `/looks/?paving=parallax` with the same view at `/looks/`.
+Look down and turn to see the mortar shift with the view. The example uses the red channel
+of the cobble picture as height. Try `paving=detail` for fine grain, `paving=triplanar` for
+world projection or `paving=broken` to vary the repeating pattern. Each option changes only
+the cobbles. Use `&look=modern` or `&lighting=painted` to compare lighting.
+For a close look at the grain, set `antiAliasing` to `'off'` on the active quality tier.
+Physical lighting keeps it off on both WebGPU and WebGL2.
+
 Open the courtyard at `/looks/?look=vintage`. Compare the shaded ground beside the walls at Medium and High.
 High uses a half-resolution depth search. Ultra samples at full resolution. Both apply 60% of the
 ambient darkening before the palette and screen effects. The marks under the watchmen are contact pools

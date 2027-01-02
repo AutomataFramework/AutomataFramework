@@ -1,5 +1,7 @@
+import { rectangleRows } from '../../uniform-layout/lighting.ts'
+import { pictureInputs } from '../spots/layout.ts'
 import { packAlbedo } from './albedo.ts'
-import { growth } from '../geometry/grow.ts'
+import { growth } from '../shared/grow.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
 import { bayerThreshold } from '@automataframework/core/render'
@@ -28,12 +30,34 @@ function forward(name: Kind) {
   const features: string[] =
     name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
   features.push('REFLECTIVE', 'SCREEN_ALBEDO', ...geometryInputs.map(({ feature }) => feature))
-  const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
+  const inputs: (ShaderSource['inputs'][number] & { mode?: Mode })[] = [...geometryInputs]
   if (name === 'scene') {
-    features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES')
-    inputs.push({ name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' })
+    features.push('SURFACE_LAYERS', 'WEATHERING', 'VERTEX_MASK')
+    inputs.push(
+      { name: 'layerValues', type: 'vec4', length: 6, mode: 'PHYSICAL', feature: 'SURFACE_LAYERS' },
+      { name: 'weatherAmounts', type: 'vec3', feature: 'WEATHERING' },
+    )
+    for (let slot = 0; slot < 3; slot++) {
+      const feature = 'LAYER_MAP_' + slot
+      features.push(feature)
+      inputs.push({ name: 'layerMask' + slot, type: 'texture', mode: 'PHYSICAL', feature })
+    }
+    features.push('LOCAL_PROBES')
+    inputs.push({ name: 'reflectionCubes', type: 'texture', feature: 'LOCAL_PROBES' })
+    features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES', 'PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING')
+    inputs.push(
+      { name: 'heightMap', type: 'texture', feature: 'PARALLAX' },
+      { name: 'relief', type: 'vec2', feature: 'PARALLAX' },
+      { name: 'detailMap', type: 'texture', feature: 'DETAIL_MAP' },
+      { name: 'detailSize', type: 'f32', feature: 'DETAIL_MAP' },
+    )
+  }
+  if (name === 'scene' || name === 'mesh' || name === 'splat') {
+    features.push('MATERIAL_LOBES')
+    inputs.push({ name: 'materialLobes', type: 'vec4', length: 2, mode: 'PHYSICAL', feature: 'MATERIAL_LOBES' })
   }
   if (name === 'mesh') {
+    features.push('MOTION_MODEL')
     inputs.push(growth)
     features.push(growth.feature)
     features.push('DETAIL_MASK', 'WIND', 'PASS_COLOUR', 'FRESNEL')
@@ -41,6 +65,8 @@ function forward(name: Kind) {
     inputs.push({ name: 'detailMask', type: 'f32', feature: 'DETAIL_MASK' })
   }
   if (name !== 'rain') {
+    features.push('SPOT_CONES', 'LAMP_PICTURES', 'DIRECT_LAMPS')
+    inputs.push(...pictureInputs)
     features.push('IBL', 'PROBE', 'MANUAL_PROBE', 'PANORAMA')
     inputs.push(
       { name: 'probe', type: 'vec4', feature: 'IBL' },
@@ -113,14 +139,28 @@ function forward(name: Kind) {
     link(mode: Mode, builder: Builder) {
       Object.defineProperty(modes, mode, { value: builder })
       features.push(mode, ...builder.features.filter((flag) => !features.includes(flag)))
-      if (!features.includes('SUN_OFF')) features.push('SUN_MAP', 'SUN_OFF', 'NO_SHADOWS', 'SHADOW_ATLAS')
+      if (!features.includes('SUN_OFF')) features.push('SUN_MAP', 'SUN_OFF', 'NO_SHADOWS', 'SHADOW_ATLAS', 'SOFT_SUN')
       if (mode === 'RETRO') {
         inputs.push({ name: 'sky', type: 'cube', feature: 'SCATTERING_SKY' })
         features.push('SCATTERING_SKY', 'FILM_LINEAR', 'FILM_VELOCITY', 'FILM_NORMAL', 'SUN_SHARE')
         for (const matrix of ['currentView', 'priorView'])
           inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
       } else {
-        features.push('SCREEN_NORMAL')
+        if (name !== 'rain') {
+          features.push('AREA_LIGHTS')
+          inputs.push(
+            {
+              name: 'rectangles',
+              mode,
+              type: 'vec4',
+              length: rectangleRows.capacity * rectangleRows.stride,
+              feature: 'AREA_LIGHTS',
+            },
+            { name: 'ltcMatrix', mode, type: 'texture', feature: 'AREA_LIGHTS' },
+            { name: 'ltcAmplitude', mode, type: 'texture', feature: 'AREA_LIGHTS' },
+          )
+        }
+        features.push('SCREEN_NORMAL', 'SCREEN_VELOCITY')
         if (name === 'scene') features.push('BLEND_FADES')
         if (name !== 'rain' && name !== 'pond' && name !== 'decal') features.push('DITHER_FADES')
       }

@@ -1,3 +1,4 @@
+import { resolveGrade } from '../appearance/weather.ts'
 import { resolveAtmosphere } from '../atmosphere-views/resolve.ts'
 import { atmosphereVolumes } from '../atmosphere-views/volumes.ts'
 import type { ResolvedScene } from '../scene/resolve.ts'
@@ -20,6 +21,16 @@ import {
   type LookSettings,
 } from './appearance-settings.ts'
 import type { QualityLevel } from '@automataframework/core'
+type Fit = { passes: PassSettings; lowered: readonly LoweredPass[] }
+export function motionPreference(result: Fit, lessMotion: boolean): Fit {
+  const from = result.passes.motionBlur
+  if (!lessMotion || from === 'off') return result
+  const reason = 'Less motion disables motion blur.'
+  return {
+    passes: { ...result.passes, motionBlur: 'off' },
+    lowered: [...result.lowered, { pass: 'motionBlur', from, to: 'off', reason }],
+  }
+}
 export type Appearance = { looks: Map<string, LookSettings>; atmospheres: Map<string, Atmosphere> }
 
 function liveAtmosphere(from: Atmosphere, to: Atmosphere, strength: number): Atmosphere {
@@ -58,7 +69,7 @@ export function adaptLook3D(
       if (frame.air === next && frame.named === !!named) return false
       frame.named = !!named
       frame.air = next
-      frame.grade = gradeOf(look, next)
+      frame.grade = resolveGrade(gradeOf(look, next))
       frame.key = named ? (named.lightKey ?? '') : key
       return true
     },
@@ -67,7 +78,7 @@ export function adaptLook3D(
     air,
     key,
     passes: look.passes[level],
-    grade: gradeOf(look, air),
+    grade: resolveGrade(gradeOf(look, air)),
     lessMotion,
     get grown() {
       return sample.grown

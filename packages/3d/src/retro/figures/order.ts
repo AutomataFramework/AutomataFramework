@@ -1,3 +1,4 @@
+import { surfaceFinish, surfaceFinishes } from '../../render-graph/geometry/layers.ts'
 import { scene as scene3D, decal as decal3D } from '../../shaders/forward/retro.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
@@ -25,9 +26,11 @@ export function prepareMaterial3D(
   file?: Material,
   pictures?: Readonly<Record<string, TextureSource>>,
   baked?: Command3D['baked'],
+  files?: import('../../index.ts').BuiltScene['surfaces'],
 ) {
   file ??= { ...stockMaterial(mesh.material), maps: {} }
   const surface = retroSurface(mesh, file, pictures)
+  if (file.layers?.length || file.weather) surfaceFinishes.set(surface.vertices, surfaceFinish(file, mesh, files))
   return {
     owner: mesh.owner,
     baked,
@@ -37,7 +40,7 @@ export function prepareMaterial3D(
   }
 }
 type Surface = ReturnType<typeof prepareMaterial3D>
-export function passes3D(surfaces: Surface[], settings: RetroSettings) {
+export function passes3D(surfaces: Surface[], settings: RetroSettings, opacityOf?: RetroSettings['opacity']) {
   const figure = figures3D(settings)
   return (frame: DrawList, shot: Shot, width: number, height: number, submit: (command: Command3D) => void) => {
     const air = air3D(settings.atmosphere, shot.position3D)
@@ -56,7 +59,7 @@ export function passes3D(surfaces: Surface[], settings: RetroSettings) {
     const clear: { centre: Vector3D; command: Command3D }[] = []
     for (const surface of surfaces) {
       const { vertices, material, name, centre, glowRegion, owner } = surface
-      const opacity = settings.opacity?.(owner) ?? 1
+      const opacity = settings.opacity?.(owner) ?? opacityOf?.(owner) ?? 1
       if (opacity <= 0) continue
       const data = uniforms3D()
       data.set(frame.projection)

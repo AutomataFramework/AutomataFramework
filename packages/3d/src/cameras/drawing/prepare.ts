@@ -106,7 +106,7 @@ export function prepareRig(
     const subject = entitiesOf(hostOf(simulation.state).world)[head.subject]
     if (subject !== undefined) shot = { ...shot, mask: headMask(subject, head.pivot3D, head.within) }
   }
-  if (active && runs && Object.values(runs).includes(active)) shot = { ...shot, cutscene: true }
+  if (runs && active && Object.values(runs).includes(active)) shot = { ...shot, cutscene: true }
   if (rig.atmosphere || rig.physical) shot = { ...shot, ...presentation(rig) }
   if (shot !== (prepared?.shot ?? rig.pose)) return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
   return prepared

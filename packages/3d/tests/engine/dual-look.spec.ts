@@ -1,3 +1,4 @@
+import type { Surface } from '../../src/stage/stage.ts'
 import { expect, test } from '@playwright/test'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -71,6 +72,12 @@ for (const [scene, game, build] of scenes) {
           const first = await read()
           expect(first[0]!.frame).toMatchObject({ renderer: backend, width: 640, height: 360 })
           expect(await read()).toEqual(first)
+          const released = await page.evaluate(() => {
+            const stage = window.corpus.stage as typeof window.corpus.stage & Surface
+            stage.release()
+            return stage.views.owner.bytes()
+          })
+          expect(released).toEqual({ buffers: 0, textures: 0 })
           expect(errors).toEqual([])
           if (process.platform === 'darwin' && browserName === 'webkit') {
             const { name, frame } = first[0]!

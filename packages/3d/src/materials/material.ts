@@ -28,7 +28,24 @@ export type StencilState = StencilTest & { readonly order?: number | undefined }
 const stencil = stencilTest.extend({
   order: field(z.number().optional(), { label: 'Draw order', unitless: 'Lower draws first' }),
 })
-const schema = z.strictObject({
+const parallax = z.strictObject({
+  scale: field(z.number().positive().max(1), { label: 'Height scale', unit: 'metre' }),
+  steps: field(z.int().min(1).max(64), { label: 'Steps', unitless: 'Height samples' }),
+})
+export const lobeNames = ['coat', 'sheen', 'anisotropy', 'iridescence', 'subsurface', 'transmission'] as const
+const weight = (label: string) => field(share.optional(), { label, unit: 'share' })
+const layer = z.strictObject({
+  id: field(id, { label: 'Layer ID' }),
+  material: field(id, { label: 'Layer material', reference: 'material3D', control: 'reference' }),
+  mask: field(
+    z.union([
+      z.enum(['vertex', 'height', 'slope']),
+      z.strictObject({ map: field(id, { label: 'Mask map', control: 'asset', reference: 'image' }) }),
+    ]),
+    { label: 'Layer mask' },
+  ),
+})
+const fields = z.strictObject({
   nextPass: field(id.optional(), { label: 'Draw again with', reference: 'material3D', control: 'reference' }),
   grow: field(z.number().min(0).max(0.25).default(0), { label: 'Grow', unit: 'metre' }),
   depth: field(
@@ -68,7 +85,21 @@ const schema = z.strictObject({
   repeat: field(z.tuple([repeat, repeat]), { label: 'Repeat', unitless: 'Tiles per metre', control: 'vector2D' }),
   vertexColour: field(z.enum(['off', 'tint', 'light']).optional(), { label: 'Vertex colour' }),
   tintMask: field(z.boolean().optional(), { label: 'Tint mask' }),
+  layers: z.array(layer).max(3).optional(),
+  weather: z.strictObject({ wear: weight('Wear'), dirt: weight('Dirt'), growth: weight('Growth') }).optional(),
+  coat: weight('Clear coat'),
+  sheen: weight('Sheen'),
+  anisotropy: weight('Anisotropy'),
+  iridescence: weight('Iridescence'),
+  subsurface: weight('Subsurface scattering'),
+  transmission: weight('Transmission'),
+  parallax: parallax.optional(),
+  detailSize: field(repeat.optional(), { label: 'Detail size', unit: 'metre' }),
+  projection: field(z.enum(['uv', 'triplanar']).default('uv'), { label: 'Projection' }),
+  tiling: field(z.enum(['plain', 'broken']).default('plain'), { label: 'Tiling' }),
   maps: z.strictObject({
+    height: image('Height'),
+    detail: image('Detail'),
     colour: image('Colour'),
     normal: image('Normals'),
     roughness: image('Roughness'),
@@ -79,12 +110,18 @@ const schema = z.strictObject({
   shader: field(id.optional(), { label: 'Shader', reference: 'shader' }),
   params: z.record(z.string(), field(z.json(), { label: 'Parameter', unitless: 'Defined by the shader' })).optional(),
 })
+const schema = fields.refine((value) => !value.parallax || value.maps.height !== undefined, {
+  path: ['maps', 'height'],
+  message: 'Parallax requires a height map.',
+})
 
 /** Specifies how a surface is shaded. */
 export type Material = Omit<
   z.infer<typeof schema>,
-  'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params' | 'grow' | 'faces'
+  'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params' | 'grow' | 'faces' | 'projection' | 'tiling'
 > & {
+  projection?: 'uv' | 'triplanar' | undefined
+  tiling?: 'plain' | 'broken' | undefined
   grow?: number | undefined
   faces?: 'front' | 'back' | 'both' | undefined
   readonly id: string

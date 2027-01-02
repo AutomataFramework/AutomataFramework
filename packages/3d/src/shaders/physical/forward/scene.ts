@@ -1,3 +1,4 @@
+import { layerBlend } from '../../surface/layers/layers.ts'
 import { globalProbeLight } from '../../surface/probes.ts'
 import { sampleLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint, widenSpecular } from '../../surface/specular/widen.ts'
@@ -9,7 +10,8 @@ import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { lightingMode } from '../lighting/layout.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 import { mapRows } from '../../shared/layout.ts'
-import { mappedSurface, wornLinearColour } from '../../surface/tint.ts'
+import { shellSign, surfaceMapping } from '../../surface/detail/detail.ts'
+import { wornLinearColour } from '../../surface/tint.ts'
 import { physicalSceneSlots } from './slots.ts'
 import {
   Discard,
@@ -63,11 +65,10 @@ export function studioLobe(view: Triple, normal: Triple, rough: Scalar) {
 function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const { draw, film, lights } = data
   const blend = context.choice.features.includes('BLEND_FADES')
-  const { point, axis, tangent, sky, uv } = v
+  const { point, axis, sky, uv } = v
   const sceneDraw = physicalSceneSlots(draw)
-  // Shell floors use +Z for increasing V, opposite cross(+Y, +X).
-  const bitangentSign = step(0.5, sceneDraw.hasLightmapRegion).mul(2).mul(step(0.001, axis.y)).oneMinus()
-  const maps = mappedSurface(context.input, draw, uv, axis, tangent, { point, bitangentSign })
+  const bitangentSign = shellSign(sceneDraw.hasLightmapRegion, axis)
+  const maps = surfaceMapping(context, draw, v, () => eyeDirection(draw, point, data.orthographic), bitangentSign)
   const view = eyeDirection(draw, point, data.orthographic)
   const transmission = draw(mapRows.transmission.index).x
   const glass = transmission.greaterThan(0)
@@ -78,13 +79,32 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => glass.select(0, 1)).toVar()
   const surfaceNormal = wet.xyz
   const filter = context.choice.features.includes('SPECULAR_AA')
-  const materialRoughness = wetRoughness(maps.enabled.select(maps.rough, sceneDraw.roughness), wet.w)
+  const dryRough = maps.enabled.select(maps.rough, sceneDraw.roughness)
+  const texel = imageAt(context.input, 'picture').sample(uv)
+  const layered = context.choice.features.includes('SURFACE_LAYERS') || context.choice.features.includes('WEATHERING')
+  const finish = layered
+    ? layerBlend(
+        context,
+        { point, axis, uv, sky: sky.x },
+        {
+          base: maps.enabled
+            .select(
+              maps.colour(sceneDraw.albedo),
+              wornLinearColour(sceneDraw.albedo.mul(texel.rgb), uv, footprintOf(uv), draw(mapRows.surface.index).w),
+            )
+            .max(0),
+          rough: dryRough,
+          metal: sceneDraw.metallic,
+        },
+      )
+    : undefined
+  const metal = finish?.metal ?? sceneDraw.metallic
+  const materialRoughness = wetRoughness(finish?.rough ?? dryRough, wet.w)
   const specular = filter ? specularFootprint(materialRoughness, surfaceNormal, axis) : undefined
   const rough = specular?.rough ?? materialRoughness
   const baked = sampleLightmap(imageAt(context.input, 'atlas'), v.atlas, context.choice.features)
   const mode = sceneDraw.lightingMode
   const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
-  const texel = imageAt(context.input, 'picture').sample(uv)
   const perPixel = context.choice.features.includes('GLOBAL_PROBES')
   const ambient = mode.equal(lightingMode.probes).select(sky.xyz, baked.mul(ao))
   const albedo = context.choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
@@ -93,8 +113,11 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     const pigment = texel.toVar()
     const footprint = footprintOf(uv).toVar()
     const flat = wornLinearColour(sceneDraw.albedo.mul(pigment.rgb), uv, footprint, draw(mapRows.surface.index).w)
-    const base = wetColour(maps.enabled.select(maps.colour(sceneDraw.albedo), flat).max(0), wet.w).toVar()
-    albedo?.assign(base.mul(sceneDraw.metallic.oneMinus()))
+    const base = wetColour(
+      finish?.base ?? maps.enabled.select(maps.colour(sceneDraw.albedo), flat).max(0),
+      wet.w,
+    ).toVar()
+    albedo?.assign(base.mul(metal.oneMinus()))
     const fragmentNormal = surfaceNormal.toVar()
     const reflectionNormal = specular?.direction.toVar()
     const glassRoughness = filter ? widenSpecular(float(0.05), fragmentNormal).toVar() : undefined
@@ -111,7 +134,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     const bent = normalize(surfaceNormal.add(vec3(sky.yz, 0).mul(0.5)))
     const surface = {
       base,
-      metal: sceneDraw.metallic,
+      metal,
       rough,
       reflectionNormal,
       specularVisibility: context.choice.features.includes('BENT_OCCLUSION')
@@ -155,7 +178,8 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       const environment =
         data.probe?.(ray, glassRoughness ?? float(0)) ??
         radiance(data.sky, ray, glassRoughness ? glassRoughness.mul(lights.skyMaxLevel) : float(0))
-      const reflection = surface.specularVisibility ? environment.mul(surface.specularVisibility) : environment
+      const skyLight = data.local?.(point, ray, glassRoughness ?? float(0), environment) ?? environment
+      const reflection = surface.specularVisibility ? skyLight.mul(surface.specularVisibility) : skyLight
       const glint = localLights(data, {
         ...surface,
         base: vec3(0),
@@ -171,7 +195,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     prior: point,
     normal: surfaceNormal,
     rough: rough.max(0.004),
-    ...(context.choice.features.includes('REFLECTIVE') && { metal: sceneDraw.metallic }),
+    ...(context.choice.features.includes('REFLECTIVE') && { metal }),
     colour: colour.rgb,
     alpha: blend ? colour.a.mul(sceneDraw.opacity) : colour.a,
   })
@@ -182,6 +206,7 @@ export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'bui
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT', 'CLOUD_SHADOW'],
   inputs: [
     ...forwardInputs,
+    { name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' },
     ...pictures('details', 'picture', 'atlas', 'bumps', 'roughnessMap'),
     { name: 'previousAO', type: 'texture', feature: 'OCCLUSION' },
   ],

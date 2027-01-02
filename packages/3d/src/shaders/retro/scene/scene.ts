@@ -1,3 +1,4 @@
+import { bakedSkyLight } from '../../surface/baked-light/sky.ts'
 import { layerBlend } from '../../surface/layers/layers.ts'
 import { localReflection } from '../../shared/probes/sample.ts'
 import { globalProbeLight } from '../../surface/probes.ts'
@@ -61,7 +62,9 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const world = varying(place),
     axis = varying(rawNormal)
   const uv = warp(position, context)
-  const light = varying(skyLight(attribute<'vec3'>('tint', 'vec3'), sceneDraw.daylight))
+  const sample = attribute<'vec3'>('tint', 'vec3')
+  const light = varying(skyLight(sample, sceneDraw.daylight))
+  const skyFill = bakedSkyLight(context, sample, draw)
   const picture = input('picture') as TextureNode
   const eye = choice.features.includes('ORTHOGRAPHIC')
     ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world)
@@ -101,6 +104,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const baked =
     !indirect && choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
+  if (skyFill && settings.paint && !indirect) settings.paint = settings.paint.add(skyFill)
   const skyAccess =
     indirect || choice.features.includes('BENT_OCCLUSION') || choice.features.includes('WEATHERING')
       ? varying(attribute<'vec3'>('tint', 'vec3'))
@@ -208,7 +212,8 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
         base.addAssign((filtered?.rough ?? wetRoughness(rough, wet.w)).oneMinus().mul(sheen))
       })
     const bounce = indirect ? globalProbeLight(context, world, axis, skyAccess!.x) : baked
-    const irradiance = lighting(normal, bounce).toVar()
+    const ambientLight = skyFill ? (bounce ?? light.rgb).add(skyFill) : bounce
+    const irradiance = lighting(normal, ambientLight).toVar()
     const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
     const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
     const diffuse = irradiance.mul(upwardLight.add(1))

@@ -8,6 +8,8 @@ Vintage uses a point at its centre and reports `area lowered` in the trace.
 All presets start with `areaLights` at zero. Set the pass to at most 2 at High or 8 at Ultra.
 The first panels in scene order fill those slots independently of point and spot lamps.
 
+Open `/looks/?look=modern` and change the atmosphere. Compare the paving under the open sky with the sheltered walls. Repeat with `/looks/?look=vintage` and `/looks/?lighting=painted`. Each view uses the same baked sky shares and bent normals as the sky changes.
+
 For baked daylight, place a `lightPortal3D` component at a window with `size2D: [2, 1]`.
 Rotate the object's local XY plane to match the opening and rebuild the environment.
 The baker aims sky rays through the rectangle first. Walls still block those rays.

@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { bakedSkyFrame } from './characterization/baked-sky.ts'
 import { bakes } from './characterization/bakes.ts'
 import { compare, compareCardFrame, compareFrame } from './characterization/compare.ts'
 import { lateCardPasses } from './characterization/driver.ts'
@@ -18,7 +19,7 @@ const surfaceDetail = (line: string) => / \| (PARALLAX|DETAIL_MAP|TRIPLANAR|BROK
 const lens = (line: string) => / \| (chromatic aberration|lens flare|strong deband|motion-blur) \| /.test(line)
 const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
-  / \| (SCREEN_ALBEDO|GLOBAL_PROBES|LOCAL_PROBES|SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
+  / \| (SCREEN_ALBEDO|GLOBAL_PROBES|LOCAL_PROBES|SPECULAR_AA|IBL|BAKED_SKY|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
     line,
   )
 const geometryProgram = (line: string) => / \| (DETAIL_MASK|WIND|visibility cull) \| /.test(line)
@@ -189,7 +190,13 @@ if (mode === '--planar' && output) {
           const first = current.history[name] ?? entry
           compare(name + '.replaces', legacy.frames[name].presented, first.replaces)
         }
-        if (mode === '--record' && 'frame' in entry && !host[name] && !lateCardPasses.has(name))
+        if (
+          mode === '--record' &&
+          'frame' in entry &&
+          !host[name] &&
+          !lateCardPasses.has(name) &&
+          !bakedSkyFrame(name, entry.frame)
+        )
           entry.frame = frames[name]
         const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry
         expected[name] = entry.frame ?? record
@@ -201,7 +208,10 @@ if (mode === '--planar' && output) {
       compare('frames-m4a-1.names', [...lateCardPasses.keys()].toSorted(), Object.keys(cards.frames).toSorted())
       for (const name of Object.keys(expected)) {
         const path = 'frames.' + name
-        if (lateCardPasses.has(name)) compareCardFrame(path, expected[name].presented, cards.frames[name], frames[name])
+        const sky = bakedSkyFrame(name, cards.frames[name] ?? expected[name])
+        if (sky) compareFrame(path, sky, frames[name])
+        else if (lateCardPasses.has(name))
+          compareCardFrame(path, expected[name].presented, cards.frames[name], frames[name])
         else compareFrame(path, expected[name], frames[name], host[name])
       }
       console.log('frames-m4a-1 matched')

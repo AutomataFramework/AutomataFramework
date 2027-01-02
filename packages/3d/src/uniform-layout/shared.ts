@@ -11,8 +11,10 @@ export const sceneRows = {
   daylight: uniformRow(6),
   glowRegion: uniformRow(7),
   skyTop: uniformRow(8),
-  // Scene meshes leave rows 10 through 17 free between the fade controls and the eye.
+  // Three surface layers use two rows each between the fade controls and the sky colours.
   layers: uniformRow(10),
+  skyHorizon: uniformRow(16),
+  skyGround: uniformRow(17),
 } as const
 
 export const figureRows = {

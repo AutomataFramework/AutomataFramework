@@ -59,6 +59,7 @@
   "shaders/figure-surface",
   "shaders/shared/shelter",
   "shaders/surface",
+  "shaders/surface/baked-light",
   "shaders/surface/snow",
   "shaders/surface/specular",
   "shaders/surface/detail",

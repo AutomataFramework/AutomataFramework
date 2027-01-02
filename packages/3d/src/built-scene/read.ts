@@ -1,3 +1,4 @@
+import { measuredSky } from './sky.ts'
 import { normalize3D } from '@automataframework/core'
 import { z as zod } from 'zod'
 import { container3D, required, ModelError } from '../glb/read.ts'
@@ -40,6 +41,7 @@ export function readBuiltScene(
   options: { anatomy?: Uint8Array; light?: LightSamples3D } = {},
 ): BuiltScene {
   const meshes: BuiltMesh[] = []
+  const openSky = options.light?.sky.some(Boolean) ?? false
   let offset = 0
   function append(bytes: Uint8Array, isShell: boolean) {
     const { source, accessor } = container3D(bytes)
@@ -79,6 +81,7 @@ export function readBuiltScene(
             uv = expand('TEXCOORD_0', 2)
           const mapped = isShell || attributes.TEXCOORD_1 !== undefined
           const sky = options.light?.sky.slice(offset, offset + count) ?? new Uint8Array(count).fill(255)
+          measuredSky.set(sky, openSky)
           const bentNormals =
             options.light?.bentNormals.slice(offset * 2, (offset + count) * 2) ?? new Int8Array(count * 2)
           if (!options.light) for (let index = 1; index < bentNormals.length; index += 2) bentNormals[index] = 127

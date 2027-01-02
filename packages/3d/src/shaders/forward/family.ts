@@ -1,3 +1,4 @@
+import { bakedSkyInput } from '../surface/baked-light/sky.ts'
 import { rectangleRows } from '../../uniform-layout/lighting.ts'
 import { pictureInputs } from '../spots/layout.ts'
 import { packAlbedo } from './albedo.ts'
@@ -34,7 +35,8 @@ function forward(name: Kind) {
   features.push('REFLECTIVE', 'SCREEN_ALBEDO', ...geometryInputs.map(({ feature }) => feature))
   const inputs: (ShaderSource['inputs'][number] & { mode?: Mode })[] = [...geometryInputs]
   if (name === 'scene') {
-    features.push('SURFACE_LAYERS', 'WEATHERING', 'VERTEX_MASK')
+    inputs.push({ ...bakedSkyInput, mode: 'PHYSICAL' })
+    features.push(bakedSkyInput.feature, 'SURFACE_LAYERS', 'WEATHERING', 'VERTEX_MASK')
     inputs.push(
       { name: 'layerValues', type: 'vec4', length: 6, mode: 'PHYSICAL', feature: 'SURFACE_LAYERS' },
       { name: 'weatherAmounts', type: 'vec3', feature: 'WEATHERING' },

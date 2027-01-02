@@ -125,6 +125,8 @@
   "3d/tests/engine/atmosphere-board.spec.ts / webgpu switches sky, fog and clouds in the courtyard",
   "3d/tests/engine/atmosphere-views-board.spec.ts / webgl2 keeps the yard fog on the monitor and exposes each camera independently",
   "3d/tests/engine/atmosphere-views-board.spec.ts / webgpu keeps the yard fog on the monitor and exposes each camera independently",
+  "3d/tests/engine/baked-sky-board.spec.ts / webgl2 blends sky light on a baked wall in physical, retro and painted lighting",
+  "3d/tests/engine/baked-sky-board.spec.ts / webgpu blends sky light on a baked wall in physical, retro and painted lighting",
   "3d/tests/engine/decals-board.spec.ts / webgl2 painted projects, fades and clears runtime decals",
   "3d/tests/engine/decals-board.spec.ts / webgl2 physical projects, fades and clears runtime decals",
   "3d/tests/engine/decals-board.spec.ts / webgl2 retro projects, fades and clears runtime decals",

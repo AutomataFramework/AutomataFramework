@@ -172,6 +172,10 @@
 
 <!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
 
+### Baked sky light
+
+- Modern and Vintage now light baked rooms with the current atmosphere. Blending skies changes the colour of exposed surfaces without rebuilding the lightmaps.
+
 ### Lightmap filtering
 
 - Set `lightmapFilter` to `bicubic` at Medium or above to smooth baked shadows in physical, retro and painted lighting. All presets default to `bilinear`. Both filters read the same baked files.

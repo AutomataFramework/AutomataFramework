@@ -1,4 +1,5 @@
 import { drawDecals } from '../../decals/draw.ts'
+import { bakedSkyColours } from '../../render-graph/surfaces/baked-sky.ts'
 import { lampBindings } from '../../physical/lights/area/bindings.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
@@ -82,7 +83,7 @@ export function physicalStages(
   const { width, height } = owner.targets
   const { cache, figure, surfaces: commands, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
   const meshes = commands(!!volume)
-  const { hdr, shadowCascades } = passes
+  const { hdr, shadowCascades, antiAliasing, ambientOcclusion } = passes
   const lighting = lights3D(passes, settings)
   const extra = linearForward(passes)
   const { sky, scattering, refreshSky, destroy } = environmentSky(
@@ -99,16 +100,18 @@ export function physicalStages(
   const history = poseHistory3D()
   let previous: Float32Array | undefined
   let previousSurfaces = new Map<number, number>()
-  let currentSurfaces = passes.antiAliasing === 'temporal' ? new Map<number, number>() : undefined
+  let currentSurfaces = antiAliasing === 'temporal' ? new Map<number, number>() : undefined
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
   let cover: 'snow' | 'wet' | undefined
   let imageLight: ReturnType<typeof environment>
   const lamps = lampBindings(owner, passes, settings)
+  const bakedSky = bakedSkyColours()
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades, passes.materialLobes)
     const { inputs, features } = surface
+    if (current) bakedSky.bind(surface, command.bakedSky, !!volume)
     if (cover) weather.bindShelter(surface, cover === 'snow')
     if (features) lamps.bind(surface.source.features, features, inputs)
     if (command.shader === forward.scene) volume?.bind(features!, inputs)
@@ -139,10 +142,7 @@ export function physicalStages(
     probe,
     screen,
     snapped: !!geometryGrid?.snap,
-    samples:
-      field?.positions3D.length && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
-        ? fogProbes(field)
-        : undefined,
+    samples: passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu' ? fogProbes(field) : undefined,
     tier,
     fog: () => current?.()?.air.fog ?? settings.film?.fog,
     film,
@@ -168,8 +168,7 @@ export function physicalStages(
   }
   const nodes = filmStages(owner, passes, view, library)
   if (passes.decals) drawDecals(owner, nodes, scene, { film })
-  const accumulated =
-    passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
+  const accumulated = antiAliasing === 'temporal' ? 'resolved' : ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
   first.droppedLampPictures = lamps.dropped
   const { update: refresh, destroy: close } = first
@@ -180,6 +179,7 @@ export function physicalStages(
     geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()
+    if (look) bakedSky.update(look.air)
     const next = environment(look?.air.environment)
     cards.begin()
     const seconds = settings.film?.time ?? (frame.photo ? 0 : look?.seconds)

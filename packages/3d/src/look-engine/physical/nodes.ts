@@ -1,4 +1,4 @@
-import { spotPictures } from '../../light/spots/pictures.ts'
+import { lampBindings } from '../../physical/lights/area/bindings.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
@@ -8,7 +8,7 @@ import { environmentSky } from '../../clouds/environment.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
-import { surfaceWeather } from '../../look/weather/uniforms.ts'
+import { weatherSheets } from '../../weather/sheets.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
 import { cascadeOffset, drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
@@ -74,7 +74,6 @@ export function physicalStages(
   screen?: Parameters<typeof filmStages>[2]['screen'],
   geometryGrid?: import('../features/grid.ts').GeometryGrid,
 ) {
-  const weather = surfaceWeather(owner)
   const volume = probeVolume(owner, passes, settings.lightField)
   const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
   const linearSky = passes.hdr || (!screen && passes.volumetricFog === 'froxel')
@@ -103,12 +102,14 @@ export function physicalStages(
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
+  let cover: 'snow' | 'wet' | undefined
   let imageLight: ReturnType<typeof environment>
-  const spots = spotPictures(owner, passes, true)
+  const lamps = lampBindings(owner, passes, settings)
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades, passes.materialLobes)
     const { inputs, features } = surface
-    if (features) spots.bind(surface.source.features, features, inputs)
+    if (cover) weather.bindShelter(surface, cover === 'snow')
+    if (features) lamps.bind(surface.source.features, features, inputs)
     if (command.shader === forward.scene) volume?.bind(features!, inputs)
     bindReflections(surface, imageLight, passes.reflections, settings.lightField, cache.records)
     if (geometryGrid) features?.push(...geometryGrid.flags(surface.source.features))
@@ -131,6 +132,7 @@ export function physicalStages(
   const pool = meshPool(transparent)
   const late = new Scene()
   const cards = meshPool(late)
+  const weather = weatherSheets(owner, scene?.meshes ?? [], settings, cache, cards)
   const clear: [number, number, number, number] = [0, 0, 0, 1]
   const view: Parameters<typeof filmStages>[2] = {
     probe,
@@ -167,7 +169,7 @@ export function physicalStages(
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
-  first.droppedLampPictures = spots.dropped
+  first.droppedLampPictures = lamps.dropped
   const refresh = first.update
   const close = first.destroy
   first.update = (frame) => {
@@ -179,16 +181,16 @@ export function physicalStages(
     film.set(values)
     const look = current?.()
     const next = environment(look?.air.environment)
-    if (spots.update(settings.points) || next !== imageLight) {
+    cards.begin()
+    const seconds = settings.film?.time ?? (frame.photo ? 0 : look?.seconds)
+    const growth = frame.photo ? look?.still : look?.grown
+    const { snow, wet } = weather.update(frame, look?.air, seconds, growth, look?.lessMotion)
+    const active = snow ? 'snow' : wet ? 'wet' : undefined
+    if (lamps.update() || next !== imageLight || active !== cover) {
+      cover = active
       imageLight = next
       built.length = 0
     }
-    weather(
-      look?.air,
-      settings.film?.time ?? (frame.photo ? 0 : look?.seconds),
-      frame.photo ? look?.still : look?.grown,
-      look?.lessMotion,
-    )
     // A new run can reuse the graph after the owner has discarded its previous pictures.
     if (accumulated && !owner.targets.previous(accumulated)) {
       film[filmOffset.hasPreviousFrame] = 0
@@ -214,7 +216,6 @@ export function physicalStages(
     const remember = history()
     cache.begin()
     pool.begin()
-    cards.begin()
     surfaces.length = 0
     const transform = clipTransform(projection, owner.renderer.coordinateSystem)
     function submit(command: Command3D, prepared?: Surface, after = false, faded = false) {
@@ -305,9 +306,10 @@ export function physicalStages(
     volume?.destroy()
     previousSurfaces.clear()
     currentSurfaces?.clear()
+    weather.destroy()
     cards.destroy()
     pool.destroy()
-    spots.destroy()
+    lamps.destroy()
     close?.()
     destroy()
     if (!assets) cache.destroy()

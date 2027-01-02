@@ -14,3 +14,5 @@ The [M4B.0a baseline](m4b-0-baseline.md) gives the matching viewport limits, tar
 Keep scattering, froxel fog, cloud layers and weather opt-in. Count shared atmosphere work once per submitting node.
 
 At `M4B.1f`, add the phase 2 station to `/modern/` and repeat the four-tier walkthrough at all five viewports. Compare each existing view with its own baseline before evaluating the new station. Report any overrun. Physical reference phone and tablet measurements and the owner's approval remain owed at the stop.
+
+The [M4B.1f measurements](m4b-1-weather.md) record the Day and Station 2 results, overruns and remaining reference checks. The gate remains open.

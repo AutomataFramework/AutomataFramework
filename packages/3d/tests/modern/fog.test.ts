@@ -83,7 +83,7 @@ test('a fixed grid releases every tracked half-float volume when its graph ends'
     return result
   }
   const grid = fogGrid({ texture } as RenderOwner, 'medium', false)
-  expect(held.size).toBe(4)
+  expect(held.size).toBe(3)
   for (const picture of held) {
     expect(picture.texture.image).toMatchObject(gridSize('medium'))
     expect(picture.bytes).toBe(80 * 45 * 32 * 8)

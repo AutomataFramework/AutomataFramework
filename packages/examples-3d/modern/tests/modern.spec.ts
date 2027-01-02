@@ -321,15 +321,17 @@ for (const backend of ['webgl2', 'webgpu'])
 
     expect(first.format).toBe(backend === 'webgpu' ? 'rgba16float' : 'rgba8unorm')
     expect(Math.min(first.count, first.wall)).toBeGreaterThan(20)
-    await button('Walk').tap()
-    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
+    async function walkTo(progress: 0 | 1) {
+      await button('Walk').tap()
+      await page.waitForFunction((end) => (globalThis as Browser)['__automata'].state().game.progress === end, progress)
+    }
+    await walkTo(1)
     const dark = await sample()
 
     expect(dark.mean).toBeLessThan(first.mean)
     if (info.project.name === 'computer') {
       expect(await lantern(page)).toBeGreaterThan(50)
-      await button('Walk').tap()
-      await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 0)
+      await walkTo(0)
       await terrace(page)
     }
     if (info.project.name === 'computer') {
@@ -370,8 +372,8 @@ for (const backend of ['webgl2', 'webgpu'])
         })
       const day = await terraceSample()
       expect(day.turquoise).toBeGreaterThan(100)
-      async function changeMood(mood: string) {
-        await button('Mood').tap()
+      async function changeMood(mood: string, action = 'Mood') {
+        await button(action).tap()
         await expect
           .poll(() => page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.look3D().atmosphere))
           .toBe(mood)
@@ -399,7 +401,11 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(night.chest).toBeGreaterThan(0.2 * night.floor)
       await changeMood('rain')
       await changeMood('fog')
-      await changeMood('day')
+      await changeMood('snowfall')
+      await changeMood('day', 'Walk')
+      await expect(page.getByRole('group', { name: 'View: Bay', exact: true })).toBeVisible()
+      await walkTo(1)
+      await walkTo(0)
       expect((await terraceSample()).bytes).toBe(day.bytes)
     }
     await button('Splat').tap()
@@ -742,5 +748,52 @@ test('one engine opens directly with cross-preset switches', async ({ page }, in
   await expect.poll(read, { timeout: 60000 }).toMatchObject({ preset: 'modern', lighting: 'physical', vertexSnap: 120 })
   expect((await read()).filters).toContainEqual(expect.objectContaining({ name: 'paletteSnap', on: true }))
   await page.screenshot({ path: info.outputPath('one-engine-direct.png') })
+  expect(errors).toEqual([])
+})
+
+test('Station 2 switches the weather layers and returns to the bay', async ({ page }, info) => {
+  await paceFrames(page)
+  const folder = info.outputPath('modern')
+  await buildModern(folder)
+  await routeGallery(page, folder, 'webgl2')
+  await page.setViewportSize({ width: 844, height: 390 })
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('http://localhost/modern/?station=weather')
+  await page.getByRole('button', { name: /to try/ }).tap({ timeout: 120000 })
+  await chooseGalleryLanguage(page)
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).tap({ timeout: 60000 })
+  const group = (name: string) => expect(page.getByRole('group', { name, exact: true })).toBeVisible({ timeout: 60000 })
+  await tap('Start')
+  await group('View: 2 \u00b7 Weather')
+  await page.waitForFunction(
+    () =>
+      (globalThis as Browser)['__automata3D'].stage.trace3D().some((row) => row.node === 'late-cards' && row.draws > 0),
+    undefined,
+    { timeout: 60000 },
+  )
+  await page.screenshot({ path: info.outputPath('weather.png'), timeout: 60000 })
+  for (const key of [
+    'Sky',
+    'Fog',
+    'Clouds',
+    'Rain',
+    'Wet ground',
+    'Snow cover',
+    'Glints & halo',
+    'Spindrift',
+    'Sheets',
+  ]) {
+    // oxlint-disable-next-line no-await-in-loop -- Each input acts on the current layer.
+    await group('Mood: ' + key)
+    // oxlint-disable-next-line no-await-in-loop -- Switch the selected layer before advancing.
+    await tap('Splat')
+    // oxlint-disable-next-line no-await-in-loop -- Read the new state before advancing.
+    await group('Splat: ' + (key === 'Rain' ? 'On' : 'Off'))
+    // oxlint-disable-next-line no-await-in-loop -- Advance one switch at a time.
+    await tap('Mood')
+  }
+  await tap('Walk')
+  await group('View: Bay')
   expect(errors).toEqual([])
 })

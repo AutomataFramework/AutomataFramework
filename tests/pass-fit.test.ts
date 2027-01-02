@@ -19,6 +19,29 @@ const webgl2: GpuInfo = {
   features: new Set(),
 }
 
+test('rectangle lights default off, respect tier caps and need nine spare texture units', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    const areaLights = { low: 0, medium: 0, high: 2, ultra: 8 }[tier]
+    expect(schema.parse({}).areaLights).toBe(0)
+    expect(qualityPresets[tier].areaLights).toBe(0)
+    expect(schema.safeParse({ areaLights }).success).toBe(true)
+    expect(schema.safeParse({ areaLights: areaLights + 1 }).success).toBe(false)
+  }
+  const plain = passNotes3D({ ...modern, lighting: 'plain' }, { ...qualityPresets.high, areaLights: 2 })
+  expect(plain.unread).toContain('areaLights')
+  expect(plain.omitted.areaLights?.node).toBe('areaLights')
+  for (const gpu of [webgpu, webgl2]) {
+    const fit = (spareTextureUnits: number) => {
+      const limits = { ...gpu.limits, spareTextureUnits }
+      return createLook(modern).fit({ ...gpu, limits }, { ...qualityPresets.high, areaLights: 2 })
+    }
+    expect(fit(9).passes.areaLights).toBe(2)
+    expect(fit(8).passes.areaLights).toBe(0)
+    expect(fit(8).lowered).toContainEqual(expect.objectContaining({ pass: 'areaLights', from: 2, to: 0 }))
+  }
+})
+
 test('motion blur requires a floating-point velocity target and keeps the authored tier limit', () => {
   const maximum = { low: 'off', medium: 'off', high: 'photo', ultra: 'always' } as const
   for (const [tier, schema] of Object.entries(passes.unwrap().shape)) {
@@ -39,7 +62,7 @@ test('a second view reports its own motion reduction without changing the main v
   main.setLook3D({ passes: { ...modern.passes, ultra: { ...modern.passes.ultra, motionBlur: 'always' } } })
   main.frame('low', true)
   const second = { ...main, ...main.forView(undefined, 'ultra', []) }
-  const notes = (view: typeof main) => frameNotes(view.look3D(), view, view.quality(), false, false).omitted
+  const notes = (view: typeof main) => frameNotes(view.look3D(), view, view.quality(), false).omitted
   expect(notes(second).motionBlur?.reason).toMatch(/less motion/i)
   expect(notes(main).motionBlur).toBeUndefined()
 })
@@ -94,6 +117,21 @@ test('GPU culling requires Medium, compute and indirect instance offsets', () =>
   }
 })
 
+test('depth of field defaults off and limits continuous focus to ultra', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).depthOfField).toBe('off')
+    expect(schema.safeParse({ depthOfField: 'photo' }).success).toBe(tier !== 'low')
+    expect(schema.safeParse({ depthOfField: 'always' }).success).toBe(tier === 'ultra')
+  }
+  const request = { ...qualityPresets.ultra, depthOfField: 'always' as const }
+  const look = createLook(modern)
+  expect(look.fit(webgpu, request).passes.depthOfField).toBe('always')
+  expect(look.fit(webgl2, request).lowered).toContainEqual(
+    expect.objectContaining({ pass: 'depthOfField', from: 'always', to: 'off' }),
+  )
+})
+
 test('screen reflections need float targets, while the other choices remain distinct', () => {
   const capable = { ...webgl2, features: new Set(['EXT_color_buffer_half_float']) }
   for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
@@ -136,6 +174,7 @@ test('a fitted physical sun map keeps local shadows within the WebGL2 light budg
 
 test('each tier has a trace rule for plain and engine and a fit decision for every pass setting', () => {
   const baseline = [
+    'depthOfField',
     'post',
     'fogModel',
     'sunShadow',
@@ -151,6 +190,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'clouds',
     'motionBlur',
     'lightCookies',
+    'areaLights',
     'globalLight',
     'gpuParticles',
     'reflections',
@@ -194,6 +234,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'detailLevels',
     'gpuCulling',
     'lightCookies',
+    'areaLights',
     'gpuParticles',
     'grassBlades',
     'lightmapFilter',

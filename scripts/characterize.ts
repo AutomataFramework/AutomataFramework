@@ -7,6 +7,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const area = (line: string) => line.includes(' | AREA_LIGHTS | ')
 const lightingUpgrades = (line: string) =>
   / \| (SPOT_CONES|LAMP_PICTURES|SOFT_SUN|CAPSULES|bone and contact occlusion|planar mirror) \| /.test(line)
 const overlay = (line: string) => line.includes(' | PASS_COLOUR | ')
@@ -138,15 +139,18 @@ if (mode === '--planar' && output) {
       const { chromium, states, findings, frames, shaders: compiled } = await measure(directory, false)
       check('shaders-m4b-4d', compiled.filter(surfaceFinish))
       check('shaders-m4b-4c', compiled.filter(surfaceDetail))
+      check('shaders-m4b-5b', compiled.filter(area))
       check('shaders-m4b-5', compiled.filter(lightingUpgrades))
       const programs = compiled.filter(
-        (line) => !lightingUpgrades(line) && !surfaceDetail(line) && !surfaceFinish(line),
+        (line) => !area(line) && !lightingUpgrades(line) && !surfaceDetail(line) && !surfaceFinish(line),
       )
       check('shaders-m4b-4', programs.filter(overlay))
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
       const volumes = effects.filter((line) => line.includes(' | light volume '))
       check('shaders-m4b-7', [...volumes, ...programs.filter(particle)])
-      check('shaders-m4b-6', programs.filter(lens))
+      const camera: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-6.snap'), 'utf8'))
+      const focus = camera.filter((line) => line.includes(' | depth-of-field | '))
+      check('shaders-m4b-6', [...programs.filter(lens), ...focus])
       check('shaders-m4b-3', programs.filter(geometryProgram))
       const existing = programs.filter(
         (line) => !geometryProgram(line) && !particle(line) && !overlay(line) && !lens(line),

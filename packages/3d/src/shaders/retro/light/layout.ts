@@ -12,7 +12,7 @@ export const atmosphereOffset = {
   eye: atmosphereRows.eye.x,
 } as const
 
-export const environmentHeader = uniformRow(1)
+export { environmentHeader } from '../../shared/shelter/roof.ts'
 export { retroPointLimit } from '../../shared/lamps.ts'
 export const pointStride = lampRows * floatsPerRow
 const lampEnd = retroPointLimit * lampRows

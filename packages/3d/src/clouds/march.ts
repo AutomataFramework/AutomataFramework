@@ -70,10 +70,12 @@ export function volume({ targets }: RenderOwner, noise: TextureNode, origin: Ret
   })()
     .compute(1)
     .setName('cloud-volume')
-  function update(position: Vector3, thickness: number, ultra: boolean, key: string) {
+  function update(position: Vector3, thickness: number, ultra: boolean, key: string, fieldChanged: boolean) {
     const target = get(flip),
       prior = get(!flip)
     const valid = prior === view.value && previous === key
+    const refresh = fieldChanged || !position.equals(origin.value)
+    if (valid && !refresh && !weight.value) return false
     previous = key
     flip = !flip
     output.value = view.value = target
@@ -84,7 +86,8 @@ export function volume({ targets }: RenderOwner, noise: TextureNode, origin: Ret
     depth.value = thickness
     delta.value.subVectors(position, origin.value)
     delta.value.y *= -1
-    weight.value = valid && delta.value.lengthSq() < 0.01 ? 0.8 : 0
+    weight.value = valid && refresh && delta.value.lengthSq() < 0.01 ? 0.8 : 0
+    return true
   }
   return { step, view, update }
 }

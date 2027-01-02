@@ -5,6 +5,7 @@ import type { LoweredPass } from '../look/adapter.ts'
 import { lampRows, pointLimit, retroPointLimit } from '../shaders/shared/lamps.ts'
 import { floatsPerRow } from '../shaders/shared/layout.ts'
 
+export type AreaLight = Extract<Light, { type: 'area' }>
 type LampPower = { readonly retro: number; readonly physical: number }
 export const lampPower = (lumens: number): LampPower => ({ retro: lumens / 1000, physical: lumens })
 export const lampCapacity = { retro: retroPointLimit, physical: pointLimit } as const
@@ -105,7 +106,8 @@ export function lookLamps(
 ): { lamps: LookLamp[]; lowered?: LoweredPass } {
   const { lighting, limit, focus, time, lessMotion } = frame
   const local = [...owned]
-  for (const light of lights) if (light.type !== 'sun') local.push(localLamp(light))
+  for (const light of lights)
+    if (light.type !== 'sun' && (light.type !== 'area' || lighting === 'retro')) local.push(localLamp(light))
   // Negative strip indices mark the stage's already ranked prefix. Ordinary card lamps still rank by distance.
   const cards =
     cardLamps[0] && cardLamps[0].reserved[0] < 0 ? cardLamps.map((lamp) => ({ lamp })) : rank(cardLamps, focus)
@@ -155,6 +157,8 @@ export function lampFrame(lighting: Frame['lighting']) {
     ) {
       const result = lookLamps(lights, cards, { lighting, limit, focus: this.focus, time, lessMotion }, owned)
       this.lowered = result.lowered ? [result.lowered] : []
+      if (lighting === 'retro' && lights.some((light) => light.type === 'area'))
+        this.lowered.push({ pass: 'areaLights', from: 'area', to: 'point', reason: 'area lowered' })
       return result.lamps
     },
   }

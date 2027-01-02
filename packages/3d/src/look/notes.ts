@@ -10,23 +10,23 @@ export function frameNotes(
   look: LookSettings,
   selection: { passes(): PassSettings; lowered(): Reductions },
   level: keyof typeof qualityPresets,
-  photo: boolean,
   dropped: boolean,
 ) {
-  return passNotes3D(look, selection.passes(), qualityPresets[level], photo, dropped, selection.lowered())
+  return passNotes3D(look, selection.passes(), qualityPresets[level], dropped, selection.lowered())
 }
 
 export function passNotes3D(
   look: LookSettings,
   passes: PassSettings,
   defaults?: PassSettings,
-  photo = false,
   droppedPasses = false,
   lowered: Reductions = [],
 ) {
   const column = look.lighting === 'plain' ? 'plain' : 'engine'
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
+  if (column === 'plain' && passes.areaLights)
+    omitted.areaLights = { node: 'areaLights', reason: 'Plain omits area lights.' }
   if (passes.materialLobes && look.lighting !== 'physical') {
     unread.push('materialLobes')
     for (const node of lobeNames) omitted[node] = { node, reason: 'Requires physical lighting.' }
@@ -35,7 +35,6 @@ export function passNotes3D(
     omitted.materialPasses = { node: 'materialPasses', reason: 'Material link exceeds the pass or draw limit.' }
   const motion = lowered.find(({ pass }) => pass === 'motionBlur')
   if (motion) omitted.motionBlur = { node: 'motion-blur', reason: motion.reason }
-  if (photo) omitted.focus = { node: 'focus', reason: 'Depth of field arrives in M4B.6.' }
   for (const key of Object.keys(traceTable) as Setting[]) {
     if (!Object.hasOwn(passes, key) && !Object.hasOwn(look, key)) continue
     const rule = traceTable[key][column]

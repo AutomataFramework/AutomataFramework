@@ -20,7 +20,8 @@ export function cloudMap(owner: RenderOwner) {
   function update(air: Atmosphere | undefined, sun: { x: number; y: number; z: number }, seconds = 0) {
     const { cover, base, thickness, density, shadow } = air?.clouds ?? fair
     const key = [cover, density, shadow].join()
-    if (key !== previous) {
+    const changed = key !== previous
+    if (changed) {
       previous = key
       for (let i = 0; i < bytes.length; i += 4) {
         const fraction = clamp((bytes[i]! / 255 + cover - 0.87) * 4)
@@ -38,7 +39,7 @@ export function cloudMap(owner: RenderOwner) {
     const dx = (scale * sun.x) / Math.max(0.05, sun.y),
       dz = (scale * sun.z) / Math.max(0.05, sun.y)
     matrix.value.set(scale, -dx, 0, x + base * dx, 0, -dz, scale, z + base * dz, 0, 0, 1, 0, 0, 0, 0, 1)
-    return { x, z, scale, base, thickness, cover, density }
+    return { x, z, scale, base, thickness, cover, density, changed }
   }
   return { map, bytes, update, destroy: () => map.destroy() }
 }

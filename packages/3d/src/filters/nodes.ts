@@ -22,6 +22,7 @@ export function screenFilters(
   photo?: ReturnType<typeof photoFilter>,
   stock?: ScreenFilter,
   grade?: { strongDeband?: boolean },
+  scene: readonly RenderNode[] = [],
 ) {
   const { targets } = owner
   const steps = filterSteps(filters, entries)
@@ -31,28 +32,28 @@ export function screenFilters(
         step.filter = stock
   if (photo) steps.splice(steps.findLastIndex(({ filter }) => filter.space === 'scene') + 1, 0, photo.step)
   let enlarged = false
-  const nodes = lensNodes(targets, passes, grade)
-  let output = nodes.at(-1)?.name ?? 'screen'
+  const { nodes, source: first, current: lensOutput } = lensNodes(owner, passes, scene, grade)
+  let output = first
   let original: string | undefined
   let photoFrame = false
   const current = (name: string, takingPhoto: boolean) =>
-    name === 'photo' && original && (!takingPhoto || !photo?.active()) ? original : name
+    lensOutput(name === 'photo' && original && (!takingPhoto || !photo?.active()) ? original : name)
+  const access = () => ({ ...filterAccess(player), paletteTable: passes.paletteTable })
   for (const item of steps) {
     const source = output
     const appended = item === photo?.step
     if (appended) original = source
     const name = (output = appended ? 'photo' : 'filter:' + item.id)
-    const access = { ...filterAccess(player), paletteTable: passes.paletteTable }
-    const step = filterStep(item, owner.globalUniforms.node, access)
+    const initial = access()
+    const step = filterStep(item, owner.globalUniforms.node, initial)
     let table: ReturnType<typeof paletteTable> | undefined
     // Later scene filters must preserve the enlarged picture.
     if (item.filter.name === 'pixel') enlarged = true
-    const size = appended
+    const { width, height } = appended
       ? targets.get(source).description
       : enlarged || item.filter.space === 'display'
         ? owner.renderer.domElement
         : targets
-    const { width, height } = size
     targets.add(name, { size: { width, height }, format: 'rgba8unorm', history: step.history, frame: frameNumber })
     const node: RenderNode = {
       name,
@@ -61,7 +62,7 @@ export function screenFilters(
       build() {
         if (appended) {
           const frame = { width, height, tick: 0, tickProgress: 0, milliseconds: 0 }
-          step.update(targets.get(source), undefined, frame, access)
+          step.update(targets.get(source), undefined, frame, initial)
         }
         if (step.features.includes('TABLE') && step.bindTable) {
           table ??= paletteTable(owner, item)
@@ -76,8 +77,7 @@ export function screenFilters(
       update(frame) {
         const sourceFrame = targets.get(current(source, frame.photo))
         const history = step.history ? targets.previous(name) : undefined
-        const permissions = { ...filterAccess(player), paletteTable: passes.paletteTable }
-        step.update(sourceFrame, history, { ...frame, width, height }, permissions)
+        step.update(sourceFrame, history, { ...frame, width, height }, access())
       },
     }
     if (appended)

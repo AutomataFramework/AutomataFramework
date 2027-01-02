@@ -6,6 +6,7 @@ import type { LocalFog } from '../fog-volumes/node.ts'
 import { densityAt, blendFog, volumeAt, volumeMask } from '../shaders/fog/sample.ts'
 import type { FogLighting } from './grid/lighting.ts'
 import { sunVisibility } from '../shaders/shared/shadows/visibility.ts'
+import { blend } from './grid/integrate.ts'
 import type { Grid } from './grid/grid.ts'
 
 export function inject(
@@ -32,7 +33,7 @@ export function inject(
   )
   return Fn(() => {
     const noise = cellNoise(float(instanceIndex), grid.frame)
-    const { ray, point, pixel } = grid.cell(noise.mul(0.5).add(0.25))
+    const { ray, point, pixel, centre } = grid.cell(noise.mul(0.5).add(0.25))
     const density = densityAt(medium.x, medium.y, medium.z, point.y).min(65000)
     const local = volumes && vec4(light.rgb, density).toVar()
     if (volumes && local) {
@@ -82,7 +83,8 @@ export function inject(
       })
     })
     const colour = (local?.rgb ?? light.rgb).mul(mix(vec3(1), illumination, light.w))
-    storageTexture3D(grid.injected).store(pixel, vec4(colour.min(65000), local?.w ?? density))
+    const current = vec4(colour.min(65000), local?.w ?? density)
+    storageTexture3D(grid.blended).store(pixel, blend(grid, centre, current))
   })()
     .compute(grid.count)
     .setName('fog inject')

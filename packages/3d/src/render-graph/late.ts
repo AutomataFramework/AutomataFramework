@@ -7,6 +7,8 @@ export type LateLayer = CardLayer & { active(frame: FrameView3D): boolean }
 export const lateLayers = attachment<Pick<RenderNode, 'name'>, LateLayer>()
 export const lateState = { blend: 'over', depth: { test: true, write: false } } as const
 export const noLateDraw = 'no late draw'
+const cardPass = Symbol('late cards')
+export const isLate = (node: object) => cardPass in node
 export const hasLate = (frame: FrameView3D) => !!frame.draws.late?.some((group) => group.draws.length)
 
 export function lateCards(
@@ -17,12 +19,14 @@ export function lateCards(
   viewport?: ScenePass['viewport'],
 ): RenderNode {
   const name = 'late-cards'
-  return {
+  const node: RenderNode & { [cardPass]: true } = {
     name,
     after: [after],
     reads: ['depth'],
     writes: [colour],
-    when: hasLate,
+    [cardPass]: true,
+    // Emitters submit directly to the card scene during the forward pass.
+    when: (frame) => !!scene?.children.length || hasLate(frame),
     build(context) {
       const pass: ScenePass & { layer?: CardLayer } = {
         name,
@@ -35,4 +39,5 @@ export function lateCards(
       return context.scene(pass)
     },
   }
+  return node
 }

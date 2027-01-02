@@ -30,7 +30,7 @@ for (const api of ['webgpu', 'webgl2'] as const) {
       expect(closed, look).toEqual(normal)
       expect(photos, look).toHaveLength(6)
       for (const [index, photo] of [...photos, brighter, darker].entries())
-        expect(photo, look).toEqual({ ...normal, skipped: index === 0, focus: 'Depth of field arrives in M4B.6.' })
+        expect(photo, look).toEqual({ ...normal, skipped: index === 0 })
     }
   })
 }

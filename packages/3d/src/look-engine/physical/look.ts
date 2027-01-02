@@ -5,7 +5,7 @@ import type { PhysicalSettings } from '../surface/settings.ts'
 export type PhysicalLookOptions = Partial<
   Omit<
     PhysicalSettings,
-    'resolutionScale' | 'shadowCascades' | 'textureFilter' | 'film' | 'passes' | 'gridLines' | 'splatSky'
+    'resolutionScale' | 'shadowCascades' | 'textureFilter' | 'film' | 'passes' | 'gridLines' | 'splatSky' | 'areas'
   >
 > & {
   film?: Pick<NonNullable<PhysicalSettings['film']>, 'time' | 'manualEV100'>

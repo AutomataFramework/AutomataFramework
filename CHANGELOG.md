@@ -7,7 +7,35 @@
 - Use the skin and eyes presets on mesh or splat figures. Try both in `/modern/?station=world` and press Walk to break the gate.
 - Call `syncRagdollFigure` from `@automataframework/worlds/play` each tick to follow a procedural ragdoll. Its initial pose and impulse apply once. The offset places the figure relative to the first body.
 
-<!-- Public API: 4f6d3527c16e01a2fbfc04d0943014d4638837bf21c161cf31fd4ce4597846cb -->
+<!-- Public API: 97b6125d3a7ed7529a869e7989d88a3d64a34157ec5617951acccedb676f5ca3 -->
+
+### Weather and snow
+
+- Set `atmosphere3D.snow` to cover exposed surfaces. Set `wetness` to control puddles independently of rain. Existing atmospheres keep their rain response.
+- Use `createLook` with `weatherLayers` to isolate rain, wetness, snow buildup, crystals, spindrift and falling sheets. Try the controls at `/modern/?station=weather`.
+
+<!-- Public API: 2b38ca143a2fab60c2eda1a1a63bb8fb672e8607793df8a9ab12e65609ae3a7c -->
+
+### Offline light baking
+
+- Use `keepBake` from `@automataframework/world-builder` to retain a replayable light job. An alternate `LightBaker` can supply a version and settings to `lightHash` and receive the resulting hash on `LightBakeJob`. TypeScript remains the default.
+- Pass the result of `createRustBaker()` from `@automataframework/rust-baker` to trace lightmaps and probes with multiple workers and optional material colour bounce.
+
+<!-- Public API: ac18c4fa3aa7538afc56b83fc0e40a6ba150a808d29608557830f89f035de17c -->
+
+### Depth of field
+
+- Set `depthOfField` to `photo` from Medium quality for photos and cutscenes, or `always` on Ultra for gameplay. All presets default to `off`.
+- Set the focus distance in metres and the strength from zero to one. A wider aperture blurs more of the foreground and background.
+
+<!-- Public API: 6d7f35e5b90d8e94fd42dd149d94c020916dc3d31cc82edf21c2337057f6afec -->
+
+### Rectangle lights and sky portals
+
+- Set `width` and `height` on an `area` light and enable `areaLights` at High or Ultra for rectangular reflections. Existing looks keep the pass off. Vintage uses a point at the centre.
+- Add `lightPortal3D` with a `size2D` to guide baked sky rays through an opening. Scenes without portals keep their baked bytes.
+
+<!-- Public API: a163d2d650bceead0e4279fe3c918a223c48194384a6035a54b56ce0a7a28f55 -->
 
 ### Material layers, weathering and physical finishes
 

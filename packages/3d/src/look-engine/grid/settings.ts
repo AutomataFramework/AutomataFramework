@@ -20,11 +20,8 @@ export type Sun = {
 /** Configures the vintage renderer's lights and display. */
 export type RetroSettings = {
   doors?: () => readonly { min3D: Vector3D; max3D: Vector3D }[]
-  sectors?: readonly {
-    use: 'interior' | 'roofed' | 'outside'
-    loop2D: readonly (readonly [number, number])[]
-    ceiling: number
-  }[]
+  sectors?: import('../../look/weather/layers.ts').Sectors
+  weatherLayers?: import('../../look/weather/layers.ts').WeatherLayers
   grade?: import('@automataframework/core').GradeSettings
   textureFilter?: 'nearest' | 'bilinear'
   /** Replace alpha blending of camera fades with ordered coverage in colour, depth and owner. */

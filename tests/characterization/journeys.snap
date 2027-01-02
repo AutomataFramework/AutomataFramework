@@ -615,6 +615,8 @@
   "examples-3d/modern/tests/modern.spec.ts / RST-87 compare a probe-lit box with the lightmapped terrace at four stations webgpu 3",
   "examples-3d/modern/tests/modern.spec.ts / Station 2 switches the weather layers and returns to the bay",
   "examples-3d/modern/tests/modern.spec.ts / one engine opens directly with cross-preset switches",
+  "examples-3d/modern/tests/phase4-station4-board.spec.ts / webgl2 Station 4 compares detail and culling on the same garden walk",
+  "examples-3d/modern/tests/phase4-station4-board.spec.ts / webgpu Station 4 compares detail and culling on the same garden walk",
   "examples-3d/modern/tests/switch.spec.ts / RST-46 and RST-47 switch a running example by touch and keyboard in camera on webgl2",
   "examples-3d/modern/tests/switch.spec.ts / RST-46 and RST-47 switch a running example by touch and keyboard in camera on webgpu",
   "examples-3d/modern/tests/switch.spec.ts / RST-46 and RST-47 switch a running example by touch and keyboard in capsule on webgl2",

@@ -104,12 +104,15 @@ function depthOfField(
     const behind = background.a.greaterThan(0).select(average(background), centre.rgb)
     // A single partial tap must not replace a sharp silhouette with its background.
     const resolved = smoothstep(1, 2, focus.negate())
-    const base = mix(centre.rgb, behind, blur(focus).add(resolved))
-    // Only a resolved foreground disc can fill its own footprint. Keep at least one tap of support.
-    const area = mix(float(taps), background.a.add(foreground.a), resolved)
-    const alpha = foreground.a.div(area.max(1)).saturate()
+    const foregroundColour = average(foreground)
+    const unresolved = mix(mix(centre.rgb, behind, blur(focus)), foregroundColour, foreground.a.div(taps).saturate())
+    const resolvedColour = mix(
+      behind,
+      foregroundColour,
+      foreground.a.div(background.a.add(foreground.a).max(1)).saturate(),
+    )
     // A rounded average of identical taps can change a neighbouring pixel during sharpening.
-    return varies.select(vec4(mix(base, average(foreground), alpha), centre.a), centre)
+    return varies.select(vec4(mix(unresolved, resolvedColour, resolved), centre.a), centre)
   }
 
   const node: RenderNode = {

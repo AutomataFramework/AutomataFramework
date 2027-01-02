@@ -15,7 +15,9 @@ test('Station 8 supplies the exact gate shards from its own scene without changi
     const shards = readFileSync(file('built/world-station/shards.gate.bin'))
     const manifest = JSON.parse(readFileSync(file('automata.json'), 'utf8'))
     // The baker resolves a single scene against a single plan. Select the station in this copy only.
-    manifest.content = manifest.content.filter(({ id }: { id: string }) => id !== 'stage')
+    manifest.content = manifest.content.filter(
+      ({ kind, id }: { kind: string; id: string }) => kind !== 'scene3D' || id === 'world-station',
+    )
     writeFileSync(file('automata.json'), JSON.stringify(manifest))
     const result = buildEnvironment(cwd, 'hall', coarseBakeProfile)
     expect(result.ok).toBe(true)

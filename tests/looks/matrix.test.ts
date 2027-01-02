@@ -12,6 +12,7 @@ import * as physical from '../../packages/3d/src/look-engine/physical/nodes.ts'
 import { createRenderGraph3D } from '../../packages/3d/src/render-graph/execution/graph.ts'
 
 const switches = {
+  lightShafts: ['off', 'screen'],
   motionBlur: ['off', 'photo', 'always'],
   globalLight: ['baked', 'probes', 'screen'],
   gpuCulling: [false, true],
@@ -137,6 +138,15 @@ for (const api of ['webgpu', 'webgl2'] as const)
             const graph = createRenderGraph3D(owner, nodes)
             try {
               expect(graph.names).toHaveLength(nodes.length)
+              if (key === 'lightShafts') {
+                const shafts = nodes.filter((node) => node.name === 'light-shafts')
+                expect(shafts).toHaveLength(value === 'screen' ? 1 : 0)
+                expect(nodes.some((node) => node.writes.includes('shafts'))).toBe(value === 'screen')
+                if (shafts.length) {
+                  expect(shafts[0]!.reads).toContain(lighting === 'physical' ? 'shadows' : 'shadow')
+                  expect(owner.targets.get('shafts').description).toMatchObject({ width: 32, height: 32 })
+                }
+              }
               if (key === 'motionBlur') {
                 const active = passes.motionBlur !== 'off'
                 const motion = nodes.find((node) => node.name === 'motion-blur')

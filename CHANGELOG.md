@@ -8,6 +8,13 @@
 
 <!-- Public API: 2bab9bdef40d7c54c4577f1eb545908bbd28a04d3e61d638db67e0b52b325001 -->
 
+### Screen light shafts
+
+- Set `lightShafts` to `screen` at Medium or above. Every preset defaults to `off`. Froxel fog already scatters sunlight and skips this pass.
+- Open `/modern/?station=lighting` to see the hall with window portals, a masked spot, a panel light, shadows and flat reflections. Append `&shafts=off` to compare.
+
+<!-- Public API: 2bab9bdef40d7c54c4577f1eb545908bbd28a04d3e61d638db67e0b52b325001 -->
+
 ### Runtime surface marks
 
 - Set `decals` on a look to reserve a fixed number of marks. Place and clear them with `addDecal3D` and `clearDecals3D`. Every preset leaves marks off. Try `/modern/?station=materials` for the material gallery.

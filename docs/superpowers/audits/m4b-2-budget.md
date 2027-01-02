@@ -56,6 +56,55 @@ The build, lint, unused code, type, line budget and focused unit checks passed. 
 
 The global light board matched 42 of 48 M4B.2e records. Restoring bounce, hemisphere light and the metallic reflection scale changed the two physical probe views on each renderer. The two WebGL2 screen views also changed because they fall back to probes. The earlier records remain intact. Both projections kept leakage below 0.031%, and the probe pivots matched the lit and dark samples exactly.
 
+## Apple M1 walkthrough
+
+### Full Phase 3 run at `ef780d15`
+
+On macOS with Apple M1 Metal, 129/129 browser tests and 131/131 focused unit tests passed with zero retries. All 32 RST-87 values were below 10%. All 80 native releases reached zero tracked buffer and texture bytes. Returning to the Bay added 36 texture bytes before release.
+
+All 753 PNGs were opaque and had zero magenta pixels. Two decoders produced matching SHA-256 hashes for every image. All 1,559 manifest checksums matched.
+
+Each row covers four tiers at five viewports. The last column counts tier overruns by metric. A view can exceed more than one limit.
+
+| View | Above viewport ceiling | Above tier ceiling | Tier overruns |
+| --- | ---: | ---: | --- |
+| Day at baseline sizes | 19/20 | 10/20 | 8 CPU, 2 GPU |
+| Day with touch | 20/20 | 11/20 | 7 CPU, 3 GPU, 4 memory |
+| Station 3 Day | 15/20 | 13/20 | 13 GPU, 5 passes, 10 compute groups |
+| Station 3 Dusk | 15/20 | 13/20 | 13 GPU, 5 passes, 10 compute groups |
+| Station 3 Night | 16/20 | 13/20 | 12 GPU, 5 passes, 10 compute groups |
+| Station 3 Off | 9/20 | 2/20 | 2 GPU |
+
+### Second run at `5ed5ebf8`
+
+On macOS 27.0.1 with Apple M1 Metal, 12/12 browser tests and 169/169 focused unit tests passed. The run verified 234/234 PNGs and 500/500 checksums. All 27 releases were clean.
+
+The Modern High Day front wall (owner 4) recovered at all three sizes. Maximum global light leakage was 0.03065% against a 0.5% limit.
+
+| Viewport | Previous wall mean | New wall mean | Share of Off |
+| --- | ---: | ---: | ---: |
+| 1280 ? 720 | 14.27 | 81.75 | 86.43% |
+| 844 ? 390 | 12.83 | 77.20 | 84.42% |
+| 390 ? 844 | 13.56 | 84.39 | 86.80% |
+
+Of 52 views, 21 exceeded a tier ceiling. The counts were 0 CPU, 20 GPU, 0 GPU bytes, 9 full passes, 0 smaller passes and 18 compute groups.
+
+Two initial Vintage captures had size errors in the capture harness. A separate transition journey found dark samples on Vintage High brass (owner 2002). The share with a maximum RGB channel at or below 16 was 42.121% by day, 39.461% at dusk and 54.506% at night, against 0.000% with effects off.
+
+### Third run at `b14f5574`
+
+On macOS 27.0.1 with Apple M1 Metal, 16/16 browser tests and 170/170 focused unit tests passed. The run verified 316/316 PNGs and 450/450 checksums with zero harness errors.
+
+At 360 grid lines, the dark share on Vintage High brass (owner 2002) fell to 0.000% in Off, Day, Dusk and Night. The browser brass mean was 110.99 in WebKit and 110.91 in Chromium. Both had 0.000% of samples with a maximum channel at or below 16.
+
+| Sky | Brass mean RGB | Wall luma |
+| --- | --- | ---: |
+| Day | 188.08 / 102.04 / 44.14 | 91.458 |
+| Dusk | 153.43 / 63.96 / 17.37 | 68.980 |
+| Night | 48.47 / 27.07 / 14.76 | 25.013 |
+
+In Modern High Day, 116 of 811,520 pixels changed by at most one channel level. The wall mean delta was 0.000000.
+
 ## Open gate checks
 
-The captures remain provisional. Repeat the M1 Mac walkthrough at all four tiers and five viewports. Compare every existing view with its own baseline before measuring Station 3 and report any overrun. Record physical phone and tablet measurements. Independent code and visual reviews and owner Gate 1 approval remain open. The hardware budget remains unverified.
+The captures remain provisional. Physical phone and tablet timings, viewport and tier overruns, and Owner Gate 1 visual review remain open. The overruns include GPU time, full passes, compute groups and the four touch views over the memory ceiling. Independent code and visual reviews remain open. The hardware budget has yet to pass.

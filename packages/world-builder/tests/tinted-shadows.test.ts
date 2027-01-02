@@ -13,6 +13,7 @@ import {
   galleryProfile,
   prepareCrate,
   prepareGallery,
+  prepareHall,
 } from '../../../scripts/environment-examples.ts'
 import { bakeOcclusion } from '../src/light/occlusion.ts'
 import { filters } from '../src/light/tint/tint.ts'
@@ -102,6 +103,7 @@ test('absent means equal bytes and stamps for all existing example environments'
       const [name, built, plan] = path.split('/')
       const cwd = join(directory, name!)
       if (name === 'props') prepareCrate(cwd)
+      else if (name === 'modern') prepareHall(project(directory, name))
       else expect(buildEnvironment(project(directory, name!), undefined, coarseBakeProfile).ok, name).toBe(true)
       const prefix = [name, built, plan, ''].join('/')
       const folder = join(cwd, 'public', built!, plan!)

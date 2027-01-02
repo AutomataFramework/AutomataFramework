@@ -1,0 +1,16 @@
+{
+  "lighting": "retro",
+  "mode": "screen",
+  "trace": [
+    {
+      "passes": 1,
+      "skipped": false
+    }
+  ],
+  "passes": ["shadow", "forward", "light-shafts", "late-cards", "screen"],
+  "presented": "9d9f37fc33b65c6717106f1b4c681c0c122e92ae02a953dcfc7da91dd53937ef",
+  "skyColours": 1242,
+  "levels": 200,
+  "mean": 204.75612847222223,
+  "alpha": 255
+}

@@ -16,7 +16,8 @@
         "weather",
         "world",
         "reflections",
-        "geometry"
+        "geometry",
+        "lighting"
       ],
       "shows": "game.station",
       "label": "station",
@@ -76,6 +77,7 @@
         "option_clouds",
         "option_sunShadow",
         "option_localShadows",
+        "option_reflections",
         "option_refraction",
         "option_vertexSnap",
         "option_affineWarp",

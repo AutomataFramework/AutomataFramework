@@ -5,7 +5,13 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { readBuiltScene } from '@automataframework/3d/scene'
 import { bake as fingerprint } from '../../../scripts/characterization/bakes.ts'
-import { coarseBakeProfile, prepareCrate, prepareGallery, prepareInlay } from '../../../scripts/environment-examples.ts'
+import {
+  coarseBakeProfile,
+  prepareCrate,
+  prepareGallery,
+  prepareInlay,
+  prepareHall,
+} from '../../../scripts/environment-examples.ts'
 import inlay from '../../examples-3d/coplanar/public/content/inlay.json' with { type: 'json' }
 import { preparePlacements } from '../src/asset-place/place.ts'
 import { resolveCoplanar } from '../src/coplanar/resolve.ts'
@@ -201,6 +207,7 @@ test('absent means equal bytes for every existing example environment', () => {
       const name = path.split('/')[0]!
       const cwd = join(directory, name)
       if (name === 'props') prepareCrate(cwd)
+      else if (name === 'modern') prepareHall(copyProject(directory, name))
       else {
         copyProject(directory, name)
         const result =

@@ -31,6 +31,12 @@ export function passNotes3D(
     unread.push('materialLobes')
     for (const node of lobeNames) omitted[node] = { node, reason: 'Requires physical lighting.' }
   }
+  if (column === 'engine' && passes.lightShafts === 'screen') {
+    if (passes.volumetricFog === 'froxel' && passes.fogModel === 'height')
+      omitted.lightShafts = { node: 'light-shafts', reason: 'froxel' }
+    else if (!passes.shadowCascades || passes.sunShadow === 'off')
+      omitted.lightShafts = { node: 'light-shafts', input: 'sun shadow' }
+  }
   if (droppedPasses)
     omitted.materialPasses = { node: 'materialPasses', reason: 'Material link exceeds the pass or draw limit.' }
   const motion = lowered.find(({ pass }) => pass === 'motionBlur')

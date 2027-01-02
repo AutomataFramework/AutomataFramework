@@ -455,6 +455,10 @@ async function buildStudio(
     await buildGame(source, resolve(to), undefined, build3DAliases)
     if (name === 'figure') writeFileSync(join(to, 'automata.json'), JSON.stringify(pair))
   })
+  if (name === 'looks') {
+    const { prepareProbeRoom } = await import('./environment-examples.ts')
+    prepareProbeRoom(source, join(to, 'probe-room'))
+  }
   if (name === 'props') {
     const { prepareCrate, crateCache } = await import('./environment-examples.ts')
     if (

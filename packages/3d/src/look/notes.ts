@@ -1,30 +1,40 @@
 import { lobeNames } from '../materials/material.ts'
+import { qualityPresets } from '../appearance/passes.ts'
 import { files } from '../look-presets/files.ts'
 import { traceTable, type Setting, type MissingInput } from './later/rules.ts'
 import type { LookSettings, PassSettings } from '../appearance/types.ts'
 import { look as lookKind, removedScreen } from '../appearance/schema.ts'
 export { traceTable }
+type Reductions = readonly { pass: string; reason: string }[]
+export function frameNotes(
+  look: LookSettings,
+  selection: { passes(): PassSettings; lowered(): Reductions },
+  level: keyof typeof qualityPresets,
+  photo: boolean,
+  dropped: boolean,
+) {
+  return passNotes3D(look, selection.passes(), qualityPresets[level], photo, dropped, selection.lowered())
+}
+
 export function passNotes3D(
   look: LookSettings,
   passes: PassSettings,
   defaults?: PassSettings,
   photo = false,
   droppedPasses = false,
+  lowered: Reductions = [],
 ) {
   const column = look.lighting === 'plain' ? 'plain' : 'engine'
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
-  if (column === 'engine' && (passes.reflections === 'probes' || passes.reflections === 'planar'))
-    omitted.reflections = {
-      node: passes.reflections + '-reflections',
-      reason: 'Using environment light until the selected reflection pass is available.',
-    }
   if (passes.materialLobes && look.lighting !== 'physical') {
     unread.push('materialLobes')
     for (const node of lobeNames) omitted[node] = { node, reason: 'Requires physical lighting.' }
   }
   if (droppedPasses)
     omitted.materialPasses = { node: 'materialPasses', reason: 'Material link exceeds the pass or draw limit.' }
+  const motion = lowered.find(({ pass }) => pass === 'motionBlur')
+  if (motion) omitted.motionBlur = { node: 'motion-blur', reason: motion.reason }
   if (photo) omitted.focus = { node: 'focus', reason: 'Depth of field arrives in M4B.6.' }
   for (const key of Object.keys(traceTable) as Setting[]) {
     if (!Object.hasOwn(passes, key) && !Object.hasOwn(look, key)) continue

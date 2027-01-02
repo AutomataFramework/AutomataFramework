@@ -1,4 +1,3 @@
-import { sceneRows } from '../../shaders/retro/scene/layout.ts'
 import { surfaceFinishes } from '../geometry/layers.ts'
 import { materialLibrary } from '../../material-draw/library.ts'
 import { bindLobes } from './lobes.ts'
@@ -15,7 +14,7 @@ import { splatBuffers, splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { spritePool } from '../../sprites/pool.ts'
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
-import { figureOffset } from '../../shaders/shared/layout.ts'
+import { figureOffset, sceneRows } from '../../shaders/shared/layout.ts'
 import { derived, dispose, keeper3D, own, type Lifetime } from '../../geometry/lifetime.ts'
 import { mip3D } from '../../draw/load/mips.ts'
 import {

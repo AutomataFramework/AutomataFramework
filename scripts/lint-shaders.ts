@@ -35,10 +35,15 @@ const namedImports = {
       const indirect =
         file.endsWith('packages/3d/src/global-light/screen/bounce.ts') &&
         /^three\/addons\/tsl\/display\/(SSGI|Denoise)Node\.js$/.test(String(entry))
+      const motion =
+        file.endsWith('packages/3d/src/lens/motion/blur.ts') && entry === 'three/addons/tsl/display/MotionBlur.js'
       const lighting =
         file.endsWith('packages/3d/src/render-graph/stages/lighting/clustered.ts') &&
         entry === 'three/addons/lighting/ClusteredLighting.js'
-      if (!named || (entry !== 'three/webgpu' && entry !== 'three/tsl' && !lens && !effect && !indirect && !lighting))
+      if (
+        !named ||
+        (entry !== 'three/webgpu' && entry !== 'three/tsl' && !lens && !effect && !indirect && !motion && !lighting)
+      )
         context.report({ node, message })
     }
     return {

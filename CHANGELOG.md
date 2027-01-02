@@ -8,7 +8,26 @@
 - Set `weather` to control wear, dirt and growth. Omitted channels use the sector condition. Try the courtyard with `?paving=layers`, `?paving=weather` or `?paving=lobes`.
 - Enable `materialLobes` at High or Ultra in Modern for coat, sheen, anisotropy, iridescence, subsurface scattering and transmission on meshes and splats. All presets leave it off. Vintage and Plain report the omissions in the frame trace.
 
-<!-- Public API: 543c693cc29cf3e96e5bdedf197d900407245ccddfa436678250566e83452e36 -->
+<!-- Public API: 7381ab2a2634001232ffed4e523fc434154c227ff111294050b87c19ed1e8904 -->
+
+### Camera motion blur
+
+- Set `motionBlur` to `photo` on High or Ultra for photo mode and cutscene shots, or to `always` on Ultra for gameplay too. A longer camera shutter increases blur. All presets default to `off`, and less motion disables the pass.
+
+<!-- Public API: 628cc235a21d75c8ccccd9c8deff94ee4e3ee257be32b44e24e2faa6ad2dc996 -->
+
+### Baked reflection probes
+
+- Place a `reflectionProbe3D` in a room and rebuild its environment to capture local reflections. Choose `probes` from Medium quality or `screen` from High to keep local reflections on ray misses.
+- Without float render targets, screen reflections now fall back to probes. Scenes without probes keep their original light files.
+
+<!-- Public API: c8bb9b73235a1fb3dcf7e54a2eefc2ecb23a8589585a43e1a09105411acc83aa -->
+
+### Flat mirrors and still water
+
+- Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.
+
+<!-- Public API: 94e48d554bd2ecc0e145da99173d7a1d306b45f129c6628badbe44df07ae225d -->
 
 ### Spot lights
 

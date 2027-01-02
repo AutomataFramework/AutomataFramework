@@ -1,3 +1,4 @@
+import { modelHistory } from '../../lens/motion/models.ts'
 import { spotPictures } from '../../light/spots/pictures.ts'
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
@@ -6,8 +7,8 @@ import { probeVolume } from '../../global-light/probes/volume.ts'
 import { ownerDraw } from '../../render-graph/order/owners.ts'
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
-import { environmentLight } from '../../environment/filter.ts'
-import { screenPost } from '../../render-graph/passes/post.ts'
+import { bindReflections, environmentLight } from '../../environment/filter.ts'
+import { screenPost, screenSource } from '../../render-graph/passes/post.ts'
 import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import { retroAtmosphere } from '../../render-graph/stages/atmosphere/atmosphere.ts'
 import { paintFrame } from '../../painted/settings.ts'
@@ -75,6 +76,7 @@ export function retroStages(
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
   const cache = surfaceCache(owner, false)
+  const history = passes && passes.motionBlur !== 'off' ? modelHistory() : undefined
   const meshes = scene?.meshes ?? []
   const environment = sceneEnvironment(meshes, settings)
   const files = scene?.surfaces
@@ -101,7 +103,6 @@ export function retroStages(
   targets.add('depth', { format: 'depth24plus' })
   targets.add('owner', { format: 'rgba8unorm', history: !!geometryGrid?.snap && passes?.antiAliasing === 'temporal' })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
-  const reflected = passes?.reflections === 'screen'
   const screen =
     destination && passes?.post === 'film'
       ? undefined
@@ -113,8 +114,7 @@ export function retroStages(
           gridLines,
           late,
           viewport,
-          destination?.water ? 'water' : reflected ? 'reflected' : 'colour',
-          destination?.water ? 'clear-and-water' : reflected ? 'reflection-blend' : 'forward',
+          ...screenSource(passes, destination?.water),
           capsuleBlock(setup.capsuleShadows, shadows.lights),
         )
   const { outputs = ['owner'], features: solidFeatures = [] } = destination ?? {}
@@ -185,6 +185,7 @@ export function retroStages(
         lights.subarray(retroLightRows.sunProjection.x, sun.x),
       )
       airPass.update(camera.position3D, draws.projection, photo, lights, shadows.lights)
+      const models = history?.()
       function submit(command: Command3D, after = false) {
         const surface = cache.bind(command, !!passes?.grassBlades)
         const { geometry, source, inputs, id, castsShadow, features = [] } = surface
@@ -192,10 +193,7 @@ export function retroStages(
         const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
         if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
         if (clouds && !features.includes('UNLIT') && accepts('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
-        if (probe && source.features.includes('IBL')) {
-          features.push(...probe.features)
-          Object.assign(inputs, probe.inputs)
-        }
+        bindReflections(surface, probe, passes?.reflections, settings.lightField, cache.records)
         addSpecularFeatures(features, source, passes)
         if (source === sceneShader) volume?.bind(features, inputs)
         const painted = paint(source.features, features, !!inputs.painted)
@@ -205,6 +203,10 @@ export function retroStages(
         if (geometryGrid) features.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
+        if (models && !after && !command.blend && command.shader === meshShader) {
+          features.push('MOTION_MODEL')
+          models.remember(draw)
+        }
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
           ...inputs,
           ...destination?.bindings,
@@ -213,6 +215,7 @@ export function retroStages(
           draw,
           lights,
           environment: grid,
+          indirect: inputs.indirect ?? inputs.bakedAtlas ?? grid,
           ...shadows.bindings(),
           ...(sky && { sky: sky.sky }),
         }
@@ -264,6 +267,7 @@ export function retroStages(
       pass.drawFaded(draws.faded)
       pass.finish(submit)
       pass.late((command) => submit(command, true))
+      models?.finish()
       for (const pool of pools) pool.finish()
       if (orthographic) {
         for (let channel = 0; channel < 3; channel++) clearColour[channel] = draws.solid.background[channel]!

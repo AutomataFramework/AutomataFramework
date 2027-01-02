@@ -180,6 +180,13 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
       "items": {
         "additionalProperties": false,
         "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Layer ID",
+            },
+          },
           "mask": {
             "anyOf": [
               {
@@ -224,6 +231,7 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
           },
         },
         "required": [
+          "id",
           "material",
           "mask",
         ],

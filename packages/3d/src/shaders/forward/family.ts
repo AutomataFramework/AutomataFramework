@@ -1,6 +1,6 @@
 import { pictureInputs } from '../spots/layout.ts'
 import { packAlbedo } from './albedo.ts'
-import { growth } from '../geometry/grow.ts'
+import { growth } from '../shared/grow.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
 import { bayerThreshold } from '@automataframework/core/render'
@@ -41,9 +41,10 @@ function forward(name: Kind) {
       features.push(feature)
       inputs.push({ name: 'layerMask' + slot, type: 'texture', mode: 'PHYSICAL', feature })
     }
+    features.push('LOCAL_PROBES')
+    inputs.push({ name: 'reflectionCubes', type: 'texture', feature: 'LOCAL_PROBES' })
     features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES', 'PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING')
     inputs.push(
-      { name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' },
       { name: 'heightMap', type: 'texture', feature: 'PARALLAX' },
       { name: 'relief', type: 'vec2', feature: 'PARALLAX' },
       { name: 'detailMap', type: 'texture', feature: 'DETAIL_MAP' },
@@ -55,6 +56,7 @@ function forward(name: Kind) {
     inputs.push({ name: 'materialLobes', type: 'vec4', length: 2, mode: 'PHYSICAL', feature: 'MATERIAL_LOBES' })
   }
   if (name === 'mesh') {
+    features.push('MOTION_MODEL')
     inputs.push(growth)
     features.push(growth.feature)
     features.push('DETAIL_MASK', 'WIND', 'PASS_COLOUR', 'FRESNEL')
@@ -143,7 +145,7 @@ function forward(name: Kind) {
         for (const matrix of ['currentView', 'priorView'])
           inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
       } else {
-        features.push('SCREEN_NORMAL')
+        features.push('SCREEN_NORMAL', 'SCREEN_VELOCITY')
         if (name === 'scene') features.push('BLEND_FADES')
         if (name !== 'rain' && name !== 'pond' && name !== 'decal') features.push('DITHER_FADES')
       }

@@ -2,6 +2,8 @@ import { field, type QualityLevel, type RenderType } from '@automataframework/co
 import { z } from 'zod'
 
 export type LaterPasses = {
+  /** Gather along motion vectors in photos and cutscenes, or also during play. */
+  motionBlur: 'off' | 'photo' | 'always'
   /** Maximum additional material draws per thing. */
   materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
@@ -44,6 +46,7 @@ export type LaterPasses = {
 }
 
 export const laterDefaults: LaterPasses = {
+  motionBlur: 'off',
   detailLevels: false,
   gpuCulling: false,
   lightCookies: false,
@@ -76,6 +79,12 @@ const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
+  const motionBlur: z.ZodType<LaterPasses['motionBlur'], LaterPasses['motionBlur']> =
+    tier === 'ultra'
+      ? z.enum(['off', 'photo', 'always'])
+      : tier === 'high'
+        ? z.enum(['off', 'photo'])
+        : z.literal('off')
   const clouds: z.ZodType<LaterPasses['clouds'], LaterPasses['clouds']> =
     tier === 'low'
       ? z.literal('off')
@@ -95,6 +104,7 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'probes'])
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
+    motionBlur: field(motionBlur.default('off'), { label: 'Motion blur' }),
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Indirect mesh culling',
@@ -177,6 +187,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   clouds: (gpu) => gpu.api === 'webgpu',
   globalLight: supportsScreenLight,
   sky: floatTargets,
+  motionBlur: floatTargets,
   reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
@@ -187,7 +198,8 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   const lowered = []
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
-      to = pass === 'clouds' ? 'layer' : pass === 'globalLight' ? 'probes' : laterDefaults[pass]
+      to =
+        pass === 'clouds' ? 'layer' : pass === 'globalLight' || pass === 'reflections' ? 'probes' : laterDefaults[pass]
     if (pass === 'reflections' && from !== 'screen') continue
     if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {
@@ -200,7 +212,9 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
       pass === 'gpuCulling'
         ? gpu.name +
           ' lacks compute or indirect instance draws. Using CPU frustum and sector culling with direct draws.'
-        : gpu.name + ' cannot draw ' + pass + '.'
+        : pass === 'reflections'
+          ? gpu.name + ' needs float targets for screen reflections. Using baked probes.'
+          : gpu.name + ' cannot draw ' + pass + '.'
     lowered.push({ pass, from, to, reason })
   }
   return { passes, lowered }

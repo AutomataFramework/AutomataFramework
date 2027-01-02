@@ -1,6 +1,13 @@
 import { attachment } from '../../geometry/attachment.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 
+// A skipped screen pass must also redirect in-place card draws and native readback.
+export const bypass = attachment<RenderOwner, { output: string; source: string }>()
+export function currentPicture(owner: RenderOwner, name: string) {
+  const route = bypass.get(owner)
+  return owner.targets.get(route?.output === name ? route.source : name)
+}
+
 /** A scene filter must see the toned grid before any reconstruction at display resolution. */
 export const nativeScreen = attachment<RenderOwner, boolean>()
 

@@ -15,6 +15,13 @@ test('checksums cover just the selected bytes and CRC can resume from a prior re
   expect(joinBytes([])).toHaveLength(0)
 })
 
+test('Adler-32 handles long runs of maximum bytes and a partial final block', () => {
+  const bytes = new Uint8Array(65537).fill(255)
+  const sum = 1 + bytes.length * 255
+  const total = bytes.length + (bytes.length * (bytes.length + 1) * 255) / 2
+  expect(adler32(bytes)).toBe((total % 65521) * 65536 + (sum % 65521))
+})
+
 const chunks = [
   { type: 'IHDR', data: Uint8Array.of(0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0) },
   { type: 'IDAT', data: Uint8Array.of(1, 2, 3) },

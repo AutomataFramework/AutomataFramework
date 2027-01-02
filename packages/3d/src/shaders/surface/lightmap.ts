@@ -15,5 +15,5 @@ export function sampleLightmap(image: TextureNode, uv: Pair, features: readonly 
 
 export function sceneLightmap(context: ShaderContext, read: Records, index: Parameters<Records>[0]): Triple {
   const uv = varying(vec2(read(index).w, read(index.add(1)).w))
-  return sampleLightmap(context.input('bakedAtlas') as TextureNode, uv, context.choice.features)
+  return sampleLightmap(context.input('indirect') as TextureNode, uv, context.choice.features)
 }

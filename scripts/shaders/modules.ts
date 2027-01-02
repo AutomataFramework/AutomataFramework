@@ -5,6 +5,13 @@ import { heightPicture } from '../../packages/3d/src/built-scene/height.ts'
 import { trail } from '../../packages/3d/src/particles/compute/trail.ts'
 import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
 import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
+import {
+  displayMask,
+  displaySample,
+  maskState,
+  mirrorShader,
+  sampleState,
+} from '../../packages/3d/src/reflections/planar/shader.ts'
 import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
 import { screenReflections, reflectionBlend } from '../../packages/3d/src/reflections/screen/trace.ts'
 import { programFog } from '../../packages/3d/src/fog/node.ts'
@@ -50,6 +57,7 @@ import { defaultRetroScreen } from '../../packages/3d/src/shaders/screen/screen.
 
 import { cardComposite } from '../../packages/3d/src/shaders/film/screen/cards.ts'
 import { lateState } from '../../packages/3d/src/render-graph/late.ts'
+import { motionGather } from '../../packages/3d/src/lens/motion/blur.ts'
 import { filmCopy, filmPresent, filmTemporal } from '../../packages/3d/src/shaders/film/screen/resolve.ts'
 import { screenFinish, retroFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
 import { physicalOcclusion, physicalBlur } from '../../packages/3d/src/shaders/occlusion/horizons.ts'
@@ -147,6 +155,7 @@ export const modules: Record<string, Module> = {
   'pond PHYSICAL': forward('pond', 'PHYSICAL', 'mesh'),
   'mesh PHYSICAL': forward('mesh', 'PHYSICAL', 'skinned'),
   'splat PHYSICAL': forward('splat', 'PHYSICAL', 'skinnedSplat'),
+  motionGather: { source: motionGather, ...step },
   filmCopy: { source: filmCopy, ...step },
   filmTemporal: { source: filmTemporal, ...step },
   filmPresent: { source: filmPresent, ...step },
@@ -503,6 +512,14 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           variants: () => [{ lights: 32 }],
         })
     }
+    for (const state of [maskState, displayMask, sampleState, displaySample])
+      builds.push({
+        source: mirrorShader,
+        geometry: () => 'mesh',
+        state,
+        sample: state === displaySample ? ['PICTURE', 'DISPLAY'] : state === sampleState ? ['PICTURE'] : [],
+        targets: ['rgba8unorm', 'depth24plus-stencil8'],
+      })
     if (api === 'webgpu') {
       for (const base of Object.values(modules)) {
         if (![family.scene, family.mesh, family.splat, family.sprite].includes(base.source)) continue
@@ -535,6 +552,13 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       if (source === family.splat) builds.push({ ...base, sample: ['MATERIAL_LOBES', 'ROWS', 'SORTED'] })
       const overlay = overlays.get(source)
       if (overlay) builds.push({ ...base, source: overlay, sample: ['MATERIAL_LOBES'] })
+    }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR']]
+      for (const mode of modes)
+        for (const flags of [[], ['ORTHOGRAPHIC'], ['IBL', 'PROBE', 'REFLECTIVE']])
+          builds.push({ ...base, sample: [...mode, 'LOCAL_PROBES', ...flags] })
     }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []

@@ -1,7 +1,7 @@
 import { figureRows, floatsPerRow } from '../../shared/layout.ts'
 import type { Rows } from '../../shared/records.ts'
 
-const firstLobe = 11
+const firstLobe = figureRows.probeLobes.index
 const probeAxes = { x: firstLobe, y: firstLobe + 2, z: firstLobe + 4 } as const
 export const probeStart = probeAxes.x * floatsPerRow
 export type ProbeAxis = keyof typeof probeAxes

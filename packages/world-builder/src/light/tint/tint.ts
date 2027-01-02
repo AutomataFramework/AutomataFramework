@@ -2,7 +2,13 @@ import type { Vector3D } from '@automataframework/core'
 import type { BuiltMesh, LinearColour, Material } from '@automataframework/3d/scene'
 
 export type Filters = Readonly<Record<string, LinearColour>>
-export type Crossing = { position3D: Vector3D; normal: Vector3D; distance: number; filter?: LinearColour | undefined }
+export type Crossing = {
+  position3D: Vector3D
+  normal: Vector3D
+  distance: number
+  face?: number
+  filter?: LinearColour | undefined
+}
 
 // Match the stock glass finish when a plan has no material file for it.
 export function filters(materials: Readonly<Record<string, Material>> = {}) {

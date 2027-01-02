@@ -2,7 +2,7 @@ import type { QualityLevel } from '@automataframework/core'
 import { floatTargets } from '../../appearance/later/passes.ts'
 import { definitionOf, type LookDefinition, type LookState } from '../../look-definition/definition.ts'
 import { puddleClock } from '../../look/weather/clock.ts'
-import { adaptLook3D, type Appearance, type FrameLook3D } from '../../look/adapter.ts'
+import { motionPreference, adaptLook3D, type Appearance, type FrameLook3D } from '../../look/adapter.ts'
 import {
   lookSettings,
   lookPresets,
@@ -40,7 +40,7 @@ export function selectLook3D(
       ? record.fit(gpu, passes, source.lighting)
       : look.fit(gpu, passes)
   }
-  let fitted: ReturnType<typeof fit>
+  let fitted: ReturnType<typeof motionPreference>
   function lowered() {
     if (supports(selected, settings.lighting)) return fitted.lowered
     const from = settings.lighting
@@ -62,7 +62,7 @@ export function selectLook3D(
     )
   }
   function configure() {
-    fitted = fit(settings.passes[level])
+    fitted = motionPreference(fit(settings.passes[level]), lessMotion)
     if (
       !supports(selected, settings.lighting) &&
       (import.meta as { env?: { DEV?: boolean } }).env?.DEV &&
@@ -139,13 +139,14 @@ export function selectLook3D(
       if (!look) throw Error('Unknown second view look "' + name + '".')
       const source = look === selected ? settings : look.start
       const passes = source.passes[quality]
-      const budget = fit(passes, look, source).passes
-      const frame = frameFor(look, source, quality, budget)
+      const result = motionPreference(fit(passes, look, source), lessMotion)
+      const frame = frameFor(look, source, quality, result.passes)
       return {
         frameLook: () => frame,
         selected: () => look,
         state: () => states.get(look),
-        passes: () => budget,
+        passes: () => result.passes,
+        lowered: () => result.lowered,
         look3D: () => ({ ...source, filters }),
         quality: () => quality,
       }

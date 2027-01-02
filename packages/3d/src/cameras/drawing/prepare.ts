@@ -38,7 +38,7 @@ export function prepareRig(
   query?: CameraQuery,
   photoCamera?: PhotoCameraProvider,
 ) {
-  const { current: rig, blend, active, drives } = simulation.shared(cameraState3D).state
+  const { current: rig, blend, active, drives, runs } = simulation.shared(cameraState3D).state
   prepareSway(renderer, gameTick(simulation), active ?? '', !!blend)
   const drawing = renderer.shared(drawnRig)
   if (rig?.mode === 'photo' && photoCamera) {
@@ -101,6 +101,7 @@ export function prepareRig(
     const subject = entitiesOf(hostOf(simulation.state).world)[head.subject]
     if (subject !== undefined) shot = { ...shot, mask: headMask(subject, head.pivot3D, head.within) }
   }
+  if (runs && active && Object.values(runs).includes(active)) shot = { ...shot, cutscene: true }
   if (rig.atmosphere || rig.physical) shot = { ...shot, ...presentation(rig) }
   if (shot !== (prepared?.shot ?? rig.pose)) return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
   return prepared

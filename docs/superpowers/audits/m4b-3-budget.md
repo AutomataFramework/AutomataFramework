@@ -23,8 +23,8 @@ Mood selects **Detail & culling** or **Grass**. Splat switches the selected sett
 isolate the grass draw. Tier cycles through Low, Medium, High and Ultra. Low always uses direct draws.
 The default gallery uses its original hall and presets.
 
-Run `node scripts/geometry-station.ts` to rebuild the garden from its sector plan and the coplanar
-example's brass inlay. The checked-in shell recesses the covered wall by 1 mm. The urn has three
+The Modern preview build runs `scripts/geometry-station.ts` to compile the garden from its sector
+plan and the coplanar example's brass inlay. The generated shell recesses the covered wall by 1 mm. The urn has three
 simplified meshes. The renderer blends successive levels over eight frames during a slow approach.
 The seeded grass uses the garden wind and the shell's Less motion setting.
 

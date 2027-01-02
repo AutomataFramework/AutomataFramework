@@ -4,8 +4,8 @@ import { expect, test, type Page } from '@playwright/test'
 import type { Stage3D, Targets } from '@automataframework/3d'
 import { chromium3DLaunchOptions, limitExtensions } from '../../../../scripts/chromium-3d.ts'
 import { buildModern } from '../../../../scripts/preview.ts'
-import { paceFrames } from '../../../examples-3d/camera/pace.ts'
-import { chooseGalleryLanguage } from '../../../examples-3d/camera/start.ts'
+import { paceFrames } from '../../camera/pace.ts'
+import { chooseGalleryLanguage } from '../../camera/start.ts'
 
 type Browser = typeof globalThis & {
   __automata: { state(): { game: { progress: number } } }

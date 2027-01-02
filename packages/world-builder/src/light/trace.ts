@@ -1,5 +1,6 @@
 import { dot, normalize3D, length3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { z } from 'zod'
+import { throughWindows, type Window3D } from './portals/portals.ts'
 import type { transmission } from './tint/tint.ts'
 import type { Occlusion } from './occlusion.ts'
 
@@ -37,7 +38,10 @@ export const settings = z.object({
 })
 /** Configures sampling for a lighting bake. */
 export type LightOptions = z.input<typeof settings>
-type Settings = z.output<typeof settings> & { transmit?: ReturnType<typeof transmission> | undefined }
+type Settings = z.output<typeof settings> & {
+  transmit?: ReturnType<typeof transmission> | undefined
+  portals?: readonly Window3D[] | undefined
+}
 
 type CubeRay = { ray: Vector3D; colours: Map<number, readonly number[]> }
 const vector3D = (): Vector3D => ({ x: 0, y: 0, z: 0 })
@@ -176,6 +180,7 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
     green = (albedo?.[1] ?? 0.6) * (g + green)
     blue = (albedo?.[2] ?? 0.6) * (b + blue)
   }
+  const windows = options.portals?.length && throughWindows(options.portals, options.samples, surface)
   // The caller consumes the result before tracing another texel.
   return (position3D: Vector3D, index: number, directSun?: Float64Array, cube?: CubeRay) => {
     // Flipping the sign bit commutes with the odd LCG multiplier. Signed
@@ -190,12 +195,13 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
     direct(position3D, undefined, directSun)
     for (let sample = 0; sample < options.samples; sample++) {
       random(primary, surface)
+      const weight = windows ? windows(position3D, primary, sample, seed) : 1
       gather(position3D, primary, 2)
       if (surface) {
-        result[0]! += red / options.samples
-        result[1]! += green / options.samples
-        result[2]! += blue / options.samples
-      } else project(primary, red, green, blue, (4 * Math.PI) / options.samples)
+        result[0]! += (red * weight) / options.samples
+        result[1]! += (green * weight) / options.samples
+        result[2]! += (blue * weight) / options.samples
+      } else project(primary, red, green, blue, (4 * Math.PI * weight) / options.samples)
     }
     return result
   }

@@ -38,8 +38,11 @@ const namedImports = {
       const motion =
         file.endsWith('packages/3d/src/lens/motion/blur.ts') && entry === 'three/addons/tsl/display/MotionBlur.js'
       const lighting =
-        file.endsWith('packages/3d/src/render-graph/stages/lighting/clustered.ts') &&
-        entry === 'three/addons/lighting/ClusteredLighting.js'
+        (file.endsWith('packages/3d/src/render-graph/stages/lighting/clustered.ts') &&
+          entry === 'three/addons/lighting/ClusteredLighting.js') ||
+        (file.endsWith('packages/3d/src/shaders/physical/lighting/tables.ts') &&
+          entry === 'three/addons/lights/RectAreaLightTexturesLib.js' &&
+          node.specifiers?.every(({ imported }) => imported?.name === 'RectAreaLightTexturesLib'))
       if (
         !named ||
         (entry !== 'three/webgpu' && entry !== 'three/tsl' && !lens && !effect && !indirect && !motion && !lighting)

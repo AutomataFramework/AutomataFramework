@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Rectangle lights and sky portals
+
+- Set `width` and `height` on an `area` light and enable `areaLights` at High or Ultra for rectangular reflections. Existing looks keep the pass off. Vintage uses a point at the centre.
+- Add `lightPortal3D` with a `size2D` to guide baked sky rays through an opening. Scenes without portals keep their baked bytes.
+
+<!-- Public API: a163d2d650bceead0e4279fe3c918a223c48194384a6035a54b56ce0a7a28f55 -->
+
 ### Material layers, weathering and physical finishes
 
 - Add up to three `layers` to a scene material. Give each layer an `id`. Each layer blends the named material's colour, roughness and metallic share using vertex paint, world height, slope or the red channel of a mask map. Vintage skips layers that use mask maps.

@@ -123,14 +123,16 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
     compose: (target: string) => source?.compose?.(target),
     prepare() {
       const budget = pipelines.state()?.lampFrame
+      const lighting = (source?.readLit && pipelines.frameLook()?.look.lighting) ?? pipelines.selected().lighting
+      const lowered = lighting === 'retro' || lighting === 'painted'
       const frame =
         source?.readLit?.({
-          lighting: pipelines.frameLook()?.look.lighting ?? pipelines.selected().lighting,
+          lighting,
           quality: pipelines.quality(),
           available:
             Math.min(pipelines.passes().lights, budget?.capacity ?? Infinity) -
             (budget?.owned ?? 0) -
-            sceneLights.filter((light) => light.type !== 'sun').length,
+            sceneLights.filter((light) => light.type !== 'sun' && (light.type !== 'area' || lowered)).length,
         }) ?? source?.read?.()
       cards = cardLighting(frame?.radial)
       frameLights = frame?.lights.map(lightOf) ?? []

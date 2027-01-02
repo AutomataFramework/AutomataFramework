@@ -212,6 +212,7 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
       'gpuCulling',
       'detailLevels',
       'lightCookies',
+      'areaLights',
       'gpuParticles',
       'grassBlades',
       'staticSunShadow',

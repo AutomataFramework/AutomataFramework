@@ -1,3 +1,4 @@
+import { rectangleRows } from '../../uniform-layout/lighting.ts'
 import { pictureInputs } from '../spots/layout.ts'
 import { packAlbedo } from './albedo.ts'
 import { growth } from '../shared/grow.ts'
@@ -145,6 +146,20 @@ function forward(name: Kind) {
         for (const matrix of ['currentView', 'priorView'])
           inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
       } else {
+        if (name !== 'rain') {
+          features.push('AREA_LIGHTS')
+          inputs.push(
+            {
+              name: 'rectangles',
+              mode,
+              type: 'vec4',
+              length: rectangleRows.capacity * rectangleRows.stride,
+              feature: 'AREA_LIGHTS',
+            },
+            { name: 'ltcMatrix', mode, type: 'texture', feature: 'AREA_LIGHTS' },
+            { name: 'ltcAmplitude', mode, type: 'texture', feature: 'AREA_LIGHTS' },
+          )
+        }
         features.push('SCREEN_NORMAL', 'SCREEN_VELOCITY')
         if (name === 'scene') features.push('BLEND_FADES')
         if (name !== 'rain' && name !== 'pond' && name !== 'decal') features.push('DITHER_FADES')

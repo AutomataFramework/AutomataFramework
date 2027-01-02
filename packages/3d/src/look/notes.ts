@@ -27,6 +27,8 @@ export function passNotes3D(
   const column = look.lighting === 'plain' ? 'plain' : 'engine'
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
+  if (column === 'plain' && passes.areaLights)
+    omitted.areaLights = { node: 'areaLights', reason: 'Plain omits area lights.' }
   if (passes.materialLobes && look.lighting !== 'physical') {
     unread.push('materialLobes')
     for (const node of lobeNames) omitted[node] = { node, reason: 'Requires physical lighting.' }

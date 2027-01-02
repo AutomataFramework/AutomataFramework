@@ -502,7 +502,7 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       if (base.source !== family.scene) continue
       const samples =
         base.mode === 'PHYSICAL'
-          ? [['SPOT_CONES'], ['SPOT_CONES', 'LAMP_PICTURES']]
+          ? [['AREA_LIGHTS'], ['SPOT_CONES'], ['SPOT_CONES', 'LAMP_PICTURES']]
           : [['LAMP_PICTURES'], ['LAMP_PICTURES', 'PAINTED', 'VERTEX_LAMPS']]
       for (const sample of samples) builds.push({ ...base, sample })
       if (base.mode === 'PHYSICAL')

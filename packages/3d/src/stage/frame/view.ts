@@ -256,6 +256,8 @@ export function graphView(
       if (!traces.length) return traces
       const look = { ...selection.look3D(), lighting: activeLighting() }
       const { unread, omitted } = frameNotes(look, selection, level, takingPhoto, droppedPasses)
+      const area = selection.state()?.lampFrame?.lowered.find(({ pass }) => pass === 'areaLights')
+      if (area) omitted.areaLights = { node: 'areaLights', reason: area.reason }
       const rows = [...traces]
       const { splatSorts = 0, splatOrderBytes = 0 } = splats ?? {}
       rows[0] = { ...rows[0]!, unread, splatSorts, splatOrderBytes }

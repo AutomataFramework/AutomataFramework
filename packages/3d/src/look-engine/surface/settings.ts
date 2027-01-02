@@ -21,6 +21,7 @@ export type PhysicalSettings = FrameEffects3D &
     splatSky?: number
     modelTextures?: Readonly<Record<number, TextureSource>>
     points?: readonly PointLight[]
+    areas?: readonly import('../../light/lamps.ts').AreaLight[]
     bindProbes?: (root: Vector3D, data: Float32Array) => void
     /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
     adaptive?: boolean

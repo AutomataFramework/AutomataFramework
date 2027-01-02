@@ -3,7 +3,7 @@ import { fracture } from '@automataframework/3d/scene'
 import type { Vector3D } from '@automataframework/core'
 import { projectScene } from '../asset-scene/scene.ts'
 import { sceneProbes } from '../light/probes/trace.ts'
-import { sceneStrokes } from '../light/paint/scene.ts'
+import { sceneLighting } from '../light/paint/scene.ts'
 import { sceneTriangles } from '../asset-place/convex.ts'
 import type { preparePlacements } from '../asset-place/place.ts'
 import { fracture3D } from './cells.ts'
@@ -53,6 +53,6 @@ export function fractureRecords(cwd: string, plan: string, placed: ReturnType<ty
   return {
     records,
     reflectionProbes: sceneProbes(cwd, plan, source),
-    paintedLight: source && sceneStrokes(cwd, plan, source),
+    ...sceneLighting(cwd, plan, source),
   }
 }

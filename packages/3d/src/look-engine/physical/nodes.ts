@@ -1,3 +1,5 @@
+import { usesBakedSky } from '../../built-scene/sky.ts'
+import { bakedSkyColours } from '../features/baked-sky.ts'
 import { lampBindings } from '../../physical/lights/area/bindings.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
@@ -105,9 +107,14 @@ export function physicalStages(
   let cover: 'snow' | 'wet' | undefined
   let imageLight: ReturnType<typeof environment>
   const lamps = lampBindings(owner, passes, settings)
+  const bakedSky = bakedSkyColours()
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades, passes.materialLobes)
     const { inputs, features } = surface
+    if (usesBakedSky(command.bakedSky, !!volume) && current) {
+      features?.push('BAKED_SKY')
+      inputs.bakedSky = bakedSky.values
+    }
     if (cover) weather.bindShelter(surface, cover === 'snow')
     if (features) lamps.bind(surface.source.features, features, inputs)
     if (command.shader === forward.scene) volume?.bind(features!, inputs)
@@ -180,6 +187,7 @@ export function physicalStages(
     geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()
+    if (look) bakedSky.update(look.air)
     const next = environment(look?.air.environment)
     cards.begin()
     const seconds = settings.film?.time ?? (frame.photo ? 0 : look?.seconds)

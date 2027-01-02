@@ -1,3 +1,4 @@
+import { usesBakedSky } from '../../built-scene/sky.ts'
 import { modelHistory } from '../../lens/motion/models.ts'
 import { spotPictures } from '../../light/spots/pictures.ts'
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
@@ -186,6 +187,7 @@ export function retroStages(
       function submit(command: Command3D, after = false) {
         const surface = cache.bind(command, !!passes?.grassBlades)
         const { geometry, source, inputs, id, castsShadow, features = [] } = surface
+        if (usesBakedSky(command.bakedSky, !!volume)) features.push('BAKED_SKY')
         spots.bind(source.features, features, inputs)
         const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
         if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')

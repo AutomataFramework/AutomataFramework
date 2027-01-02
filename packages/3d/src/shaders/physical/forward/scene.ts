@@ -1,3 +1,4 @@
+import { bakedSkyLight } from '../../surface/baked-light/sky.ts'
 import { snowCover } from '../../surface/snow/ground.ts'
 import { sheltered } from '../../shared/shelter/roof.ts'
 import { layerBlend } from '../../surface/layers/layers.ts'
@@ -44,7 +45,15 @@ import { eyeDirection, studioDirection } from '../../surface/brdf.ts'
 import { pondVertex, pondColour } from '../../water/waves.ts'
 import { shadowResult, forwardInputs, projection, surfaceResult } from './surface.ts'
 
-type Vertex = { point: Triple; axis: Triple; tangent: Triple; uv: Pair; sky: Row; atlas: Pair }
+type Vertex = {
+  point: Triple
+  axis: Triple
+  tangent: Triple
+  uv: Pair
+  sky: Row
+  daylight?: Triple | undefined
+  atlas: Pair
+}
 function crease(data: Lighting, v: Vertex, hdr: boolean, footprint: Scalar) {
   const { draw, lights } = data
   const sceneDraw = physicalSceneSlots(draw)
@@ -167,6 +176,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       sky: sky.x,
       ao,
       bent,
+      daylight: v.daylight,
       visibility,
     }
     const lit = illuminateModern(data, surface)
@@ -240,6 +250,7 @@ export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'bui
       tangent: varying(details(index).xyz),
       atlas: varying(vec2(details(index).w, details(index.add(1)).w)),
       sky: varying(details(index.add(1))),
+      daylight: bakedSkyLight(context, details(index.add(1)).xyz),
     }
     return { position, priorPoint: place, ...shade(context, data, vertex) }
   },

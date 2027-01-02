@@ -10,5 +10,7 @@ export const retroSceneOffset = {
   daylight: sceneRows.daylight.x,
   glowRegion: sceneRows.glowRegion.x,
   skyTop: sceneRows.skyTop.x,
+  skyHorizon: sceneRows.skyHorizon.x,
+  skyGround: sceneRows.skyGround.x,
   metallic: sceneRows.skyTop.w,
 } as const

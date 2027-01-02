@@ -1,7 +1,9 @@
+import type { BakedSky } from '../../built-scene/sky.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { type Vertices3D } from '../materials/resources.ts'
 import type { BoneRows, TextureSource } from '../../index.ts'
 export type Command3D = {
+  bakedSky?: BakedSky
   baked?: import('../../render-graph/geometry/maps.ts').BakedSurface | undefined
   unlit?: boolean
   nearest?: boolean

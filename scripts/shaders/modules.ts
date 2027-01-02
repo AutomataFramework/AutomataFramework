@@ -349,6 +349,10 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         }
         if (base.source === family.scene) {
           const flags = retro ? [...mode, 'BAKED_LIGHTMAP'] : []
+          builds.push(
+            { ...base, sample: [...mode, 'BAKED_SKY'] },
+            { ...base, sample: [...flags, 'BAKED_SKY', 'BICUBIC_LIGHTMAP'] },
+          )
           if (retro) builds.push({ ...base, sample: flags })
           builds.push({ ...base, sample: [...flags, 'BICUBIC_LIGHTMAP'] })
           if (!retro) builds.push({ ...base, sample: ['HDR', 'BICUBIC_LIGHTMAP'] })

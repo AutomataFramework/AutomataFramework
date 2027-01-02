@@ -40,7 +40,7 @@ const lookImports = registerHooks({
     return next(url, context)
   },
 })
-const { pixelFilter, createLook, vintage, modern } = await import('@automataframework/3d/look')
+const { pixelFilter, createLook, vintage, modern, extendLook } = await import('@automataframework/3d/look')
 lookImports.deregister()
 
 const games = [
@@ -54,5 +54,12 @@ const games = [
 await Promise.all(games.map((file) => import(pathToFileURL(resolve(file)).href)))
 const { lightModule2D } = await import('@automataframework/2d/light')
 lightModule2D()
-const { module3D, plainLook } = await import('@automataframework/3d')
-module3D({ looks: [plainLook(), createLook(vintage), createLook(modern)], filters: [pixelFilter()] })
+const { module3D, plainLook, extendLook: derive } = await import('@automataframework/3d')
+module3D({
+  looks: [
+    derive(plainLook(), { name: 'simple' }),
+    extendLook(createLook(vintage), { name: 'sample' }),
+    createLook(modern),
+  ],
+  filters: [pixelFilter()],
+})

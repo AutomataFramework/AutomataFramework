@@ -41,7 +41,7 @@ import type { BuiltScene } from '../draw/list.ts'
 import { frameHooks3D, listenFromShot, type FrameHooks } from './frame/listener.ts'
 import { selectLook3D } from './pipeline-select/select.ts'
 import { loadLooks } from './look/load.ts'
-import { plainLook, type LookDefinition, type LookState } from '../look-definition/definition.ts'
+import { plainLook, uniqueLookStates, type LookDefinition, type LookState } from '../look-definition/definition.ts'
 import { stageInspection } from './inspect/inspect.ts'
 import { stageLook } from './look/look.ts'
 import type { FrameView3D, RenderNode, NodeTrace } from '../render-graph/types.ts'
@@ -350,7 +350,7 @@ export async function openSurface3D(
     shutdown() {
       graph.shutdown()
       owner.targets.forget()
-      for (const state of new Set(states.values())) state.shutdown?.()
+      for (const state of uniqueLookStates(states.values())) state.shutdown?.()
     },
     release() {
       if (released) return
@@ -359,7 +359,7 @@ export async function openSurface3D(
       live.close()
       graph.controls.close()
       for (const node of [...graph.head, ...nodes]) node.destroy?.()
-      for (const state of new Set(states.values())) state.destroy?.()
+      for (const state of uniqueLookStates(states.values())) state.destroy?.()
       releaseView()
       if (!options.canvas) canvas.remove()
     },

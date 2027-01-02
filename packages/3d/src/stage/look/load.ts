@@ -3,6 +3,7 @@ import type { LightField } from '../../light/field.ts'
 import type { Manifest, RenderType } from '@automataframework/core'
 import {
   definitionOf,
+  uniqueLookStates,
   type LookDefinition,
   type LookState,
   type ViewControls,
@@ -29,7 +30,7 @@ export async function loadLooks(
   )
   if (manifest && parts) await loadMeadow(states.values(), manifest, read, parts, sceneId)
   await Promise.all(
-    [...new Set(states.values())].map(async (state) => {
+    [...uniqueLookStates(states.values())].map(async (state) => {
       if (light) await state.environment?.(light)
       await state.prepare?.(scene, read, manifest)
     }),

@@ -86,7 +86,7 @@ function solarDay(atmosphere: 'day' | 'sunmist') {
   }
 }
 
-async function start() {
+async function start(preview: URLSearchParams) {
   const lightField = looks.windowedIrradiance(studio.readLightField(await built('light.bin')))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   const materials: Record<string, Partial<looks.PhysicalMaterial>> = await (
@@ -94,7 +94,6 @@ async function start() {
   ).json()
   const { owners } = await (await readAsset('built/hall/world.json')).json()
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
-  const preview = new URLSearchParams(globalThis.location?.search)
   const direct = preview.get('station') === 'one-engine'
   const engine = engineControls(preview)
   const weather = weatherStation(preview.get('station') === 'weather')
@@ -365,4 +364,6 @@ async function start() {
   })
 }
 
-await start()
+const preview = new URLSearchParams(globalThis.location?.search)
+if (preview.get('station') === 'geometry') await (await import('./geometry.ts')).geometryStation(preview)
+else await start(preview)

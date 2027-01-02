@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Runtime surface marks
+
+- Set `decals` on a look to reserve a fixed number of marks. Place and clear them with `addDecal3D` and `clearDecals3D`. Every preset leaves marks off. Try `/modern/?station=materials` for the material gallery.
+
+<!-- Public API: 7c5d4a2d24e6b39ef40a580fbca6f6346370c9d5b2b830b8e9f4077a7e1ada79 -->
+
 ### Material layers, weathering and physical finishes
 
 - Add up to three `layers` to a scene material. Give each layer an `id`. Each layer blends the named material's colour, roughness and metallic share using vertex paint, world height, slope or the red channel of a mask map. Vintage skips layers that use mask maps.

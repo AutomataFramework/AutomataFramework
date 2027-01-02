@@ -9,6 +9,7 @@ import { journeys, publicApi } from './characterization/inventory.ts'
 
 const lightingUpgrades = (line: string) =>
   / \| (SPOT_CONES|LAMP_PICTURES|SOFT_SUN|CAPSULES|bone and contact occlusion|planar mirror) \| /.test(line)
+const decals = (line: string) => line.includes(' | runtime decals | ')
 const overlay = (line: string) => line.includes(' | PASS_COLOUR | ')
 const surfaceFinish = (line: string) => / \| (SURFACE_LAYERS|WEATHERING|MATERIAL_LOBES) \| /.test(line)
 const surfaceDetail = (line: string) => / \| (PARALLAX|DETAIL_MAP|TRIPLANAR|BROKEN_TILING) \| /.test(line)
@@ -136,11 +137,12 @@ if (mode === '--planar' && output) {
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: compiled } = await measure(directory, false)
+      check('shaders-m4b-4e', compiled.filter(decals))
       check('shaders-m4b-4d', compiled.filter(surfaceFinish))
       check('shaders-m4b-4c', compiled.filter(surfaceDetail))
       check('shaders-m4b-5', compiled.filter(lightingUpgrades))
       const programs = compiled.filter(
-        (line) => !lightingUpgrades(line) && !surfaceDetail(line) && !surfaceFinish(line),
+        (line) => !decals(line) && !lightingUpgrades(line) && !surfaceDetail(line) && !surfaceFinish(line),
       )
       check('shaders-m4b-4', programs.filter(overlay))
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))

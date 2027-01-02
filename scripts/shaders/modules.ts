@@ -1,3 +1,4 @@
+import { decalShader, decalState } from '../../packages/3d/src/shaders/decals/project.ts'
 import { chromaticAberration, lensFlare, strongDeband } from '../../packages/3d/src/shaders/screen/lens.ts'
 import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
 import { depthFloor, ground } from '../../packages/3d/src/particles/compute/collide.ts'
@@ -316,6 +317,14 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
     // Surface programs are composed per draw. Capture four painted layers and one tear in each look.
     const builds = Object.values(modules)
+    for (const project of [false, true])
+      builds.push({
+        source: decalShader,
+        geometry: () => 'mesh',
+        sample: project ? ['PROJECT'] : [],
+        state: decalState(project),
+        targets: project ? ['rgba8unorm'] : ['rgba8unorm', 'depth24plus'],
+      })
     const overlays = new Map<ShaderSource, ShaderSource>()
     for (const base of Object.values(modules)) {
       const { source } = base

@@ -1,3 +1,5 @@
+import { materialStation, paintStation } from './materials.ts'
+import { openRenderOwner } from '@automataframework/core/render'
 import { engineControls } from '../../shared/src/engine.ts'
 import { pointLight } from '../../shared/src/room.ts'
 import { bulb, block } from '../../shared/src/props.ts'
@@ -94,6 +96,10 @@ async function start() {
   const { owners } = await (await readAsset('built/hall/world.json')).json()
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
   const preview = new URLSearchParams(globalThis.location?.search)
+  const station = preview.get('station') === 'materials'
+  const recipe = preview.get('recipe') === 'rim-highlight' ? 'rim-highlight' : 'outline-hull'
+  let paint: (() => void) | undefined
+  let painted = false
   const direct = preview.get('station') === 'one-engine'
   const engine = engineControls(preview)
   let comparing = direct
@@ -144,10 +150,23 @@ async function start() {
       passes.medium.clouds = 'layer'
       passes.high.clouds = passes.ultra.clouds = clouds
     }
+    if (station) {
+      painted = false
+      for (const cell of Object.values(passes)) {
+        cell.decals = 16
+        cell.materialPasses = 1
+      }
+      passes.high.materialLobes = passes.ultra.materialLobes = true
+    }
     stage.setLook({ passes, ...(fog && { atmosphere: atmosphere('fog') }) })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
-  const initial = () => ({ ...view, station: direct ? 'oneEngine' : 'Bay', walking: false, speed: { x: 0, y: 0 } })
+  const initial = () => ({
+    ...view,
+    station: station ? 'Materials' : direct ? 'oneEngine' : 'Bay',
+    walking: false,
+    speed: { x: 0, y: 0 },
+  })
   const game = core.defineGame<[], ReturnType<typeof initial>>({
     traits: [],
     kinds: [],
@@ -157,6 +176,7 @@ async function start() {
       scene.spawnFigure(world, 'watchman-figure', { position3D: stagePlace3D(simulation, 'watchman') })
       scene.stepFigures(world)
       comparing = direct
+      painted = false
       return initial()
     },
     systems: {
@@ -225,7 +245,7 @@ async function start() {
           contactPools[0]!.position3D = at(origin.x + player.x + 2.5 * progress ** 2, origin.y, z)
           scene.placeFigure(world.queryFirst(scene.pose)!, { position3D: contactPools[0]!.position3D })
           scene.stepFigures(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer(3 * progress)] : []))
-          if (!comparing && player.station !== 'Monitor')
+          if (!station && !comparing && player.station !== 'Monitor')
             player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
         },
       ],
@@ -253,27 +273,36 @@ async function start() {
           const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
           studio.camera(
             renderer,
-            box || path.phase >= 0
-              ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
-              : previewClouds && !outside && progress === 0
-                ? {
-                    position3D: at(centre + 1.75, 2.6, -0.25),
-                    target3D: at(centre + 1.75 + 4 * Math.sin(yaw), 5.5 + pitch * 5, -0.25 - 4 * Math.cos(yaw)),
-                    fieldOfView: 86,
-                  }
-                : {
-                    fieldOfView: outside ? 56 - 20 * progress : 36,
-                    position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
-                    target3D: at(
-                      centre,
-                      outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
-                      z,
-                    ),
-                  },
+            station
+              ? {
+                  position3D: at(4.5 + x, 1.23, Math.max(3.65, 0.95 + 3.6 / aspect)),
+                  target3D: at(4.5, 0.85, -0.45),
+                  fieldOfView: 46,
+                }
+              : box || path.phase >= 0
+                ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
+                : previewClouds && !outside && progress === 0
+                  ? {
+                      position3D: at(centre + 1.75, 2.6, -0.25),
+                      target3D: at(centre + 1.75 + 4 * Math.sin(yaw), 5.5 + pitch * 5, -0.25 - 4 * Math.cos(yaw)),
+                      fieldOfView: 86,
+                    }
+                  : {
+                      fieldOfView: outside ? 56 - 20 * progress : 36,
+                      position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
+                      target3D: at(
+                        centre,
+                        outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
+                        z,
+                      ),
+                    },
           )
           monitor?.place(renderer, simulation.state.game.station === 'Monitor', film.time, aspect)
           const id = 'watchman-figure' + (splat ? '-splat' : '')
-          studio.drawFigure(renderer, id, simulation.query(scene.pose)[0]!, { owner: 60001 })
+          studio.drawFigure(renderer, id, simulation.query(scene.pose)[0]!, {
+            owner: 60001,
+            ...(station && !splat && { material: recipe, instanceUniforms: { 1: 1 } }),
+          })
         },
       ],
     },
@@ -282,7 +311,7 @@ async function start() {
   const ready = (value: looks.LookControls) => (controls.modern = value)
   const timing = (ms: number) => (path.ms = ms)
   const gallery = looks.createLook(looks.modern, {
-    scene: { meshes },
+    scene: station ? await materialStation(meshes) : { meshes },
     ...(solar && { sun: solar.sun }),
     ready,
     lightField,
@@ -299,10 +328,20 @@ async function start() {
       studio.module3D({
         scene: 'stage',
         looks: [vintage, gallery, studio.plainLook()],
-        beforeDraw3D: () => monitor?.draw(),
+        beforeDraw3D: () => {
+          monitor?.draw()
+          if (!painted) paint?.()
+        },
       }),
       galleryTools(tools, async (surface) => {
         if (hasRenderer(surface)) monitor = await securityMonitor(surface.canvas)
+        if (station && hasRenderer(surface)) {
+          const owner = await openRenderOwner(surface.canvas)
+          paint = () => {
+            paintStation(owner)
+            painted = true
+          }
+        }
         stage = surface
         controls.connect(stage)
         sizeLook()

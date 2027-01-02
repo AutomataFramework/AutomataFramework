@@ -146,6 +146,7 @@ const drawingParts = new Set([
   'material-draw/passes',
   'material-draw',
   'detail-levels',
+  'decals',
   'particles',
   'particles/compute',
   'look-definition',
@@ -252,7 +253,7 @@ test('each look loads only its own shader family, including lazy renderer import
   }
 })
 test('retro and physical shaders depend only on their own layers and shared helpers', () => {
-  const shared = ['geometry', 'encode', 'splat', 'screen', 'surface', 'figure-surface', 'spots']
+  const shared = ['decals', 'geometry', 'encode', 'splat', 'screen', 'surface', 'figure-surface', 'spots']
   const groups = [
     ['retro', 'painted', 'grid'],
     ['physical', 'film', 'fog', 'sky', 'water', 'occlusion'],
@@ -351,6 +352,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               ...(file === join(source, 'sky/gradient/cube.ts') ? ['sky', 'geometry/attachment.ts'] : []),
               ...(file === join(source, part, 'nodes.ts') && part.startsWith('look-engine/')
                 ? [
+                    ...(path === join(source, 'decals/draw.ts') ? ['decals'] : []),
                     'clouds',
                     'environment',
                     'global-light/probes',

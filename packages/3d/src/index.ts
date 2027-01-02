@@ -1,3 +1,4 @@
+export { addDecal3D, clearDecals3D, type Decal3D } from './decals/pool.ts'
 export { chromaticAberrationFilter } from './lens/filters/aberration.ts'
 export { lensFlareFilter } from './lens/filters/flare.ts'
 export { addEnvironmentLoaders, type EnvironmentMap } from './environment/loaders.ts'

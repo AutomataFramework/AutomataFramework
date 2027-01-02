@@ -1,3 +1,4 @@
+import { drawDecals } from '../../decals/draw.ts'
 import { spotPictures } from '../../light/spots/pictures.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
@@ -164,6 +165,7 @@ export function physicalStages(
     },
   }
   const nodes = filmStages(owner, passes, view, library)
+  if (passes.decals) drawDecals(owner, nodes, scene, film.subarray(filmOffset.projection, filmOffset.projection + 16))
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!

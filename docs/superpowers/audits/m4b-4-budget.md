@@ -14,3 +14,9 @@ The [M4B.0a baseline](m4b-0-baseline.md) gives the matching viewport limits, tar
 Include extra material draws and decal targets in the totals. Keep material passes, parallax and decals off in presets.
 
 At `M4B.4e`, add the phase 5 station to `/modern/` and repeat the four-tier walkthrough at all five viewports. Compare each existing view with its own baseline before evaluating the new station. Report any overrun. Physical reference phone and tablet measurements and the owner's approval remain owed at the stop.
+
+## Phase 5 gate at M4B.4e
+
+Windows CPU checks and the [provisional Chromium boards](m4b-4-frames/M4B.4e/README.md) passed. Both renderers preserved the disabled frame and released all tracked buffers and textures. No preset enables decals. The opt-in Ultra pool uses one 64 by 64 RGBA32F texture (65,536 bytes) for 1,024 marks. A changed mark writes four texels. Vintage caps the pool at 16. The WebGL2 board checked active uniform blocks against 16,384 bytes. Both shader variants fit the 16-texture and 224-vector limits.
+
+The Apple M1 Mac walkthrough is still due. Run all four tiers at each of the five baseline viewports. Compare existing views first, then measure `/modern/?station=materials` including linked material draws and decal storage. Report overruns against the corresponding M4B.0a view. The Windows results establish correctness only. They do not establish device timing or close the gate.

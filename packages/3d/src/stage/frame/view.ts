@@ -1,3 +1,4 @@
+import { clearDecals3D, configureDecals } from '../../decals/pool.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { meadowView } from '../../foliage/grass/meadow.ts'
 import { particleNodes } from '../../particles/nodes.ts'
@@ -79,6 +80,7 @@ export function graphView(
   let orthographic = false
   let materialStencil = false
   let droppedPasses = false
+  let decals = false
   let key = ''
   let sceneKey = ''
   let releaseScene: (() => void) | undefined
@@ -237,7 +239,10 @@ export function graphView(
     controls,
     head,
     tail,
-    shutdown: () => graph?.shutdown(),
+    shutdown() {
+      if (!secondary) clearDecals3D(owner)
+      graph?.shutdown()
+    },
     read,
     readScreen,
     publish() {
@@ -276,6 +281,11 @@ export function graphView(
     sync(looks: ReturnType<typeof selectLook3D>, quality: QualityLevel) {
       selection = looks
       level = quality
+      if (!secondary && (decals || looks.passes().decals)) {
+        const count = looks.passes().decals
+        configureDecals(owner, count, activeLighting())
+        decals = count > 0
+      }
     },
     draw(
       draws: FrameView3D['draws'],

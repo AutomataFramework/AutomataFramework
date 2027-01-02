@@ -1,3 +1,4 @@
+import { drawDecals } from '../../decals/draw.ts'
 import { modelHistory } from '../../lens/motion/models.ts'
 import { spotPictures } from '../../light/spots/pictures.ts'
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
@@ -70,6 +71,7 @@ export function retroStages(
   },
   lightmap?: (mesh: BuiltScene['meshes'][number]) => Command3D['baked'],
 ): RenderNode[] {
+  const decalProjection = passes?.decals ? new Float32Array(16) : undefined
   const weather = surfaceWeather(owner)
   const volume = probeVolume(owner, passes, settings.lightField)
   const light = environmentLight(owner)
@@ -175,6 +177,7 @@ export function retroStages(
         const matrix = destination.update(frame, lights.subarray(sun.x, sun.x + 4))
         draws = { ...draws, projection: matrix }
       }
+      decalProjection?.set(draws.projection)
       const air = environment()
       lights[environmentFlag] = Number(!!air)
       const grid = cache.records(air?.offsets, !air?.immutable)
@@ -307,6 +310,7 @@ export function retroStages(
       return result
     },
   })
+  if (decalProjection) drawDecals(owner, nodes, scene, decalProjection, false)
   airPass.insert(nodes)
   const first = nodes.find((node) => !node.when)!
   first.droppedLampPictures = spots.dropped

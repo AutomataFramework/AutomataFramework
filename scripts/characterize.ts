@@ -148,7 +148,9 @@ if (mode === '--planar' && output) {
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
       const volumes = effects.filter((line) => line.includes(' | light volume '))
       check('shaders-m4b-7', [...volumes, ...programs.filter(particle)])
-      check('shaders-m4b-6', programs.filter(lens))
+      const camera: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-6.snap'), 'utf8'))
+      const focus = camera.filter((line) => line.includes(' | depth-of-field | '))
+      check('shaders-m4b-6', [...programs.filter(lens), ...focus])
       check('shaders-m4b-3', programs.filter(geometryProgram))
       const existing = programs.filter(
         (line) => !geometryProgram(line) && !particle(line) && !overlay(line) && !lens(line),

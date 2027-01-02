@@ -1,3 +1,4 @@
+import { focusScreen } from '../focus/node.ts'
 import { activeLens } from './aberration.ts'
 import { edgeNode } from './edges.ts'
 import { debandNode } from './deband.ts'
@@ -11,7 +12,13 @@ export function enabledFilters(entries: readonly FilterEntry[], lessMotion: bool
   })
 }
 
-export function lensNodes(targets: RenderOwner['targets'], passes: PassSettings, grade?: { strongDeband?: boolean }) {
+export function lensNodes(
+  owner: RenderOwner,
+  passes: PassSettings,
+  scene: readonly RenderNode[],
+  grade?: { strongDeband?: boolean },
+) {
+  const { targets } = owner
   let output = 'screen'
   const presentation: RenderNode[] = []
   function append(node: RenderNode) {
@@ -22,5 +29,11 @@ export function lensNodes(targets: RenderOwner['targets'], passes: PassSettings,
   }
   if (grade?.strongDeband) append(debandNode())
   if (passes.antiAliasing === 'edges') append(edgeNode(output))
-  return presentation
+  const focus = focusScreen(owner, passes, scene, output)
+  if (focus) presentation.push(focus.node)
+  return {
+    nodes: presentation,
+    source: focus?.node.name ?? output,
+    current: (name: string) => (focus && name === focus.node.name && !focus.active() ? output : name),
+  }
 }

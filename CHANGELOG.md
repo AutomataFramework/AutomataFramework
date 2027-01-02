@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Depth of field
+
+- Set `depthOfField` to `photo` from Medium quality for photos and cutscenes, or `always` on Ultra for gameplay. All presets default to `off`.
+- Set the focus distance in metres and the strength from zero to one. A wider aperture blurs more of the foreground and background.
+
+<!-- Public API: 6d7f35e5b90d8e94fd42dd149d94c020916dc3d31cc82edf21c2337057f6afec -->
+
 ### Rectangle lights and sky portals
 
 - Set `width` and `height` on an `area` light and enable `areaLights` at High or Ultra for rectangular reflections. Existing looks keep the pass off. Vintage uses a point at the centre.

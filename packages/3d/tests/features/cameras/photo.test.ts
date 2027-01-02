@@ -200,7 +200,12 @@ test('only an open photo on the winning rig replaces the drawn camera and disabl
             const seconds = (milliseconds - (times.at(-1) ?? milliseconds)) / 1000
             times.push(milliseconds)
             if (!open) return
-            photo ??= setPhotoCamera(openPhotoCamera(current), { roll: 90, fieldOfView: 80 })
+            photo ??= setPhotoCamera(openPhotoCamera(current), {
+              roll: 90,
+              fieldOfView: 80,
+              focusDistance: 7,
+              focusStrength: 0.6,
+            })
             return flyPhotoCamera(photo, forward, seconds, point(0), null, settings)
           },
         }),
@@ -237,6 +242,7 @@ test('only an open photo on the winning rig replaces the drawn camera and disabl
   open = true
   const frame = next()
   expect(frame.photo).toBe(true)
+  expect(frame.camera).toMatchObject({ focusDistance: 7, focusStrength: 0.6 })
   expect(frame.fading).toBe(false)
   expect(frame.draws.solid.draws).toHaveLength(1)
   expect(frame.camera.up3D!.x).toBeCloseTo(1)
@@ -253,4 +259,9 @@ test('only an open photo on the winning rig replaces the drawn camera and disabl
   expect(returning.camera.position3D.z).toBeCloseTo(3)
   expect(next().camera.position3D.z).toBeCloseTo(4)
   expect(times).toEqual([45, 1045, 1045])
+  const director = simulation.plan.camera3D!
+  director.use(simulation, 'scene', { mode: 'fixed', blendTicks: 0 })
+  expect(next().camera.cutscene).toBe(true)
+  director.release(simulation, 'scene', { blendTicks: 0 })
+  expect(next().camera.cutscene).toBeUndefined()
 })

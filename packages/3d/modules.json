@@ -138,6 +138,7 @@
   "particles/compute",
   "particles",
   "light-volumes",
+  "lens/focus",
   "render-graph/stages",
   "look-definition",
   "lens/filters",

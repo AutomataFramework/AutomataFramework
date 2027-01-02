@@ -1,4 +1,5 @@
 import { automataBase } from '../../../base-figures/src/index.ts'
+import { paceFrames } from '../../../../tests/lib/pace.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
@@ -17,6 +18,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     test.setTimeout(120000)
     const folder = info.outputPath('starter-3d')
     await buildStarter(folder, 'template-3d')
+    await paceFrames(page)
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.route('http://localhost/starter-3d/**', (route) => {

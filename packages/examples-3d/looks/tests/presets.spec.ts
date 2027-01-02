@@ -21,9 +21,10 @@ type Host = typeof globalThis & {
 }
 test.use({
   hasTouch: true,
-  viewport: { width: 640, height: 360 },
+  // The HUD lays out a single row only when its container is at most 240px tall.
+  viewport: { width: 640, height: 320 },
   deviceScaleFactor: 1,
-  launchOptions: chromium3DLaunchOptions(),
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-25 RST-46 courtyard moods, textures and replay on ' + backend, async ({ page }, info) => {
@@ -41,8 +42,11 @@ for (const backend of ['webgl2', 'webgpu']) {
         json: { ...manifest, look3D: { preset: 'vintage', textureFilter: 'nearest' } },
       }),
     )
-    if (backend === 'webgl2')
-      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.addInitScript((api) => {
+      // Touch emulation can report zero touch points, which selects the desktop camera.
+      if (!navigator.maxTouchPoints) Object.defineProperty(navigator, 'maxTouchPoints', { value: 1 })
+      if (api === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
+    }, backend)
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     page.on('console', (message) => {
@@ -78,6 +82,8 @@ for (const backend of ['webgl2', 'webgpu']) {
       expect(chip.left).toBeGreaterThan(row[index - 1]?.right ?? 0)
       expect(chip.right).toBeLessThan(640)
     }
+    // Keep the original courtyard framing for the lighting comparisons.
+    await page.setViewportSize({ width: 640, height: 360 })
     await button('Splat').tap()
     await expect(page.getByRole('group', { name: 'Body: Splat' })).toBeVisible({ timeout: 30000 })
     // Sample the touch release before using the keyboard binding for the same action.
@@ -85,6 +91,9 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.waitForFunction((tick) => window['__automata'].state().tick > tick, pressed)
     await page.keyboard.press('v')
     await expect(page.getByRole('group', { name: 'Body: Mesh' })).toBeVisible({ timeout: 30000 })
+    // Switch back to touch off the controls so the banner resizes before the first sky sample.
+    await page.touchscreen.tap(320, 180)
+    await expect(page.locator('.automata-controls-banner')).toHaveAttribute('data-slide', 'touch')
     async function sample() {
       return page.evaluate(async () => {
         const { stage, read } = (globalThis as Host)['__automata3D']

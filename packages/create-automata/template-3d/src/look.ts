@@ -10,7 +10,10 @@ function askForLook(simulation: Simulation) {
 }
 
 export function nextLook(names: readonly string[], current: string) {
-  return names[(names.indexOf(current) + 1) % names.length]
+  const nonPlain = names.filter((name) => name !== 'plain')
+  const styles = nonPlain.filter((name) => name !== 'automata')
+  if (!styles.length) return nonPlain[0] ?? names[0]
+  return styles[(styles.indexOf(current) + 1) % styles.length]
 }
 
 function changeLook(simulation: SimulationView, renderer: Renderer) {

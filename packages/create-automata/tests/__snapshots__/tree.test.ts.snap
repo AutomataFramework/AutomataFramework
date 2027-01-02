@@ -154,7 +154,7 @@ exports[`template-3d generates the same paths and file bytes 1`] = `
   "public/screens/win.json": "2f942cc9df32b0d538eef2863e76565054c0476229b1c92dba28d7c1ed29246b",
   "src/camera.ts": "ebb47ea62ccada1fcd4f7d68727f20a0dac50fb1380140e9bc4a9979b5c7637f",
   "src/game.ts": "86dae242696e0cd86eecebeb06ac6b3f9357706f589352d80933f754da5e7a6f",
-  "src/look.ts": "ac1ff4c2adffe6919bf4521021fe68d5012b6512a86d757eb0f0fc65576be86a",
+  "src/look.ts": "dbc52883c887b7b968d7078ed81975d1816f8b8498fd947a68631b3c775b902c",
   "src/main.ts": "d6219884ea44307d161618b38ecb065cdfa2ebe229dca3cf713554bef71cf893",
   "src/responses.ts": "6918c79aaa8415d30266ff8ac2f49ac4b328c451019facd35db873f491ac35fb",
   "src/room.ts": "5aa35cbb4589c28496c16dce3c3a7a7c0998b20ed6afd7c986f78ea0655ca3ed",

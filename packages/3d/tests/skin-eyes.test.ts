@@ -22,6 +22,7 @@ for (const [name, lobe, slot] of [
     expect(file.id).toBe(name)
     expect(file[lobe]).toBeGreaterThan(0)
     expect(file.maps).toEqual({})
+    expect(file.linearColour).toBeDefined()
     expect(writeContent(material, material.schema.parse(JSON.parse(source)))).toBe(source)
     expect(read('../../examples-3d/modern/public/content/' + name + '.json')).toBe(source)
     for (const look of [vintage, plainLook().start]) {

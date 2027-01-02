@@ -4,6 +4,7 @@
   "uid": "uid://2e0a5ohs94aua",
   "kind": "material3D",
   "colour": "#e1ebef",
+  "linearColour": [0.8823529411764706, 0.9215686274509803, 0.9372549019607843],
   "roughness": 0.14,
   "metallic": 0,
   "emissive": "#000000",

@@ -1,26 +1,28 @@
 import type { LightBaker } from './contract.ts'
 import { bakeAtlases, layout } from './gather.ts'
 import { createHash } from 'node:crypto'
+import { reflectionRecord, type ProbeInput } from '../light/probes/record.ts'
 import { cornerStream } from '../light/corners/stream.ts'
 import { paintStream } from '../light/paint/stream.ts'
-import { readBuiltScene, type Material, type Scene3D } from '@automataframework/3d/scene'
+import { readBuiltScene, type Scene3D } from '@automataframework/3d/scene'
 import { clamp, type Vector3D } from '@automataframework/core'
 import { contains2D } from '../plan/polygon-geometry.ts'
 import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
 import type { buildWorld } from './world.ts'
 import { filters } from '../light/tint/tint.ts'
 import { bakeOcclusion } from '../light/occlusion.ts'
+import type { Window3D } from '../light/portals/portals.ts'
 import { bakeSky } from '../light/sky.ts'
 import { settings, traceProbe, type LightOptions } from '../light/trace.ts'
 
 const lightBakeMagic = 0x4c495445 // LITE
 
 type World = ReturnType<typeof buildWorld>
-type Geometry = {
-  materials?: Readonly<Record<string, Material>>
+type Geometry = ProbeInput & {
   world: World
   shell: Uint8Array
   anatomy?: Uint8Array
+  portals?: readonly Window3D[] | undefined
   assets?: readonly Float32Array[]
 }
 /** Collects world geometry and assets for baking light. */
@@ -40,7 +42,9 @@ export function lightHash(input: LightInput, options: LightOptions = {}, baker?:
     .update(JSON.stringify(settings.parse(options)))
   if (world.bake?.tintedShadows === true) digest.update(JSON.stringify(filters(input.materials)))
   for (const positions of assets) digest.update(positions)
+  if (input.portals?.length) digest.update(JSON.stringify(input.portals))
   if (paintedLight?.length) digest.update(JSON.stringify(paintedLight))
+  if (input.reflectionProbes?.length) digest.update(JSON.stringify([input.reflectionProbes, input.materials]))
   if (baker && baker.name !== 'typescript') {
     digest.update(JSON.stringify([baker.name, baker.version, baker.settings]))
     if (input.materials) digest.update(JSON.stringify(input.materials))
@@ -103,9 +107,9 @@ export function prepareBake(input: LightInput, options: LightOptions = {}) {
 }
 export function traceLight({ input, config: options, scene, positions, regions }: ReturnType<typeof prepareBake>) {
   const tint = input.world.bake?.tintedShadows === true ? filters(input.materials) : undefined
-  const { cast, transmit, rays } = bakeOcclusion(scene, input.assets, input.anatomy, tint)
-  const config = { ...options, transmit }
-  const { sky, bentNormals } = bakeSky(scene, cast)
+  const { fixed, cast, transmit, rays } = bakeOcclusion(scene, input.assets, input.anatomy, tint)
+  const config = { ...options, transmit, portals: input.portals }
+  const { sky, bentNormals } = bakeSky(scene, cast, input.portals)
   const paint = paintStream(scene, input.world, input.paintedLight, sky.length)
   const corners = input.world.bake?.cornerOcclusion ? cornerStream(scene, cast, sky.length) : undefined
   const keys = config.sunKeys.map((key) => new TextEncoder().encode(key.name))
@@ -156,5 +160,6 @@ export function traceLight({ input, config: options, scene, positions, regions }
   if (paint) bytes.set(paint, offset + sky.length * 3)
   if (corners) bytes.set(corners, offset + sky.length * 3 + (paint?.length ?? 0))
   const atlases = bakeAtlases(regions, cast, config)
-  return { fields: Buffer.concat([bytes, indirect]), atlases, rays: rays() }
+  const cubes = reflectionRecord(input, fixed, cast, config)
+  return { fields: Buffer.concat([bytes, indirect, cubes]), atlases, rays: rays() }
 }

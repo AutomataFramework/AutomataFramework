@@ -553,7 +553,7 @@ export declare function signedArea2D(loop: Point2D[]): number;
 ### `skyAt`
 
 ```typescript
-export declare function skyAt(cast: Occlusion, position3D: Vector3D): { sky: number; bentNormals: number[]; };
+export declare function skyAt(cast: Occlusion, position3D: Vector3D, portals?: readonly Window3D[]): { sky: number; bentNormals: number[]; };
 ```
 
 ### `surfaceSpans`

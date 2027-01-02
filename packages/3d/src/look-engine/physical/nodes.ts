@@ -1,9 +1,9 @@
-import { spotPictures } from '../../light/spots/pictures.ts'
+import { lampBindings } from '../../physical/lights/area/bindings.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
-import { environmentLight } from '../../environment/filter.ts'
+import { bindReflections, environmentLight } from '../../environment/filter.ts'
 import { environmentSky } from '../../clouds/environment.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
@@ -51,14 +51,14 @@ export function physicalAssets(
 ) {
   const field = settings.lightField && irradianceVolume(settings.lightField, passes.lightFieldCoefficients)
   const probe = settings.bindProbes ?? probeBinding3D(field)
-  const figure = figures3D(settings, probe)
   const build = (perPixel: boolean): Command3D[] =>
     sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, !passes.refraction, scene?.surfaces, perPixel)
   const meshes = build(false)
   let visible: Command3D[] | undefined
   const surfaces = (perPixel: boolean) =>
     perPixel && scene?.meshes.some((mesh) => mesh.probePivot3D) ? (visible ??= build(true)) : meshes
-  return { cache: surfaceCache(owner, true), figure, surfaces, probe, field: settings.bindProbes ? undefined : field }
+  const cache = surfaceCache(owner, true, scene?.surfaces)
+  return { cache, figure: figures3D(settings, probe), surfaces, probe, field: settings.bindProbes ? undefined : field }
 }
 
 export function physicalStages(
@@ -104,16 +104,13 @@ export function physicalStages(
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
   let imageLight: ReturnType<typeof environment>
-  const spots = spotPictures(owner, passes, true)
+  const lamps = lampBindings(owner, passes, settings)
   function bind(command: Command3D) {
-    const surface = cache.bind(command, !!passes.grassBlades)
+    const surface = cache.bind(command, !!passes.grassBlades, passes.materialLobes)
     const { inputs, features } = surface
-    if (features) spots.bind(surface.source.features, features, inputs)
+    if (features) lamps.bind(surface.source.features, features, inputs)
     if (command.shader === forward.scene) volume?.bind(features!, inputs)
-    if (imageLight && surface.source.features.includes('IBL')) {
-      features?.push(...imageLight.features)
-      Object.assign(inputs, imageLight.inputs)
-    }
+    bindReflections(surface, imageLight, passes.reflections, settings.lightField, cache.records)
     if (geometryGrid) features?.push(...geometryGrid.flags(surface.source.features))
     if (command.shader === forward.scene && bicubicLightmap(command.atlas, passes)) features?.push('BICUBIC_LIGHTMAP')
     if (command.shader === forward.scene && geometryGrid?.ditherFades) features?.push('DITHER_FADES')
@@ -170,7 +167,7 @@ export function physicalStages(
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
-  first.droppedLampPictures = spots.dropped
+  first.droppedLampPictures = lamps.dropped
   const refresh = first.update
   const close = first.destroy
   first.update = (frame) => {
@@ -182,7 +179,7 @@ export function physicalStages(
     film.set(values)
     const look = current?.()
     const next = environment(look?.air.environment)
-    if (spots.update(settings.points) || next !== imageLight) {
+    if (lamps.update() || next !== imageLight) {
       imageLight = next
       built.length = 0
     }
@@ -231,7 +228,8 @@ export function physicalStages(
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
       data.set([eye.x, eye.y, eye.z], drawView.x)
       data.set(previous ?? (geometryGrid?.snap ? projection : draws.projection), figureOffset.previousClip)
-      if (!after && command.rows && extra) command.prior = remember(data, command.rows, command.batch?.geometry)
+      if (!after && command.rows && (extra || passes.motionBlur !== 'off'))
+        command.prior = remember(data, command.rows, command.batch?.geometry)
       const surface = prepared ?? bind(command)
       if (faded && geometryGrid?.ditherFades) {
         surface.features?.push('DITHER_FADES')
@@ -309,7 +307,7 @@ export function physicalStages(
     currentSurfaces?.clear()
     cards.destroy()
     pool.destroy()
-    spots.destroy()
+    lamps.destroy()
     close?.()
     destroy()
     if (!assets) cache.destroy()

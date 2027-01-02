@@ -30,6 +30,10 @@ export type Shot = import('../camera-physical/schema.ts').CameraPresentation & {
   target3D: Vector3D
   up3D?: Vector3D
   projection?: Projection
+  /** Distance to the sharp plane in metres. Defaults to the distance to the target. */
+  focusDistance?: number
+  /** Lens blur from zero to one. */
+  focusStrength?: number
   fieldOfView?: number
   near?: number
   far?: number
@@ -39,6 +43,8 @@ export type Shot = import('../camera-physical/schema.ts').CameraPresentation & {
   shakeShare?: number
   /** Sweep radius kept clear around the eye, in metres. Defaults to 0.3. */
   shakeRoom?: number
+  /** True while a sequence owns this camera shot. */
+  cutscene?: boolean
   mask?: ShotMask
   sway?: ShotSway
   playerFieldOfView?: { base: number; most: number }

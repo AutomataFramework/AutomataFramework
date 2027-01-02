@@ -3,6 +3,8 @@ import { floatTargets } from '../appearance/later/passes.ts'
 import { attachment } from '../geometry/attachment.ts'
 import { backends, pictures, type Settings, type EnvironmentMap } from './loaders.ts'
 
+export { bindReflections } from '../reflections/probes/bind.ts'
+
 /** A filtered light probe, or a tone-compressed panorama on devices without float targets. */
 export type FilteredEnvironment = { picture: GpuTexture; lowered: boolean; manual: boolean; destroy(): void }
 const active = attachment<RenderOwner, { map: EnvironmentMap; light: FilteredEnvironment }>()
@@ -36,7 +38,10 @@ export function filterEnvironment(owner: RenderOwner, map: EnvironmentMap): Filt
 }
 
 function binding(owner: RenderOwner, settings?: Settings) {
-  if (!settings) return active.get(owner)?.light.destroy()
+  if (!settings) {
+    active.get(owner)?.light.destroy()
+    return
+  }
   const map = pictures.get(settings)
   if (!map) throw Error('Missing environment: ' + settings.map)
   const { picture, lowered, manual } = filterEnvironment(owner, map)

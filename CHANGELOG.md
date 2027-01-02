@@ -7,7 +7,48 @@
 - Use `keepBake` from `@automataframework/world-builder` to retain a replayable light job. An alternate `LightBaker` can supply a version and settings to `lightHash` and receive the resulting hash on `LightBakeJob`. TypeScript remains the default.
 - Pass the result of `createRustBaker()` from `@automataframework/rust-baker` to trace lightmaps and probes with multiple workers and optional material colour bounce.
 
-<!-- Public API: 9c0ce04c1962cb675d1b88e637721725b92bf7f09309d7f166e81fb4b3b1e2f1 -->
+<!-- Public API: ac18c4fa3aa7538afc56b83fc0e40a6ba150a808d29608557830f89f035de17c -->
+
+### Depth of field
+
+- Set `depthOfField` to `photo` from Medium quality for photos and cutscenes, or `always` on Ultra for gameplay. All presets default to `off`.
+- Set the focus distance in metres and the strength from zero to one. A wider aperture blurs more of the foreground and background.
+
+<!-- Public API: 6d7f35e5b90d8e94fd42dd149d94c020916dc3d31cc82edf21c2337057f6afec -->
+
+### Rectangle lights and sky portals
+
+- Set `width` and `height` on an `area` light and enable `areaLights` at High or Ultra for rectangular reflections. Existing looks keep the pass off. Vintage uses a point at the centre.
+- Add `lightPortal3D` with a `size2D` to guide baked sky rays through an opening. Scenes without portals keep their baked bytes.
+
+<!-- Public API: a163d2d650bceead0e4279fe3c918a223c48194384a6035a54b56ce0a7a28f55 -->
+
+### Material layers, weathering and physical finishes
+
+- Add up to three `layers` to a scene material. Give each layer an `id`. Each layer blends the named material's colour, roughness and metallic share using vertex paint, world height, slope or the red channel of a mask map. Vintage skips layers that use mask maps.
+- Set `weather` to control wear, dirt and growth. Omitted channels use the sector condition. Try the courtyard with `?paving=layers`, `?paving=weather` or `?paving=lobes`.
+- Enable `materialLobes` at High or Ultra in Modern for coat, sheen, anisotropy, iridescence, subsurface scattering and transmission on meshes and splats. All presets leave it off. Vintage and Plain report the omissions in the frame trace.
+
+<!-- Public API: 7381ab2a2634001232ffed4e523fc434154c227ff111294050b87c19ed1e8904 -->
+
+### Camera motion blur
+
+- Set `motionBlur` to `photo` on High or Ultra for photo mode and cutscene shots, or to `always` on Ultra for gameplay too. A longer camera shutter increases blur. All presets default to `off`, and less motion disables the pass.
+
+<!-- Public API: 628cc235a21d75c8ccccd9c8deff94ee4e3ee257be32b44e24e2faa6ad2dc996 -->
+
+### Baked reflection probes
+
+- Place a `reflectionProbe3D` in a room and rebuild its environment to capture local reflections. Choose `probes` from Medium quality or `screen` from High to keep local reflections on ray misses.
+- Without float render targets, screen reflections now fall back to probes. Scenes without probes keep their original light files.
+
+<!-- Public API: c8bb9b73235a1fb3dcf7e54a2eefc2ecb23a8589585a43e1a09105411acc83aa -->
+
+### Flat mirrors and still water
+
+- Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.
+
+<!-- Public API: 94e48d554bd2ecc0e145da99173d7a1d306b45f129c6628badbe44df07ae225d -->
 
 ### Spot lights
 

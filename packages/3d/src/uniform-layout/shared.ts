@@ -5,6 +5,16 @@ export function uniformRow(index: number) {
   return { index, x, y: x + 1, z: x + 2, w: x + 3 } as const
 }
 
+export const sceneRows = {
+  colour: uniformRow(4),
+  finish: uniformRow(5),
+  daylight: uniformRow(6),
+  glowRegion: uniformRow(7),
+  skyTop: uniformRow(8),
+  // Scene meshes leave rows 10 through 17 free between the fade controls and the eye.
+  layers: uniformRow(10),
+} as const
+
 export const figureRows = {
   clip: uniformRow(0),
   normals: uniformRow(4),
@@ -12,11 +22,19 @@ export const figureRows = {
   tint: uniformRow(8),
   light: uniformRow(9),
   lighting: uniformRow(10),
+  probeLobes: uniformRow(11),
   splat: uniformRow(17),
   model: uniformRow(20),
   previousClip: uniformRow(24),
   previousModel: uniformRow(28),
 } as const
+// Meshes use the spare w channels of three normals and six probe lobes for the previous basis.
+// The splat row is free on meshes and holds the previous translation.
+export const priorBasis = [
+  figureRows.normals.index,
+  figureRows.probeLobes.index,
+  figureRows.probeLobes.index + 3,
+] as const
 export const figureOffset = {
   normals: figureRows.normals.x,
   sunWeight: figureRows.surface.x,

@@ -72,6 +72,7 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
+  if (part === 'lens' && nested === 'focus') return 'lens/focus'
   if (part === 'light' && nested === 'spots') return 'light/spots'
   if (part === 'lens' && nested === 'filters') return 'lens/filters'
   if (part === 'particles' && nested === 'compute') return 'particles/compute'
@@ -79,6 +80,7 @@ function domain(file: string) {
   if (part === 'sky' && (nested === 'clock' || nested === 'gradient')) return 'sky/' + nested
   if (
     part === 'look-engine' ||
+    part === 'lens' ||
     part === 'reflections' ||
     part === 'shadows' ||
     part === 'visibility' ||
@@ -109,6 +111,7 @@ const sceneParts = new Set([
   'scene/paint',
   'scene/volumes',
   'scene/placed',
+  'reflections/probes',
   'rig',
   'rig-fit',
   'pose',
@@ -181,6 +184,7 @@ const drawingParts = new Set([
   'fog/grid',
   'fog-volumes',
   'light-volumes',
+  'lens/focus',
   'light/spots',
   'fog',
   'clouds',
@@ -193,6 +197,7 @@ const drawingParts = new Set([
   'visibility/cull',
   'visibility/indirect',
   'reflections/screen',
+  'lens/motion',
   'render-graph/stages/atmosphere',
   'render-graph/stages',
   'render-graph/shadows',
@@ -211,6 +216,7 @@ const drawingParts = new Set([
   'stage/look',
   'stage',
   'views',
+  'reflections/planar',
   'scene-loading',
   'module',
   'look/later',
@@ -354,6 +360,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
                     'shadows/static',
                     'shadows/soft',
                     'shadows/capsule',
+                    'lens/motion',
                   ]
                 : []),
               'shaders',

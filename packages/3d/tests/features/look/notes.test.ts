@@ -5,6 +5,17 @@ import { lookNotes, passNotes3D, traceTable } from '../../../src/look/notes.ts'
 import { passes as passSchema } from '../../../src/appearance/passes.ts'
 import { look as lookKind } from '../../../src/appearance/schema.ts'
 
+test('planar reflections are available to every engine lighting model', () => {
+  for (const lighting of ['retro', 'painted', 'physical'] as const) {
+    const notes = passNotes3D(
+      { ...lookPresets.modern, lighting },
+      { ...qualityPresets.high, reflections: 'planar', views: 1 },
+    )
+    expect(notes.unread).not.toContain('reflections')
+    expect(notes.omitted.reflections).toBeUndefined()
+  }
+})
+
 function checkRows(keys: Iterable<string>) {
   for (const key of keys) {
     for (const lighting of ['plain', 'engine'] as const) {
@@ -201,13 +212,16 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
       'gpuCulling',
       'detailLevels',
       'lightCookies',
+      'areaLights',
       'gpuParticles',
       'grassBlades',
       'staticSunShadow',
       'softShadows',
       'capsuleShadows',
       'materialPasses',
+      'materialLobes',
       'fogVolumes',
+      'motionBlur',
       'reflections',
       'lightmapFilter',
       'specularAntiAliasing',
@@ -244,4 +258,13 @@ test('the post destination determines the film inputs under every shading mode',
       expect(notes.omitted.antiAliasing).toEqual(post === 'screen' ? antiAliasing : undefined)
     }
   }
+})
+
+test('plain lighting reads focus while motion blur remains engine only', () => {
+  const look = { ...lookPresets.modern, lighting: 'plain' }
+  const passes = { ...qualityPresets.high, motionBlur: 'photo' as const, depthOfField: 'photo' as const }
+  const notes = passNotes3D(look, passes)
+  expect(notes.unread).toContain('motionBlur')
+  expect(notes.unread).not.toContain('depthOfField')
+  expect(notes.omitted).not.toHaveProperty('focus')
 })

@@ -1,3 +1,5 @@
+import { lobeNames } from '../../materials/material.ts'
+import { surfaceFinish, surfaceFinishes } from '../../render-graph/geometry/layers.ts'
 import { scene as shader, pond as waterShader } from '../../shaders/forward/physical.ts'
 import { paneRegion3D } from '../../surfaces/world.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
@@ -51,6 +53,8 @@ export function sceneCommands3D(
       data.set(paneRegion3D(mesh.uv), mapRows.pane.x)
     }
     const vertices = packScene3D(mesh)
+    if (file && (file.weather || file.layers?.length || lobeNames.some((lobe) => file[lobe])))
+      surfaceFinishes.set(vertices, surfaceFinish(file, mesh, files))
     corners(mesh, data)
     const decal = mesh.material?.startsWith('decal-') ?? false
     data[sceneOffset.decalCutout] = Number(decal)

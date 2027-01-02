@@ -109,6 +109,7 @@ export function forwardChoice(settings: PassSettings, source: ShaderSource, shad
     if (linearForward(settings)) features.push('HDR')
     else if (settings.capsuleShadows || settings.ambientOcclusion !== 'off' || settings.reflections === 'screen')
       features.push('SCREEN_NORMAL')
+    if (settings.motionBlur !== 'off') features.push('SCREEN_VELOCITY')
     if (settings.reflections === 'screen' && source.features.includes('REFLECTIVE')) features.push('REFLECTIVE')
     if ((settings.contactShadows || settings.capsuleShadows) && source.features.includes('CONTACT'))
       features.push('CONTACT')

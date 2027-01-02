@@ -29,7 +29,9 @@ export type SurfaceOverlay = {
   /** RGBA texels. Alpha controls surface coverage. */
   readonly picture: TextureSource
   /** Overrides by region byte. Strength scales coverage from zero to one. */
-  readonly regions?: Readonly<Record<number, { roughness?: number; tint?: Colour; strength?: number }>>
+  readonly regions?: Readonly<
+    Record<number, { roughness?: number; metallic?: number; tint?: Colour; strength?: number }>
+  >
 }
 type Rectangle = { x: number; y: number; width: number; height: number }
 type Patch = (at: Rectangle, bytes: Uint8Array) => void
@@ -120,6 +122,7 @@ export function setFigureOverlay(
       if (row.tint !== undefined) channels3D(row.tint)
       if (row.strength !== undefined) share(row.strength)
       if (row.roughness !== undefined) share(row.roughness)
+      if (row.metallic !== undefined) share(row.metallic)
     }
     paint = { picture: picture(overlay.picture), regions: structuredClone(overlay.regions) }
   }

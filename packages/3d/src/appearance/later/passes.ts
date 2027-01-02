@@ -2,6 +2,10 @@ import { field, type QualityLevel, type RenderType } from '@automataframework/co
 import { z } from 'zod'
 
 export type LaterPasses = {
+  /** Blur outside the focal plane for photos and cutscenes, or throughout play. */
+  depthOfField: 'off' | 'photo' | 'always'
+  /** Gather along motion vectors in photos and cutscenes, or also during play. */
+  motionBlur: 'off' | 'photo' | 'always'
   /** Maximum additional material draws per thing. */
   materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
@@ -10,6 +14,8 @@ export type LaterPasses = {
   gpuCulling: boolean
   /** Project spot masks and angular profiles for the first sixteen pictured lamps. */
   lightCookies: boolean
+  /** Maximum number of rectangular emitters per view. */
+  areaLights: number
   gpuParticles: number
   /** Maximum number of decorative plants across all sectors. */
   grassBlades: number
@@ -23,6 +29,8 @@ export type LaterPasses = {
   sunShadow: 'off' | 'map' | 'cascades'
   /** Reuse static sun depth until the light, bounds or casters change. */
   staticSunShadow: boolean
+  /** Enable authored physical finishes on High and Ultra. */
+  materialLobes: boolean
   /** Widen the sun filter with distance from the blocker. */
   softShadows: boolean
   /** Maximum number of posed bone capsules casting directional shadows. */
@@ -42,15 +50,19 @@ export type LaterPasses = {
 }
 
 export const laterDefaults: LaterPasses = {
+  depthOfField: 'off',
+  motionBlur: 'off',
   detailLevels: false,
   gpuCulling: false,
   lightCookies: false,
+  areaLights: 0,
   gpuParticles: 0,
   grassBlades: 0,
   post: 'film',
   fogModel: 'height',
   sunShadow: 'cascades',
   staticSunShadow: false,
+  materialLobes: false,
   softShadows: false,
   capsuleShadows: 0,
   materialPasses: 0,
@@ -64,6 +76,7 @@ export const laterDefaults: LaterPasses = {
   globalLight: 'baked',
   reflections: 'off',
 }
+const areaLimits = { low: 0, medium: 0, high: 2, ultra: 8 }
 const capsuleLimits = { low: 0, medium: 8, high: 16, ultra: 32 }
 const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
@@ -73,6 +86,14 @@ const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
+  const focus: z.ZodType<LaterPasses['depthOfField'], LaterPasses['depthOfField']> =
+    tier === 'low' ? z.literal('off') : tier === 'ultra' ? z.enum(['off', 'photo', 'always']) : z.enum(['off', 'photo'])
+  const motionBlur: z.ZodType<LaterPasses['motionBlur'], LaterPasses['motionBlur']> =
+    tier === 'ultra'
+      ? z.enum(['off', 'photo', 'always'])
+      : tier === 'high'
+        ? z.enum(['off', 'photo'])
+        : z.literal('off')
   const clouds: z.ZodType<LaterPasses['clouds'], LaterPasses['clouds']> =
     tier === 'low'
       ? z.literal('off')
@@ -92,6 +113,8 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'probes'])
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
+    depthOfField: field(focus.default('off'), { label: 'Depth of field' }),
+    motionBlur: field(motionBlur.default('off'), { label: 'Motion blur' }),
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Indirect mesh culling',
@@ -99,6 +122,7 @@ export function laterFields(tier: QualityLevel) {
     lightCookies: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Spot profiles and cookies',
     }),
+    areaLights: field(z.int().min(0).max(areaLimits[tier]).default(0), { label: 'Area lights', unit: 'count' }),
     gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
       label: 'Compute particles',
       unit: 'count',
@@ -108,6 +132,9 @@ export function laterFields(tier: QualityLevel) {
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
     staticSunShadow: field(z.boolean().default(false), { label: 'Cache static sun shadows' }),
+    materialLobes: field((tier === 'low' || tier === 'medium' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Physical material lobes',
+    }),
     softShadows: field((tier === 'low' || tier === 'medium' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Soft sun shadows',
     }),
@@ -149,18 +176,21 @@ export const floatTargets: Capability = (gpu) =>
 export const supportsScreenLight: Capability = (gpu) =>
   gpu.api === 'webgpu' && gpu.features.has('rg11b10ufloat-renderable')
 export const canCull: Capability = (gpu) => gpu.api === 'webgpu' && gpu.features.has('indirect-first-instance')
+const spareUnits: Capability = ({ limits }) =>
+  !('spareTextureUnits' in limits) || (typeof limits.spareTextureUnits === 'number' && limits.spareTextureUnits > 8)
 const supported: Record<keyof LaterPasses, Capability> = {
   grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
   gpuCulling: canCull,
   // Both backends can sample the atlas unless the host reports a tighter per-pass budget.
-  lightCookies: ({ limits }) =>
-    !('spareTextureUnits' in limits) || (typeof limits.spareTextureUnits === 'number' && limits.spareTextureUnits > 8),
+  lightCookies: spareUnits,
+  areaLights: spareUnits,
   gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,
   sunShadow: () => true,
   staticSunShadow: () => true,
+  materialLobes: () => true,
   softShadows: () => true,
   capsuleShadows: () => true,
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
@@ -169,7 +199,9 @@ const supported: Record<keyof LaterPasses, Capability> = {
   specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   globalLight: supportsScreenLight,
+  depthOfField: floatTargets,
   sky: floatTargets,
+  motionBlur: floatTargets,
   reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
@@ -180,7 +212,8 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   const lowered = []
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
-      to = pass === 'clouds' ? 'layer' : pass === 'globalLight' ? 'probes' : laterDefaults[pass]
+      to =
+        pass === 'clouds' ? 'layer' : pass === 'globalLight' || pass === 'reflections' ? 'probes' : laterDefaults[pass]
     if (pass === 'reflections' && from !== 'screen') continue
     if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {
@@ -193,7 +226,9 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
       pass === 'gpuCulling'
         ? gpu.name +
           ' lacks compute or indirect instance draws. Using CPU frustum and sector culling with direct draws.'
-        : gpu.name + ' cannot draw ' + pass + '.'
+        : pass === 'reflections'
+          ? gpu.name + ' needs float targets for screen reflections. Using baked probes.'
+          : gpu.name + ' cannot draw ' + pass + '.'
     lowered.push({ pass, from, to, reason })
   }
   return { passes, lowered }

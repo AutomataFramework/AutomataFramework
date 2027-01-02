@@ -14,7 +14,7 @@ export function along(origin: Vector3D, direction: Vector3D, distance: number) {
 }
 type Assets = readonly Float32Array[]
 type Face = { id: number; a: Vector3D; ab: Vector3D; ac: Vector3D; normal: Vector3D; min: Vector3D; max: Vector3D }
-type Hit = { normal: Vector3D; position3D: Vector3D; distance: number }
+type Hit = { normal: Vector3D; position3D: Vector3D; distance: number; face?: number }
 /** Tests whether geometry blocks a light ray. */
 export type Occlusion = {
   (origin: Vector3D, direction: Vector3D, limit?: number): Hit | undefined
@@ -210,6 +210,7 @@ export function bakeOcclusion(scene: BuiltScene, assets: Assets = [], anatomy?: 
       }
     }
     if (hit < 0 || !into) return false
+    into.face = hit
     if (table) into.filter = table.get(hit)
     const normal = normals[hit]!
     const flip = dot(normal, direction) > 0
@@ -229,5 +230,5 @@ export function bakeOcclusion(scene: BuiltScene, assets: Assets = [], anatomy?: 
   }
   cast.shadow = (origin: Vector3D, direction: Vector3D, limit: number) => traverse(origin, direction, limit)
   cast.closest = (origin: Vector3D, direction: Vector3D, into: Hit) => traverse(origin, direction, Infinity, into)
-  return { cast, rays: () => rays, transmit: table && transmission(traverse) }
+  return { fixed, cast, rays: () => rays, transmit: table && transmission(traverse) }
 }

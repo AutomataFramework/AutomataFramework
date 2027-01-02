@@ -4,7 +4,7 @@ import { retroLightmaps } from '../baked-light/filter.ts'
 import { waterStage } from '../../render-graph/stages/water.ts'
 import { shadowSettings } from '../../render-graph/shadows/atlas.ts'
 import type { receivers } from '../../render-graph/shadows/receivers.ts'
-import { linearForward } from '../../render-graph/passes/forward.ts'
+import { linearForward, needsDestination } from '../../render-graph/passes/forward.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
 import { filmFromLook } from '../surface/grade.ts'
 import { cameraFrame3D, type FrameEffects3D } from '../surface/frame.ts'
@@ -92,7 +92,7 @@ function stages(owner: RenderType<'owner'>, features: LookFeatures, context: Gra
     appearance.gridLines === undefined && !secondary ? lookPresets.vintage.gridLines : features.pixelGrid,
     current,
     grid,
-    features.post === 'film' || features.water || passes.capsuleShadows || passes.reflections === 'screen'
+    needsDestination(passes)
       ? retroDestination(owner, shadowSettings(passes, orthographic), context, grid.snap)
       : undefined,
     retroLightmaps(context.retro, passes),
@@ -108,7 +108,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
   const linear = linearForward(passes) ? ['FILM_LINEAR'] : []
   const features = [...linear]
   const outputs: string[] = []
-  if (temporal) {
+  if (temporal || passes.motionBlur !== 'off') {
     features.push('FILM_VELOCITY')
     outputs.push('velocity')
     targets.add('velocity', { format: 'rg16float' })

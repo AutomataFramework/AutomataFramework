@@ -1,1 +1,1 @@
-export { paceFrames } from '../../../tests/lib/pace.ts'
+export { paceFrames } from '../../../scripts/chromium-3d.ts'

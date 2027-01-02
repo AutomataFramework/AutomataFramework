@@ -7,7 +7,7 @@ const cell = (value: number) => Math.floor(value * 100)
 
 // Project along three nonparallel lines. A closed surface contributes an odd
 // number of hits on each side of an interior point. Open seams can lose one hit.
-function crossing(vertices: Float64Array, indices: Uint32Array, slope: number) {
+function crossing(vertices: Float64Array, indices: Uint32Array, slope: number, bounds: Uint32Array) {
   const count = vertices.length / 3
   const xs = new Float64Array(count),
     columns = new Int32Array(count),
@@ -33,36 +33,41 @@ function crossing(vertices: Float64Array, indices: Uint32Array, slope: number) {
   // A line can contribute two votes only within the depth range of its bin.
   const near = new Float32Array(starts.length).fill(-Infinity)
   const far = new Float32Array(starts.length).fill(Infinity)
-  function scan(entries?: Uint32Array) {
-    for (let i = 0; i < indices.length; i += 3) {
-      const a = indices[i]!,
-        b = indices[i + 1]!,
-        c = indices[i + 2]!
-      const low = Math.min(columns[a]!, columns[b]!, columns[c]!) - left
-      const high = Math.max(columns[a]!, columns[b]!, columns[c]!) - left
-      const top = Math.max(ys[a]!, ys[b]!, ys[c]!)
-      const za = vertices[3 * a + 2]!,
-        zb = vertices[3 * b + 2]!,
-        zc = vertices[3 * c + 2]!
-      const lo = Math.min(za, zb, zc) - 0.000001,
-        hi = Math.max(za, zb, zc) + 0.000001
-      for (let y = Math.min(ys[a]!, ys[b]!, ys[c]!); y <= top; y++) {
-        const row = (y - bottom) * width
-        for (let j = row + low; j <= row + high; j++) {
-          if (entries) entries[--starts[j]!] = i
-          else {
-            starts[j]!++
-            near[j] = Math.max(near[j]!, hi)
-            far[j] = Math.min(far[j]!, lo)
-          }
-        }
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i]!,
+      b = indices[i + 1]!,
+      c = indices[i + 2]!
+    const low = Math.min(columns[a]!, columns[b]!, columns[c]!) - left
+    const high = Math.max(columns[a]!, columns[b]!, columns[c]!) - left
+    const top = Math.max(ys[a]!, ys[b]!, ys[c]!)
+    const za = vertices[3 * a + 2]!,
+      zb = vertices[3 * b + 2]!,
+      zc = vertices[3 * c + 2]!
+    const lo = Math.min(za, zb, zc) - 0.000001,
+      hi = Math.max(za, zb, zc) + 0.000001
+    const start = (Math.min(ys[a]!, ys[b]!, ys[c]!) - bottom) * width + low
+    const end = (top - bottom) * width + low
+    const span = high - low
+    bounds[i] = start
+    bounds[i + 1] = end
+    bounds[i + 2] = span
+    for (let row = start; row <= end; row += width) {
+      for (let j = row; j <= row + span; j++) {
+        starts[j]!++
+        near[j] = Math.max(near[j]!, hi)
+        far[j] = Math.min(far[j]!, lo)
       }
     }
   }
-  scan()
   for (let i = 1; i < starts.length; i++) starts[i]! += starts[i - 1]!
-  const entries = new Uint32Array(starts.at(-1)!)
-  scan(entries)
+  const Entries = indices.length <= 0x10000 ? Uint16Array : Uint32Array
+  const entries = new Entries(starts.at(-1)!)
+  for (let i = 0; i < bounds.length; i += 3) {
+    const end = bounds[i + 1]!,
+      span = bounds[i + 2]!
+    for (let row = bounds[i]!; row <= end; row += width)
+      for (let j = row; j <= row + span; j++) entries[--starts[j]!] = i
+  }
   function spans(p: Vector3D) {
     const col = cell(p.x + slope * p.z) - left,
       row = cell(p.y) - bottom
@@ -79,7 +84,8 @@ function crossing(vertices: Float64Array, indices: Uint32Array, slope: number) {
     if (needBoth && (p.z > near[bin]! || p.z < far[bin]!)) return 0
     let ahead = 0,
       behind = 0
-    for (let j = starts[bin]!; j < starts[bin + 1]!; j++) {
+    const end = starts[bin + 1]!
+    for (let j = starts[bin]!; j < end; j++) {
       const i = entries[j]!
       const first = indices[i]!,
         second = indices[i + 1]!,
@@ -113,6 +119,8 @@ function crossing(vertices: Float64Array, indices: Uint32Array, slope: number) {
 type Poses = ReturnType<typeof checkPoses>
 export function obstacles(body: BodyMesh, checks: Poses) {
   const triangles = Uint32Array.from(body.indices)
+  // Each projection can reuse the triangle bounds buffer once its bins are filled.
+  const bounds = new Uint32Array(triangles.length)
   let rest: Float64Array
   return poseMatrices(body, checks).map((transform, index) => {
     const joint = checks[index]!.rotations.findIndex((value, i) => value !== checks[0]!.rotations[i]) >> 2
@@ -159,14 +167,16 @@ export function obstacles(body: BodyMesh, checks: Poses) {
       diagonal: ReturnType<typeof crossing> | undefined,
       right: ReturnType<typeof crossing> | undefined
     function inside(world: Vector3D, signed = false) {
-      front ??= crossing(vertices, triangles, 0)
-      diagonal ??= crossing(vertices, triangles, 1.5)
-      right ??= crossing(vertices, triangles, -1.5)
+      front ??= crossing(vertices, triangles, 0, bounds)
+      diagonal ??= crossing(vertices, triangles, 1.5, bounds)
+      right ??= crossing(vertices, triangles, -1.5, bounds)
       // With no line spanning the query, each contributes at most one vote.
       if (!front.spans(world) && !diagonal.spans(world) && !right.spans(world)) return false
       const first = front(world, false, signed)
+      // Four votes decide the result. After a miss both remaining lines must span the point.
+      if (!first && !right.spans(world)) return false
       const votes = first + diagonal(world, first === 0, signed)
-      return votes >= 2 && votes + right(world, votes === 2, signed) > 3
+      return votes === 4 || (votes >= 2 && votes + right(world, votes === 2, signed) > 3)
     }
     return { inside, transform, joint, moved, box, scratch }
   })

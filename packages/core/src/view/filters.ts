@@ -17,7 +17,12 @@ export type ScreenShader = ShaderModule<RenderType<'node'>>
 /** Defines a configurable image filter. */
 export type ScreenFilter = {
   readonly name: string
-  readonly space: 'scene' | 'display'
+  /** Scene steps run first. Upscale and display steps draw at display size. */
+  readonly space: 'scene' | 'upscale' | 'display'
+  /** Sampling mode for the output texture. */
+  readonly filter?: 'nearest' | 'linear'
+  /** Bind the last output (default) or the last input to the shader's previous texture. */
+  readonly historySource?: 'self' | 'input'
   readonly settings: ContentKind
   readonly shader: ScreenShader
   /** Bind file-backed settings once per renderer, before the first filter step. */

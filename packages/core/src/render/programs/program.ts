@@ -4,11 +4,8 @@ import {
   AdditiveBlending,
   AlwaysDepth,
   GreaterDepth,
-  AddEquation,
   CubeTexture,
   CustomBlending,
-  OneMinusSrcAlphaFactor,
-  SrcAlphaFactor,
   ZeroFactor,
   BackSide,
   DataTexture,
@@ -52,8 +49,8 @@ export function completeChoice(source: ShaderSource, { features = [], parameters
     features: [...new Set(features)].toSorted(),
     parameters: Object.fromEntries(
       source.parameters
-        .map(({ name, default: start }) => [name, parameters[name] ?? start] as const)
-        .toSorted(([first], [second]) => (first < second ? -1 : 1)),
+        .toSorted((first, second) => (first.name < second.name ? -1 : 1))
+        .map(({ name, default: start }) => [name, parameters[name] ?? start]),
     ),
   }
 }
@@ -88,10 +85,6 @@ function pictureInput(name: string, start: Texture): Input {
     },
   }
 }
-export function inputLength(length: ShaderInput['length'], parameters: Required<ShaderChoice>['parameters']) {
-  if (typeof length !== 'object') return length
-  return length.base + length.each * Math.min(Number(parameters[length.parameter]), length.most)
-}
 
 /**
  * Creates a shader input matching its declared type.
@@ -99,8 +92,14 @@ export function inputLength(length: ShaderInput['length'], parameters: Required<
  * @param parameters - Completed program parameters for a variable length.
  */
 export function shaderInput(input: ShaderInput, parameters: Required<ShaderChoice>['parameters'] = {}): Input {
+  return binding(input, parameters)
+}
+
+function binding(input: ShaderInput, parameters: Required<ShaderChoice>['parameters']): Input & { count?: number } {
   const { name, type } = input
-  const length = inputLength(input.length, parameters)
+  let { length } = input
+  if (typeof length === 'object')
+    length = length.base + length.each * Math.min(Number(parameters[length.parameter]), length.most)
   if (Number.isNaN(length)) throw RangeError(name)
   if (type === 'texture') return pictureInput(name, new DataTexture(new Uint8Array(4), 1, 1))
   if (type === 'cube') return pictureInput(name, new CubeTexture())
@@ -110,13 +109,14 @@ export function shaderInput(input: ShaderInput, parameters: Required<ShaderChoic
   const node = length ? uniformArray(values, type === 'f32' ? 'float' : type) : uniform(values[0] as number)
   // Draws share a material, but each object supplies its own arrays (for example, a figure's bone rows).
   if (length) node.updateType = 'object'
-  const size = type === 'mat4' ? 16 : type === 'f32' ? 1 : Number(type.at(-1))
+  const size = { f32: 1, mat4: 16, vec2: 2, vec3: 3, vec4: 4 }[type]
+  const count = size * values.length
   return {
     node,
+    count,
     set(value) {
       const numbers = typeof value === 'number' ? [value] : (value as ArrayLike<number>)
-      if (numbers.length !== size * values.length)
-        throw Error(`The input "${name}" takes ${size * values.length} numbers and got ${numbers.length}.`)
+      if (numbers.length !== count) throw Error(`The input "${name}" takes ${count} numbers and got ${numbers.length}.`)
       for (const [index, held] of values.entries()) {
         if (typeof held === 'number') values[index] = numbers[index]!
         else held.fromArray(numbers, index * size)
@@ -141,17 +141,15 @@ class ProgramMaterial extends NodeMaterial {
 const sides = { none: DoubleSide, back: FrontSide, front: BackSide }
 const blends = { none: NoBlending, over: CustomBlending, premultiplied: NormalBlending, add: AdditiveBlending }
 
-export function makeProgram(
+export function shaderBindings(
   source: ShaderSource,
   choice: Required<ShaderChoice>,
-  state: ReturnType<typeof completeState>,
   globals: (name: string) => ShaderNode,
-  key: string,
 ) {
   const enabled = (flag?: string) => !flag || choice.features.includes(flag)
   const active = ({ mode, feature }: ShaderInput & { mode?: string }) => enabled(mode) && enabled(feature)
   const read = source.inputs.filter(active)
-  const inputs = new Map(read.map((input) => [input.name, shaderInput(input, choice.parameters)]))
+  const inputs = new Map(read.map((input) => [input.name, binding(input, choice.parameters)]))
   const result = source.build({
     choice,
     globals,
@@ -160,6 +158,17 @@ export function makeProgram(
       return inputs.get(name)!.node
     },
   })
+  return { read, inputs, result }
+}
+
+export function makeProgram(
+  source: ShaderSource,
+  choice: Required<ShaderChoice>,
+  state: ReturnType<typeof completeState>,
+  globals: (name: string) => ShaderNode,
+  key: string,
+) {
+  const { read, inputs, result } = shaderBindings(source, choice, globals)
   const material = new ProgramMaterial()
   material.name = key
   // One place then has one depth in every program that computes it alike, which a second pass over it relies on.
@@ -170,13 +179,8 @@ export function makeProgram(
   material.outputs = result.outputs ?? {}
   material.side = sides[state.cull]
   material.blending = blends[state.blend]
-  if (state.blend === 'over') {
-    material.blendEquation = material.blendEquationAlpha = AddEquation
-    material.blendSrc = SrcAlphaFactor
-    material.blendDst = material.blendDstAlpha = OneMinusSrcAlphaFactor
-    // The sky pass uses the remaining background coverage.
-    material.blendSrcAlpha = ZeroFactor
-  }
+  // The default source-over factors cover RGB. Keep only uncovered sky in destination alpha.
+  if (state.blend === 'over') material.blendSrcAlpha = ZeroFactor
   if (result.polygonOffset) {
     material.polygonOffset = true
     material.polygonOffsetFactor = result.polygonOffset.factor
@@ -194,7 +198,7 @@ export function makeProgram(
   return { material, inputs, read, outputs: Object.keys(material.outputs) }
 }
 
-const given = Symbol('program inputs')
+const given = Symbol()
 type Drawn = Object3D & { [given]?: Readonly<Record<string, InputValue>> }
 /**
  * Gives a drawn thing the values that its program reads. They count from its next draw on.

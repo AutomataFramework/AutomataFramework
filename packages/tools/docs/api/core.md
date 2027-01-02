@@ -553,7 +553,7 @@ export type FrameStats = { fps: number; lowest: number; worstMs: number; updateM
 ### `FrameView`
 
 ```typescript
-export type FrameView = { readonly tick: number; readonly tickProgress: number; readonly milliseconds: number; readonly width: number; readonly height: number; };
+export type FrameView = { readonly tick: number; readonly tickProgress: number; readonly milliseconds: number; readonly width: number; readonly height: number; readonly nativeWidth?: number; readonly nativeHeight?: number; readonly historyReset?: boolean; };
 ```
 
 ### `Game`
@@ -1441,7 +1441,7 @@ export type ScheduleName = 'onStart' | 'onTick' | 'onPrepare' | 'onDraw';
 ### `ScreenFilter`
 
 ```typescript
-export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; features?(settings: Json, access: FilterAccess): readonly string[]; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
+export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'upscale' | 'display'; readonly filter?: 'nearest' | 'linear'; readonly historySource?: 'self' | 'input'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; features?(settings: Json, access: FilterAccess): readonly string[]; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
 ```
 
 ### `ScreenProblem`
@@ -4977,7 +4977,7 @@ export type RenderTextureDescription = { readonly width: number; readonly height
 ### `ScreenFilter`
 
 ```typescript
-export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; features?(settings: Json, access: FilterAccess): readonly string[]; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
+export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'upscale' | 'display'; readonly filter?: 'nearest' | 'linear'; readonly historySource?: 'self' | 'input'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; features?(settings: Json, access: FilterAccess): readonly string[]; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
 ```
 
 ### `ScreenShader`

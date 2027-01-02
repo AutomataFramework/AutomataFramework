@@ -13,6 +13,11 @@ export type FrameView = {
   readonly milliseconds: number
   readonly width: number
   readonly height: number
+  /** Scene dimensions before enlargement. */
+  readonly nativeWidth?: number
+  readonly nativeHeight?: number
+  /** On a reset, filters read the current image in place of previous history. */
+  readonly historyReset?: boolean
 }
 
 /** Represents a position in two or three dimensions. */

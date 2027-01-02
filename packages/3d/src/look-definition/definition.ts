@@ -1,60 +1,16 @@
+import type { RenderType } from '@automataframework/core'
 import { fitLater } from '../appearance/later/passes.ts'
-import { fit as fitPasses } from '../look-engine/fit/fit.ts'
-import { extendNodes, type LookState, type ViewControls } from '../look/state.ts'
-export { uniqueLookStates, type LookState, type ViewControls } from '../look/state.ts'
-import { attachment } from '../geometry/attachment.ts'
-import type { RenderType, ShaderModule } from '@automataframework/core'
-type RenderOwner = RenderType<'owner'>
-type ShaderChoice = RenderType<'choice'>
-type ShaderSource = ShaderModule<RenderType<'node'>>
-type GpuTexture = RenderType<'texture'>
-import { lookPresets, type LookSettings, type Lighting, type PassSettings } from '../look/appearance-settings.ts'
-import type { RenderNode } from '../render-graph/types.ts'
 import type { BuiltScene } from '../draw/list.ts'
-import type { Material } from '../materials/material.ts'
-/** Pairs a material shader with its uniform data. */
-export type MaterialBinding = {
-  readonly shader: ShaderSource
-  readonly choice: ShaderChoice
-  readonly values: Float32Array
-  readonly instanceUniforms: readonly string[]
-  readonly textures: Readonly<Record<string, GpuTexture>>
-  readonly solid: boolean
-}
-import type { LoweredPass } from '../look/adapter.ts'
-export type { LoweredPass }
-/** Defines a rendering look and how its passes adapt to device limits. */
-export type LookDefinition = {
-  fit(
-    gpu: RenderType<'gpu'>,
-    passes: PassSettings,
-  ): { readonly passes: PassSettings; readonly lowered: readonly LoweredPass[] }
-  readonly name: string
-  readonly lighting: Lighting
-  readonly start: LookSettings
-  nodes(owner: RenderOwner, settings: LookSettings, passes: PassSettings, orthographic?: boolean): readonly RenderNode[]
-  material(material: Material, owner: RenderOwner): MaterialBinding
-}
-/** Overrides applied when deriving a look from an existing definition. */
-export type LookExtension = {
-  readonly name: string
-  readonly start?: LookSettings
-  fit?(
-    gpu: RenderType<'gpu'>,
-    passes: PassSettings,
-    base: ReturnType<LookDefinition['fit']>,
-  ): ReturnType<LookDefinition['fit']>
-  nodes?(
-    base: readonly RenderNode[],
-    context: {
-      readonly owner: RenderOwner
-      readonly settings: LookSettings
-      readonly passes: PassSettings
-      readonly orthographic: boolean
-    },
-  ): readonly RenderNode[]
-  material?(material: Material, owner: RenderOwner, base: MaterialBinding): MaterialBinding
-}
+import { attachment } from '../geometry/attachment.ts'
+import { fit as fitPasses } from '../look-engine/fit/fit.ts'
+import { lookPresets, type LookSettings, type Lighting, type PassSettings } from '../look/appearance-settings.ts'
+import type { LookDefinition, LookExtension, LookState, ViewControls } from '../render-graph/look.ts'
+import { extendNodes } from './state.ts'
+
+export type { LoweredPass } from '../look/adapter.ts'
+export type { LookDefinition, LookExtension, LookState, MaterialBinding, ViewControls } from '../render-graph/look.ts'
+
+type RenderOwner = RenderType<'owner'>
 type Fit = (gpu: RenderType<'gpu'>, passes: PassSettings, lighting: Lighting) => ReturnType<LookDefinition['fit']>
 type Definition = {
   lightings: readonly Lighting[]

@@ -3,11 +3,11 @@ import type { LightField } from '../../light/field.ts'
 import type { Manifest, RenderType } from '@automataframework/core'
 import {
   definitionOf,
-  uniqueLookStates,
   type LookDefinition,
   type LookState,
   type ViewControls,
 } from '../../look-definition/definition.ts'
+import { uniqueLookStates } from '../../look-definition/state.ts'
 import type { BuiltScene } from '../../draw/list.ts'
 
 export async function loadLooks(

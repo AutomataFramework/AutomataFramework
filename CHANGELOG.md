@@ -6,7 +6,7 @@
 
 - Use `extendLook` with a `LookExtension` to add render nodes, adjust passes or wrap material bindings for the main camera and second views. The base look keeps its own nodes.
 
-<!-- Public API: 52f04c2bb93c396c97de39be8650851d8b44bf9674a53b9b80ddf302ab599cfe -->
+<!-- Public API: e1d931d2cf9699cc18654f61f781c2c6a5a94cf8db915e18ecf19e096af2b7a8 -->
 
 ### Reflections in the Modern gallery
 

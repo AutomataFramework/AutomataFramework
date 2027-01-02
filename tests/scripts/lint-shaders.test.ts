@@ -50,6 +50,12 @@ for (const [mistake, code, rule, advice] of [
     'single names',
   ],
   [
+    'spatial reconstruction outside the upscale pass',
+    "import { fsr1 } from 'three/addons/tsl/display/FSR1Node.js'\nexport { fsr1 }\n",
+    'named-imports',
+    'single names',
+  ],
+  [
     'motion blur outside the lens pass',
     "import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js'\nexport { motionBlur }\n",
     'named-imports',

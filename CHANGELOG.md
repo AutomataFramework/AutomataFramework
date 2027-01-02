@@ -7,7 +7,14 @@
 - Use `extendLook` to derive a mesh or splat shader. Set `splatFootprint` to `disk` for circular splats and `outline` to adjust ink colour and depth thresholds.
 - Set `lineDistance.step` to choose the grid increment and `maxRate` to limit changes per 25 ms. Zero switches immediately.
 
-<!-- Public API: f8669104d5857c593b297e4a4c73c52acc570ecfe006da69646da18bd1365a54 -->
+<!-- Public API: 445c0695234c17e7a805115550299ed30823cfaabe31041b33a5b1dec245ccc3 -->
+
+### Per-view upscaling
+
+- Set `upscale` to `spatial` at any tier or `temporal` on High and Ultra. The new `UpscaleMode` type covers both choices and the default `off`. Temporal history resets on resize.
+- Open [Station 7](/modern/?station=camera) to compare focus, lens filters and reconstruction on the garden lamps.
+
+<!-- Public API: 9a98356d00a9b2d4da333046d36281fb54fa53be2d58d655d6586efa4522f8c9 -->
 
 ### Derive a 3D look
 

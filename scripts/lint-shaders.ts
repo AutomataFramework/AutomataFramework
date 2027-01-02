@@ -28,6 +28,8 @@ const namedImports = {
       const lens =
         (file.endsWith('packages/3d/src/shaders/screen/lens.ts') &&
           /^three\/addons\/tsl\/display\/(ChromaticAberration|Lensflare)Node\.js$/.test(String(entry))) ||
+        (file.endsWith('packages/3d/src/lens/upscale/spatial.ts') &&
+          entry === 'three/addons/tsl/display/FSR1Node.js') ||
         (file.endsWith('packages/3d/src/lens/filters/edges.ts') && entry === 'three/addons/tsl/display/SMAANode.js')
       const effect =
         file.endsWith('packages/3d/src/render-graph/stages/candidates.ts') &&

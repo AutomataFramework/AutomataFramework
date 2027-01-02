@@ -246,6 +246,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'exposure',
     'pixelRatio',
     'resolutionScale',
+    'upscale',
     'minimumScale',
     'lineScale',
     'lineDistance',

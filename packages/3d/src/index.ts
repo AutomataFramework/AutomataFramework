@@ -1,3 +1,4 @@
+export type { UpscaleMode } from './appearance/later/passes.ts'
 export { addDecal3D, clearDecals3D, type Decal3D } from './decals/pool.ts'
 export { chromaticAberrationFilter } from './lens/filters/aberration.ts'
 export { lensFlareFilter } from './lens/filters/flare.ts'
@@ -13,7 +14,6 @@ export { lightVolume, type LightVolume } from './scene/volumes/light.ts'
 export { fogVolume, type FogVolume } from './scene/volumes/fog.ts'
 export { setClosedBoxes3D } from './light-volumes/closed.ts'
 export { material, lightSchema, type Light, type Material, type LinearColour } from './scene/schema-entry.ts'
-
 export * from './draw/index.ts'
 export type { Placement, DrawLight, Surface } from './surfaces/surfaces.ts'
 export type { StencilState } from './materials/material.ts'

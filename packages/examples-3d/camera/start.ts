@@ -7,9 +7,9 @@ export async function chooseGalleryLanguage(page: Page) {
   if (await proceed.isVisible()) await proceed.tap()
 }
 
-function portraitCourtyard(page: Page) {
+function portraitGallery(page: Page) {
   const size = page.viewportSize()
-  return size && size.width < size.height && new URL(page.url()).pathname === '/looks/'
+  return size && size.width < size.height && ['/looks/', '/camera/'].includes(new URL(page.url()).pathname)
 }
 
 export async function start(page: Page, firstVisit = true) {
@@ -22,7 +22,7 @@ export async function start(page: Page, firstVisit = true) {
   if (firstVisit) {
     // Switching input devices between touch down and click can resize the
     // controls banner and move Start out from under a portrait tap.
-    const touch = portraitCourtyard(page)
+    const touch = portraitGallery(page)
     const navigate = (item: ReturnType<typeof button>) => (touch ? item.tap() : item.press('Enter'))
     await navigate(button('Settings'))
     // Keep the render targets stable during pixel reads, including on software renderers.
@@ -55,7 +55,7 @@ export async function start(page: Page, firstVisit = true) {
 export async function resume(page: Page) {
   const button = page.getByRole('button', { name: 'Resume', exact: true })
   if (await button.isVisible()) {
-    if (portraitCourtyard(page)) await button.press('Enter')
+    if (portraitGallery(page)) await button.press('Enter')
     else await button.tap()
   }
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()

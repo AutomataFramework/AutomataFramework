@@ -1558,7 +1558,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "d3fc250f0ad17f6428cc712ab1ea09737f3bcb81da6b6aaf1f920cbeab577a11"
+      "presented": "d884580bd92d05d23840ad8e24175960112be0f2b0369eab6cf9a99ffc86eacc"
     },
     "webgpu-physical-focus-far": {
       "status": "provisional",
@@ -1566,7 +1566,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "08a2b45955788743a1136d618162a9ceea735ba1722a81da570bf05d96566f65"
+      "presented": "bac89f1bdf9c440a82ea0c743a16b22a512238cef2ce18496bb352cc0491a8ab"
     },
     "webgpu-physical-focus-narrow": {
       "status": "provisional",
@@ -1574,7 +1574,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "299ead193ac9127a318fc0f1b86ea4cc5f3318e0c08528ff04687d201a1fdd96"
+      "presented": "a6e5439859a82a05586faa768269602d581b3c2c8c5f85e3ecb46205e145ffea"
     },
     "webgpu-physical-focus-cutscene": {
       "status": "provisional",
@@ -1582,7 +1582,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "d3fc250f0ad17f6428cc712ab1ea09737f3bcb81da6b6aaf1f920cbeab577a11"
+      "presented": "d884580bd92d05d23840ad8e24175960112be0f2b0369eab6cf9a99ffc86eacc"
     },
     "webgpu-physical-focus-always": {
       "status": "provisional",
@@ -1590,7 +1590,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "d3fc250f0ad17f6428cc712ab1ea09737f3bcb81da6b6aaf1f920cbeab577a11"
+      "presented": "d884580bd92d05d23840ad8e24175960112be0f2b0369eab6cf9a99ffc86eacc"
     },
     "webgpu-retro-focus-off": {
       "status": "provisional",
@@ -1614,7 +1614,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "0c154af4c78522189b06d8d51784ac4627498cded019ebba8b10d6d2b2bafd82"
+      "presented": "4ae8e6ee3f2fce93dc4fe31a72e3044075ff664c8193175a77b0114e0b497b66"
     },
     "webgpu-retro-focus-far": {
       "status": "provisional",
@@ -1622,7 +1622,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "7678d0c004adf715ea1572d28deddf1ad7294a11c478e593751e1ee144311015"
+      "presented": "85af7c12f78a840f6d9f67e468611bc70198f920bd6825fa7a9976fa73121e19"
     },
     "webgpu-retro-focus-narrow": {
       "status": "provisional",
@@ -1630,7 +1630,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "7a95e3dc7bb50129c4a59096ee27b07e15c367e03696198dc6ec19ac727feb88"
+      "presented": "cfc3db49d3f3688a34fc564d5a47259e81aab65b6313327ac3b7c4f249ac0065"
     },
     "webgpu-retro-focus-cutscene": {
       "status": "provisional",
@@ -1638,7 +1638,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "0c154af4c78522189b06d8d51784ac4627498cded019ebba8b10d6d2b2bafd82"
+      "presented": "4ae8e6ee3f2fce93dc4fe31a72e3044075ff664c8193175a77b0114e0b497b66"
     },
     "webgpu-retro-focus-always": {
       "status": "provisional",
@@ -1646,7 +1646,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "0c154af4c78522189b06d8d51784ac4627498cded019ebba8b10d6d2b2bafd82"
+      "presented": "4ae8e6ee3f2fce93dc4fe31a72e3044075ff664c8193175a77b0114e0b497b66"
     },
     "webgpu-painted-focus-off": {
       "status": "provisional",
@@ -1670,7 +1670,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "53b8eff0db62a163c6938415848069d6ad03295aadcea60161f2e9fe0703490e"
+      "presented": "23a9414e2f180768108c97a39b905ef77822d2eb99deb4805314e4bf404ede67"
     },
     "webgpu-painted-focus-far": {
       "status": "provisional",
@@ -1678,7 +1678,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "4e41076fe7fd09a584d908ee8f6004b251c8fe3f350d177806ae4ea53dad4ae2"
+      "presented": "51b422b20e05661cf5cc50d947bc7f03f02f33b40bd8ec57e360c094e6f413bf"
     },
     "webgpu-painted-focus-narrow": {
       "status": "provisional",
@@ -1686,7 +1686,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "86f196b26f1e8c131c85970cf165c1ddf0e5609676fb1a6e63dbdefa77abe66b"
+      "presented": "f41fc33d35f5fe510f48c56b38f781163ab93b239e5d4b668a262732734e85c9"
     },
     "webgpu-painted-focus-cutscene": {
       "status": "provisional",
@@ -1694,7 +1694,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "53b8eff0db62a163c6938415848069d6ad03295aadcea60161f2e9fe0703490e"
+      "presented": "23a9414e2f180768108c97a39b905ef77822d2eb99deb4805314e4bf404ede67"
     },
     "webgpu-painted-focus-always": {
       "status": "provisional",
@@ -1702,7 +1702,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "53b8eff0db62a163c6938415848069d6ad03295aadcea60161f2e9fe0703490e"
+      "presented": "23a9414e2f180768108c97a39b905ef77822d2eb99deb4805314e4bf404ede67"
     },
     "webgl2-physical-focus-off": {
       "status": "provisional",
@@ -1726,7 +1726,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "e7b4ecaf4dda8431aa20bb6a3daad1e384df125bc74373a60b90cbb447a3fa65"
+      "presented": "2ba997d55392f6d005aa476b5210146857c6af6ee445836b23080bc5d620ed1b"
     },
     "webgl2-physical-focus-far": {
       "status": "provisional",
@@ -1734,7 +1734,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "cc48e8ee20d5831acab5c96da69d986b11d78a102dfbbc896a5045a2d9057067"
+      "presented": "fa7fb143f6b7e37d129860bb97444f82023796b67d6fb0e2b3726723d2654145"
     },
     "webgl2-physical-focus-narrow": {
       "status": "provisional",
@@ -1742,7 +1742,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "a6903d3c551a1d86d1f80ac9aaa822021bcf5c8b251eb93cad18964eeeda09da"
+      "presented": "298fa2408042a7a10f0ea48a72423a040db27fbc921810d1a3153d49aeab3096"
     },
     "webgl2-physical-focus-cutscene": {
       "status": "provisional",
@@ -1750,7 +1750,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "e7b4ecaf4dda8431aa20bb6a3daad1e384df125bc74373a60b90cbb447a3fa65"
+      "presented": "2ba997d55392f6d005aa476b5210146857c6af6ee445836b23080bc5d620ed1b"
     },
     "webgl2-physical-focus-always": {
       "status": "provisional",
@@ -1758,7 +1758,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "e7b4ecaf4dda8431aa20bb6a3daad1e384df125bc74373a60b90cbb447a3fa65"
+      "presented": "2ba997d55392f6d005aa476b5210146857c6af6ee445836b23080bc5d620ed1b"
     },
     "webgl2-retro-focus-off": {
       "status": "provisional",
@@ -1782,7 +1782,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "c4ab568032e01355d718dcf43280dab6d242de18a80ccd84e09e9ad7eb119f43"
+      "presented": "f9f848305ae443904447b972112bb34130ff5dbea744219a8cb5298c95563963"
     },
     "webgl2-retro-focus-far": {
       "status": "provisional",
@@ -1790,7 +1790,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "7a3b00746695aa9e7a9055ad0f5aa6974cb69ee8a21d768a5dc198458068433a"
+      "presented": "a503032b9202d98defec35a737e618188a2afa1a23057d509cd839cdf21a5279"
     },
     "webgl2-retro-focus-narrow": {
       "status": "provisional",
@@ -1798,7 +1798,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "47aed3297f467e9c6bf11bf93418ec461c97ca8cfc89d6a00b69a95f30d472cc"
+      "presented": "da8b9f505664a5257750b3eb9b6b16ce719df6661fd7014a358d557227e8481c"
     },
     "webgl2-retro-focus-cutscene": {
       "status": "provisional",
@@ -1806,7 +1806,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "c4ab568032e01355d718dcf43280dab6d242de18a80ccd84e09e9ad7eb119f43"
+      "presented": "f9f848305ae443904447b972112bb34130ff5dbea744219a8cb5298c95563963"
     },
     "webgl2-retro-focus-always": {
       "status": "provisional",
@@ -1814,7 +1814,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "c4ab568032e01355d718dcf43280dab6d242de18a80ccd84e09e9ad7eb119f43"
+      "presented": "f9f848305ae443904447b972112bb34130ff5dbea744219a8cb5298c95563963"
     },
     "webgl2-painted-focus-off": {
       "status": "provisional",
@@ -1838,7 +1838,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "7ae7c776f2ed8a9dc358c4a8bd80f89efed6d6e986e5acef27c3141f8dc39b3d"
+      "presented": "6ec88ee942df49490b0a81f3f646d19a489c1d6b5efb5e1fa7ad44775d15c127"
     },
     "webgl2-painted-focus-far": {
       "status": "provisional",
@@ -1846,7 +1846,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "f7f3761d2dc310aac0c98940ada6e8a090822ed87dca533263d427903b61842d"
+      "presented": "7eda600db8d4d62783d7bda8bc1ec35a5bbd379f698a9aad60a6811819096325"
     },
     "webgl2-painted-focus-narrow": {
       "status": "provisional",
@@ -1854,7 +1854,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "8bd93cc507d05a5dc141239a89e98dacaf18b4f75eb13500a7cea2e5ae93590f"
+      "presented": "b6519765ad4b6cdf2e6713d23dc13e957d6219b3be30f25bc5366c46096716ca"
     },
     "webgl2-painted-focus-cutscene": {
       "status": "provisional",
@@ -1862,7 +1862,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "7ae7c776f2ed8a9dc358c4a8bd80f89efed6d6e986e5acef27c3141f8dc39b3d"
+      "presented": "6ec88ee942df49490b0a81f3f646d19a489c1d6b5efb5e1fa7ad44775d15c127"
     },
     "webgl2-painted-focus-always": {
       "status": "provisional",
@@ -1870,7 +1870,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "7ae7c776f2ed8a9dc358c4a8bd80f89efed6d6e986e5acef27c3141f8dc39b3d"
+      "presented": "6ec88ee942df49490b0a81f3f646d19a489c1d6b5efb5e1fa7ad44775d15c127"
     },
     "webgpu-painted-focus-hdr-off": {
       "status": "provisional",
@@ -1886,7 +1886,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "74348724f73d40c8c5e38a7e910c13e13aa9bc6dd9795c1c00abcd6485bde349"
+      "presented": "7a79d243d82622e2b958bd46ff222da08d7711e7480126af07a6940252ab9cc1"
     },
     "webgpu-painted-focus-hdr-narrow": {
       "status": "provisional",
@@ -1894,7 +1894,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "cf2cc5d148aa7076bd345c337da514f2fcf49e26b35050f427e1e398f26db696"
+      "presented": "533b6df27f94f72fd29d4959e4592ced1995142c956a1b21d2907f6da66ffaf6"
     },
     "webgl2-painted-focus-hdr-off": {
       "status": "provisional",
@@ -1910,7 +1910,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "a1046da39e604ea71e8a29fe831fa3eac63a9e889b29149dc8a8a35fc1496878"
+      "presented": "08ad758d91c7a497dfc6c7fbf40713fab6e56c6aab80c0663d5f602b51142af7"
     },
     "webgl2-painted-focus-hdr-narrow": {
       "status": "provisional",
@@ -1918,7 +1918,231 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "e53580cce917a8e87e37d0e6a9dd0b97be3221f4365baf6062672499496aea53"
+      "presented": "90451e67d973958838a56b62edb28ac310b0df418c8f039abefc441e5ac99e26"
+    },
+    "upscale-webgpu-low-off": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "9ab738c052554f7557b1967955733923dcf260f9c11d42156c1c39599b2b32b7"
+    },
+    "upscale-webgpu-low-spatial": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "75dec9db9403631fe72965ec6b3b94877727016ce82b7d862d8db93ec92c711b"
+    },
+    "upscale-webgpu-medium-off": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "9053677205819afc029e17d23886287f4c0a8ec92eee6935f9c0fbe8c1009456"
+    },
+    "upscale-webgpu-medium-spatial": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "011656b515d57c6133b591b87f2fbb2115b288a4e4e02ff80f403d89c421917e"
+    },
+    "upscale-webgpu-high-off": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "24194bb291881e9535c3ac71cec65bedc6b1acd3acc05e95a8f5fb5875870668"
+    },
+    "upscale-webgpu-high-spatial": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "733594c05cea88fd2ce5e78449772cec76f71e86c9a93af00f3d483efe4e2cf0"
+    },
+    "upscale-webgpu-high-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "7df4a6a3955f03d6075788599b87788d09ba4ef6b8333271cd509421d2217f80"
+    },
+    "upscale-webgpu-ultra-off": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "371e57c6c8c00ebbcd5b3ccd0b61d511e84e17f4d6028d873b45c4e395f4c195"
+    },
+    "upscale-webgpu-ultra-spatial": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "0e9b744d94d0411e7a4531807f14369ece4b7d360b6b582bccafd5a5edc764df"
+    },
+    "upscale-webgpu-ultra-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "7c91ef86b55860fb231d3dc8c33b1a1b959bcdcd63244366ab20d83cc5355159"
+    },
+    "upscale-webgl2-low-off": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c2ef3065e1216b739808b443438b44d4bb953a81ac88fb8aa0795a87700e6d27"
+    },
+    "upscale-webgl2-low-spatial": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "021fe86f3de0411eb9125ac293a4d1325a8ddf44a8d152b861e2fcb9fcf23b9b"
+    },
+    "upscale-webgl2-medium-off": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c2ef3065e1216b739808b443438b44d4bb953a81ac88fb8aa0795a87700e6d27"
+    },
+    "upscale-webgl2-medium-spatial": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "021fe86f3de0411eb9125ac293a4d1325a8ddf44a8d152b861e2fcb9fcf23b9b"
+    },
+    "upscale-webgl2-high-off": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c2ef3065e1216b739808b443438b44d4bb953a81ac88fb8aa0795a87700e6d27"
+    },
+    "upscale-webgl2-high-spatial": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "021fe86f3de0411eb9125ac293a4d1325a8ddf44a8d152b861e2fcb9fcf23b9b"
+    },
+    "upscale-webgl2-high-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "789de7a4d869cef976ba975e91b3114dd41fbb2a58fdcda0fad1d7662e8fedf8"
+    },
+    "upscale-webgl2-ultra-off": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c2ef3065e1216b739808b443438b44d4bb953a81ac88fb8aa0795a87700e6d27"
+    },
+    "upscale-webgl2-ultra-spatial": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "021fe86f3de0411eb9125ac293a4d1325a8ddf44a8d152b861e2fcb9fcf23b9b"
+    },
+    "upscale-webgl2-ultra-temporal": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "789de7a4d869cef976ba975e91b3114dd41fbb2a58fdcda0fad1d7662e8fedf8"
+    },
+    "upscale-station-f1.4": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "139fccf8ce7c9b4fd60989b278bb732e57570f494c70e06beb45f81273948787"
+    },
+    "upscale-station-f8": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "579cf1bfb2b1a6467afded27a2adfcf6946bcc565a334d5bcd829555e6286f64"
+    },
+    "upscale-station-sharp": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "94207b0aef21aa0fdee5600d787c41fbf8d934b9c1f58ae1bd7fb558016edac8"
+    },
+    "upscale-station-landscape": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "f6a7d56dd26c367475ba23f6ca828f84e2376ac9079dc059d878b3a8bfd156a2"
+    },
+    "upscale-station-phone": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 360,
+      "height": 640,
+      "presented": "6306f212c8a49e7d48a591db9b290a0ab9fdf241345a47299825549b4d4af9a4"
+    },
+    "upscale-station-tablet": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 768,
+      "height": 1024,
+      "presented": "ec7ff93662a3b5c873c786f27aade9e908720717d2f3eccd750db0152731af18"
+    },
+    "upscale-station-tablet-landscape": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 1024,
+      "height": 768,
+      "presented": "f328a393c930e6ab3bc4e5762e3dbd4c2ac4e59ee132e7a239bb574185c7049f"
+    },
+    "upscale-station-filters": {
+      "status": "provisional",
+      "unit": "M4B.6e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4fb927ec5c112e258e0060ab1ffb0c388644d62598cdf164d76ea687c009d9d8"
     }
   }
 }

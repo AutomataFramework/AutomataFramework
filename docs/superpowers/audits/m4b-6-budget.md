@@ -13,4 +13,17 @@ The [M4B.0a baseline](m4b-0-baseline.md) gives the matching viewport limits, tar
 
 Check photo and motion effects separately from the ordinary walk. Include history targets in GPU bytes and verify the less-motion fallback.
 
-At `M4B.6e`, add the phase 7 station to `/modern/` and repeat the four-tier walkthrough at all five viewports. Compare each existing view with its own baseline before evaluating the new station. Report any overrun. Physical reference phone and tablet measurements and the owner's approval remain owed at the stop.
+## Phase 7 gate status
+
+Windows CPU and Chromium checks for [Station 7](/modern/?station=camera) are complete. The [comparison](m4b-6-upscale.md) records the scale, per-tier texture totals, history reset and software-rendered pictures. The ordinary walk keeps upscaling off. The station, physical exposure and lens comparisons are opt-in. No ceiling changes.
+
+### Station 7 gate at r5
+
+On the baseline machine, 178 of 178 unit tests, 10 of 10 browser tests and 10 of 10 native Metal captures passed with zero retries. Independent visual review passed.
+
+- At f/1.4 the grey wedge on the watchman fell to zero pixels in WebKit, Chromium and native Metal. After eroding the watchman mask by three pixels, the 99th percentile of the difference from sharp was at most 1/255. The mean difference was 0.10 channel levels.
+- At f/8 the pillar probes at (296, 0) and (983, 0) each differed from sharp by one level. From one to seven pixels inside each pillar, the difference stayed within two RGB levels on every row. The single outer column on each side (x = 297 and x = 982) blends with the sky and differed by up to about 21 levels, down from 68–93.
+- Background lamp blur at f/1.4 exceeded 4.11 times the blur at f/8. Bright lamp area grew from 1,366 pixels in the sharp view to 1,742 at f/8 and 4,183 at f/1.4.
+- All 433 checksums matched. Two decoders verified all 312 PNGs. Minimum alpha was 255 and no magenta pixels were present.
+
+Physical phone and tablet measurements and Owner Gate 1 remain open. Compare each view with its own baseline across all four tiers at 390 × 844, 844 × 390, 768 × 1024, 1024 × 768 and 1280 × 720. Record timings with reconstruction off, with spatial reconstruction and with temporal reconstruction where supported. Include both spatial scratch targets and temporal history in the respective totals. Report any overrun.

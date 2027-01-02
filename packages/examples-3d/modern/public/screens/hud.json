@@ -17,7 +17,8 @@
         "world",
         "reflections",
         "geometry",
-        "lighting"
+        "lighting",
+        "Camera"
       ],
       "shows": "game.station",
       "label": "station",

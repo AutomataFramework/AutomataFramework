@@ -1,5 +1,5 @@
 import { automataBase } from '../../../base-figures/src/index.ts'
-import { paceFrames } from '../../../examples-3d/camera/pace.ts'
+import { paceFrames } from '../../../../tests/lib/pace.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { join } from 'node:path'

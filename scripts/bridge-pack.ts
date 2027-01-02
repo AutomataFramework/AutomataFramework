@@ -17,10 +17,13 @@ import { pack, publishable, tarballProblems } from './publish-preview.ts'
 
 const root = realpathSync(resolve(import.meta.dirname, '..'))
 
+export function declarationPaths(listing: string) {
+  return listing.split(/\r?\n/).filter((path) => path.endsWith('.d.ts'))
+}
+
 export function checkDeclarations(archive: string) {
-  const paths = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' })
-    .split(/\r?\n/)
-    .filter((path) => path.endsWith('.d.ts'))
+  const listing = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' })
+  const paths = declarationPaths(listing)
   if (!paths.length) throw Error('No declarations in the package.')
   const text = execFileSync('tar', ['-xzOf', archive, ...paths], { maxBuffer: 64 * 1024 * 1024 })
   if (text.includes('three/webgpu')) throw Error('Unexpected GPU entry in packed declarations.')

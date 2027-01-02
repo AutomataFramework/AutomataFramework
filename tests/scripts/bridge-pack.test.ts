@@ -3,7 +3,14 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { bridgePack, checkDeclarations } from '../../scripts/bridge-pack.ts'
+import { bridgePack, checkDeclarations, declarationPaths } from '../../scripts/bridge-pack.ts'
+
+test('declaration paths include nested declarations in both LF and CRLF listings', () => {
+  const listing = 'package/dist/index.d.ts\npackage/dist/index.js\npackage/dist/nested/draw.d.ts\n'
+  const expected = ['package/dist/index.d.ts', 'package/dist/nested/draw.d.ts']
+  expect(declarationPaths(listing)).toEqual(expected)
+  expect(declarationPaths(listing.replaceAll('\n', '\r\n'))).toEqual(expected)
+})
 
 test('rejecting an output inside the repository leaves missing folders untouched', () => {
   const folder = mkdtempSync(join(import.meta.dirname, 'bridge-'))

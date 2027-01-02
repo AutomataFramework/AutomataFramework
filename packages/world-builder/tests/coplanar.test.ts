@@ -10,7 +10,7 @@ import {
   prepareCrate,
   prepareGallery,
   prepareInlay,
-  prepareStudio,
+  prepareHall,
 } from '../../../scripts/environment-examples.ts'
 import inlay from '../../examples-3d/coplanar/public/content/inlay.json' with { type: 'json' }
 import { preparePlacements } from '../src/asset-place/place.ts'
@@ -207,7 +207,7 @@ test('absent means equal bytes for every existing example environment', () => {
       const name = path.split('/')[0]!
       const cwd = join(directory, name)
       if (name === 'props') prepareCrate(cwd)
-      else if (name === 'modern') prepareStudio(copyProject(directory, name), name)
+      else if (name === 'modern') prepareHall(copyProject(directory, name))
       else {
         copyProject(directory, name)
         const result =

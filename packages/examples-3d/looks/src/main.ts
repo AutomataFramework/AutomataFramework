@@ -27,11 +27,19 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function start() {
   const query = new URLSearchParams(location.search)
   const cameraSky = query.get('cameraSky')
+  const mode = query.get('depthOfField')
+  const depthOfField = mode === 'photo' || mode === 'always' ? mode : undefined
+  let previewFocus = !!depthOfField
+  const focusDistance = core.clamp(Number(query.get('focusDistance')) || 3.45, 0.5, 50)
+  const aperture = core.clamp(Number(query.get('aperture')) || 2.8, 0.5, 128)
+  const focusStrength = core.clamp(Number(query.get('focusStrength') ?? 1))
   const motion = query.get('motionBlur')
   const motionBlur = motion === 'photo' || motion === 'always' ? motion : undefined
   const shutter = Number(query.get('shutter'))
-  const physical =
-    shutter >= 1 / 32000 && shutter <= 60
+  const manualShutter = shutter >= 1 / 32000 && shutter <= 60
+  const physical = depthOfField
+    ? { aperture, shutter: manualShutter ? shutter : aperture ** 2 / 40000, sensitivity: 100 }
+    : manualShutter
       ? { aperture: 16, shutter, sensitivity: 100 }
       : query.get('exposure') === 'fixed'
         ? { aperture: 16, shutter: 1 / 250, sensitivity: 100 }
@@ -160,6 +168,7 @@ async function start() {
     if (
       rectangles ||
       pavingMode === 'lobes' ||
+      depthOfField ||
       motionBlur ||
       spots ||
       recipe ||
@@ -184,6 +193,7 @@ async function start() {
           if (rectangles) level.areaLights = rectangles === 'on' ? 1 : 0
         }
         if (tier !== 'low' && spots) level.lightCookies = masks === 'on'
+        if (depthOfField && tier !== 'low') level.depthOfField = tier === 'ultra' ? depthOfField : 'photo'
         if (tier !== 'low' && culling) level.gpuCulling = true
         if ((tier === 'high' || tier === 'ultra') && (globalLight === 'probes' || globalLight === 'screen'))
           level.globalLight = tier === 'high' ? 'probes' : globalLight
@@ -325,6 +335,10 @@ async function start() {
         onPrepare: [
           (simulation, renderer) => {
             const live = background === undefined
+            if (live && depthOfField && (previewFocus || stage.quality3D() < (depthOfField === 'always' ? 3 : 2))) {
+              stage.looks?.setQuality(depthOfField === 'always' ? 'ultra' : 'medium')
+              previewFocus = false
+            }
             if (live && reflections === 'planar' && stage.quality3D() < 3) stage.quality(3)
             const angle = (live ? -yaw : 0) - 0.035
             const position3D = at(
@@ -342,6 +356,7 @@ async function start() {
               far: 35,
               ...(cameraSky && { atmosphere: skies[sky]! }),
               ...(physical && { physical }),
+              ...(depthOfField && { focusDistance, focusStrength, cutscene: depthOfField === 'photo' }),
             })
             if (recipe)
               studio.drawBox(renderer, {

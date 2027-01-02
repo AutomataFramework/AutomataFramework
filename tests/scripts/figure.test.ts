@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { readBuiltScene, readGlb } from '@automataframework/3d/scene'
 import {
   buildCamera,
   buildOrbit,
@@ -17,6 +18,30 @@ import {
   buildWorld,
 } from '../../scripts/preview.ts'
 
+function checkGarden(folder: string) {
+  const asset = (name: string) => readFileSync(join(folder, name + '.glb'))
+  expect(asset('brass')).toEqual(
+    readFileSync(join(import.meta.dirname, '../../packages/examples-3d/coplanar/public/models/brass/model.glb')),
+  )
+  const wall = readBuiltScene(asset('shell')).meshes.find((mesh) => mesh.owner === 2)!
+  const depth = wall.positions.filter((_, index) => index % 3 === 2)
+  expect(new Set(depth)).toEqual(new Set([0, Math.fround(-0.001)]))
+
+  const result = readGlb('urn', asset('urn'))
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  const mesh = result.value.meshes[0]!
+  const { detailLevels } = mesh.extras as { detailLevels: { error: number; indices: number }[] }
+  expect(detailLevels).toHaveLength(3)
+  let prior = { count: mesh.indices.length, error: 0 }
+  for (const { indices, error } of detailLevels) {
+    const count = result.value.accessor(indices).length
+    expect(count).toBeGreaterThan(0)
+    expect(count).toBeLessThan(prior.count)
+    expect(error).toBeGreaterThan(prior.error)
+    prior = { count, error }
+  }
+}
+
 function checkModels(folder: string, expected: number) {
   let motions = 0
   let models = 0
@@ -28,6 +53,11 @@ function checkModels(folder: string, expected: number) {
     expect(/bendy|(?:from\s*|import\s*\(?\s*)['"][^'"]*\/tests\//i.test(data.toString())).toBe(false)
     if (entry.name.endsWith('.glb')) {
       const model = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)))
+      if (parent.endsWith('/modern/geometry')) {
+        expect(['shell.glb', 'brass.glb', 'urn.glb']).toContain(entry.name)
+        expect(model.skins).toBeUndefined()
+        continue
+      }
       if (/\/(camera|orbit)\/(public\/)?models\/tree$/.test(parent)) {
         expect(['model.glb', 'lod0.glb', 'lod1.glb']).toContain(entry.name)
         expect(model.skins).toBeUndefined()
@@ -110,6 +140,7 @@ for (const [name, build] of Object.entries(builds))
       const root = mkdtempSync(join(tmpdir(), 'figure-'))
       try {
         await build(join(root, name))
+        if (name === 'modern') checkGarden(join(root, name, 'geometry'))
         if (name === 'figure') checkModels(join(import.meta.dirname, '../../packages/examples-3d'), 6)
         checkModels(root, name === 'physics' ? 0 : name === 'figure' ? 8 : 4)
       } finally {

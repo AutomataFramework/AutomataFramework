@@ -13,7 +13,7 @@ import { volumeRay } from '../fog-volumes/analytic.ts'
 import { fogSample } from '../shaders/fog/sample.ts'
 import { fogGrid } from './grid/grid.ts'
 import { inject } from './inject.ts'
-import { blend, integrate } from './grid/integrate.ts'
+import { integrate } from './grid/integrate.ts'
 
 export function programFog(volume?: import('three/webgpu').Texture, distanceOnly = false, enabled = false) {
   const volumes = enabled ? localFog(!!volume) : undefined
@@ -123,7 +123,7 @@ export function atmosphere(
       tables?.build({
         ...context,
         compute(step) {
-          computeEnabled.set(step, () => rebuild)
+          if (!computeEnabled.get(step)) computeEnabled.set(step, () => rebuild)
           context.compute(step)
         },
       })
@@ -144,7 +144,6 @@ export function atmosphere(
           settings.sunShadow,
           binding.volumes,
         ),
-        blend(grid),
         integrate(grid),
       )
       for (const step of steps) context.compute(step)

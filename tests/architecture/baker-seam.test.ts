@@ -6,9 +6,12 @@ import { references } from '../../scripts/module-paths.ts'
 function importsBaker(file: string, text: string) {
   return references(file, text).some(({ value }) => {
     const target = posix.normalize(value.replace(/\?.*$/, ''))
-    if (/(^|\/)light-bake\/seam(\/|$)/.test(target)) return true
+    if (/(^|\/)rust-baker(\/|$)/.test(target)) return true
+    if (/(^|\/)light-bake\/(?:seam|contract)([./]|$)/.test(target)) return true
     if (!/(^|\/)world-builder(?:\/(?:src|dist)\/index(?:\.[cm]?[jt]s)?)?$/.test(target)) return false
-    return file.includes('/src/') || /\b(?:typescriptBaker|LightBaker|LightBakeJob|LightBakeReport)\b/.test(text)
+    return (
+      file.includes('/src/') || /\b(?:keepBake|typescriptBaker|LightBaker|LightBakeJob|LightBakeReport)\b/.test(text)
+    )
   })
 }
 
@@ -19,6 +22,9 @@ test('runtime packages cannot import the light baker seam, including through typ
     expect(files.some((path) => path.startsWith('packages/' + name + '/src/'))).toBe(true)
   expect(files.filter((path) => importsBaker(path, readFileSync(path, 'utf8')))).toEqual([])
   for (const source of [
+    "export * from '@automataframework/rust-baker'",
+    "export type { LightBaker } from '../../world-builder/src/light-bake/contract.ts'",
+    "void import('../../rust-baker/src/index.ts?raw')",
     "import type { LightBakeJob } from '@automataframework/world-builder'",
     "export * from '../../world-builder/src/light-bake/seam/baker.ts'",
     "type Job = import('@automataframework/world-builder').LightBakeJob",

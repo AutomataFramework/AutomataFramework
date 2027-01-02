@@ -1,3 +1,4 @@
+import type { LightBaker } from './contract.ts'
 import { bakeAtlases, layout } from './gather.ts'
 import { createHash } from 'node:crypto'
 import { reflectionRecord, type ProbeInput } from '../light/probes/record.ts'
@@ -30,8 +31,9 @@ export type LightInput = Geometry & Pick<Scene3D, 'paintedLight'>
  * Computes a digest of lighting inputs and bake settings.
  * @param input - Geometry, assets, and optional painted light strokes to digest.
  * @param options - Lighting bake configuration.
+ * @param baker - Optional implementation and cache identity.
  */
-export function lightHash(input: LightInput, options: LightOptions = {}) {
+export function lightHash(input: LightInput, options: LightOptions = {}, baker?: LightBaker) {
   const { world, shell, anatomy, assets = [], paintedLight } = input
   const digest = createHash('sha256')
     .update(world.revision)
@@ -43,6 +45,10 @@ export function lightHash(input: LightInput, options: LightOptions = {}) {
   if (input.portals?.length) digest.update(JSON.stringify(input.portals))
   if (paintedLight?.length) digest.update(JSON.stringify(paintedLight))
   if (input.reflectionProbes?.length) digest.update(JSON.stringify([input.reflectionProbes, input.materials]))
+  if (baker && baker.name !== 'typescript') {
+    digest.update(JSON.stringify([baker.name, baker.version, baker.settings]))
+    if (input.materials) digest.update(JSON.stringify(input.materials))
+  }
   return new Uint8Array(digest.digest())
 }
 

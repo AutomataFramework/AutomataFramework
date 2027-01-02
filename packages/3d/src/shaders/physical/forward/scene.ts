@@ -1,3 +1,6 @@
+import { bakedSkyLight } from '../../surface/baked-light/sky.ts'
+import { snowCover } from '../../surface/snow/ground.ts'
+import { sheltered } from '../../shared/shelter/roof.ts'
 import { layerBlend } from '../../surface/layers/layers.ts'
 import { globalProbeLight } from '../../surface/probes.ts'
 import { sampleLightmap } from '../../surface/lightmap.ts'
@@ -42,7 +45,15 @@ import { eyeDirection, studioDirection } from '../../surface/brdf.ts'
 import { pondVertex, pondColour } from '../../water/waves.ts'
 import { shadowResult, forwardInputs, projection, surfaceResult } from './surface.ts'
 
-type Vertex = { point: Triple; axis: Triple; tangent: Triple; uv: Pair; sky: Row; atlas: Pair }
+type Vertex = {
+  point: Triple
+  axis: Triple
+  tangent: Triple
+  uv: Pair
+  sky: Row
+  daylight?: Triple | undefined
+  atlas: Pair
+}
 function crease(data: Lighting, v: Vertex, hdr: boolean, footprint: Scalar) {
   const { draw, lights } = data
   const sceneDraw = physicalSceneSlots(draw)
@@ -76,8 +87,17 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     const dry = maps.enabled.select(maps.normal(), axis).toVar()
     return glass.select(faceViewer(dry, view), dry)
   })()
-  const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => glass.select(0, 1)).toVar()
-  const surfaceNormal = wet.xyz
+  const exposure = context.choice.features.includes('SHELTER')
+    ? glass
+        .or(sheltered(recordAt(imageAt(context.input, 'roofs')), float(1), point))
+        .select(0, 1)
+        .toVar()
+    : glass.select(0, 1)
+  const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => exposure).toVar()
+  const snow = context.choice.features.includes('SNOW')
+    ? snowCover(context, point, wet.xyz, exposure, view, lights.sunDirection)
+    : undefined
+  const surfaceNormal = snow?.normal ?? wet.xyz
   const filter = context.choice.features.includes('SPECULAR_AA')
   const dryRough = maps.enabled.select(maps.rough, sceneDraw.roughness)
   const texel = imageAt(context.input, 'picture').sample(uv)
@@ -99,7 +119,8 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       )
     : undefined
   const metal = finish?.metal ?? sceneDraw.metallic
-  const materialRoughness = wetRoughness(finish?.rough ?? dryRough, wet.w)
+  const damp = wetRoughness(finish?.rough ?? dryRough, wet.w)
+  const materialRoughness = snow?.roughness(damp) ?? damp
   const specular = filter ? specularFootprint(materialRoughness, surfaceNormal, axis) : undefined
   const rough = specular?.rough ?? materialRoughness
   const baked = sampleLightmap(imageAt(context.input, 'atlas'), v.atlas, context.choice.features)
@@ -117,6 +138,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       finish?.base ?? maps.enabled.select(maps.colour(sceneDraw.albedo), flat).max(0),
       wet.w,
     ).toVar()
+    if (snow) base.assign(snow.colour(base))
     albedo?.assign(base.mul(metal.oneMinus()))
     const fragmentNormal = surfaceNormal.toVar()
     const reflectionNormal = specular?.direction.toVar()
@@ -154,10 +176,12 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       sky: sky.x,
       ao,
       bent,
+      daylight: v.daylight,
       visibility,
     }
     const lit = illuminateModern(data, surface)
     const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
+    if (snow) result.addAssign(snow.shine.mul(lights.sunRadiance.y.min(1)))
     data.direct?.mulAssign(visibility.mul(0.28).add(0.72))
     If(mode.equal(lightingMode.calibration), () => {
       result.addAssign(studioLobe(view, fragmentNormal, rough).mul(lights.ambientStrength))
@@ -206,6 +230,7 @@ export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'bui
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT', 'CLOUD_SHADOW'],
   inputs: [
     ...forwardInputs,
+    { name: 'roofs', type: 'texture', feature: 'SHELTER' },
     { name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' },
     ...pictures('details', 'picture', 'atlas', 'bumps', 'roughnessMap'),
     { name: 'previousAO', type: 'texture', feature: 'OCCLUSION' },
@@ -225,6 +250,7 @@ export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'bui
       tangent: varying(details(index).xyz),
       atlas: varying(vec2(details(index).w, details(index.add(1)).w)),
       sky: varying(details(index.add(1))),
+      daylight: bakedSkyLight(context, details(index.add(1)).xyz),
     }
     return { position, priorPoint: place, ...shade(context, data, vertex) }
   },

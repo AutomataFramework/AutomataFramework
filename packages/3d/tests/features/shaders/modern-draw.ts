@@ -4,7 +4,7 @@ import {
   mesh as meshShader,
   splat as splatShader,
 } from '../../../src/shaders/forward/programs.ts'
-import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
+import { surfaceWeather } from '../../../src/weather/uniforms.ts'
 import { lightLength, contactStart } from '../../../src/shaders/physical/frame/layout.ts'
 import { figureRows } from '../../../src/shaders/shared/layout.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'

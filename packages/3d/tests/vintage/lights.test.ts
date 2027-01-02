@@ -98,6 +98,7 @@ test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', (
       0,
     )
     if (source !== defaultRetroScreen) expect(vectors).toBeGreaterThanOrEqual(96)
+    expect(vectors * 4 * Float32Array.BYTES_PER_ELEMENT).toBeLessThanOrEqual(16_384)
     expect(vectors).toBeLessThanOrEqual(224)
   }
 })

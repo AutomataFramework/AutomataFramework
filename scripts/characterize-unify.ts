@@ -1,8 +1,9 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium, type Browser } from '@playwright/test'
 import { serve } from '../packages/shell/tests/lib/test-game.ts'
 import { chromium3DLaunchOptions } from '../tests/lib/chromium-3d.ts'
 import { games, withBuild } from './characterization/games.ts'
+import { bakedSkyFrame } from './characterization/baked-sky.ts'
 import { compare } from './characterization/compare.ts'
 import { capture, prepare, views, type View } from './characterization/unify.ts'
 
@@ -75,9 +76,20 @@ await withBuild(async (directory) => {
       else reference = results
       for (const [section, value] of Object.entries(results)) {
         const path = 'tests/characterization/' + section + '-unify.snap'
-        if (write) {
-          if (run === runs) writeFileSync(path, JSON.stringify(value, null, 2) + '\n')
-        } else compare(section, JSON.parse(readFileSync(path, 'utf8')), value)
+        if (write && run !== runs) continue
+        const expected = write && !existsSync(path) ? {} : JSON.parse(readFileSync(path, 'utf8'))
+        for (const name of Object.keys(expected.frames ?? {})) {
+          const prior = expected.frames[name]
+          const sky = bakedSkyFrame(name, prior)
+          if (!sky || !('frames' in value)) continue
+          const replacement = { status: prior.status, unit: prior.unit, ...sky }
+          if (write) {
+            compare(name, replacement, value.frames[name])
+            value.frames[name] = prior
+          } else expected.frames[name] = replacement
+        }
+        if (write) writeFileSync(path, JSON.stringify(value, null, 2) + '\n')
+        else compare(section, expected, value)
         console.log(run, section, write && run === runs ? 'recorded' : 'matched')
       }
     }

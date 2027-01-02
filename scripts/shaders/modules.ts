@@ -1,3 +1,4 @@
+import { decalFeatures, decalShader, decalState } from '../../packages/3d/src/shaders/decals/project.ts'
 import { chromaticAberration, lensFlare, strongDeband } from '../../packages/3d/src/shaders/screen/lens.ts'
 import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
 import { depthFloor, ground } from '../../packages/3d/src/particles/compute/collide.ts'
@@ -20,7 +21,9 @@ import { shadowSource } from '../../packages/3d/src/shadows/soft/filter.ts'
 import { capsuleOcclusion } from '../../packages/3d/src/shadows/capsule/visibility.ts'
 import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
-import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
+import { atmospherePresets } from '../../packages/3d/src/look/appearance-settings.ts'
+import { precipitation } from '../../packages/3d/src/shaders/surface/snow/particles.ts'
+import { surfaceWeather } from '../../packages/3d/src/weather/uniforms.ts'
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/physical/frame/layout.ts'
 import {
   groundShadowShader2D,
@@ -105,6 +108,16 @@ function forward(kind: Parameters<typeof family.flags>[0], mode: 'RETRO' | 'PHYS
       features.includes('HDR') && !features.includes('DEPTH_ONLY')
         ? [{ lights: 16 }, { lights: 64 }, { lights: 256 }]
         : [{ lights: 4 }],
+  }
+}
+function decals(project: boolean, hdr: boolean): Module {
+  const colour = hdr ? 'rgba16float' : 'rgba8unorm'
+  return {
+    source: decalShader,
+    geometry: () => 'mesh',
+    sample: decalFeatures(project, hdr),
+    state: decalState(project),
+    targets: project ? [colour] : [colour, 'depth24plus'],
   }
 }
 const step: Omit<Module, 'source'> = {
@@ -198,6 +211,10 @@ export const modules: Record<string, Module> = {
     state: quadState,
   },
   lightShader2D: { source: lightShader2D, ...step, variants: () => [8, 16, 24, 32].map((lights) => ({ lights })) },
+  decalShader: decals(false, false),
+  'decalShader PROJECT': decals(true, false),
+  'decalShader HDR': decals(false, true),
+  'decalShader PROJECT HDR': decals(true, true),
 }
 
 /** Every set of features, from none to all. */
@@ -313,7 +330,8 @@ async function buildCompute(owner: RenderOwner) {
 export async function buildModules(api: 'webgpu' | 'webgl2') {
   const owner = await openRenderOwner(document.createElement('canvas'), api === 'webgl2' ? { api } : {})
   try {
-    surfaceWeather(owner)()
+    const weather = surfaceWeather(owner)
+    weather()
     const { programs, gpu } = owner
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
     // Surface programs are composed per draw. Capture four painted layers and one tear in each look.
@@ -348,6 +366,10 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         }
         if (base.source === family.scene) {
           const flags = retro ? [...mode, 'BAKED_LIGHTMAP'] : []
+          builds.push(
+            { ...base, sample: [...mode, 'BAKED_SKY'] },
+            { ...base, sample: [...flags, 'BAKED_SKY', 'BICUBIC_LIGHTMAP'] },
+          )
           if (retro) builds.push({ ...base, sample: flags })
           builds.push({ ...base, sample: [...flags, 'BICUBIC_LIGHTMAP'] })
           if (!retro) builds.push({ ...base, sample: ['HDR', 'BICUBIC_LIGHTMAP'] })
@@ -356,12 +378,16 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         builds.push({ ...base, sample: grid })
         if (base.source === family.mesh) {
           builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
-          for (const flags of [['GROW'], [], ['FRESNEL']])
-            builds.push({
+          for (const flags of [['GROW'], [], ['FRESNEL']]) {
+            const sample = [...mode, 'UNLIT', 'PASS_COLOUR', ...flags]
+            const pass: Module = {
               ...base,
-              sample: [...mode, 'UNLIT', 'PASS_COLOUR', ...flags],
+              sample,
               state: { blend: flags.includes('GROW') ? 'none' : 'add', depth: { test: true, write: false } },
-            })
+            }
+            builds.push(pass)
+            if (!retro) builds.push({ ...pass, sample: [...sample, 'HDR'] })
+          }
           const wind = [...mode, 'INSTANCES', 'WIND']
           builds.push({ ...base, sample: wind })
           if (retro)
@@ -591,6 +617,21 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     grid?.destroy()
     if (api === 'webgpu') lines.push(...(await buildCompute(owner)))
     const names = new Set(Object.keys(modules).map((key) => key.split(' ')[0]!))
+    // The weather board records the sheet hashes alongside the sheltered scene variants.
+    weather(atmospherePresets.rain)
+    programs.add([precipitation])
+    for (const features of [[], ['RAIN'], ['SPINDRIFT']]) {
+      // oxlint-disable-next-line no-await-in-loop -- the manager builds one entry at a time
+      await programs.build(
+        pipelineEntry(precipitation, {
+          choice: { features },
+          geometry: 'splat',
+          targets: ['rgba8unorm', 'depth24plus'],
+          state: lateState,
+        }),
+      )
+    }
+    names.add('precipitation')
     return { names: [...names], lines, gpu: gpu.name }
   } finally {
     await owner.destroy()

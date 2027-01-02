@@ -2,10 +2,14 @@ import { field, type QualityLevel, type RenderType } from '@automataframework/co
 import { z } from 'zod'
 
 export type LaterPasses = {
+  /** Blur outside the focal plane for photos and cutscenes, or throughout play. */
+  depthOfField: 'off' | 'photo' | 'always'
   /** Gather along motion vectors in photos and cutscenes, or also during play. */
   motionBlur: 'off' | 'photo' | 'always'
   /** Maximum additional material draws per thing. */
   materialPasses: number
+  /** Maximum live surface marks. Vintage draws the newest sixteen. */
+  decals: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
   /** Use compute to cull rigid meshes and issue indirect draws. */
@@ -50,6 +54,7 @@ export type LaterPasses = {
 }
 
 export const laterDefaults: LaterPasses = {
+  depthOfField: 'off',
   motionBlur: 'off',
   detailLevels: false,
   gpuCulling: false,
@@ -66,6 +71,7 @@ export const laterDefaults: LaterPasses = {
   capsuleShadows: 0,
   lightShafts: 'off',
   materialPasses: 0,
+  decals: 0,
   views: 0,
   sky: 'gradient',
   fogVolumes: 0,
@@ -81,11 +87,14 @@ const capsuleLimits = { low: 0, medium: 8, high: 16, ultra: 32 }
 const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
 export const drawLimits = { low: 150, medium: 300, high: 600, ultra: 2000 } as const
+const decalLimits = { low: 16, medium: 64, high: 256, ultra: 1024 }
 const links = { low: 1, medium: 2, high: 3, ultra: 3 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
+  const focus: z.ZodType<LaterPasses['depthOfField'], LaterPasses['depthOfField']> =
+    tier === 'low' ? z.literal('off') : tier === 'ultra' ? z.enum(['off', 'photo', 'always']) : z.enum(['off', 'photo'])
   const motionBlur: z.ZodType<LaterPasses['motionBlur'], LaterPasses['motionBlur']> =
     tier === 'ultra'
       ? z.enum(['off', 'photo', 'always'])
@@ -111,6 +120,7 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'probes'])
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
+    depthOfField: field(focus.default('off'), { label: 'Depth of field' }),
     motionBlur: field(motionBlur.default('off'), { label: 'Motion blur' }),
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
@@ -146,6 +156,7 @@ export function laterFields(tier: QualityLevel) {
       label: 'Additional material passes',
       unit: 'count',
     }),
+    decals: field(z.int().min(0).max(decalLimits[tier]).default(0), { label: 'Decals', unit: 'count' }),
     views: field(z.int().min(0).max(ceilings[tier]).default(laterDefaults.views), {
       label: 'Second views',
       unit: 'count',
@@ -200,10 +211,12 @@ const supported: Record<keyof LaterPasses, Capability> = {
   specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   globalLight: supportsScreenLight,
+  depthOfField: floatTargets,
   sky: floatTargets,
   motionBlur: floatTargets,
   reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
+  decals: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
 }
 

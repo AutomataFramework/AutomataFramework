@@ -240,6 +240,16 @@ importers:
         specifier: 0.18.10
         version: 0.18.10(@colyseus/core@0.18.30)(typescript@7.0.2)(zod@4.6.6)
 
+  packages/rust-baker:
+    dependencies:
+      '@automataframework/world-builder':
+        specifier: workspace:*
+        version: link:../world-builder
+    devDependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+
   packages/sample-3d:
     dependencies:
       '@automataframework/3d':

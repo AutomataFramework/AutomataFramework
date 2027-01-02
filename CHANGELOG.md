@@ -7,7 +7,41 @@
 - Set `lightShafts` to `screen` at Medium or above. Every preset defaults to `off`. Froxel fog already scatters sunlight and skips this pass.
 - Open `/modern/?station=lighting` to see the hall with window portals, a masked spot, a panel light, shadows and flat reflections. Append `&shafts=off` to compare.
 
-<!-- Public API: a163d2d650bceead0e4279fe3c918a223c48194384a6035a54b56ce0a7a28f55 -->
+<!-- Public API: 2bab9bdef40d7c54c4577f1eb545908bbd28a04d3e61d638db67e0b52b325001 -->
+
+### Runtime surface marks
+
+- Set `decals` on a look to reserve a fixed number of marks. Place and clear them with `addDecal3D` and `clearDecals3D`. Every preset leaves marks off. Try `/modern/?station=materials` for the material gallery.
+
+<!-- Public API: 2bab9bdef40d7c54c4577f1eb545908bbd28a04d3e61d638db67e0b52b325001 -->
+
+### Skin, eyes and the world station
+
+- Use the skin and eyes presets on mesh or splat figures. Try both in `/modern/?station=world` and press Walk to break the gate.
+- Call `syncRagdollFigure` from `@automataframework/worlds/play` each tick to follow a procedural ragdoll. Its initial pose and impulse apply once. The offset places the figure relative to the first body.
+
+<!-- Public API: 97b6125d3a7ed7529a869e7989d88a3d64a34157ec5617951acccedb676f5ca3 -->
+
+### Weather and snow
+
+- Set `atmosphere3D.snow` to cover exposed surfaces. Set `wetness` to control puddles independently of rain. Existing atmospheres keep their rain response.
+- Use `createLook` with `weatherLayers` to isolate rain, wetness, snow buildup, crystals, spindrift and falling sheets. Try the controls at `/modern/?station=weather`.
+
+<!-- Public API: 2b38ca143a2fab60c2eda1a1a63bb8fb672e8607793df8a9ab12e65609ae3a7c -->
+
+### Offline light baking
+
+- Use `keepBake` from `@automataframework/world-builder` to retain a replayable light job. An alternate `LightBaker` can supply a version and settings to `lightHash` and receive the resulting hash on `LightBakeJob`. TypeScript remains the default.
+- Pass the result of `createRustBaker()` from `@automataframework/rust-baker` to trace lightmaps and probes with multiple workers and optional material colour bounce.
+
+<!-- Public API: ac18c4fa3aa7538afc56b83fc0e40a6ba150a808d29608557830f89f035de17c -->
+
+### Depth of field
+
+- Set `depthOfField` to `photo` from Medium quality for photos and cutscenes, or `always` on Ultra for gameplay. All presets default to `off`.
+- Set the focus distance in metres and the strength from zero to one. A wider aperture blurs more of the foreground and background.
+
+<!-- Public API: 6d7f35e5b90d8e94fd42dd149d94c020916dc3d31cc82edf21c2337057f6afec -->
 
 ### Rectangle lights and sky portals
 
@@ -144,6 +178,10 @@
 - Set `specularAntiAliasing` from Medium quality to soften shimmering highlights on distant surfaces. Enable `specularOcclusion` alongside it to shade reflections with existing baked sky samples. All presets leave specular anti-aliasing off.
 
 <!-- Public API: 51905432e53d1f38458101c3570363aa0035197cde4db339981d0aaadb548aad -->
+
+### Baked sky light
+
+- Modern and Vintage now light baked rooms with the current atmosphere. Blending skies changes the colour of exposed surfaces without rebuilding the lightmaps.
 
 ### Lightmap filtering
 

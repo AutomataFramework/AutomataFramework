@@ -1,7 +1,9 @@
+import { bakedSkyLight } from '../../surface/baked-light/sky.ts'
 import { layerBlend } from '../../surface/layers/layers.ts'
 import { localReflection } from '../../shared/probes/sample.ts'
 import { globalProbeLight } from '../../surface/probes.ts'
 import { radiance } from '../../shared/radiance.ts'
+import { snowCover } from '../../surface/snow/ground.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -60,7 +62,9 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const world = varying(place),
     axis = varying(rawNormal)
   const uv = warp(position, context)
-  const light = varying(skyLight(attribute<'vec3'>('tint', 'vec3'), sceneDraw.daylight))
+  const sample = attribute<'vec3'>('tint', 'vec3')
+  const light = varying(skyLight(sample, sceneDraw.daylight))
+  const skyFill = bakedSkyLight(context, sample, draw)
   const picture = input('picture') as TextureNode
   const eye = choice.features.includes('ORTHOGRAPHIC')
     ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world)
@@ -100,6 +104,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
   const baked =
     !indirect && choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
+  if (skyFill && settings.paint && !indirect) settings.paint = settings.paint.add(skyFill)
   const skyAccess =
     indirect || choice.features.includes('BENT_OCCLUSION') || choice.features.includes('WEATHERING')
       ? varying(attribute<'vec3'>('tint', 'vec3'))
@@ -171,6 +176,25 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       })
     })
     base.assign(wetColour(base, wet.w))
+    const snow = choice.features.includes('SNOW')
+      ? snowCover(
+          context,
+          world,
+          normal,
+          transmission
+            .greaterThan(0)
+            .or(sheltered(data.record, data.lights.hasEnvironment, world))
+            .select(0, 1),
+          view,
+          data.lights.sunDirectionStrength.xyz,
+        )
+      : undefined
+    if (snow) {
+      normal.assign(snow.normal)
+      base.assign(snow.colour(base))
+      rough.assign(snow.roughness(rough))
+      shaded?.assign(normal)
+    }
     if (receiver) {
       const diffuse = sceneDraw.hasPicture.equal(0).select(tint, base)
       receiver.assign(diffuse.mul(metal.oneMinus()))
@@ -188,7 +212,8 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
         base.addAssign((filtered?.rough ?? wetRoughness(rough, wet.w)).oneMinus().mul(sheen))
       })
     const bounce = indirect ? globalProbeLight(context, world, axis, skyAccess!.x) : baked
-    const irradiance = lighting(normal, bounce).toVar()
+    const ambientLight = skyFill ? (bounce ?? light.rgb).add(skyFill) : bounce
+    const irradiance = lighting(normal, ambientLight).toVar()
     const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
     const upwardLight = stockMaterial.select(daylight.mul(normal.y.max(0)).mul(0.24), 0)
     const diffuse = irradiance.mul(upwardLight.add(1))
@@ -216,6 +241,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
         .mul(mix(0.04, 0.35, metal))
       lit.assign(mix(lit, sky, skyWeight))
     }
+    if (snow) lit.addAssign(snow.shine.mul(data.lights.sunDirectionStrength.w.min(1)))
     If(properties.z.greaterThan(0), () => {
       // Keep the hue of the light when its brightest channel exceeds the display range.
       const emission = sceneDraw.colour.mul(properties.z).add(base.mul(irradiance).mul(properties.y)).toVar()

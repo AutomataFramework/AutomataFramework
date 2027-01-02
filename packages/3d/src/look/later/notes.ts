@@ -9,6 +9,7 @@ const passNotes = {
   areaLights: engineOnly,
   gpuParticles: engineOnly,
   grassBlades: engineOnly,
+  depthOfField: allLights,
   post: allLights,
   fogModel: allLights,
   sunShadow: allLights,
@@ -19,6 +20,7 @@ const passNotes = {
   views: allLights,
   materialPasses: engineOnly,
   materialLobes: engineOnly,
+  decals: engineOnly,
   volumetricFog: {
     plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),
     engine: 'read',

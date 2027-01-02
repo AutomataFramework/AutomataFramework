@@ -1,3 +1,4 @@
+import { clearDecals3D, configureDecals } from '../../decals/pool.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { meadowView } from '../../foliage/grass/meadow.ts'
 import { particleNodes } from '../../particles/nodes.ts'
@@ -79,6 +80,7 @@ export function graphView(
   let orthographic = false
   let materialStencil = false
   let droppedPasses = false
+  let decals = false
   let key = ''
   let sceneKey = ''
   let releaseScene: (() => void) | undefined
@@ -109,7 +111,6 @@ export function graphView(
     targets.destroy()
   }
   const photo = photos ? photoFilter() : undefined
-  let takingPhoto = false
   let output: () => string
   let picture: ReturnType<typeof texture>
   const readScreen = () => owner.read(targets.get(output()))
@@ -190,7 +191,7 @@ export function graphView(
       ? registry.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : registry
     const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
-    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock, grade)
+    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock, grade, nodes)
     output = effects.output
     const passesInOrder = [...particleNodes(particles, lighting === 'physical', nodes), ...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
@@ -237,7 +238,10 @@ export function graphView(
     controls,
     head,
     tail,
-    shutdown: () => graph?.shutdown(),
+    shutdown() {
+      if (!secondary) clearDecals3D(owner)
+      graph?.shutdown()
+    },
     read,
     readScreen,
     publish() {
@@ -255,7 +259,7 @@ export function graphView(
       const traces = graph?.trace() ?? []
       if (!traces.length) return traces
       const look = { ...selection.look3D(), lighting: activeLighting() }
-      const { unread, omitted } = frameNotes(look, selection, level, takingPhoto, droppedPasses)
+      const { unread, omitted } = frameNotes(look, selection, level, droppedPasses)
       const area = selection.state()?.lampFrame?.lowered.find(({ pass }) => pass === 'areaLights')
       if (area) omitted.areaLights = { node: 'areaLights', reason: area.reason }
       const rows = [...traces]
@@ -278,6 +282,11 @@ export function graphView(
     sync(looks: ReturnType<typeof selectLook3D>, quality: QualityLevel) {
       selection = looks
       level = quality
+      if (!secondary && (decals || looks.passes().decals)) {
+        const count = looks.passes().decals
+        configureDecals(owner, count, activeLighting())
+        decals = count > 0
+      }
     },
     draw(
       draws: FrameView3D['draws'],
@@ -309,9 +318,8 @@ export function graphView(
           width: lines ? Math.max(1, Math.round((lines * width) / height)) : targets.width,
           height: lines || targets.height,
         }
-        takingPhoto = !!camera
         photo?.select(camera)
-        const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, takingPhoto)
+        const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, !!camera)
         detail = detailFrame(frame, selection, detail)
         const splatLod = selection.state()?.splatLod?.()
         splats = prepareSplats(frame, passes.translucentSplats, splatLod, selection.lessMotion())

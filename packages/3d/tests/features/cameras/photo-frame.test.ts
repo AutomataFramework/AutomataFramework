@@ -103,6 +103,36 @@ test('the photo stays after palette dither and before display even beside a look
   expect(effects.output()).toBe('filter:glass')
 })
 
+test('off leaves the picture unchanged without registering a focus target', () => {
+  const owner = view()
+  const effects = screenFilters(owner, [], [], undefined, () => 0, qualityPresets.ultra)
+  expect(effects.nodes).toEqual([])
+  expect(effects.output()).toBe('screen')
+  expect(() => owner.targets.get('depth-of-field')).toThrow('No target')
+})
+
+test('photo grading follows the focused picture and returns to the original on closing', () => {
+  const photo = photoFilter()
+  const passes = { ...qualityPresets.high, depthOfField: 'photo' as const }
+  const effects = screenFilters(view(), [], [], undefined, () => 0, passes, photo)
+  const [focus, grade] = effects.nodes
+  expect(focus!.name).toBe('depth-of-field')
+  expect(grade!.reads).toEqual(['depth-of-field'])
+  for (const focusStrength of [0, -1, NaN]) {
+    expect(focus!.when!({ ...shooting, camera: { ...shooting.camera, focusStrength } })).toBe(false)
+    expect(effects.output()).toBe('screen')
+  }
+  expect(focus!.when!(shooting)).toBe(true)
+  expect(grade!.when!(shooting)).toBe(false)
+  expect(effects.output()).toBe('depth-of-field')
+  photo.select({ filter: 'warm', exposure: 0 })
+  expect(grade!.when!(shooting)).toBe(true)
+  expect(effects.output()).toBe('photo')
+  expect(focus!.when!(picture)).toBe(false)
+  expect(grade!.when!(picture)).toBe(false)
+  expect(effects.output()).toBe('screen')
+})
+
 test('exposure clips before mixing and vivid clips after mixing', () => {
   expect(applyPhotoFilter3D([1, 0, 0, 0.25], 'mono', 2)).toEqual([0.2126, 0.2126, 0.2126, 1])
   expect(applyPhotoFilter3D([0, 1, 0, 1], 'vivid')).toEqual([0, 1, 0, 1])
@@ -143,5 +173,22 @@ test('a rolled photo fills portrait and landscape with the target centred in the
   }
   const look = lookPresets.modern
   expect(passNotes3D(look, qualityPresets.low).omitted.focus).toBeUndefined()
-  expect(passNotes3D(look, qualityPresets.low, qualityPresets.low, true).omitted.focus?.reason).toContain('M4B.6')
+  expect(passNotes3D(look, { ...qualityPresets.high, depthOfField: 'photo' }).omitted).not.toHaveProperty('focus')
+})
+
+test('screen focus follows debanding and edge smoothing and bypasses to their output', () => {
+  const owner = view()
+  const passes = { ...qualityPresets.high, antiAliasing: 'edges' as const, depthOfField: 'photo' as const }
+  const grade = { strongDeband: true }
+  const effects = screenFilters(owner, [], [], undefined, () => 0, passes, undefined, undefined, grade)
+  expect(effects.nodes.map(({ name }) => name)).toEqual(['deband', 'edge-aa', 'depth-of-field'])
+  const focus = effects.nodes.at(-1)!
+  expect(focus.reads).toEqual(['edge-aa', 'depth'])
+  expect(owner.targets.get(focus.name).description.format).toBe('rgba8unorm')
+  expect(focus.when!(shooting)).toBe(true)
+  expect(effects.output()).toBe(focus.name)
+  expect(focus.when!(picture)).toBe(false)
+  expect(effects.output()).toBe('edge-aa')
+  const film = screenFilters(view(), [], [], undefined, () => 0, passes, undefined, undefined, grade, [focus])
+  expect(film.nodes.map(({ name }) => name)).toEqual(['deband', 'edge-aa'])
 })

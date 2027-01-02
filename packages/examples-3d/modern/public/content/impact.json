@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "impact",
+  "uid": "uid://4avbdg2dfaaj3",
+  "kind": "sound",
+  "voice": {
+    "wave": "noise",
+    "hertz": {
+      "from": 680,
+      "to": 120
+    },
+    "seconds": {
+      "attack": 0,
+      "hold": 0.02,
+      "release": 0.17
+    },
+    "seed": 8
+  },
+  "gain": 0.18,
+  "distance": {
+    "near": 6,
+    "far": 14
+  }
+}

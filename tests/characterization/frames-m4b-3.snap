@@ -575,6 +575,70 @@
       "width": 320,
       "height": 180,
       "presented": "d2e73843c15ba3a73a254752288d74fd2e78e198ad8a51524ee692952f9c5666"
+    },
+    "webgpu-garden-far": {
+      "status": "provisional",
+      "unit": "M4B.3e-b",
+      "renderer": "webgpu",
+      "width": 844,
+      "height": 390,
+      "presented": "69e135eb3c7486e62dafa52d33b05bd1b3641627cd8e192e2259fc3d0d4e9104"
+    },
+    "webgpu-garden-near": {
+      "status": "provisional",
+      "unit": "M4B.3e-b",
+      "renderer": "webgpu",
+      "width": 844,
+      "height": 390,
+      "presented": "8c242636e0634b002808d0ad3223b5616d2ef8c37d5946f73a0a3d0d3db2d8a3"
+    },
+    "webgpu-garden-direct": {
+      "status": "provisional",
+      "unit": "M4B.3e-b",
+      "renderer": "webgpu",
+      "width": 844,
+      "height": 390,
+      "presented": "93bcf6356c9d3e5ba30fc33cb5bb3fc55e0f72db8b6ace6ef8924ebca0908d2c"
+    },
+    "webgpu-garden-bare": {
+      "status": "provisional",
+      "unit": "M4B.3e-b",
+      "renderer": "webgpu",
+      "width": 844,
+      "height": 390,
+      "presented": "f3ed7d710eeaf2059c06f5b0c254f54019f141c83312aeab94b89f343956f974"
+    },
+    "webgl2-garden-far": {
+      "status": "provisional",
+      "unit": "M4B.3e-b",
+      "renderer": "webgl2",
+      "width": 844,
+      "height": 390,
+      "presented": "a67c1f80cb6b31c42370127d0c4450ccf6a57135b997dc960954e40cbb348db8"
+    },
+    "webgl2-garden-near": {
+      "status": "provisional",
+      "unit": "M4B.3e-b",
+      "renderer": "webgl2",
+      "width": 844,
+      "height": 390,
+      "presented": "df80563097c6cf627ffc87c556f6c5e57fcc7d26987f7fd5cebbf317289def46"
+    },
+    "webgl2-garden-direct": {
+      "status": "provisional",
+      "unit": "M4B.3e-b",
+      "renderer": "webgl2",
+      "width": 844,
+      "height": 390,
+      "presented": "62ee5b170352580a65a591f4d615e4b83540927ba5507755895116ea4ebca55e"
+    },
+    "webgl2-garden-bare": {
+      "status": "provisional",
+      "unit": "M4B.3e-b",
+      "renderer": "webgl2",
+      "width": 844,
+      "height": 390,
+      "presented": "ea61c45968eada789f13b6aa78df2004eb14347e93f90f0c1fcbb775b66d1d81"
     }
   }
 }

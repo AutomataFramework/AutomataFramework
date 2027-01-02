@@ -82,7 +82,7 @@ test('a second view reports its own motion reduction without changing the main v
   main.setLook3D({ passes: { ...modern.passes, ultra: { ...modern.passes.ultra, motionBlur: 'always' } } })
   main.frame('low', true)
   const second = { ...main, ...main.forView(undefined, 'ultra', []) }
-  const notes = (view: typeof main) => frameNotes(view.look3D(), view, view.quality(), false, false).omitted
+  const notes = (view: typeof main) => frameNotes(view.look3D(), view, view.quality(), false).omitted
   expect(notes(second).motionBlur?.reason).toMatch(/less motion/i)
   expect(notes(main).motionBlur).toBeUndefined()
 })
@@ -137,6 +137,21 @@ test('GPU culling requires Medium, compute and indirect instance offsets', () =>
   }
 })
 
+test('depth of field defaults off and limits continuous focus to ultra', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).depthOfField).toBe('off')
+    expect(schema.safeParse({ depthOfField: 'photo' }).success).toBe(tier !== 'low')
+    expect(schema.safeParse({ depthOfField: 'always' }).success).toBe(tier === 'ultra')
+  }
+  const request = { ...qualityPresets.ultra, depthOfField: 'always' as const }
+  const look = createLook(modern)
+  expect(look.fit(webgpu, request).passes.depthOfField).toBe('always')
+  expect(look.fit(webgl2, request).lowered).toContainEqual(
+    expect.objectContaining({ pass: 'depthOfField', from: 'always', to: 'off' }),
+  )
+})
+
 test('screen reflections need float targets, while the other choices remain distinct', () => {
   const capable = { ...webgl2, features: new Set(['EXT_color_buffer_half_float']) }
   for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
@@ -179,6 +194,7 @@ test('a fitted physical sun map keeps local shadows within the WebGL2 light budg
 
 test('each tier has a trace rule for plain and engine and a fit decision for every pass setting', () => {
   const baseline = [
+    'depthOfField',
     'post',
     'fogModel',
     'sunShadow',
@@ -189,6 +205,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'views',
     'materialLobes',
     'materialPasses',
+    'decals',
     'sky',
     'fogVolumes',
     'volumetricFog',

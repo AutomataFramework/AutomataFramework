@@ -1,5 +1,5 @@
 import type { TextureNode } from 'three/webgpu'
-import { peak } from '../../encode/retro.ts'
+import { peak } from '../../shared/curves.ts'
 import { retroVelocity } from '../../encode/encode.ts'
 import { retroNormal, unitDirection, type Finish } from '../../screen/sun.ts'
 import type { ShaderContext } from '@automataframework/core/render'
@@ -28,7 +28,8 @@ import { sunVisibility } from '../../shared/shadows/visibility.ts'
 import { blocked } from './environment.ts'
 import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 
-export { peak, encodeRetro, retroGrade } from '../../encode/retro.ts'
+export { peak }
+export { encodeRetro, retroGrade } from '../../encode/retro.ts'
 export { unitDirection }
 
 export function filmOutputs(

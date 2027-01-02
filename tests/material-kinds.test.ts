@@ -88,7 +88,7 @@ test('Both looks bind the same 22 stock materials at every wear level', async ()
   const names = Object.keys(surfaceMaterials)
   expect(names).toHaveLength(22)
   expect(readdirSync(folder).toSorted()).toEqual(
-    [...names, ...recipes.map((file) => file.id)].map((name) => name + '.json').toSorted(),
+    [...names, 'skin', 'eyes', ...recipes.map((file) => file.id)].map((name) => name + '.json').toSorted(),
   )
   const pictures = await loadStockTextures(
     async (path) => new Blob([readFileSync('packages/3d/presets/textures/' + path)]),

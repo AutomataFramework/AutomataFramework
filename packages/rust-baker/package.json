@@ -1,0 +1,27 @@
+{
+  "name": "@automataframework/rust-baker",
+  "version": "0.0.1",
+  "description": "Optional native lightmap and irradiance probe baker for Node.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "test": "bun ../../scripts/test.ts --package rust-baker",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@automataframework/world-builder": "workspace:*"
+  },
+  "devDependencies": {
+    "@automataframework/3d": "workspace:*"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,3 +1,5 @@
+import { drawDecals } from '../../decals/draw.ts'
+import { bakedSkyColours } from '../../render-graph/surfaces/baked-sky.ts'
 import { lampBindings } from '../../physical/lights/area/bindings.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
@@ -8,7 +10,7 @@ import { environmentSky } from '../../clouds/environment.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
-import { surfaceWeather } from '../../look/weather/uniforms.ts'
+import { weatherSheets } from '../../weather/sheets.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
 import { cascadeOffset, drawView, filmLength, filmOffset } from '../../shaders/physical/frame/layout.ts'
@@ -74,7 +76,6 @@ export function physicalStages(
   screen?: Parameters<typeof filmStages>[2]['screen'],
   geometryGrid?: import('../features/grid.ts').GeometryGrid,
 ) {
-  const weather = surfaceWeather(owner)
   const volume = probeVolume(owner, passes, settings.lightField)
   const ultra = passes.lights >= 256 || passes.shadowCascades >= 4
   const high = passes.lights >= 64 || passes.shadowCascades >= 3
@@ -84,7 +85,7 @@ export function physicalStages(
   const { width, height } = owner.targets
   const { cache, figure, surfaces: commands, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
   const meshes = commands(!!volume)
-  const { hdr, shadowCascades } = passes
+  const { hdr, shadowCascades, antiAliasing, ambientOcclusion } = passes
   const lighting = lights3D(passes, settings)
   const extra = linearForward(passes)
   const { sky, scattering, refreshSky, destroy } = environmentSky(
@@ -101,15 +102,19 @@ export function physicalStages(
   const history = poseHistory3D()
   let previous: Float32Array | undefined
   let previousSurfaces = new Map<number, number>()
-  let currentSurfaces = passes.antiAliasing === 'temporal' ? new Map<number, number>() : undefined
+  let currentSurfaces = antiAliasing === 'temporal' ? new Map<number, number>() : undefined
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
+  let cover: 'snow' | 'wet' | undefined
   let imageLight: ReturnType<typeof environment>
   const lamps = lampBindings(owner, passes, settings)
+  const bakedSky = bakedSkyColours()
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades, passes.materialLobes)
     const { inputs, features } = surface
+    if (current) bakedSky.bind(surface, command.bakedSky, !!volume)
+    if (cover) weather.bindShelter(surface, cover === 'snow')
     if (features) lamps.bind(surface.source.features, features, inputs)
     if (command.shader === forward.scene) volume?.bind(features!, inputs)
     bindReflections(surface, imageLight, passes.reflections, settings.lightField, cache.records)
@@ -133,15 +138,13 @@ export function physicalStages(
   const pool = meshPool(transparent)
   const late = new Scene()
   const cards = meshPool(late)
+  const weather = weatherSheets(owner, scene?.meshes ?? [], settings, cache, cards)
   const clear: [number, number, number, number] = [0, 0, 0, 1]
   const view: Parameters<typeof filmStages>[2] = {
     probe,
     screen,
     snapped: !!geometryGrid?.snap,
-    samples:
-      field?.positions3D.length && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
-        ? fogProbes(field)
-        : undefined,
+    samples: passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu' ? fogProbes(field) : undefined,
     tier,
     fog: () => current?.()?.air.fog ?? settings.film?.fog,
     film,
@@ -166,57 +169,51 @@ export function physicalStages(
     },
   }
   const nodes = filmStages(owner, passes, view, library)
-  const accumulated =
-    passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
+  if (passes.decals) drawDecals(owner, nodes, scene, { film })
+  const accumulated = antiAliasing === 'temporal' ? 'resolved' : ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
   first.droppedLampPictures = lamps.dropped
-  const refresh = first.update
-  const close = first.destroy
+  const { update: refresh, destroy: close } = first
   first.update = (frame) => {
-    const { draws } = frame
-    const eye = frame.camera.position3D
+    const { draws, camera: shot } = frame
     vertexLightRequested.delete(draws)
-    const { projection, data: values } = camera(draws.projection, eye, frame.camera.physical)
+    const { projection, data: values } = camera(draws.projection, shot.position3D, shot.physical)
     geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()
+    if (look) bakedSky.update(look.air)
     const next = environment(look?.air.environment)
-    if (lamps.update() || next !== imageLight) {
+    cards.begin()
+    const seconds = settings.film?.time ?? (frame.photo ? 0 : look?.seconds)
+    const growth = frame.photo ? look?.still : look?.grown
+    const { snow, wet } = weather.update(frame, look?.air, seconds, growth, look?.lessMotion)
+    const active = snow ? 'snow' : wet ? 'wet' : undefined
+    if (lamps.update() || next !== imageLight || active !== cover) {
+      cover = active
       imageLight = next
       built.length = 0
     }
-    weather(
-      look?.air,
-      settings.film?.time ?? (frame.photo ? 0 : look?.seconds),
-      frame.photo ? look?.still : look?.grown,
-      look?.lessMotion,
-    )
     // A new run can reuse the graph after the owner has discarded its previous pictures.
     if (accumulated && !owner.targets.previous(accumulated)) {
       film[filmOffset.hasPreviousFrame] = 0
       previousSurfaces.clear()
     }
     Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, linearSky))
-    const cascades = lighting.update(eye, refreshSky, orthographic ? frame.camera : undefined, width / height)
+    const cascades = lighting.update(shot.position3D, refreshSky, orthographic ? shot : undefined, width / height)
     if (passes.sunShadow === 'map') {
-      const matrix = sunMatrix3D(lighting.sun, frame.camera.target3D, settings.sun?.shadowRadius ?? 8)
+      const matrix = sunMatrix3D(lighting.sun, shot.target3D, settings.sun?.shadowRadius ?? 8)
       lighting.data.set(matrix, cascadeOffset(0))
       cascades[0] = depthView(matrix)
     }
     shadowViews.forEach((matrix, index) => {
       const slot = index - shadowCascades
-      matrix.set(
-        clipTransform(
-          cascades[index] ?? pointView3D(lighting.slots[Math.floor(slot / 6)]!, slot % 6),
-          owner.renderer.coordinateSystem,
-        ),
-      )
+      const shadow = cascades[index] ?? pointView3D(lighting.slots[Math.floor(slot / 6)]!, slot % 6)
+      matrix.set(clipTransform(shadow, owner.renderer.coordinateSystem))
     })
     currentSurfaces?.clear()
     const remember = history()
     cache.begin()
     pool.begin()
-    cards.begin()
     surfaces.length = 0
     const transform = clipTransform(projection, owner.renderer.coordinateSystem)
     function submit(command: Command3D, prepared?: Surface, after = false, faded = false) {
@@ -228,7 +225,7 @@ export function physicalStages(
       }
       data.set(transform)
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
-      data.set([eye.x, eye.y, eye.z], drawView.x)
+      data.set([shot.position3D.x, shot.position3D.y, shot.position3D.z], drawView.x)
       data.set(previous ?? (geometryGrid?.snap ? projection : draws.projection), figureOffset.previousClip)
       if (!after && command.rows && (extra || passes.motionBlur !== 'off'))
         command.prior = remember(data, command.rows, command.batch?.geometry)
@@ -290,7 +287,7 @@ export function physicalStages(
     for (const group of draws.faded)
       for (const batch of group.draws) submit(figure(batch, draws, width, height, group.weight), undefined, false, true)
     if (draws.late)
-      for (const batch of orderedCards(draws.late, eye))
+      for (const batch of orderedCards(draws.late, shot.position3D))
         submit(figure(batch, draws, width, height, batch.opacity), undefined, true)
     cards.finish()
     pool.finish()
@@ -307,6 +304,7 @@ export function physicalStages(
     volume?.destroy()
     previousSurfaces.clear()
     currentSurfaces?.clear()
+    weather.destroy()
     cards.destroy()
     pool.destroy()
     lamps.destroy()

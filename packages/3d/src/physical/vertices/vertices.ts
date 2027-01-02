@@ -1,3 +1,4 @@
+import type { BakedSky } from '../../render-graph/surfaces/baked-sky.ts'
 import { surfaceVertices } from '../../render-graph/geometry/maps.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import type { BuiltMesh, BoneRows, TextureSource } from '../../index.ts'
@@ -13,6 +14,7 @@ export type Command3D = {
   rows?: BoneRows
   prior?: BoneRows
   figure?: boolean
+  bakedSky?: BakedSky
   atlas?: TextureSource | undefined
   blend: boolean
 }

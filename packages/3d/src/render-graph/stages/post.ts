@@ -1,23 +1,18 @@
+import { focusAndBloom } from '../../lens/focus/film.ts'
 import { shaftPass, presentShafts, type ShaftView } from '../../shafts/node.ts'
 import { motionPass } from '../../lens/motion/blur.ts'
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
 import { screenLight } from '../../global-light/screen/bounce.ts'
 import { reflectionNodes } from '../../reflections/screen/nodes.ts'
 import type { View } from './lighting/lighting.ts'
-import { filmCards, bloomChain } from '../cards/film.ts'
+import { filmCards } from '../cards/film.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { nativeScreen } from '../geometry/read.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { physicalBlur, physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
 import { filmCopy, filmPresent, filmTemporal } from '../../shaders/film/screen/resolve.ts'
-import {
-  filmBloomDown,
-  filmBloomUp,
-  filmComposite,
-  fogComposite,
-  filmExposure,
-} from '../../shaders/film/meter/bloom.ts'
+import { filmBloomDown, filmBloomUp, filmComposite, fogComposite } from '../../shaders/film/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/film/meter/histogram.ts'
 import type { RenderNode } from '../types.ts'
 import { screenNode, type Screen } from '../passes/screen.ts'
@@ -194,24 +189,17 @@ export function filmMeter(owner: RenderOwner, { exposure, bloom }: PassSettings)
   return undefined
 }
 
-function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string) {
+function finishFrame({ owner, nodes, settings, view, add }: Steps, resolved: string) {
   const { targets } = owner
   const { film } = view
   const { bloom, hdr, antiAliasing } = settings
   const exposure = filmMeter(owner, settings)
-  const measured = exposure !== undefined
-  if (measured) targets.add('meter', { format: 'rgba16float', size: { width: 1, height: 1 } })
-  if (exposure === 'reduction')
-    nodes.push(screenNode({ name: 'exposure', source: filmExposure, output: 'meter', inputs: { image } }))
-  const start = nodes.length
-  const glow = bloomChain(settings, image, add)
-  if (exposure === 'bloom-histogram') nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
+  const { focused, glow, measured, start } = focusAndBloom(owner, nodes, settings, add, resolved, exposure)
+  if (exposure === 'bloom-histogram') nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, resolved)
+  const canvas = view.dynamic && !nativeScreen.get(owner) ? owner.renderer.domElement : undefined
   const display = {
     format: 'rgba8unorm' as const,
-    ...(view.dynamic &&
-      !nativeScreen.get(owner) && {
-        size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height },
-      }),
+    ...(canvas && { size: { width: canvas.width, height: canvas.height } }),
   }
   targets.add('screen', display)
   // Ink is display colour. Keep it out of history, exposure, bloom and the tone curve.
@@ -227,6 +215,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   const features = view.deband ? ['DEBAND'] : []
   if (view.orthographic) features.push('ORTHOGRAPHIC')
   if (!hdr) {
+    let image = resolved
     const fast = antiAliasing === 'fast'
     const linear =
       view.linear ?? (antiAliasing === 'temporal' || settings.ambientOcclusion !== 'off' || settings.contactShadows > 0)
@@ -255,7 +244,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     return picture
   }
   const inputs = {
-    image,
+    image: focused,
     film,
     glow: bloom ? glow : constant('no bloom', 0),
     meter: measured ? 'meter' : constant('unit exposure', 255),

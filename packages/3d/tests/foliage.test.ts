@@ -10,7 +10,7 @@ import { grassBlade } from '../src/foliage/grass/blades.ts'
 import { loadMeadow, meadows } from '../src/foliage/grass/meadow.ts'
 import { placements } from '../src/foliage/instances.ts'
 import { scatter, type Patch } from '../src/foliage/scatter.ts'
-import { windFrame } from '../src/look/weather/uniforms.ts'
+import { windFrame } from '../src/weather/uniforms.ts'
 
 const seed = 2147483647
 const plants = { model: 'grass', density: 64, seed }

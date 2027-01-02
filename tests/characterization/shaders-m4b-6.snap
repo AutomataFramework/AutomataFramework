@@ -8,5 +8,7 @@
   "webgl2 | lens flare | blend none | cull none | rgba8unorm | screen | 8618b31cfa43b06a2df33b5ed33c12179085089e04d9195634065f5de7e13847 8ef2193056ccce31213513f1d9c10318cbfb52e77105629dc910caeb039aca2d",
   "webgl2 | strong deband | blend none | cull none | rgba8unorm | screen | c1ff866d1524652fd7ca4ce3509f3f33c08158662741e814185fb595fe0a7dc0 5615d8d0de94444f64fc170faff163c561135c1e10f83410193eec52e3bfc048",
   "webgl2 | motion-blur | blend none | cull none | rgba8unorm | screen | 67ed715520dac1635c1a86ba752a5c784dabfa6d5741e5e5f3c0c23bfb90ec82 057f372c2a9914d1145b85a3536eacfdd5f760528106a23d5888a3cb20f1d3d1",
-  "webgl2 | motion-blur | DEFERRED_SKY | blend none | cull none | rgba8unorm | screen | fdfdc099a1971c4fdb739a35316a543cdb3b5692552009fb3d125ec382891237 df37e6122c727e51c48778fd6ec46da94c3e78b15bfd3dac903032648357445b"
+  "webgl2 | motion-blur | DEFERRED_SKY | blend none | cull none | rgba8unorm | screen | fdfdc099a1971c4fdb739a35316a543cdb3b5692552009fb3d125ec382891237 df37e6122c727e51c48778fd6ec46da94c3e78b15bfd3dac903032648357445b",
+  "webgpu | depth-of-field | 8fcc8761a65ac6f6fa728c13be6619468231105dfd9a81e79dc5c01808a90998 0bb55fe2402ef65c225c48ba1334267a7dab7a75e49201b59d91e5912d3d0bee",
+  "webgl2 | depth-of-field | bf232dc8b7ac1a28d4b1ca938b1052d71274f2f1ddeb5b8b2e095902376a8861 7c51ffeae8a84db2b59fbfa18d9ff81517df811256b78d1b05e5f3a157dc514b"
 ]

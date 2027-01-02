@@ -1,4 +1,4 @@
-import type { BakedSky } from '../../built-scene/sky.ts'
+import type { BakedSky } from '../../look-engine/baked-light/sky.ts'
 import { surfaceVertices } from '../../render-graph/geometry/maps.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import type { BuiltMesh, BoneRows, TextureSource } from '../../index.ts'

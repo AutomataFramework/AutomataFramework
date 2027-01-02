@@ -2,8 +2,7 @@ import { expect, test } from 'bun:test'
 import example from '../../../../docs/examples/sectors3D.json' with { type: 'json' }
 import { buildSurfaces, compileSectors, type SectorsPlan } from '../../../world-builder/src/index.ts'
 import { readBuiltScene } from '../../src/built-scene/read.ts'
-import { bakedSkySource, usesBakedSky } from '../../src/built-scene/sky.ts'
-import { bakedSkyColours } from '../../src/look-engine/features/baked-sky.ts'
+import { bakedSkyColours, bakedSkySource, usesBakedSky } from '../../src/look-engine/baked-light/sky.ts'
 import { atmospherePresets } from '../../src/look/appearance-settings.ts'
 import { blendAtmosphere } from '../../src/appearance/weather.ts'
 import { slab3D } from '../vintage/hall.ts'
@@ -34,7 +33,14 @@ test('a real open sky and a missing bake have different lighting despite equal v
 
 test('a cached sky binding reads the live zenith, horizon and ground after a blend', () => {
   const sky = bakedSkyColours()
-  const binding = sky.values
+  const surface: Parameters<typeof sky.bind>[0] = { features: [], inputs: {} }
+  sky.bind(surface, 'atlas', true)
+  expect(surface.features).toEqual([])
+  expect(surface.inputs.bakedSky).toBeUndefined()
+  sky.bind(surface, 'field', true)
+  expect(surface.features).toEqual(['BAKED_SKY'])
+  const binding = surface.inputs.bakedSky
+  if (!(binding instanceof Float32Array)) throw Error('Missing baked sky colours')
   const from = atmospherePresets['vintage-day']!
   const to = atmospherePresets['vintage-night']!
   sky.update(from)

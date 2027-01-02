@@ -1,4 +1,4 @@
-import { bakedSkySource } from '../../built-scene/sky.ts'
+import { bakedSkySource } from '../../look-engine/baked-light/sky.ts'
 import { surfaceFinish, surfaceFinishes } from '../../render-graph/geometry/layers.ts'
 import { scene as scene3D, decal as decal3D } from '../../shaders/forward/retro.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'

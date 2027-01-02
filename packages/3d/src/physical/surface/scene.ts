@@ -1,4 +1,4 @@
-import { bakedSkySource } from '../../built-scene/sky.ts'
+import { bakedSkySource } from '../../look-engine/baked-light/sky.ts'
 import { lobeNames } from '../../materials/material.ts'
 import { surfaceFinish, surfaceFinishes } from '../../render-graph/geometry/layers.ts'
 import { scene as shader, pond as waterShader } from '../../shaders/forward/physical.ts'

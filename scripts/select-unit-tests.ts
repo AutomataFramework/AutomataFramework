@@ -63,6 +63,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/looks/modules.test.ts': ['2d', '3d'],
   'tests/looks/node-import.test.ts': ['create-automata', 'examples-3d', 'sample-3d'],
   'tests/looks/one-look.test.ts': ['examples-3d'],
+  'tests/scripts/baked-sky.test.ts': ['art'],
   'tests/scripts/browser-times.test.ts': [],
   'tests/scripts/characterization.test.ts': ['3d', 'examples-3d/'],
   'tests/scripts/check-base-figure-3d.test.ts': ['world-builder'],
@@ -95,6 +96,7 @@ export const noteReaders: Record<string, string> = {
   'docs/cheatsheet.md': 'tests/consumers/packed.test.ts',
   'docs/examples/instance-uniforms.md': 'packages/3d/tests/features/materials/instances.test.ts',
   'docs/superpowers/audits/m4a-0-frames/q2/': 'tests/scripts/characterization.test.ts',
+  'docs/superpowers/audits/m4b-2-frames/M4B.2g/': 'tests/scripts/baked-sky.test.ts',
   'docs/superpowers/audits/u2a-frames/moved.md': 'tests/scripts/characterization.test.ts',
   'docs/superpowers/flaky/': 'tests/scripts/select-browser-tests.test.ts',
   'docs/superpowers/specs/2026-12-20-step-23-3d-reset-builders-and-modern-design.md':

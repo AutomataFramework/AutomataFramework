@@ -1,5 +1,4 @@
-import { usesBakedSky } from '../../built-scene/sky.ts'
-import { bakedSkyColours } from '../features/baked-sky.ts'
+import { bakedSkyColours } from '../baked-light/sky.ts'
 import { lampBindings } from '../../physical/lights/area/bindings.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
@@ -111,10 +110,7 @@ export function physicalStages(
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades, passes.materialLobes)
     const { inputs, features } = surface
-    if (usesBakedSky(command.bakedSky, !!volume) && current) {
-      features?.push('BAKED_SKY')
-      inputs.bakedSky = bakedSky.values
-    }
+    if (current) bakedSky.bind(surface, command.bakedSky, !!volume)
     if (cover) weather.bindShelter(surface, cover === 'snow')
     if (features) lamps.bind(surface.source.features, features, inputs)
     if (command.shader === forward.scene) volume?.bind(features!, inputs)
@@ -145,10 +141,7 @@ export function physicalStages(
     probe,
     screen,
     snapped: !!geometryGrid?.snap,
-    samples:
-      field?.positions3D.length && passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu'
-        ? fogProbes(field)
-        : undefined,
+    samples: passes.volumetricFog === 'froxel' && owner.gpu.api === 'webgpu' ? fogProbes(field) : undefined,
     tier,
     fog: () => current?.()?.air.fog ?? settings.film?.fog,
     film,
@@ -177,8 +170,7 @@ export function physicalStages(
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
   first.droppedLampPictures = lamps.dropped
-  const refresh = first.update
-  const close = first.destroy
+  const { update: refresh, destroy: close } = first
   first.update = (frame) => {
     const { draws } = frame
     const eye = frame.camera.position3D

@@ -2,16 +2,10 @@
 // bar and, on an upright touch screen, above the thumbs; the page's one door to the stage's `fit`.
 import type { Stage } from '@automataframework/core'
 import type { ReadableAtom } from 'nanostores'
-import type { Host } from '../host/host.ts'
+import { registerPlacedButtons } from '../host/placed-buttons.ts'
 import type { SafeBox } from '../page/safe-box.ts'
 import { type Placed, type Rect, drawnBox, thumbRoom } from '../touch-layout/places.ts'
 import { watchUncovered } from './watch.ts'
-
-const buttonHandlers = new WeakMap<Host['actionRow'], (boxes: Map<Placed, Rect>) => void>()
-
-export function placedButtonsFor(actionRow: Host['actionRow']) {
-  return buttonHandlers.get(actionRow)!
-}
 
 /**
  * Shows the picture filling the box, the part always seen whole inside the safe box. In a replay the picture fills
@@ -87,7 +81,7 @@ export function fitStage(
     }
   }
   const actionRow = { update, read: uncovered.row }
-  buttonHandlers.set(actionRow, (boxes) => {
+  registerPlacedButtons(actionRow, (boxes) => {
     buttons = boxes
     update()
   })

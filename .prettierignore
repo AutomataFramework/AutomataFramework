@@ -23,4 +23,5 @@ packages/world-builder/kits/*.json
 docs/examples/*.json
 packages/cloth/extension.json
 tests/fixtures/external-extension/extension.json
+tests/fixtures/external-bridge/extension.json
 examples/beacon-bay/theme.json

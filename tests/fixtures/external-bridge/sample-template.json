@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "sample-template",
+  "uid": "uid://48mau00d0s991",
+  "kind": "baseFigureTemplate3D",
+  "label": "Six boxes",
+  "archetype": "custom",
+  "model": "sample-figure",
+  "defaultHeightCentimetres": 180,
+  "source": {
+    "origin": "generated",
+    "licence": "MIT"
+  }
+}

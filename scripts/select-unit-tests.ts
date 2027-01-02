@@ -43,6 +43,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/architecture/ragdoll.test.ts': '*',
   'tests/architecture/ragdoll-clip.test.ts': ['3d', 'physics', 'worlds'],
   'tests/architecture/second-views.test.ts': ['3d'],
+  'tests/consumers/bridge.test.ts': '*',
   'tests/consumers/packed.test.ts': [
     'core',
     '2d',

@@ -1,6 +1,7 @@
 import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js'
 import { Fn, If, Loop, float, ivec2, screenCoordinate, screenUV, textureLoad, vec2 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
+import { ticksPerSecond } from '@automataframework/core'
 import type { ShaderSource } from '@automataframework/core/render'
 import { imageAt, pixelAt, sizeOf } from '../../shaders/shared/screen.ts'
 import type { Screen } from '../../render-graph/passes/screen.ts'
@@ -56,7 +57,7 @@ export const motionGather: ShaderSource = {
 // Velocities are UV displacement per frame. A missing lens gives a half-frame exposure.
 function shutterScale(lens: PhysicalCamera | undefined, elapsed: number) {
   if (!lens) return 0.5
-  return Math.min(2, lens.shutter * (elapsed > 0 ? 1000 / elapsed : 60))
+  return Math.min(2, lens.shutter * (elapsed > 0 ? 1000 / elapsed : ticksPerSecond))
 }
 
 export function motionPass(

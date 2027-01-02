@@ -19,7 +19,7 @@ const root = realpathSync(resolve(import.meta.dirname, '..'))
 
 export function checkDeclarations(archive: string) {
   const paths = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' })
-    .split('\n')
+    .split(/\r?\n/)
     .filter((path) => path.endsWith('.d.ts'))
   if (!paths.length) throw Error('No declarations in the package.')
   const text = execFileSync('tar', ['-xzOf', archive, ...paths], { maxBuffer: 64 * 1024 * 1024 })

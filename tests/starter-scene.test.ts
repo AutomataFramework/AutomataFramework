@@ -66,7 +66,7 @@ const { game: deep }: typeof import('../packages/create-automata/template-3d/src
 const { yard: deepYard }: typeof import('../packages/create-automata/template-3d/src/things.ts') = await import(
   join(copies, 'template-3d/things.ts')
 )
-const { styleButton }: typeof import('../packages/create-automata/template-3d/src/look.ts') = await import(
+const { nextLook, styleButton }: typeof import('../packages/create-automata/template-3d/src/look.ts') = await import(
   join(copies, 'template-3d/look.ts')
 )
 
@@ -326,8 +326,8 @@ async function openScreen(name: string, names: readonly string[]) {
 }
 
 test('each screen of the 3D starter names and switches its own look', async () => {
-  const plain = await openScreen('plain', ['modern', 'plain'])
-  const vintage = await openScreen('vintage', ['modern', 'vintage'])
+  const plain = await openScreen('plain', ['modern', 'plain', 'ink'])
+  const vintage = await openScreen('vintage', ['vintage', 'modern', 'plain', 'automata'])
   try {
     expect([plain.look(), vintage.look()]).toEqual([{ look: 'plain' }, { look: 'vintage' }])
     vintage.press()
@@ -336,11 +336,19 @@ test('each screen of the 3D starter names and switches its own look', async () =
     plain.press()
     expect([plain.look(), vintage.look()]).toEqual([{ look: 'modern' }, { look: 'vintage' }])
     plain.press()
-    expect([plain.look(), vintage.look()]).toEqual([{ look: 'plain' }, { look: 'vintage' }])
+    expect([plain.look(), vintage.look()]).toEqual([{ look: 'ink' }, { look: 'vintage' }])
+    plain.press()
+    expect([plain.look(), vintage.look()]).toEqual([{ look: 'modern' }, { look: 'vintage' }])
   } finally {
     plain.close()
     vintage.close()
   }
+})
+
+test('Style falls back to plain only when it is the sole registered look', () => {
+  expect(nextLook(['plain', 'modern'], 'modern')).toBe('modern')
+  expect(nextLook(['plain', 'automata'], 'plain')).toBe('automata')
+  expect(nextLook(['plain'], 'plain')).toBe('plain')
 })
 
 test('both starter players keep their path and store notices when placed by name', async () => {

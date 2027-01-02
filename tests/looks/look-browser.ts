@@ -13,7 +13,7 @@ import {
   openRenderer,
   drawFrame,
 } from '../../packages/core/src/index.ts'
-import { createLook, modern as modernPreset, vintage as vintagePreset } from '../../packages/3d/src/look.ts'
+import { createLook, extendLook, modern as modernPreset, vintage as vintagePreset } from '../../packages/3d/src/look.ts'
 
 import { module3D, render, type FrameTargets } from '../../packages/3d/src/index.ts'
 import { pose } from '../../packages/3d/src/scene.ts'
@@ -85,7 +85,8 @@ export async function switchFrames() {
       return build(...args)
     }
   }
-  const alone = fixtureStage({ looks: [vintage], look: 'modern' }, own)
+  const retroOnly = extendLook(vintage, { name: 'retro-only', start: vintagePreset })
+  const alone = fixtureStage({ looks: [retroOnly], look: 'modern' }, own)
   const missingStage = await alone({ parent, manifest: settings, pixelArt: false, read })
   const missing = missingStage.lowered()
   missingStage.release()
@@ -110,21 +111,23 @@ export async function switchFrames() {
   stage.quality(1)
   const copy = document.createElement('canvas')
   const canvas = copy.getContext('2d')!
-  function pixels() {
+  async function pixels() {
+    // A canvas snapshot can be reused until the next presentation.
+    await new Promise(requestAnimationFrame)
     stage.draw(game, state)
     canvas.drawImage(stage.canvas, 0, 0, copy.width, copy.height)
     return canvas.getImageData(0, 0, copy.width, copy.height).data.reduce((sum, value) => sum + value, 0)
   }
   async function frame(name: 'modern' | 'vintage') {
     stage.setLook3D(name)
-    const colour = pixels()
+    const colour = await pixels()
     const count = opens
     stage.setLook({
       filters: [{ id: 'grade', name: 'grade', settings: { vignette: 0.4, grain: 1, sharpness: 0.5 }, on: true }],
     })
-    pixels()
+    stage.draw(game, state)
     stage.setLook({ filters: [{ id: 'grade', name: 'grade', settings: { sharpness: 0 }, on: true }] })
-    pixels()
+    stage.draw(game, state)
     if (opens !== count) throw Error('A grade edit reopened the pipeline.')
     const targets = modern.targets()
     if (targets !== active || entity !== state.world.queryFirst(pose) || scene.meshes[0] !== wall)
@@ -147,42 +150,41 @@ export async function switchFrames() {
   const water = { bounds: [-2, -0.5, 2, 3] as [number, number, number, number], height: 0.25 }
   stage.setLook3D({ atmosphere: 'day' })
   await modern.update({ water, film: { manualEV100: 14 } })
-  const day = pixels()
+  const day = await pixels()
   const original = modern.targets()
   await modern.update({ water: { ...water, height: 0.6 } })
-  const raised = pixels()
+  const raised = await pixels()
   stage.setLook3D({ atmosphere: 'night' })
-  const night = pixels()
+  const night = await pixels()
   await modern.update({ lamps: [lantern({ x: 1, y: 1, z: 1 }, 'none', 1200, 5, [1, 0.5, 0.2])] })
-  const lit = pixels()
+  const lit = await pixels()
   if (original !== modern.targets()) throw Error('Live edits replaced the render targets')
   stage.setLook3D({ atmosphere: 'day' })
   await modern.update({ lamps: [], water: undefined })
   stage.quality(2)
-  function motion(less: boolean) {
-    setMotion(less ? 1 : 0, own)
-    const samples = []
-    for (const name of ['modern', 'vintage']) {
-      stage.look(name)
-      stage.setLook({ filters: [{ id: 'grade', name: 'grade', settings: { grain: 1, vignette: 0.2 }, on: true }] })
-      time = 0
-      void modern.update({ film: { time, manualEV100: 14 } })
-      pixels()
-      const before = pixels()
-      if (name === 'modern') {
-        const feel = createFeelDisplay()
-        feel.add([{ type: 'shake', strength: 1 }], 0, 0)
-        const shake = feel.frame(0, 1, { motion: 0, shakeStrength: 100, hitFlash: true }, stage.shakesItself?.())
-        if (!stage.shakesItself?.() || shake.running || shake.x || shake.y) throw Error('The shell shook a 3D stage')
-      }
-      time = 0.321
-      void modern.update({ film: { time, manualEV100: 14 } })
-      samples.push([before, pixels()])
+  async function sampleMotion(name: 'modern' | 'vintage') {
+    stage.look(name)
+    stage.setLook({ filters: [{ id: 'grade', name: 'grade', settings: { grain: 1, vignette: 0.2 }, on: true }] })
+    time = 0
+    await modern.update({ film: { time, manualEV100: 14 } })
+    stage.draw(game, state)
+    const before = await pixels()
+    if (name === 'modern') {
+      const feel = createFeelDisplay()
+      feel.add([{ type: 'shake', strength: 1 }], 0, 0)
+      const shake = feel.frame(0, 1, { motion: 0, shakeStrength: 100, hitFlash: true }, stage.shakesItself?.())
+      if (!stage.shakesItself?.() || shake.running || shake.x || shake.y) throw Error('The shell shook a 3D stage')
     }
-    return samples
+    time = 0.321
+    await modern.update({ film: { time, manualEV100: 14 } })
+    return [before, await pixels()]
   }
-  const moving = motion(false)
-  const still = motion(true)
+  async function motion(less: boolean) {
+    setMotion(less ? 1 : 0, own)
+    return [await sampleMotion('modern'), await sampleMotion('vintage')]
+  }
+  const moving = await motion(false)
+  const still = await motion(true)
   stage.release()
   own.destroy()
   return { missing, frames, native, moving, still, edits: [day, raised, night, lit], closed: stage.gpuBytes3D() }

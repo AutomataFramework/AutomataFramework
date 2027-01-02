@@ -5,6 +5,8 @@ The shell carries the [debug overlay notices](packages/shell/THIRD_PARTY_NOTICES
 The pixel tools carry [unfake’s MIT licence](packages/art/src/vendor/unfake/LICENSE) and [source history](packages/art/src/vendor/unfake/SOURCE.md).
 For Mediabunny’s unmodified video encoder, the [published source](https://www.npmjs.com/package/mediabunny/v/1.66.4) is available under MPL-2.0.
 
+The optional native authoring tool uses `serde` 1.0.230, `serde_json` 1.0.158, `rayon` 1.12.0 and `sha2` 0.11.3. Each offers MIT or Apache-2.0. See the [native dependency lock](packages/rust-baker/native/Cargo.lock).
+
 | Package | Version | Licence | Used by |
 | --- | --- | --- | --- |
 | [`nanostores`](https://github.com/nanostores/nanostores) | 1.5.5 | MIT | `core` and `shell` |

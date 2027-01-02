@@ -109,6 +109,18 @@ test('every change gets one fast install and all checks, only main gets journey 
   expect(gate.steps[0]?.env?.RESULTS).toBe('${{ toJSON(needs) }}')
 })
 
+test('the optional baker is built from its lockfile before checking A16', () => {
+  const baker = jobs.baker!
+  expect(baker.if).toBeUndefined()
+  expect(baker['runs-on']).toBe('ubuntu-latest')
+  expect(baker.steps.slice(-4).map((step) => step.run)).toEqual([
+    'cargo test --manifest-path packages/rust-baker/native/Cargo.toml --locked',
+    'cargo build --manifest-path packages/rust-baker/native/Cargo.toml --release --locked',
+    'pnpm --filter @automataframework/rust-baker... build',
+    'node scripts/check-rust-baker.ts',
+  ])
+})
+
 test('shader checks default to both backends and accept exactly one named backend', () => {
   expect(shaderApis([])).toEqual(['webgpu', 'webgl2'])
   for (const api of ['webgpu', 'webgl2'] as const) expect(shaderApis(['--api', api])).toEqual([api])
@@ -141,8 +153,8 @@ test('eight independent unit jobs build and run the selected files alongside sta
 for (const event of ['pull_request', 'push']) {
   const required = new Set(
     event === 'push'
-      ? ['fast', 'unit', 'shaders', 'private-names', 'timings', 'browser', 'browser-all']
-      : ['fast', 'unit', 'shaders'],
+      ? ['fast', 'unit', 'shaders', 'baker', 'private-names', 'timings', 'browser', 'browser-all']
+      : ['fast', 'unit', 'shaders', 'baker'],
   )
   const results = Object.fromEntries(
     Object.keys(jobs)
@@ -170,6 +182,9 @@ for (const event of ['pull_request', 'push']) {
   rejects('unit', 'failure')
   rejects('unit', 'cancelled')
   rejects('unit')
+  rejects('baker', 'failure')
+  rejects('baker', 'cancelled')
+  rejects('baker')
   rejects('shaders', 'failure')
   rejects('shaders', 'cancelled')
   rejects('shaders')

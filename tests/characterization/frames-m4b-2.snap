@@ -1199,6 +1199,70 @@
       "width": 640,
       "height": 360,
       "presented": "fa7717d90ce582834182cb0a46e21c98e2e55b0a063d4a3260e5da2e5e24df02"
+    },
+    "webgpu-rust-baker-webkit-before-ts": {
+      "status": "provisional",
+      "unit": "M4B.2j",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "cc2c9ab54fdb4eb6405339330de3d6ed56492144be9c2251df39c6dd50910fb2"
+    },
+    "webgpu-rust-baker-webkit-after-rust": {
+      "status": "provisional",
+      "unit": "M4B.2j",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "678eab240cafb814b0b392dc811c6f4a4f529f1bddff96703fc60524814e880c"
+    },
+    "webgl2-rust-baker-webkit-before-ts": {
+      "status": "provisional",
+      "unit": "M4B.2j",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "4f181bea64a0253cd526376bd12008b492004d6f318ce8333f13ff0302cbbc22"
+    },
+    "webgl2-rust-baker-webkit-after-rust": {
+      "status": "provisional",
+      "unit": "M4B.2j",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "984b6596d40e6f8b6fb074ea68558f15ad725ff8a3ca9fcbf066cba9c1bcd637"
+    },
+    "webgpu-rust-baker-chromium-before-ts": {
+      "status": "provisional",
+      "unit": "M4B.2j",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "14fcca8bb322a1fe306d7c5a4d062e516fb5cfc0f234f428cde716e474e0d5bb"
+    },
+    "webgpu-rust-baker-chromium-after-rust": {
+      "status": "provisional",
+      "unit": "M4B.2j",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "8b9d6619c940b9a2cb7b3f62cfdd32d5da428aeba7c37f988e8ee368c23ce999"
+    },
+    "webgl2-rust-baker-chromium-before-ts": {
+      "status": "provisional",
+      "unit": "M4B.2j",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "d068789cf348b8e434ec92e4afe74f806cb61bdbc0b41ad87b13ff3ff0bad7c3"
+    },
+    "webgl2-rust-baker-chromium-after-rust": {
+      "status": "provisional",
+      "unit": "M4B.2j",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "78d05dc278e6bc51c847c0ce81c1f409777f9083844f698751f6af8f01809ba9"
     }
   }
 }

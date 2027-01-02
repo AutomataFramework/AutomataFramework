@@ -21,6 +21,11 @@ function violations(file: string, text: string) {
     .filter(({ value: specifier, start }) => {
       if (specifier.startsWith('@pixiv/'))
         return file !== join(packages, 'cloth/src/chains/springbone.ts') || specifier !== '@pixiv/three-vrm-springbone'
+      if (
+        ['core', '3d', 'worlds', 'world-builder'].includes(name) &&
+        /^@automataframework\/rust-baker(?:[/?]|$)/.test(specifier)
+      )
+        return true
       if (name !== 'world-builder' && /^(?:navcat|math)(?:\/|$)/.test(specifier)) return true
       if (name !== 'physics' && specifier.startsWith('@dimforge/rapier2d')) return true
       if ((name === '2d' || name === '3d') && /^@automataframework\/physics(?:\/|$)/.test(specifier)) return true
@@ -50,6 +55,17 @@ test('examples can share source but cannot reach outside their package', () => {
   expect(violations(file, "import { lookControls } from '../../pose/src/looks.ts'")).toEqual([])
   expect(violations(file, "import('../../../worlds/index.ts' as string)")).toEqual(['../../../worlds/index.ts'])
   expect(violations(file, "export * from '../../../physics/index.ts'")).toEqual(['../../../physics/index.ts'])
+})
+
+test('runtime and default builder stay independent of the optional baker', () => {
+  for (const name of ['core', '3d', 'worlds', 'world-builder']) {
+    const file = join(packages, name + '/src/index.ts')
+    const baker = '@automataframework/rust-baker'
+    expect(violations(file, `export * from '${baker}'; void import('${baker}/binary')`)).toEqual([
+      baker,
+      baker + '/binary',
+    ])
+  }
 })
 
 test('2d and 3d cannot import one another through any public entry', () => {

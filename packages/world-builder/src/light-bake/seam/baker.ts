@@ -5,44 +5,13 @@ import { lightHash, prepareBake, traceLight, type LightInput } from '../bake.ts'
 import { encodeLight } from '../gather.ts'
 import type { LightOptions } from '../../light/trace.ts'
 import { readJob, save, writeJob } from './files.ts'
+import type { LightBaker } from '../contract.ts'
+export type { LightBakeJob, LightBakeReport, LightBaker } from '../contract.ts'
 
-/** Supplies paths to scene.json, geometry.bin and the output folder. The seed controls sampling. */
-export type LightBakeJob = {
-  /** Path to the format 1 scene.json. */
-  readonly scene: string
-  /** Path to the matching AFLB geometry.bin. */
-  readonly geometry: string
-  /** Directory for intermediate light.bin and report.json. */
-  readonly out: string
-  /** Positive worker limit. The TypeScript implementation uses one worker. */
-  readonly threads: number
-  /** Integer sampling seed overriding the saved setting. */
-  readonly seed: number
-}
-/** Records the boundary light.bin digest, elapsed time, ray count and maximum bounce depth. */
-export type LightBakeReport = {
-  readonly baker: string
-  readonly version: string
-  /** SHA-256 of the intermediate light.bin, in hexadecimal. */
-  readonly digest: string
-  readonly seconds: number
-  /** Number of ray traversals, including shadows. */
-  readonly rays: number
-  /** Maximum number of indirect bounces per sample. */
-  readonly bounces: number
-  readonly warnings: readonly string[]
-}
-/** Bakes a file job into light.bin and report.json. */
-export type LightBaker = {
-  readonly name: string
-  /** Runs a deterministic lighting job.
-   * @param job - Input files, destination and execution settings.
-   */
-  bake(job: LightBakeJob): Promise<LightBakeReport>
-}
 /** The baker of `light-bake`, behind the seam. */
 export const typescriptBaker: LightBaker = {
   name: 'typescript',
+  version: '1',
   async bake(job) {
     const start = performance.now()
     const { fields, atlases, rays } = traceLight(readJob(job))
@@ -56,11 +25,22 @@ export const typescriptBaker: LightBaker = {
     return report
   },
 }
-/** Read normalized float RGBM planes in layout order, followed by the unchanged probe and vertex streams. */
-export async function keepBake(input: LightInput, options: LightOptions | undefined, out: string) {
+/** Keeps the file job and returns runtime lighting with PNG region maps.
+ * @param input - Geometry, materials and optional painted light.
+ * @param options - Sampling and lighting settings.
+ * @param out - Directory for the replayable job, intermediate light and report.
+ * @param baker - Optional alternate file baker.
+ */
+export async function keepBake(
+  input: LightInput,
+  options: LightOptions | undefined,
+  out: string,
+  baker: LightBaker = typescriptBaker,
+) {
   const prepared = prepareBake(input, options)
   const job = writeJob(prepared, out)
-  await typescriptBaker.bake(job)
+  const hash = Buffer.from(lightHash(input, prepared.config, baker)).toString('hex')
+  await baker.bake({ ...job, hash })
   const bytes = readFileSync(join(out, 'light.bin'))
   let offset = 0
   const atlases = prepared.regions.map(({ width, height }) => {
@@ -68,6 +48,11 @@ export async function keepBake(input: LightInput, options: LightOptions | undefi
     offset += values.byteLength
     return Uint8Array.from(values, (value) => Math.round(value * 255))
   })
+  if (
+    bytes.toString('hex', offset, offset + 32) !== hash ||
+    bytes.toString('ascii', offset + 32, offset + 36) !== 'LITE'
+  )
+    throw Error('Mismatched light bake output.')
   return encodeLight(bytes.subarray(offset), prepared.regions, atlases)
 }
 /**

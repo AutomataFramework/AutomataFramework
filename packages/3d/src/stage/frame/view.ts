@@ -1,3 +1,4 @@
+import { swayState } from '../../cameras/sway/state.ts'
 import { clearDecals3D, configureDecals } from '../../decals/pool.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { meadowView } from '../../foliage/grass/meadow.ts'
@@ -30,7 +31,7 @@ import type { selectLook3D } from '../pipeline-select/select.ts'
 type DrawPlanar = (frame: FrameView3D) => void
 export const planarPass = attachment<RenderOwner, (scene: FrameView3D['draws']['scene']) => DrawPlanar | undefined>()
 export function frameView(
-  { width, height, lines }: Pick<FrameView3D, 'width' | 'height' | 'lines'>,
+  size: Pick<FrameView3D, 'width' | 'height' | 'lines' | 'nativeWidth' | 'nativeHeight' | 'historyReset'>,
   draws: FrameView3D['draws'],
   shot: Shot,
   quality: QualityLevel,
@@ -40,9 +41,7 @@ export function frameView(
   photo = false,
 ): FrameView3D {
   return {
-    width,
-    height,
-    lines,
+    ...size,
     milliseconds,
     tick,
     tickProgress: 0,
@@ -93,6 +92,7 @@ export function graphView(
   let quad: QuadMesh
   const grid = { gridLines: 0 }
   let previous = { lines: 0, milliseconds: 0 }
+  let cameraCuts = 0
   let frames = 0,
     first = true
   function close(keepScene = false) {
@@ -183,7 +183,7 @@ export function graphView(
         enabled.some(
           (entry) =>
             entry.name === 'colourMatrix' ||
-            registry.some((item) => item.name === entry.name && item.space === 'scene'),
+            registry.some((item) => item.name === entry.name && item.space !== 'display'),
         ),
     )
     const appearance = { ...settings, lighting }
@@ -195,7 +195,7 @@ export function graphView(
       ? registry.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : registry
     const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
-    const display = passes.upscale === 'off' ? undefined : { width: across, height: down }
+    const display = { width: across, height: down }
     const effects = screenFilters(
       owner,
       active,
@@ -338,11 +338,16 @@ export function graphView(
         const distance = distance3D(shot.position3D, shot.target3D)
         const lines = renderLines(grid, passes, distance, height, previous, milliseconds)
         previous = lineClock(passes, previous, lines, milliseconds)
+        const cuts = secondary || !player ? 0 : player.shared(swayState).cuts
         const size = {
+          nativeWidth: targets.width,
+          nativeHeight: targets.height,
+          historyReset: first || cuts !== cameraCuts,
           lines,
           width: lines ? Math.max(1, Math.round((lines * width) / height)) : targets.width,
           height: lines || targets.height,
         }
+        cameraCuts = cuts
         photo?.select(camera)
         const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, !!camera)
         detail = detailFrame(frame, selection, detail)

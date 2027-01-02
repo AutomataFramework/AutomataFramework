@@ -17,18 +17,16 @@ export function filterSteps(
   filters: readonly ScreenFilter[],
   entries: readonly FilterEntry[],
 ): { id: string; filter: ScreenFilter; settings: Json }[] {
-  const scene: Step[] = [],
-    display: Step[] = []
+  const groups: Record<ScreenFilter['space'], Step[]> = { scene: [], upscale: [], display: [] }
   for (const { id, name, on, settings } of entries) {
     if (!on) continue
     const filter =
       filters.findLast((item) => item.name === name) ??
       (name === colourMatrixFilter.name ? colourMatrixFilter : undefined)
     if (!filter) throw Error('Register filter "' + name + '" in the game module.')
-    const group = filter.space === 'scene' ? scene : display
-    group.push({ id, filter, settings: filter.settings.schema.parse(settings) as Json })
+    groups[filter.space].push({ id, filter, settings: filter.settings.schema.parse(settings) as Json })
   }
-  return [...scene, ...display]
+  return [...groups.scene, ...groups.upscale, ...groups.display]
 }
 
 type Step = ReturnType<typeof filterSteps>[number]
@@ -92,7 +90,7 @@ function filterQuad(colour: ShaderNode | null = null) {
 }
 
 /**
- * One runner per view. Only a step that reads its previous output needs a second target.
+ * One runner per view. Only steps that read previous frames retain a second texture.
  * @param owner - Owner of rendering resources.
  * @param filters - Available filter definitions.
  * @param entries - Ordered filter settings.
@@ -109,6 +107,7 @@ export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[
       prior = spare = undefined
     }
     return {
+      reset,
       run(image: GpuTexture, frame: FrameView, access: FilterAccess) {
         if (!built) {
           built = filterStep(step, owner.globalUniforms.node, access)
@@ -116,14 +115,25 @@ export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[
         }
         const { history, update } = built
         const { width, height } = step.filter.space === 'scene' ? image.description : frame
-        const held = (prior ?? spare)?.description
-        if (held && (held.width !== width || held.height !== height)) reset()
-        const output = spare ?? owner.texture(step.id, { width, height, format: 'rgba8unorm', use: ['read', 'target'] })
-        update(image, prior, { ...frame, width, height }, access)
+        const { filter, historySource } = step.filter
+        spare ??= owner.texture(step.id, {
+          width,
+          height,
+          format: 'rgba8unorm',
+          use: ['read', 'target'],
+          ...(filter && { filter }),
+        })
+        const output = spare
+        update(image, frame.historyReset ? undefined : prior, { ...frame, width, height }, access)
         renderer.setRenderTarget(owner.target([output]))
         quad.render(renderer)
-        spare = history ? prior : output
-        prior = history ? output : undefined
+        if (history && historySource === 'input') {
+          prior ??= owner.texture(step.id + ' input', image.description)
+          renderer.copyTextureToTexture(image.texture, prior.texture)
+        } else if (history) {
+          spare = prior
+          prior = output
+        }
         return output
       },
       destroy() {
@@ -132,6 +142,7 @@ export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[
       },
     }
   })
+  let last: { source: GpuTexture['description']; width: number; height: number } | undefined
   const picture = texture()
   const quad = filterQuad(picture)
   return {
@@ -139,7 +150,23 @@ export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[
       const before = renderer.getRenderTarget()
       let output = source
       try {
-        for (const step of steps) output = step.run(output, frame, access)
+        const { width, height } = frame
+        const resized =
+          !last ||
+          last.width !== width ||
+          last.height !== height ||
+          last.source.width !== source.description.width ||
+          last.source.height !== source.description.height ||
+          last.source.format !== source.description.format
+        if (resized) for (const step of steps) step.reset()
+        const view = {
+          ...frame,
+          historyReset: resized || !!frame.historyReset,
+          nativeWidth: frame.nativeWidth ?? source.description.width,
+          nativeHeight: frame.nativeHeight ?? source.description.height,
+        }
+        for (const step of steps) output = step.run(output, view, access)
+        last = { width, height, source: source.description }
       } finally {
         renderer.setRenderTarget(before)
       }

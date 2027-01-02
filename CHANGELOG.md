@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Choose screen filter resolution and history
+
+- Set `space: 'upscale'` to enlarge the scene before display filters. Set `filter` to `'nearest'` or `'linear'` to control how the next pass samples the result.
+- Set `historySource: 'input'` to compare consecutive inputs. The default `'self'` retains the previous output. Filter uniforms receive `nativeWidth`, `nativeHeight` and `historyReset`. On reset frames, `previous` samples the current input.
+
+<!-- Public API: 75082593ab05d8fcd0cb9da3fcaaad8e1bfba7ff989c6cc86f2792fe070f24a7 -->
+
 ### Customize figure shaders, grid steps and outlines
 
 - Use `extendLook` to derive a mesh or splat shader. Set `splatFootprint` to `disk` for circular splats and `outline` to adjust ink colour and depth thresholds.

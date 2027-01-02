@@ -22,9 +22,9 @@ export type ShotSway = {
 }
 
 const rest = () => ({ roll: secondOrderState(), envelope: secondOrderState(), nod: secondOrderState() })
-type State = ReturnType<typeof rest> & { gameTick: number; drawn?: number; active?: string }
+type State = ReturnType<typeof rest> & { gameTick: number; cuts: number; drawn?: number; active?: string }
 export const swayState = rendererShared<State>('camera sway', {
-  create: () => ({ ...rest(), gameTick: 0 }),
+  create: () => ({ ...rest(), gameTick: 0, cuts: 0 }),
   shutdown(state) {
     delete state.drawn
     delete state.active
@@ -33,7 +33,10 @@ export const swayState = rendererShared<State>('camera sway', {
 
 export function prepareSway(renderer: Renderer, tick: number, active: string, blending: boolean) {
   const state = renderer.shared(swayState)
-  if (state.active !== active && !blending) delete state.drawn
+  if (state.active !== active && !blending) {
+    delete state.drawn
+    state.cuts++
+  }
   state.active = active
   state.gameTick = tick
 }

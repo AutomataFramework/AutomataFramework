@@ -66,6 +66,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Roll back an extension store | `packages/core/tests/features/engine/extensions.test.ts` | "eight corrected ticks restore the outside store and a replay keeps its hash across player choices" |
 | Keep presentation out of ticks | `packages/core/tests/features/engine/extensions.test.ts` | "prepare and draw choose the same layer without changing saved bytes, even with a retained renderer" |
 | Reject a cast tick simulation | `packages/core/tests/features/engine/extensions.test.ts` | "a cast from a tick simulation cannot bypass the type guard" |
+| Enlarge the scene with nearest sampling and read the previous input in both filter runners. | `packages/3d/tests/features/render-graph/filter-history.spec.ts` | api + ' upscale filters sample the previous input until history resets' |
 | Pass player choices to screen filters | `packages/core/tests/features/render/filters.test.ts` | "safe receives every default and current choice before drawing a filter" |
 | Call the same action from a rule and sequence | `packages/extensions/tests/features/sequences/director.test.ts` | "the outside module registers a schema and runs its action from both a rule and a sequence" |
 | Refresh the HUD after a store notice | `packages/shell/tests/features/hud/read-path.test.ts` | "an outside module store repaints a game path once on notice" |

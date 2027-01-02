@@ -139,3 +139,26 @@ content and set `materialPasses` to at least 1 on the active tier. Pass the firs
 `drawFigure`. Set `instanceUniforms: { 0: 1 }` for a flash or `instanceUniforms: { 1: 1 }` for a rim.
 A missing strength slot contributes no light. Choose Splat to compare the point clouds without the
 mesh effect. Choose it again to restore the recipe.
+
+## Compare consecutive frames
+
+Register a filter with `module3D({ filters: [delay], looks })` and add a matching entry to the look.
+This example holds each input for one frame. Changing `historySource` to `'self'` with full persistence
+holds the first output until the next cut or resize.
+
+```ts
+import { lcdFilter, type ScreenFilter } from '@automataframework/core/render'
+
+const delay: ScreenFilter = {
+  ...lcdFilter,
+  name: 'delay',
+  space: 'upscale',
+  filter: 'nearest',
+  historySource: 'input',
+}
+const entry = { id: 'delay', name: 'delay', on: true, settings: { mask: 0, grid: 0, persistence: 1 } }
+```
+
+The photo pass runs before `delay`. Its uniforms receive the native scene size in `nativeWidth` and
+`nativeHeight` and the display size in `width` and `height`. When `historyReset` is true, the shader
+samples the current input for both images.

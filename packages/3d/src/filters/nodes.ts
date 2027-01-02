@@ -1,3 +1,4 @@
+import { filterTarget } from '../render-graph/filter-target.ts'
 import { lensNodes } from '../lens/filters/presentation.ts'
 import type { Renderer } from '@automataframework/core'
 import {
@@ -48,21 +49,21 @@ export function screenFilters(
     const initial = access()
     const step = filterStep(item, owner.globalUniforms.node, initial)
     let table: ReturnType<typeof paletteTable> | undefined
-    enlarged ||= item.filter.name === 'pixel'
-    const { width, height } = appended
+    enlarged ||= item.filter.space === 'upscale' || item.filter.name === 'pixel'
+    const size = appended
       ? targets.get(source).description
       : enlarged || item.filter.space === 'display'
         ? (display ?? owner.renderer.domElement)
         : targets
-    targets.add(name, { size: { width, height }, format: 'rgba8unorm', history: step.history, frame: frameNumber })
+    const update = filterTarget(owner, name, item.filter, step, size, frameNumber)
     const node: RenderNode = {
       name,
       reads: [source],
       writes: [name],
       build() {
         if (appended) {
-          const frame = { width, height, tick: 0, tickProgress: 0, milliseconds: 0 }
-          step.update(targets.get(source), undefined, frame, initial)
+          const { width, height } = size
+          update(targets.get(source), { width, height, tick: 0, tickProgress: 0, milliseconds: 0 }, initial)
         }
         if (step.features.includes('TABLE') && step.bindTable) {
           table ??= paletteTable(owner, item)
@@ -75,9 +76,7 @@ export function screenFilters(
         step.colour.dispose()
       },
       update(frame) {
-        const sourceFrame = targets.get(current(source, frame.photo))
-        const history = step.history ? targets.previous(name) : undefined
-        step.update(sourceFrame, history, { ...frame, width, height }, access())
+        update(targets.get(current(source, frame.photo)), frame, access())
       },
     }
     if (appended)

@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "evening-sky",
+  "uid": "uid://6gd0p1umaalpf",
+  "kind": "shader",
+  "use": "material",
+  "source": "evening sky",
+  "fields": []
+}

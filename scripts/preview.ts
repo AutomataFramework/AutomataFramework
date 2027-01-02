@@ -35,6 +35,7 @@ export function previewLink(log: string): string | null {
 
 // Table order breaks ties between examples. Package defaults apply only when no example matches.
 const routes = Object.entries({
+  'temp/gull-street/': '/gull-street/',
   'examples/budget/': '/budget/',
   'examples/yard/': '/yard/',
   'examples/dungeon/': '/dungeon/',
@@ -209,6 +210,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     ...(route === '/' ? [] : ['', headline(base)]),
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
+    `[Play Gull Street](${base}/gull-street/)`,
     '',
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
@@ -516,6 +518,28 @@ export async function buildSample(to: string, bake?: typeof import('../packages/
   })
 }
 
+export async function buildGullStreet(to: string) {
+  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  const root = join(import.meta.dirname, '../temp/gull-street')
+  // Plain Node needs the source of every package here, because the tailor runs before the first package build.
+  const { paths } = JSON.parse(readFileSync(join(import.meta.dirname, '../tsconfig.json'), 'utf8')).compilerOptions
+  const { registerHooks } = await import('node:module')
+  const hook = registerHooks({
+    resolve(name, context, next) {
+      const own =
+        paths[name]?.[0] ??
+        (/^@automataframework\/[a-z0-9-]+$/.test(name) && `./packages/${name.split('/')[1]}/src/index.ts`)
+      return next(own ? new URL('../' + own, import.meta.url).href : name, context)
+    },
+  })
+  const { makeAssets } = await import('../temp/gull-street/make-assets.ts')
+  hook.deregister()
+  await oneAtATime(join(root, 'node_modules/.automata-build-lock'), async () => {
+    await makeAssets()
+    await buildGame(root, resolve(to), undefined, build3DAliases)
+  })
+}
+
 export async function loadBeaconBay() {
   const { sourceHook } = await import('./source-3d.ts')
   const hook = await sourceHook()
@@ -584,6 +608,7 @@ async function build(to: string): Promise<void> {
     cpSync(join(example, 'index.html'), join(to, route, 'index.html'))
   }
   await buildStarter(join(to, 'starter'))
+  await buildGullStreet(join(to, 'gull-street'))
   await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
   await buildCapsule(join(to, 'capsule'))

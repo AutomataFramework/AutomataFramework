@@ -1,0 +1,40 @@
+{
+  "format": 2,
+  "id": "hud",
+  "uid": "uid://1vgbujf0ajomt",
+  "kind": "hud",
+  "items": [
+    {
+      "id": "task",
+      "shows": "game.task",
+      "label": "job",
+      "where": "top-left",
+      "type": "text",
+      "as": "words"
+    },
+    {
+      "id": "tail",
+      "show": {
+        "when": [
+          "chased"
+        ],
+        "for": 1
+      },
+      "icon": "circle",
+      "shows": "game.near",
+      "label": "tail",
+      "where": "top-left",
+      "type": "count",
+      "of": 5
+    },
+    {
+      "id": "coupe",
+      "icon": "heart",
+      "shows": "game.hearts",
+      "label": "coupe",
+      "where": "top-right",
+      "type": "count",
+      "of": 4
+    }
+  ]
+}

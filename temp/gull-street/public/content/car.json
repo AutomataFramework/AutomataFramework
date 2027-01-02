@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "car",
+  "uid": "uid://9s5igjogm3jf6",
+  "kind": "material3D",
+  "colour": "#808080",
+  "roughness": 0.3,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "shader": "car-paint"
+}

@@ -1,0 +1,32 @@
+{
+  "format": 2,
+  "id": "win",
+  "uid": "uid://cfsv3o8au9m39",
+  "kind": "screen",
+  "title": "winTitle",
+  "above": "gameName",
+  "items": [
+    {
+      "type": "text",
+      "id": "result",
+      "words": "winResult",
+      "shows": {
+        "pay": "game.pay",
+        "seconds": "game.seconds"
+      }
+    },
+    {
+      "type": "button",
+      "id": "play-again",
+      "label": "playAgain",
+      "does": "new-game",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
+  ]
+}

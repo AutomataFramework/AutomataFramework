@@ -1,9 +1,9 @@
 import type { fogReader } from '../shared/fog.ts'
 import { Fn, length, mix, smoothstep, vec3, vec4 } from 'three/tsl'
+import { shoulder } from '../shared/curves.ts'
 import { display, linear } from './encode.ts'
 import type { Row, Scalar, Triple } from '../shared/records.ts'
 
-export const peak = (colour: Triple) => colour.r.max(colour.g).max(colour.b)
 export function encodeRetro(
   data: { linear: boolean; fog: ReturnType<typeof fogReader> },
   input: Triple,
@@ -16,28 +16,6 @@ export function encodeRetro(
   if (data.fog) return vec4(grade(data.linear, data.fog)(input, world, eye, horizon, warm), alpha)
   if (data.linear) return linear(grade(true)(input, world, eye, horizon, warm), alpha)
   return display(input, alpha, (colour) => retroGrade(colour, world, eye, horizon, warm))
-}
-export function shoulder(colour: Triple) {
-  const top = peak(colour).toVar(),
-    excess = top.sub(0.85).max(0).toVar()
-  return colour.mul(
-    excess
-      .mul(excess)
-      .div(excess.add(0.145).mul(top.max(0.001)))
-      .oneMinus(),
-  )
-}
-
-// Retro compresses only the top 15 percent. Invert that shoulder before mixing the bottom with sky light.
-export function decodeShoulder(colour: Triple) {
-  const top = peak(colour)
-  const amount = top.sub(0.85).max(0)
-  return colour.mul(
-    amount
-      .mul(amount)
-      .div(amount.negate().add(0.145).max(0.002).mul(top.max(0.001)))
-      .add(1),
-  )
 }
 const grade = (hdr: boolean, fog?: ReturnType<typeof fogReader>) =>
   Fn(([input, world, eye, horizon, warm]: [Triple, Triple, Triple, Row, Scalar]) => {

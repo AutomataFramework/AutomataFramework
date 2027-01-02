@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "skin",
+  "uid": "uid://06n916ncr49s1",
+  "kind": "material3D",
+  "colour": "#ffe7d5",
+  "linearColour": [1, 0.9058823529411765, 0.8352941176470589],
+  "roughness": 0.52,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 1,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "subsurface": 0.68,
+  "maps": {}
+}

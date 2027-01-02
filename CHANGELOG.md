@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Runtime surface marks
+
+- Set `decals` on a look to reserve a fixed number of marks. Place and clear them with `addDecal3D` and `clearDecals3D`. Every preset leaves marks off. Try `/modern/?station=materials` for the material gallery.
+
+<!-- Public API: 2bab9bdef40d7c54c4577f1eb545908bbd28a04d3e61d638db67e0b52b325001 -->
+
+### Skin, eyes and the world station
+
+- Use the skin and eyes presets on mesh or splat figures. Try both in `/modern/?station=world` and press Walk to break the gate.
+- Call `syncRagdollFigure` from `@automataframework/worlds/play` each tick to follow a procedural ragdoll. Its initial pose and impulse apply once. The offset places the figure relative to the first body.
+
+<!-- Public API: 97b6125d3a7ed7529a869e7989d88a3d64a34157ec5617951acccedb676f5ca3 -->
+
 ### Weather and snow
 
 - Set `atmosphere3D.snow` to cover exposed surfaces. Set `wetness` to control puddles independently of rain. Existing atmospheres keep their rain response.

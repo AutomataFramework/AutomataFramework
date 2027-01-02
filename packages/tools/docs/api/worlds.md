@@ -372,6 +372,12 @@ export declare function setPortal(simulation: SimulationHost | Simulation, block
 export declare function syncCapsuleFigure(simulation: Simulation, entity: Entity, capsule: FloatingCapsule3D, options?: CapsuleFigureOptions): void;
 ```
 
+### `syncRagdollFigure`
+
+```typescript
+export declare function syncRagdollFigure(simulation: core.Simulation, entity: core.Entity, bones: readonly RagdollBone3D[], pose: readonly scene.BonePose3D[], offset: core.Vector3D, push3D?: core.Vector3D): void;
+```
+
 ### `updateLandingFeel`
 
 ```typescript

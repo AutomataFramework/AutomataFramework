@@ -51,10 +51,59 @@ The built preview also showed grass, urns and brass on WebGPU Low in Chromium 15
 The station adds eight provisional frames and leaves the previous 72 Phase 4 records and all 5,896
 shader snapshot entries unchanged.
 
+### Native M1 Phase 4 gate
+
+The run used `25b16e17f2c54e85d6f400ee530ccf8bf7dc159f` on macOS 27.0.1 with Chromium 159.0.8154.6
+and WebKit 27.2. Touch was enabled at device pixel ratio 1. All 129 browser tests passed with
+zero failures or retries. All 133 focused unit tests passed with zero failures.
+
+| Suite | WebKit | Chromium |
+| --- | ---: | ---: |
+| Station 4 board | 2/2 | 2/2 |
+| Modern | 10/10 | 10/10 |
+| Dual look | 12/12 | 12/12 |
+| 3D sweep | 42/42 | — |
+| WebGL2 sweep | 39/39 | — |
+
+All eight RST-87 poses across High, Medium and Low on WebGPU and WebGL2 stayed below the 10% limit.
+Differences ranged from 0.024% to 3.084%.
+
+The near and direct views differed by 0.000% in brass coverage. Both covered 58,008 pixels in
+WebKit and 58,011 in Chromium. The far WebGPU view submitted 12,180 triangles with four visibility
+steps and 14 indirect submissions, compared with 25,551 triangles in direct mode. Grass motion
+covered 578 pixels in WebKit and 2,443 in Chromium. WebGL2 with reduced motion recorded zero.
+
+### Four-tier walkthrough
+
+Each of the five scenarios below used a fresh page for every tier and viewport, for 100 pages in all.
+The [baseline](m4b-0-baseline.md) viewports were 390 × 844, 844 × 390, 768 × 1024, 1024 × 768
+and 1280 × 720. A page can exceed more than one limit.
+
+| Run | Pages over budget | Limits exceeded |
+| --- | ---: | --- |
+| Day at matching sizes | 7/20 | 6 CPU, 1 GPU |
+| Day with touch | 12/20 | 8 CPU, 2 GPU, 4 over the GPU memory limit |
+| Station 4 garden | 15/20 | 15 compute, 3 GPU |
+| Direct (`compare=off`) | 2/20 | 2 GPU, 0 compute |
+| Grass off (`grass=off`) | 15/20 | 15 compute, 0 GPU |
+
+On Medium, High and Ultra, the four visibility steps added one compute group above the ceiling.
+At 30 stops with grass off, the direct draw counter reported zero. The encoder recorded 14 indirect
+submissions at each stop, accounting for all 30 warnings. The garden architecture remained visible.
+
+All 40 Day circuits returned to Bay with 36 extra tracked texture bytes. The `sprite axes` texture
+(2 × 1 `rgba32float`) held 32 bytes. An owner-cached picture (1 × 1 `rgba8unorm`) held four.
+Both released at teardown. All 129 browser tests tore down cleanly.
+
+All 336 raw PNGs were opaque (minimum alpha 255) and contained zero magenta pixels. All 336 decoded
+RGBA hashes matched an independent SHA-256 calculation. All 526 manifest checksums matched.
+Independent visual review found no blocking defects.
+
+The Ultra Day badge still reads “Tier: High”. The existing [tierFor mapping](../../../packages/3d/src/look-engine/quality/table.ts#L30)
+predates Station 4. The 271 draws, 9 passes, 28 smaller passes and 3 compute groups confirmed Ultra was active.
+
 ### Pending before the Phase 4 gate closes
 
-- Repeat the [M1 walkthrough](m4b-0-baseline.md) at four tiers and five viewports. Compare each
-  existing view with its baseline first. Repeat the garden path with each switch off and report
-  CPU and GPU times, bytes and pass overruns. The Windows run cannot establish compliance.
-- Run the Mac WebKit checks on WebGPU and forced WebGL2. Measure the physical reference phone and tablet.
-- Complete independent code and visual reviews and obtain Owner Gate 1 approval. All captures remain provisional.
+- Measure timings on the physical reference phone and tablet.
+- Clear the remaining 36 bytes on return to Bay and verify a zero-byte change before teardown.
+- Review the budget overruns and provisional captures at Owner Gate 1. Approval remains open.

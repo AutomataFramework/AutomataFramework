@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "burst",
+  "uid": "uid://dhhct69v281qk",
+  "kind": "emitter",
+  "seed": 3,
+  "count": 16,
+  "life": 0.55,
+  "size": 0.22,
+  "speed": {
+    "least": 30,
+    "most": 90
+  },
+  "spread": 180,
+  "direction": [0, -1, 0],
+  "gravity": 0,
+  "colours": [
+    "#fff1c2",
+    "#ffb347",
+    "#ff8a5c"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

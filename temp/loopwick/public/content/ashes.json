@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "ashes",
+  "uid": "uid://dp3co30j0ij5m",
+  "kind": "emitter",
+  "seed": 9,
+  "count": 18,
+  "life": 0.7,
+  "size": 0.24,
+  "speed": {
+    "least": 10,
+    "most": 50
+  },
+  "spread": 180,
+  "direction": [0, -1, 0],
+  "gravity": 0,
+  "colours": [
+    "#6b3fa0",
+    "#ff4f6d",
+    "#3a2660"
+  ],
+  "material": "mote",
+  "fade": "shrink",
+  "lessMotion": "none"
+}

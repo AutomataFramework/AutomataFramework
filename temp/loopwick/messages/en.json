@@ -1,0 +1,16 @@
+{
+  "howToPlay": "Your ember trails a burning thread. Draw a loop around the shades to catch them. More in one loop is worth far more.",
+  "wickRule": "Keep the wick alight until dawn. Its flame burns any loop drawn around it.",
+  "lightTheWick": "Light the wick",
+  "startAgain": "Start again",
+  "wickOut": "The wick went out",
+  "dawnCame": "Dawn!",
+  "result": "Score {score}. Shades caught: {caught}. Best loop: {loop}.",
+  "light": "Light",
+  "dawn": "Dawn in",
+  "score": "Score",
+  "steer": "Steer",
+  "swing": "Steer, second way",
+  "dash": "Dash",
+  "wickBurns": "The wick burns loops around it"
+}

@@ -1,0 +1,216 @@
+{
+  "format": 1,
+  "id": "feel",
+  "uid": "uid://8779rj6o2j0jm",
+  "kind": "feel",
+  "entries": [
+    {
+      "id": "caught-many",
+      "event": "caught",
+      "fromStrength": 0.8,
+      "sound": {
+        "id": "catch-many",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "burst-big",
+      "camera": {
+        "trauma": 0.5
+      },
+      "hitstopTicks": 9,
+      "slowMotion": {
+        "scale": 0.45,
+        "ticks": 20
+      },
+      "haptics": {
+        "strength": 0.9,
+        "milliseconds": 90,
+        "phone": true
+      }
+    },
+    {
+      "id": "caught-some",
+      "event": "caught",
+      "fromStrength": 0.45,
+      "sound": {
+        "id": "catch-some",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "burst-big",
+      "camera": {
+        "trauma": 0.3
+      },
+      "hitstopTicks": 6,
+      "haptics": {
+        "strength": 0.6,
+        "milliseconds": 45,
+        "phone": true
+      }
+    },
+    {
+      "id": "caught-few",
+      "event": "caught",
+      "sound": {
+        "id": "catch-few",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "burst",
+      "camera": {
+        "trauma": 0.14
+      },
+      "hitstopTicks": 3,
+      "haptics": {
+        "strength": 0.35,
+        "milliseconds": 25,
+        "phone": true
+      }
+    },
+    {
+      "id": "empty",
+      "event": "empty",
+      "sound": {
+        "id": "empty",
+        "gain": 0.5,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      }
+    },
+    {
+      "id": "burned",
+      "event": "burned",
+      "sound": {
+        "id": "burned",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "ashes",
+      "camera": {
+        "trauma": 0.2
+      }
+    },
+    {
+      "id": "firefly",
+      "event": "firefly",
+      "sound": {
+        "id": "firefly-sound",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "sparkle"
+    },
+    {
+      "id": "bitten",
+      "event": "bitten",
+      "sound": {
+        "id": "bitten",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "ashes",
+      "camera": {
+        "trauma": 0.45,
+        "kickPercent": 30
+      },
+      "hitstopTicks": 4,
+      "flash": {
+        "strength": 0.3
+      },
+      "haptics": {
+        "strength": 0.8,
+        "milliseconds": 70,
+        "phone": true
+      }
+    },
+    {
+      "id": "snapped",
+      "event": "snapped",
+      "sound": {
+        "id": "snapped",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "ashes",
+      "camera": {
+        "trauma": 0.35
+      },
+      "hitstopTicks": 6,
+      "squash": {
+        "amount": 0.5,
+        "ticks": 16
+      },
+      "haptics": {
+        "strength": 0.7,
+        "milliseconds": 60,
+        "phone": true
+      }
+    },
+    {
+      "id": "cut",
+      "event": "cut",
+      "sound": {
+        "id": "cut",
+        "gain": 0.8,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "sparkle",
+      "camera": {
+        "trauma": 0.1
+      }
+    },
+    {
+      "id": "dash",
+      "event": "dash",
+      "sound": {
+        "id": "dash",
+        "gain": 0.55,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "sparkle"
+    },
+    {
+      "id": "dawn",
+      "event": "dawn",
+      "sound": {
+        "id": "dawn",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "burst-big",
+      "camera": {
+        "trauma": 0.2
+      }
+    },
+    {
+      "id": "dark",
+      "event": "dark",
+      "sound": {
+        "id": "dark",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "ashes",
+      "camera": {
+        "trauma": 0.7
+      },
+      "hitstopTicks": 12,
+      "haptics": {
+        "strength": 1,
+        "milliseconds": 160,
+        "phone": true
+      }
+    }
+  ]
+}

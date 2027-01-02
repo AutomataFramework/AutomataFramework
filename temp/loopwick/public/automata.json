@@ -1,0 +1,366 @@
+{
+  "format": 2,
+  "id": "loopwick",
+  "uid": "uid://dr082vug5olgh",
+  "name": "Loopwick",
+  "size": [360, 360],
+  "grows": "both",
+  "languages": [
+    "en"
+  ],
+  "start": "menu",
+  "content": [
+    {
+      "id": "glade",
+      "uid": "uid://e6bo20riqkob7",
+      "kind": "scene2D",
+      "path": "content/glade.json"
+    },
+    {
+      "id": "burst",
+      "uid": "uid://dhhct69v281qk",
+      "kind": "emitter",
+      "path": "content/burst.json"
+    },
+    {
+      "id": "burst-big",
+      "uid": "uid://33pecvnk1pup3",
+      "kind": "emitter",
+      "path": "content/burst-big.json"
+    },
+    {
+      "id": "sparkle",
+      "uid": "uid://a77neo7thnc40",
+      "kind": "emitter",
+      "path": "content/sparkle.json"
+    },
+    {
+      "id": "ashes",
+      "uid": "uid://dp3co30j0ij5m",
+      "kind": "emitter",
+      "path": "content/ashes.json"
+    },
+    {
+      "id": "feel",
+      "uid": "uid://8779rj6o2j0jm",
+      "kind": "feel",
+      "path": "config/feel.json"
+    },
+    {
+      "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "theme",
+      "uid": "uid://9b6lq9rnue368",
+      "kind": "theme",
+      "path": "config/theme.json"
+    },
+    {
+      "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://e343slpuo480t",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "sound",
+      "uid": "uid://4ocoo8chj9k7h",
+      "kind": "screen",
+      "path": "screens/sound.json"
+    },
+    {
+      "id": "access",
+      "uid": "uid://0b2cr2rvvk9us",
+      "kind": "screen",
+      "path": "screens/access.json"
+    },
+    {
+      "id": "colours",
+      "uid": "uid://1sebm2e1qc1h7",
+      "kind": "screen",
+      "path": "screens/colours.json"
+    },
+    {
+      "id": "controls-screen",
+      "uid": "uid://clb93qca1pfen",
+      "kind": "screen",
+      "path": "screens/controls-screen.json"
+    },
+    {
+      "id": "move-controls",
+      "uid": "uid://58npmqgetvsng",
+      "kind": "screen",
+      "path": "screens/move-controls.json"
+    },
+    {
+      "id": "win",
+      "uid": "uid://b4fr5ni42c1is",
+      "kind": "screen",
+      "path": "screens/win.json"
+    },
+    {
+      "id": "lose",
+      "uid": "uid://f8q72kumvlf8b",
+      "kind": "screen",
+      "path": "screens/lose.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "ground",
+      "uid": "uid://43frc3k89mg60",
+      "kind": "image",
+      "sha256": "610f9203cf6e2359e71fe25b9ff8021bd7839b73a1261521140bc89a89b0cad1",
+      "bytes": 195725,
+      "path": "images/ground.png"
+    },
+    {
+      "id": "tree",
+      "uid": "uid://1ikma2m57flpj",
+      "kind": "image",
+      "sha256": "d8ab0188c5acfd7127141615a089343539ffa7ca372b87b95236ce5207dfd478",
+      "bytes": 37821,
+      "path": "images/tree.png"
+    },
+    {
+      "id": "tree-2",
+      "uid": "uid://51bie5cfipe6o",
+      "kind": "image",
+      "sha256": "04995cb3f496b637a671219204cc024cda99e98ee255f87abf6847985b70b37a",
+      "bytes": 40226,
+      "path": "images/tree-2.png"
+    },
+    {
+      "id": "tree-3",
+      "uid": "uid://51bif5cfipekb",
+      "kind": "image",
+      "sha256": "be34b0e9cda42453962342fd36eb538225bf4ad2a155f4296423dd0b5c2178d1",
+      "bytes": 40436,
+      "path": "images/tree-3.png"
+    },
+    {
+      "id": "tuft",
+      "uid": "uid://28u0m2m8noioe",
+      "kind": "image",
+      "sha256": "75666abdcad89854ea24d075806ffa713c4975fa400f9334d628e2988142f1d2",
+      "bytes": 1930,
+      "path": "images/tuft.png"
+    },
+    {
+      "id": "flower",
+      "uid": "uid://dfm9v47rstt88",
+      "kind": "image",
+      "sha256": "d9f9695b6033e79be40f25ff04f6eb23525aea27754603e741175a7ed72318d6",
+      "bytes": 2697,
+      "path": "images/flower.png"
+    },
+    {
+      "id": "stone",
+      "uid": "uid://62paaefhgqnl4",
+      "kind": "image",
+      "sha256": "137a147aa95a69296a94d98a299a67e7e63408c9db735b14bb78c92a21732383",
+      "bytes": 2019,
+      "path": "images/stone.png"
+    },
+    {
+      "id": "lantern",
+      "uid": "uid://09c2rk66q2f3h",
+      "kind": "image",
+      "sha256": "a2b90049e0bc61ca8b6cf16346273604a1c87327d8e1441a5693b891d47c92b3",
+      "bytes": 19293,
+      "path": "images/lantern.png"
+    },
+    {
+      "id": "glow",
+      "uid": "uid://54ku3elvtna4q",
+      "kind": "image",
+      "sha256": "32bf1bb9cd89437416aef116048b124ad74abbf43c9930345aa3b43c9452bebb",
+      "bytes": 4924,
+      "path": "images/glow.png"
+    },
+    {
+      "id": "bead",
+      "uid": "uid://6hlq7jskm5vb3",
+      "kind": "image",
+      "sha256": "e56c22bd4037b8689df684e05d7bbb09eb60a3331eb224ebfa42c3610896ef5b",
+      "bytes": 617,
+      "path": "images/bead.png"
+    },
+    {
+      "id": "mote",
+      "uid": "uid://fg90c8jat4r6o",
+      "kind": "image",
+      "sha256": "b21fa23e2877ce8f2277341c8cb7bdb8642234938608416a7ea31edd44411f57",
+      "bytes": 215,
+      "path": "images/mote.png"
+    },
+    {
+      "id": "shade",
+      "uid": "uid://6ikk5bk6s12us",
+      "kind": "image",
+      "sha256": "68b059351e37bf43a6c068f820630a50bf5fb9a24a5a7296be7660ea7857b523",
+      "bytes": 21486,
+      "path": "images/shade.png"
+    },
+    {
+      "id": "snipper",
+      "uid": "uid://46mrjl1su5lgu",
+      "kind": "image",
+      "sha256": "5c443695f36b7b42446d8e85d5bdcdaefae29cd70e73a345325df112ecc4da41",
+      "bytes": 10383,
+      "path": "images/snipper.png"
+    },
+    {
+      "id": "firefly",
+      "uid": "uid://c7rgepijcdfdo",
+      "kind": "image",
+      "sha256": "8615212b0c718c98f7aec14841c997b307ab5cc5d92fc4dc6307065f9f482988",
+      "bytes": 5281,
+      "path": "images/firefly.png"
+    },
+    {
+      "id": "ember",
+      "uid": "uid://837vtqonu2hga",
+      "kind": "image",
+      "sha256": "6621aff44ddc9324e60112dfc4e7407e7d302eca451c2194b86c73808c5243f5",
+      "bytes": 2555,
+      "path": "images/ember.png"
+    },
+    {
+      "id": "music",
+      "uid": "uid://3qud2egmj4pr8",
+      "kind": "sound",
+      "sha256": "e3339342de654e3a5632743aba0e248b174d7fff1fa046c76c0fc643d99cb87a",
+      "bytes": 1008044,
+      "path": "sounds/music.wav"
+    },
+    {
+      "id": "catch-few",
+      "uid": "uid://3raebrcb2dch7",
+      "kind": "sound",
+      "sha256": "30cd134c9a4631832a7cea5e8532d3f0f3b48e9f79c2013e540cbb971473e3f5",
+      "bytes": 39734,
+      "path": "sounds/catch-few.wav"
+    },
+    {
+      "id": "catch-some",
+      "uid": "uid://4bt19su8vtqbj",
+      "kind": "sound",
+      "sha256": "f5e93a7ab7e48a04c3bfec25f1c920bcedf0e7b9b4a8b1ea81f252260c46a18e",
+      "bytes": 52964,
+      "path": "sounds/catch-some.wav"
+    },
+    {
+      "id": "catch-many",
+      "uid": "uid://frb6b1vms6m7o",
+      "kind": "sound",
+      "sha256": "5e239805fb385039fc6e111a212f491182b908c43c709a387beb6dbd5e196b3a",
+      "bytes": 70604,
+      "path": "sounds/catch-many.wav"
+    },
+    {
+      "id": "empty",
+      "uid": "uid://b2l0ndfp9frca",
+      "kind": "sound",
+      "sha256": "0666691c899803ad22a81e0926834bee4e94fd85acf571fc56fc6229c4237593",
+      "bytes": 11070,
+      "path": "sounds/empty.wav"
+    },
+    {
+      "id": "burned",
+      "uid": "uid://1j329nrbpdfil",
+      "kind": "sound",
+      "sha256": "737d5a1e885eddd7fcb707f2b9da85988e2acd383a2471148bdc6afaa59148ac",
+      "bytes": 35324,
+      "path": "sounds/burned.wav"
+    },
+    {
+      "id": "firefly-sound",
+      "uid": "uid://f7clqc98ku8os",
+      "kind": "sound",
+      "sha256": "84e5d8d1940110d9489e530f3ade2552dd9816a2839fc4603d094695d3fd4858",
+      "bytes": 44144,
+      "path": "sounds/firefly.wav"
+    },
+    {
+      "id": "bitten",
+      "uid": "uid://1li2ljm2kq5sr",
+      "kind": "sound",
+      "sha256": "046b7239df7eb2cf0239f4455bef08f30b235679fa528995d30ee3adaa06c10c",
+      "bytes": 30914,
+      "path": "sounds/bitten.wav"
+    },
+    {
+      "id": "snapped",
+      "uid": "uid://8ep30hg2a4mr2",
+      "kind": "sound",
+      "sha256": "1ff7e8ea11aee0994023a43927dce5ab1ff79ae1ccb137839b3c2d47132c7d93",
+      "bytes": 26504,
+      "path": "sounds/snapped.wav"
+    },
+    {
+      "id": "cut",
+      "uid": "uid://62mq51kd93u87",
+      "kind": "sound",
+      "sha256": "2e536333759b1aa7bdcca6fe19cda5305bcb1bf974011be4682c185b8e11a9a2",
+      "bytes": 13274,
+      "path": "sounds/cut.wav"
+    },
+    {
+      "id": "dash",
+      "uid": "uid://6aos0bjhdfu6p",
+      "kind": "sound",
+      "sha256": "cc4c32f560d3d9629bd59cc3a459ade0e841c362d5aa378ebac7f9045e1b605f",
+      "bytes": 15478,
+      "path": "sounds/dash.wav"
+    },
+    {
+      "id": "dawn",
+      "uid": "uid://6as52bjhe5f7r",
+      "kind": "sound",
+      "sha256": "19ae8a6a24d5893a0fd26b6c1e56a00348aaf32a18e9dd5edfbac1b2afe25aad",
+      "bytes": 132344,
+      "path": "sounds/dawn.wav"
+    },
+    {
+      "id": "dark",
+      "uid": "uid://6anstbjhd8ga9",
+      "kind": "sound",
+      "sha256": "dc3fc64ba62b88f8f3d51395e4e50b07da3b4354efac18701c67bafcf6ed6e47",
+      "bytes": 88244,
+      "path": "sounds/dark.wav"
+    }
+  ]
+}

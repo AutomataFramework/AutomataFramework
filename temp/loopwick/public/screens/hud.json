@@ -1,0 +1,30 @@
+{
+  "format": 2,
+  "id": "hud",
+  "uid": "uid://38edi9pkn1sh0",
+  "kind": "hud",
+  "items": [
+    {
+      "id": "light",
+      "shows": "game.night.light",
+      "label": "light",
+      "where": "top-left",
+      "type": "text"
+    },
+    {
+      "id": "dawn",
+      "shows": "game.night.left",
+      "label": "dawn",
+      "where": "top-left",
+      "type": "text",
+      "as": "time"
+    },
+    {
+      "id": "score",
+      "shows": "game.night.score",
+      "label": "score",
+      "where": "top-right",
+      "type": "text"
+    }
+  ]
+}

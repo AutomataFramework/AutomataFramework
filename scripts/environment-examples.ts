@@ -6,6 +6,8 @@ const { quayCrate } = await import('./quay-crate.ts')
 const { prepareAsset, validatePlacements, bakeLight, buildSurfaces, buildWorld, compileSectors, sectorsSchema } =
   await import('../packages/world-builder/src/index.ts')
 const { buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/environment/build.ts')
+const { fractureRecords } = await import('../packages/world-builder/src/fracture/build.ts')
+const { preparePlacements } = await import('../packages/world-builder/src/asset-place/place.ts')
 hook?.deregister()
 export { buildEnvironment, coarseBakeProfile }
 export const galleryProfile = {
@@ -101,6 +103,16 @@ export function prepareProbeRoom(source: string, output: string) {
   )
 }
 
+// Keep the optional station out of the shared hall manifest and its cache key.
+function prepareWorldStation(source: string) {
+  const id = 'world-station'
+  const folder = join(source, 'public/built', id)
+  const placed = preparePlacements(source, { assets: [], sectors: [] })
+  const { records } = fractureRecords(source, id, placed)
+  mkdirSync(folder, { recursive: true })
+  for (const [file, bake] of records) writeFileSync(join(folder, file), bake())
+}
+
 // Direct example bundles can run without the preview or browser setup.
 export function prepareStudio(
   source: string,
@@ -130,6 +142,7 @@ export function prepareStudio(
     pose: 'course',
     capsule: 'course',
   }[name]
+  if (name === 'modern') prepareWorldStation(source)
   const result = buildEnvironment(source, plan, coarseBakeProfile)
   if (!result.ok) throw Error(result.problems[0]!.message)
 }
@@ -189,6 +202,7 @@ export function buildExamples({
     )
       continue
     const before = now()
+    if (name === 'modern') prepareWorldStation(cwd)
     const source = name === 'starter-3d' ? starterRoom(packages) : cwd
     const result =
       name === 'coplanar'

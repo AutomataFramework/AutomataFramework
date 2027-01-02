@@ -13,7 +13,8 @@
         "Box",
         "Monitor",
         "oneEngine",
-        "weather"
+        "weather",
+        "world"
       ],
       "shows": "game.station",
       "label": "station",

@@ -612,6 +612,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Move the sun across the gradient sky. Check its bright side with clouds off, layered and volumetric on WebGPU. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds keep the gradient sun on the same side in all three modes" |
 | U2f unified engine gate. Check the two-column trace table for shading-specific rules. | `tests/architecture/no-locked-feature.test.ts` | "only plain and engine select trace rules" |
 | U2f matrix guard. Build and destroy each shading and switch combination on both backends and check every input has a writer. | `tests/looks/matrix.test.ts` | "engine graph" |
+| Open /modern/?station=world, press Splat to compare surfaces and Walk to break the gate. | `packages/3d/tests/engine/phase8-skin-eyes-board.spec.ts` | "opens the world station and breaks the gate" |
 | Open /modern/?station=one-engine and switch presets at the One engine station. | `packages/examples-3d/modern/tests/modern.spec.ts` | "one engine opens directly with cross-preset switches" |
 | Compare lighting and post in /looks/?station=one-engine. | `packages/examples-3d/looks/tests/looks.spec.ts` | "one engine switches shading and post in the courtyard" |
 | Open /modern/?station=weather. Use Mood to select a layer and Splat to switch it. Walk returns to the bay. | `packages/examples-3d/modern/tests/modern.spec.ts` | "Station 2 switches the weather layers and returns to the bay" |

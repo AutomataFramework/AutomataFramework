@@ -82,13 +82,6 @@
     "view2D",
     "viewOf"
   ],
-  "@automataframework/2d/shaders": [
-    "groundShadowShader2D",
-    "lightReceiverShader2D",
-    "lightShader2D",
-    "radialShadowShader2D",
-    "waterShader2D"
-  ],
   "@automataframework/2d/light": [
     "GroundShadow2D",
     "Light2D",
@@ -104,6 +97,13 @@
     "lightReport2D",
     "setLightQuality2D",
     "tilemapNotes2D"
+  ],
+  "@automataframework/2d/shaders": [
+    "groundShadowShader2D",
+    "lightReceiverShader2D",
+    "lightShader2D",
+    "radialShadowShader2D",
+    "waterShader2D"
   ],
   "@automataframework/3d": [
     "AnimationFile3D",
@@ -353,6 +353,43 @@
     "readRgba",
     "skeleton",
     "writeStaticSplats"
+  ],
+  "@automataframework/3d/look": [
+    "ContactPool",
+    "ExposureArea",
+    "Film",
+    "HeightFog",
+    "LookControls",
+    "LookFeatures",
+    "LookOptions",
+    "PhysicalMaterial",
+    "PointLight",
+    "Sun",
+    "Water",
+    "contactPool",
+    "createLook",
+    "dynamicResolution",
+    "ev100",
+    "gpuTiming",
+    "graphOutline",
+    "irradianceVolume",
+    "lightmap",
+    "lookFeatures",
+    "modern",
+    "nativeGrid",
+    "physicalMaterial",
+    "pixelFilter",
+    "pixelSettings",
+    "referenceEV",
+    "regionLightmaps",
+    "resolutionFeedback",
+    "surfaceData",
+    "tierBudgets",
+    "tierFor",
+    "vintage",
+    "vintageHighPixel",
+    "vintageLowPixel",
+    "windowedIrradiance"
   ],
   "@automataframework/3d/scene": [
     "AimTarget",
@@ -661,43 +698,6 @@
     "writeScene",
     "yaw"
   ],
-  "@automataframework/3d/look": [
-    "ContactPool",
-    "ExposureArea",
-    "Film",
-    "HeightFog",
-    "LookControls",
-    "LookFeatures",
-    "LookOptions",
-    "PhysicalMaterial",
-    "PointLight",
-    "Sun",
-    "Water",
-    "contactPool",
-    "createLook",
-    "dynamicResolution",
-    "ev100",
-    "gpuTiming",
-    "graphOutline",
-    "irradianceVolume",
-    "lightmap",
-    "lookFeatures",
-    "modern",
-    "nativeGrid",
-    "physicalMaterial",
-    "pixelFilter",
-    "pixelSettings",
-    "referenceEV",
-    "regionLightmaps",
-    "resolutionFeedback",
-    "surfaceData",
-    "tierBudgets",
-    "tierFor",
-    "vintage",
-    "vintageHighPixel",
-    "vintageLowPixel",
-    "windowedIrradiance"
-  ],
   "@automataframework/art": [
     "Brief",
     "LedgerLine",
@@ -735,17 +735,17 @@
     "automataBase",
     "automataTemplates"
   ],
+  "@automataframework/base-figures/clips/*": [
+    "./clips/*"
+  ],
   "@automataframework/base-figures/figures/*": [
     "./figures/*"
-  ],
-  "@automataframework/base-figures/templates/*": [
-    "./templates/*"
   ],
   "@automataframework/base-figures/models/*": [
     "./models/*"
   ],
-  "@automataframework/base-figures/clips/*": [
-    "./clips/*"
+  "@automataframework/base-figures/templates/*": [
+    "./templates/*"
   ],
   "@automataframework/characters": [
     "ActorScript",
@@ -1646,9 +1646,6 @@
     "writePngChunks",
     "yawQuaternion"
   ],
-  "@automataframework/core/presets/palettes/*.json": [
-    "./presets/palettes/*.json"
-  ],
   "@automataframework/core/browser": [
     "AudioState",
     "InputEnv",
@@ -1662,6 +1659,9 @@
     "readInputs",
     "startLoop",
     "takeCues"
+  ],
+  "@automataframework/core/presets/palettes/*.json": [
+    "./presets/palettes/*.json"
   ],
   "@automataframework/core/render": [
     "DrawState",
@@ -1744,26 +1744,102 @@
     "unpackOwner",
     "unpackOwnerNode"
   ],
-  "create-automata": [
-    "create",
-    "gameId"
+  "@automataframework/extensions/brains": [
+    "BrainAction",
+    "BrainFile",
+    "BrainNode",
+    "BrainRunner",
+    "BrainState",
+    "BrainStatus",
+    "Brains",
+    "ScheduleFile",
+    "brainKind",
+    "brainSchema",
+    "brains",
+    "createBrainRunner",
+    "hourOf",
+    "mind",
+    "registerWalkAction",
+    "scheduleKind",
+    "scheduleSchema",
+    "withinSteps"
   ],
-  "@automataframework/extensions/life": [
-    "Health",
-    "Life",
-    "LifeSettings",
-    "Respawn",
-    "createLife",
-    "heal",
-    "health",
-    "hurt",
-    "isDead",
-    "keepDeaths",
-    "kill",
-    "life",
-    "lifeSettings",
-    "registerLifeActions",
-    "updateLife"
+  "@automataframework/extensions/catalog": [
+    "catalog"
+  ],
+  "@automataframework/extensions/difficulty": [
+    "DifficultyFile",
+    "difficulty",
+    "difficultyOf",
+    "difficultySchema",
+    "registerDifficultyActions",
+    "setDifficulty"
+  ],
+  "@automataframework/extensions/director": [
+    "DirectorFile",
+    "DirectorFiles",
+    "DirectorModule",
+    "GameDirector",
+    "MissionFile",
+    "MusicFile",
+    "director",
+    "directorKind",
+    "directorModule",
+    "directorSchema",
+    "missionKind",
+    "missionSchema",
+    "musicKind",
+    "musicParams",
+    "musicSchema",
+    "phaseParams"
+  ],
+  "@automataframework/extensions/goals": [
+    "CompassMark",
+    "CompassPlace",
+    "Goal",
+    "GoalStatus",
+    "GoalsFile",
+    "compass",
+    "compassItem",
+    "compassPlaces",
+    "completeGoal",
+    "finalDone",
+    "flatPlace",
+    "goalStatus",
+    "goals",
+    "goalsSchema",
+    "openGoals",
+    "pinPlace",
+    "registerGoalActions"
+  ],
+  "@automataframework/extensions/items": [
+    "Item",
+    "ItemsFile",
+    "equip",
+    "equipChange",
+    "equippedIn",
+    "giveItem",
+    "heldItems",
+    "itemOf",
+    "items",
+    "itemsProblems",
+    "itemsSchema",
+    "registerItemActions",
+    "takeItem",
+    "unequip",
+    "useItem"
+  ],
+  "@automataframework/extensions/journal": [
+    "FoundFile",
+    "FoundThing",
+    "findThing",
+    "foundCount",
+    "foundSchema",
+    "foundThings",
+    "journal",
+    "journalTabSchema",
+    "registerJournalActions",
+    "selectProblems"
   ],
   "@automataframework/extensions/levels": [
     "LevelChange",
@@ -1790,126 +1866,22 @@
     "updateSigns",
     "useDoor"
   ],
-  "@automataframework/extensions/goals": [
-    "CompassMark",
-    "CompassPlace",
-    "Goal",
-    "GoalStatus",
-    "GoalsFile",
-    "compass",
-    "compassItem",
-    "compassPlaces",
-    "completeGoal",
-    "finalDone",
-    "flatPlace",
-    "goalStatus",
-    "goals",
-    "goalsSchema",
-    "openGoals",
-    "pinPlace",
-    "registerGoalActions"
-  ],
-  "@automataframework/extensions/paths": [
-    "Blockers",
-    "Graph",
-    "Grid",
-    "Neighbours",
-    "PathMap",
-    "PathsFile",
-    "Route",
-    "Walk",
-    "centreOf2D",
-    "createBlockers",
-    "createPathMap",
-    "createWalk",
-    "findRoute",
-    "followRoute2D",
-    "graphNeighbours",
-    "gridEstimate",
-    "gridNeighbours",
-    "paths",
-    "pathsKind",
-    "pathsSchema",
-    "placeAt2D",
-    "registerPathActions",
-    "requestRoute",
-    "setBlocker"
-  ],
-  "@automataframework/extensions/brains": [
-    "BrainAction",
-    "BrainFile",
-    "BrainNode",
-    "BrainRunner",
-    "BrainState",
-    "BrainStatus",
-    "Brains",
-    "ScheduleFile",
-    "brainKind",
-    "brainSchema",
-    "brains",
-    "createBrainRunner",
-    "hourOf",
-    "mind",
-    "registerWalkAction",
-    "scheduleKind",
-    "scheduleSchema",
-    "withinSteps"
-  ],
-  "@automataframework/extensions/items": [
-    "Item",
-    "ItemsFile",
-    "equip",
-    "equipChange",
-    "equippedIn",
-    "giveItem",
-    "heldItems",
-    "itemOf",
-    "items",
-    "itemsProblems",
-    "itemsSchema",
-    "registerItemActions",
-    "takeItem",
-    "unequip",
-    "useItem"
-  ],
-  "@automataframework/extensions/skills": [
-    "SkillStatus",
-    "SkillsFile",
-    "registerSkillActions",
-    "skillStatus",
-    "skills",
-    "skillsProblems",
-    "skillsSchema",
-    "unlockSkill"
-  ],
-  "@automataframework/extensions/trade": [
-    "Bought",
-    "Crafted",
-    "RecipesFile",
-    "ShopFile",
-    "Sold",
-    "buy",
-    "craft",
-    "recipesKind",
-    "recipesSchema",
-    "registerRecipeActions",
-    "registerShopActions",
-    "sell",
-    "shopKind",
-    "shopSchema",
-    "stockLeft",
-    "trade",
-    "tradeProblems"
-  ],
-  "@automataframework/extensions/stats": [
-    "StatsFile",
-    "earn",
-    "earned",
-    "registerStatActions",
-    "statCount",
-    "stats",
-    "statsProblems",
-    "statsSchema"
+  "@automataframework/extensions/life": [
+    "Health",
+    "Life",
+    "LifeSettings",
+    "Respawn",
+    "createLife",
+    "heal",
+    "health",
+    "hurt",
+    "isDead",
+    "keepDeaths",
+    "kill",
+    "life",
+    "lifeSettings",
+    "registerLifeActions",
+    "updateLife"
   ],
   "@automataframework/extensions/maps": [
     "FloorBand",
@@ -1959,41 +1931,34 @@
     "unpinMap",
     "updateMap"
   ],
-  "@automataframework/extensions/talk": [
-    "DialogueFile",
-    "OpenTalk",
-    "TalkChoice",
-    "TalkLogLine",
-    "Talker",
-    "Talks",
-    "Who",
-    "createTalker",
-    "createTalks",
-    "dialogueKind",
-    "dialogueSchema",
-    "spokenTicks",
-    "talk",
-    "talkHolds",
-    "talkLogMost",
-    "talkProblems"
+  "@automataframework/extensions/package.json": [
+    "./package.json"
   ],
-  "@automataframework/extensions/director": [
-    "DirectorFile",
-    "DirectorFiles",
-    "DirectorModule",
-    "GameDirector",
-    "MissionFile",
-    "MusicFile",
-    "director",
-    "directorKind",
-    "directorModule",
-    "directorSchema",
-    "missionKind",
-    "missionSchema",
-    "musicKind",
-    "musicParams",
-    "musicSchema",
-    "phaseParams"
+  "@automataframework/extensions/paths": [
+    "Blockers",
+    "Graph",
+    "Grid",
+    "Neighbours",
+    "PathMap",
+    "PathsFile",
+    "Route",
+    "Walk",
+    "centreOf2D",
+    "createBlockers",
+    "createPathMap",
+    "createWalk",
+    "findRoute",
+    "followRoute2D",
+    "graphNeighbours",
+    "gridEstimate",
+    "gridNeighbours",
+    "paths",
+    "pathsKind",
+    "pathsSchema",
+    "placeAt2D",
+    "registerPathActions",
+    "requestRoute",
+    "setBlocker"
   ],
   "@automataframework/extensions/sequences": [
     "ConditionTrace",
@@ -2023,17 +1988,43 @@
     "sequenceSchema",
     "sequences"
   ],
-  "@automataframework/extensions/journal": [
-    "FoundFile",
-    "FoundThing",
-    "findThing",
-    "foundCount",
-    "foundSchema",
-    "foundThings",
-    "journal",
-    "journalTabSchema",
-    "registerJournalActions",
-    "selectProblems"
+  "@automataframework/extensions/skills": [
+    "SkillStatus",
+    "SkillsFile",
+    "registerSkillActions",
+    "skillStatus",
+    "skills",
+    "skillsProblems",
+    "skillsSchema",
+    "unlockSkill"
+  ],
+  "@automataframework/extensions/stats": [
+    "StatsFile",
+    "earn",
+    "earned",
+    "registerStatActions",
+    "statCount",
+    "stats",
+    "statsProblems",
+    "statsSchema"
+  ],
+  "@automataframework/extensions/talk": [
+    "DialogueFile",
+    "OpenTalk",
+    "TalkChoice",
+    "TalkLogLine",
+    "Talker",
+    "Talks",
+    "Who",
+    "createTalker",
+    "createTalks",
+    "dialogueKind",
+    "dialogueSchema",
+    "spokenTicks",
+    "talk",
+    "talkHolds",
+    "talkLogMost",
+    "talkProblems"
   ],
   "@automataframework/extensions/tips": [
     "Tip",
@@ -2046,13 +2037,24 @@
     "tips",
     "tipsSchema"
   ],
-  "@automataframework/extensions/difficulty": [
-    "DifficultyFile",
-    "difficulty",
-    "difficultyOf",
-    "difficultySchema",
-    "registerDifficultyActions",
-    "setDifficulty"
+  "@automataframework/extensions/trade": [
+    "Bought",
+    "Crafted",
+    "RecipesFile",
+    "ShopFile",
+    "Sold",
+    "buy",
+    "craft",
+    "recipesKind",
+    "recipesSchema",
+    "registerRecipeActions",
+    "registerShopActions",
+    "sell",
+    "shopKind",
+    "shopSchema",
+    "stockLeft",
+    "trade",
+    "tradeProblems"
   ],
   "@automataframework/extensions/ui/difficulty": [
     "difficultyUi"
@@ -2080,12 +2082,6 @@
   ],
   "@automataframework/extensions/ui/trade": [
     "tradeUi"
-  ],
-  "@automataframework/extensions/catalog": [
-    "catalog"
-  ],
-  "@automataframework/extensions/package.json": [
-    "./package.json"
   ],
   "@automataframework/physics": [
     "BodyDescription3D",
@@ -2233,18 +2229,8 @@
   "@automataframework/rooms": [
     "startRoomServer"
   ],
-  "@automataframework/rooms/sync": [
-    "AuthoritativeLog",
-    "BlobStore",
-    "LiveLog",
-    "LogRows",
-    "LogStorage",
-    "authoritativeLog",
-    "durableLogStorage",
-    "memoryBlobStore",
-    "memoryLogStorage",
-    "r2BlobStore",
-    "syncClients"
+  "@automataframework/rooms/logic": [
+    "createRooms"
   ],
   "@automataframework/rooms/protocol": [
     "ClientMessage",
@@ -2259,12 +2245,22 @@
     "playerInput",
     "serverMessage"
   ],
-  "@automataframework/rooms/logic": [
-    "createRooms"
-  ],
   "@automataframework/rooms/same-browser": [
     "hostSameBrowser",
     "sameBrowser"
+  ],
+  "@automataframework/rooms/sync": [
+    "AuthoritativeLog",
+    "BlobStore",
+    "LiveLog",
+    "LogRows",
+    "LogStorage",
+    "authoritativeLog",
+    "durableLogStorage",
+    "memoryBlobStore",
+    "memoryLogStorage",
+    "r2BlobStore",
+    "syncClients"
   ],
   "@automataframework/rust-baker": [
     "RustBakerOptions",
@@ -2304,8 +2300,12 @@
     "startGame",
     "themeSchema"
   ],
-  "@automataframework/shell/vite": [
-    "automata"
+  "@automataframework/shell/fonts/*": [
+    "./fonts/*"
+  ],
+  "@automataframework/shell/kinds": [
+    "shellKinds",
+    "shellKindsWith"
   ],
   "@automataframework/shell/kit": [
     "Card",
@@ -2330,22 +2330,18 @@
     "noticeRoom",
     "sidesFrom2D"
   ],
-  "@automataframework/shell/kinds": [
-    "shellKinds",
-    "shellKindsWith"
-  ],
   "@automataframework/shell/live": [
     "previewRoom",
     "startLive"
-  ],
-  "@automataframework/shell/fonts/*": [
-    "./fonts/*"
   ],
   "@automataframework/shell/messages/*": [
     "./messages/*"
   ],
   "@automataframework/shell/package.json": [
     "./package.json"
+  ],
+  "@automataframework/shell/vite": [
+    "automata"
   ],
   "@automataframework/tools": [
     "AdapterContext",
@@ -2410,29 +2406,6 @@
     "folderSync",
     "memoryFolder",
     "packZip"
-  ],
-  "@automataframework/world-builder/kinds": [
-    "blueprint",
-    "sectorsKinds"
-  ],
-  "@automataframework/world-builder/pictures": [
-    "Palette3D",
-    "convertPicture",
-    "dilateGutter",
-    "figureTriangleLimit",
-    "nearestColour",
-    "readPalette3D",
-    "resurrect64",
-    "uvCoverage",
-    "writePng"
-  ],
-  "@automataframework/world-builder/plan": [
-    "Opening",
-    "Sector",
-    "SectorsPlan",
-    "sectors",
-    "sectorsKinds",
-    "sectorsSchema"
   ],
   "@automataframework/world-builder": [
     "Blueprint",
@@ -2518,6 +2491,29 @@
     "winding2D",
     "writePng"
   ],
+  "@automataframework/world-builder/kinds": [
+    "blueprint",
+    "sectorsKinds"
+  ],
+  "@automataframework/world-builder/pictures": [
+    "Palette3D",
+    "convertPicture",
+    "dilateGutter",
+    "figureTriangleLimit",
+    "nearestColour",
+    "readPalette3D",
+    "resurrect64",
+    "uvCoverage",
+    "writePng"
+  ],
+  "@automataframework/world-builder/plan": [
+    "Opening",
+    "Sector",
+    "SectorsPlan",
+    "sectors",
+    "sectorsKinds",
+    "sectorsSchema"
+  ],
   "@automataframework/worlds": [
     "Area",
     "BuiltWorld",
@@ -2582,7 +2578,12 @@
     "portalAction",
     "setPortal",
     "syncCapsuleFigure",
+    "syncRagdollFigure",
     "updateLandingFeel",
     "updateWorldPlay"
+  ],
+  "create-automata": [
+    "create",
+    "gameId"
   ]
 }

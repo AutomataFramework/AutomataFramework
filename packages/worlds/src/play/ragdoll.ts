@@ -1,6 +1,12 @@
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
-import { ragdollBones, readRagdoll3D, startRagdoll3D, stopRagdoll3D } from '@automataframework/physics'
+import {
+  type RagdollBone3D,
+  ragdollBones,
+  readRagdoll3D,
+  startRagdoll3D,
+  stopRagdoll3D,
+} from '@automataframework/physics'
 
 const vector = (values: number[], index: number) => ({
   x: values[index]!,
@@ -53,4 +59,31 @@ export function physicalLayer(simulation: core.Simulation, entity: core.Entity, 
     const pose = current.length ? current : readRagdoll3D(simulation, figure)
     scene.setPhysicalPose3D(core.hostOf(simulation.state), figure, pose)
   }
+}
+
+/**
+ * Starts a procedural ragdoll once and places the figure relative to its first bone each tick.
+ * @param simulation - Simulation that owns the figure and physics bodies.
+ * @param entity - Figure with a unique figure id.
+ * @param bones - Root first, followed by the linked bodies.
+ * @param pose - Initial world transforms of the bodies.
+ * @param offset - Figure origin in the root body's local space.
+ * @param push3D - Impulse applied only when starting the ragdoll.
+ */
+export function syncRagdollFigure(
+  simulation: core.Simulation,
+  entity: core.Entity,
+  bones: readonly RagdollBone3D[],
+  pose: readonly scene.BonePose3D[],
+  offset: core.Vector3D,
+  push3D?: core.Vector3D,
+): void {
+  const id = entity.get(scene.rig)!.figure
+  let [root] = readRagdoll3D(simulation, id)
+  if (!root) {
+    startRagdoll3D(simulation, id, bones, pose, push3D)
+    root = readRagdoll3D(simulation, id)[0]!
+  }
+  const { x, y, z } = scene.transform(scene.compose(root.position3D, root.rotation), offset)
+  scene.placeFigure(entity, { position3D: { x, y, z }, rotation3D: root.rotation })
 }

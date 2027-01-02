@@ -2,23 +2,31 @@
 
 ## One second in a sunlit alcove
 
-Sun enters through a glazed arch at left. The white sphere and Gaussian splat robot sit in shadow
-beside the sunlit terracotta. Look for the warm reflection on their left sides, blue sky at right
-and the soft edges of the window bars on the floor. The wall behind the figures shows how much
-sampling noise remains. These frames are provisional.
+Sun enters through a glazed arch at left. With four material bounces, the terracotta gives the
+whole white sphere a warm magenta cast. Its mean RGB shifts from (145, 156, 176) to (186, 130, 160)
+on native WebGPU. Blue skylight still catches the right edge.
+
+The window bars already cast soft shadows on the floor in the TypeScript frame. The transition
+widens modestly from about 4–5 pixels to 5–6 pixels in the Rust frame. The visual review measured
+a 43% drop in the 99th percentile of the edge gradient. These frames are provisional.
 
 | Renderer | Before · TypeScript | After · Rust | Changed pixels | Mean absolute RGB change | Black splat pixels before / after | Remaining buffers / textures |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | WebKit WebGPU | ![WebKit WebGPU before](m4b-2-frames/M4B.2j/webkit-webgpu-before-ts.png) | ![WebKit WebGPU after](m4b-2-frames/M4B.2j/webkit-webgpu-after-rust.png) | 214,502 | 15.4581 | 123 / 123 | 0 / 0 |
-| WebKit WebGL2 | ![WebKit WebGL2 before](m4b-2-frames/M4B.2j/webkit-webgl2-before-ts.png) | ![WebKit WebGL2 after](m4b-2-frames/M4B.2j/webkit-webgl2-after-rust.png) | 214,017 | 15.6095 | 0 / 0 | 0 / 0 |
+| WebKit WebGL2 | ![WebKit WebGL2 before](m4b-2-frames/M4B.2j/webkit-webgl2-before-ts.png) | ![WebKit WebGL2 after](m4b-2-frames/M4B.2j/webkit-webgl2-after-rust.png) | 214,017 | 15.7066 | 0 / 0 | 0 / 0 |
 | Chromium WebGPU | ![Chromium WebGPU before](m4b-2-frames/M4B.2j/chromium-webgpu-before-ts.png) | ![Chromium WebGPU after](m4b-2-frames/M4B.2j/chromium-webgpu-after-rust.png) | 214,505 | 15.4620 | 124 / 124 | 0 / 0 |
-| Chromium WebGL2 | ![Chromium WebGL2 before](m4b-2-frames/M4B.2j/chromium-webgl2-before-ts.png) | ![Chromium WebGL2 after](m4b-2-frames/M4B.2j/chromium-webgl2-after-rust.png) | 214,014 | 15.6065 | 0 / 0 | 0 / 0 |
+| Chromium WebGL2 | ![Chromium WebGL2 before](m4b-2-frames/M4B.2j/chromium-webgl2-before-ts.png) | ![Chromium WebGL2 after](m4b-2-frames/M4B.2j/chromium-webgl2-after-rust.png) | 214,014 | 15.7037 | 0 / 0 | 0 / 0 |
 
 WebKit WebGPU ran on the Apple M1 with `fallback: false`. Chromium WebGPU reported Google
 SwiftShader with `fallback: true`. The mean RGB change averages absolute channel differences across the
-640 × 360 display on a 0–255 scale. The black-pixel count includes every zero-RGB pixel in the
-robot mask. It stayed constant within each pair. No splat shader changed. A second capture
-reproduced all eight PNGs byte for byte.
+640 × 360 display on a 0–255 scale. The WebGPU robot outline keeps the same count of
+zero-RGB pixels, but their positions change. In WebKit 18 pixels switch between black and
+near-black blue, and in Chromium 20 do. Most switch by one blue level and the largest change
+is three levels. Neither WebGL2 pair has any zero-RGB pixels.
+
+The board preserves the blended RGB and sets alpha to 255 before hashing and encoding.
+This keeps the page background out of the glass. Each decoded PNG matches its recorded RGBA
+SHA-256. A second capture reproduced all eight PNGs byte for byte.
 
 | Native WebGPU mask | Pixels | Before mean RGB | After mean RGB |
 | --- | ---: | --- | --- |
@@ -41,17 +49,16 @@ The comparison changes sampling, reflectance, filtering and probe density togeth
 | Sun | Single direction | Sampled disc |
 | Filter | None | À trous |
 | Rays | 2,750,046 | 23,460,140 |
-| Median `report.seconds` | 0.990497 s | 1.030794 s |
-| Median `keepBake` | 1.034403 s | 1.067374 s |
-| Wall range | 1.021559–1.088941 s | 1.035843–1.229864 s |
+| Median `report.seconds` | 0.973683 s | 0.984015 s |
+| Median `keepBake` | 1.014095 s | 1.019137 s |
+| Wall range | 0.999935–1.065013 s | 1.017722–1.218417 s |
 
 The medians cover five interleaved pairs. Every replay matched its captured intermediate digest.
-The final browser run spent 1.058746 s in TypeScript and 1.043544 s in Rust before loading the
-results in the browsers. Browser startup and rendering are outside both timers.
+The wall times overlap. Browser startup and rendering are outside both timers.
 
 ## Same work at three worker counts
 
-Five interleaved rounds on macOS arm64 used an eight-core Apple M1, Node 24.19.0 and Rust 1.95.0
+Five interleaved rounds on macOS arm64 used an eight-core Apple M1, Node 24.22.3 and Rust 1.95.0
 in release mode. The closed 6 × 5 × 3.5 m room uses two area lights, 64 samples, seed 7,
 18 probes on a 2 m grid and two grey bounces. Each run traced 21,335,370 rays.
 The tracer column uses `report.seconds`, which includes reading the job and building the field.
@@ -60,10 +67,10 @@ readback and PNG encoding. Each speedup divides the TypeScript median by the cor
 
 | Baker | Workers | Tracer median (range), s | Tracer speedup | Wall median (range), s | Wall speedup |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| TypeScript | 1 | 4.979833 (4.798163–5.206112) | 1.00× | 5.017219 (4.834130–5.242340) | 1.00× |
-| Rust | 1 | 1.055285 (1.043593–1.087848) | 4.72× | 1.088317 (1.073728–1.118899) | 4.61× |
-| Rust | 4 | 0.281865 (0.280017–0.422031) | 17.67× | 0.311333 (0.309722–0.454741) | 16.12× |
-| Rust | 8 | 0.217842 (0.204938–0.243470) | 22.86× | 0.247311 (0.234592–0.274405) | 20.29× |
+| TypeScript | 1 | 4.782450 (4.744394–4.905636) | 1.00× | 4.820794 (4.782632–4.953394) | 1.00× |
+| Rust | 1 | 1.046015 (1.043084–1.053342) | 4.57× | 1.075795 (1.073171–1.083170) | 4.48× |
+| Rust | 4 | 0.282194 (0.277266–0.291509) | 16.95× | 0.312276 (0.307668–0.321678) | 15.44× |
+| Rust | 8 | 0.206726 (0.205073–0.223393) | 23.13× | 0.236421 (0.234609–0.252714) | 20.39× |
 
 Full rectangular outer panels can bound a ray with one slab intersection. This particularly
 benefits the closed room. The alcove also traverses a flat 12-bin surface-area hierarchy for

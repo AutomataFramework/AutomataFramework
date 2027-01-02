@@ -1222,7 +1222,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "d0e126738a66209c991e7306c480b8c6e73d31de58d552adcb179916b008f235"
+      "presented": "8bcab33acc48c4154dcac4e3679b35db0ed9174af752b5d519df211bc25ac678"
     },
     "webgl2-rust-baker-webkit-after-rust": {
       "status": "provisional",
@@ -1230,7 +1230,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "0c647d75ddde970a9fd17f0215c7e83f1b3ddeb8d069d7262048a5db94183c03"
+      "presented": "fc52e300f785fb14465096ba02b3f80323c714838c882ceee38ff90c02cadb6a"
     },
     "webgpu-rust-baker-chromium-before-ts": {
       "status": "provisional",
@@ -1254,7 +1254,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "952ad57173ae1567dd6e06f6f669a161d2738cd39ae0b84161e70501ab95b614"
+      "presented": "fb74deefb16c30d88c30c9a4cc06398b562ee97abd62ff032cc1be371d7d73b1"
     },
     "webgl2-rust-baker-chromium-after-rust": {
       "status": "provisional",
@@ -1262,7 +1262,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "b68795bc7ebb8a3159ac482f572a35692aab401d1f86a57e5bf9c04e69fb3840"
+      "presented": "3de0beb51d245d11896971d15f559e4d6fce2284df89fe8faac31ddf486dd0d9"
     }
   }
 }

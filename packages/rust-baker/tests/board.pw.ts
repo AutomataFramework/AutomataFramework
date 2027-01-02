@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { test, expect, chromium, webkit } from '@playwright/test'
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
@@ -5,6 +6,7 @@ import { join } from 'node:path'
 import { keepBake } from '@automataframework/world-builder'
 import { bundle } from '../../../tests/lib/bundle.ts'
 import { chromium3DLaunchOptions } from '../../../tests/lib/chromium-3d.ts'
+import { decodePng } from '../../art/src/lib/png.ts'
 import { createRustBaker } from '../src/index.ts'
 import { alcove, beforeSettings, afterSettings, materialBounce } from './alcove.ts'
 import type { Board } from './browser.ts'
@@ -67,9 +69,13 @@ for (const engine of ['webkit', 'chromium'] as const)
             [api, file, JSON.stringify(input.materials)] as const,
           )
           const stem = engine + '-' + api + '-' + file.split('.')[0]
-          writeFileSync(join(output, stem + '.png'), Buffer.from(png, 'base64'))
+          const image = Buffer.from(png, 'base64')
+          writeFileSync(join(output, stem + '.png'), image)
           writeFileSync(join(output, stem + '.json'), JSON.stringify(data, null, 2) + '\n')
           console.log(stem, data)
+          const { rgba } = decodePng(image)
+          expect(rgba.every((value, index) => index % 4 !== 3 || value === 255)).toBe(true)
+          expect(createHash('sha256').update(rgba).digest('hex')).toBe(data.presented)
           expect(data.api).toBe(api)
           expect(data.probes).toBe(file === 'before-ts.bin' ? 18 : 280)
           if (engine === 'webkit' && api === 'webgpu') expect(data.fallback).toBe(false)

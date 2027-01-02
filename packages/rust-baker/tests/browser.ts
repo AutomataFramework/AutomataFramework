@@ -69,6 +69,8 @@ async function board(api: Api, file: string, materials: Record<string, Material>
       graph.controls.resize(width, height)
       graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
       const bytes = await graph.readScreen()
+      // The offscreen glass pass leaves partial alpha on WebGL2. The display presents the blended RGB as opaque.
+      for (let alpha = 3; alpha < bytes.length; alpha += 4) bytes[alpha] = 255
       const labels = (await graph.read()).owner
       function region(id: number) {
         const sum = [0, 0, 0]

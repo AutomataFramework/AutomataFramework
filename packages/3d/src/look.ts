@@ -7,7 +7,6 @@ import type { Water } from './water/pond.ts'
 import type { ExposureArea } from './look-engine/quality/meter.ts'
 import { modern } from './look-engine/presets/presets.ts'
 import { definePreset, type LookDefinition, type ViewControls } from './look-definition/definition.ts'
-
 export { modern, vintage, vintageLowPixel, vintageHighPixel } from './look-engine/presets/presets.ts'
 export { lookFeatures, type LookFeatures } from './look-engine/features/features.ts'
 export { nativeGrid, pixelFilter, pixelSettings } from './pixel-grid/filter.ts'
@@ -104,7 +103,8 @@ export function createLook(preset: LookSettings = modern, options: LookOptions =
       physical: physicalOptions(settings),
       stages: await import('./look-engine/physical/nodes.ts'),
     })
-    const state = lookState({ ...(await (physical ? studio() : screen())), alternate: physical ? screen : studio })
+    const alternate = physical ? screen : studio
+    const state = lookState({ ...(await (physical ? studio() : screen())), alternate })
     ready?.({
       ...view,
       update: (changes) =>

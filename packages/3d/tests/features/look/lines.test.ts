@@ -59,6 +59,66 @@ test('the allocation covers both ends, rounds to even rows and never exceeds the
   expect(renderLines({}, settings, 4, 720, { lines: 360, milliseconds: 0 }, 25)).toBe(0)
 })
 
+test('invalid steps use pairs for allocation, rendering and time carried between frames', () => {
+  const previous = { lines: 360, milliseconds: 0 }
+  for (const step of [0, -1, 0.5, NaN, Infinity, -Infinity]) {
+    const scale = { lineScale: 1, lineDistance: { ...lineDistance, step, maxRate: 1 } }
+    expect(mostLines(look, scale, 359)).toBe(358)
+    expect(renderLines(look, scale, 10, 720, previous, 25)).toBe(360)
+    const held = lineClock(scale, previous, 360, 25)
+    expect(held.milliseconds).toBe(0)
+    expect(renderLines(look, scale, 10, 720, held, 50)).toBe(358)
+  }
+})
+
+test('invalid rates use two lines per tick, including the wait for a whole step', () => {
+  const previous = { lines: 360, milliseconds: 0 }
+  for (const maxRate of [-1, NaN, Infinity, -Infinity]) {
+    const scale = { lineScale: 1, lineDistance: { ...lineDistance, step: 4, maxRate } }
+    expect(renderLines(look, scale, 10, 720, previous, 24)).toBe(360)
+    const held = lineClock(scale, previous, 360, 25)
+    expect(held.milliseconds).toBe(0)
+    expect(renderLines(look, scale, 10, 720, held, 50)).toBe(356)
+  }
+})
+
+test('non-finite distances use the near scale and unusable grids disable scaling', () => {
+  const first = { lines: 0, milliseconds: 0 }
+  for (const value of [NaN, Infinity, -Infinity]) {
+    expect(renderLines(look, settings, value, 720, first, 0)).toBe(360)
+    expect(mostLines(look, settings, value)).toBe(0)
+    expect(renderLines(look, settings, 10, value, first, 0)).toBe(0)
+    expect(mostLines({ gridLines: value }, settings, 720)).toBe(0)
+    expect(renderLines({ gridLines: value }, settings, 10, 720, first, 0)).toBe(0)
+  }
+})
+
+test('a bad sample cannot poison the clock and a backward sample restarts the tick', () => {
+  const previous = { lines: 360, milliseconds: 100 }
+  for (const time of [NaN, Infinity, -Infinity]) {
+    expect(renderLines(look, settings, 10, 720, previous, time)).toBe(360)
+    expect(lineClock(settings, previous, 360, time)).toEqual(previous)
+  }
+  expect(renderLines(look, settings, 10, 720, previous, 63)).toBe(360)
+  const rewound = lineClock(settings, previous, 360, 63)
+  expect(rewound).toEqual({ lines: 360, milliseconds: 63 })
+  expect(renderLines(look, settings, 10, 720, rewound, 87)).toBe(360)
+  expect(renderLines(look, settings, 10, 720, rewound, 88)).toBe(358)
+})
+
+test('first and reset frames choose the target without waiting for a tick', () => {
+  const invalid = { lines: 0, milliseconds: NaN }
+  expect(lineClock(settings, invalid, 180, NaN)).toEqual({ lines: 180, milliseconds: 0 })
+  expect(lineClock(settings, invalid, 180, 17)).toEqual({ lines: 180, milliseconds: 17 })
+  const first = { lines: 0, milliseconds: 17 }
+  expect(renderLines(look, settings, 10, 720, first, 17)).toBe(180)
+  const previous = lineClock(settings, first, 180, 17)
+  expect(previous).toEqual({ lines: 180, milliseconds: 17 })
+  const reset = lineClock(settings, previous, 0, 42)
+  expect(reset).toEqual({ lines: 0, milliseconds: 42 })
+  expect(renderLines(look, settings, 2, 720, reset, 42)).toBe(360)
+})
+
 test('the schema bounds both scales, orders the distances and defaults every tier to one', () => {
   for (const level of Object.values(passes.parse({}))) expect(level.lineScale).toBe(1)
   for (const low of [

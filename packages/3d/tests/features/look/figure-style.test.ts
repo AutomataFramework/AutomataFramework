@@ -118,6 +118,48 @@ test('look files validate optional footprint and outline settings', () => {
   expect(look.schema.safeParse({ ...value, outline: { depthShare: 0, depthFloor: 0 } }).success).toBe(true)
 })
 
+test('cached disks follow features and inputs linked after the first draw', () => {
+  const features = ['RETRO']
+  let inputs: typeof splat.inputs = []
+  const base = {
+    ...splat,
+    features,
+    get inputs() {
+      return inputs
+    },
+  }
+  const styledSplat = () => figureStyle({ mesh, splat: base }, { ...vintage, splatFootprint: 'disk' }).splat
+  const disk = styledSplat()
+  expect(disk.features).toEqual(['RETRO', 'DISK_FOOTPRINT'])
+  expect(disk.inputs).toEqual([])
+  features.push('PHYSICAL')
+  inputs = [{ name: 'sky', type: 'cube' }]
+  expect(styledSplat()).toBe(disk)
+  expect(disk.features).toEqual(['RETRO', 'PHYSICAL', 'DISK_FOOTPRINT'])
+  expect(disk.inputs).toEqual(inputs)
+  expect(features).toEqual(['RETRO', 'PHYSICAL'])
+})
+
+test('a disk declares and selects its footprint once even when supplied by the caller', () => {
+  const features = ['SKINNED', 'DISK_FOOTPRINT']
+  const base: typeof splat = {
+    ...plainFigures.splat,
+    features,
+    build(context) {
+      expect(context.choice.features).toEqual(['SKINNED', 'DISK_FOOTPRINT'])
+      return plainFigures.splat.build(context)
+    },
+  }
+  const disk = figureStyle({ mesh, splat: base }, { ...vintage, splatFootprint: 'disk' }).splat
+  expect(disk.features).toEqual(['SKINNED', 'DISK_FOOTPRINT'])
+  offlineShader(disk, true, ['SKINNED'], 4, 'skinnedSplat')
+  offlineShader(disk, true, features, 4, 'skinnedSplat')
+  expect(features).toEqual(['SKINNED', 'DISK_FOOTPRINT'])
+  features.push('DISK_FOOTPRINT')
+  expect(disk.features).toEqual(['SKINNED', 'DISK_FOOTPRINT'])
+  offlineShader(disk, true, features, 4, 'skinnedSplat')
+})
+
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
 for (const webgl of [false, true]) {
   const compilePlain = (source: typeof splat) => offlineShader(source, webgl, ['SKINNED'], 4, 'skinnedSplat')

@@ -83,9 +83,9 @@ The Modern High Day front wall (owner 4) recovered at all three sizes. Maximum g
 
 | Viewport | Previous wall mean | New wall mean | Share of Off |
 | --- | ---: | ---: | ---: |
-| 1280 ? 720 | 14.27 | 81.75 | 86.43% |
-| 844 ? 390 | 12.83 | 77.20 | 84.42% |
-| 390 ? 844 | 13.56 | 84.39 | 86.80% |
+| 1280 × 720 | 14.27 | 81.75 | 86.43% |
+| 844 × 390 | 12.83 | 77.20 | 84.42% |
+| 390 × 844 | 13.56 | 84.39 | 86.80% |
 
 Of 52 views, 21 exceeded a tier ceiling. The counts were 0 CPU, 20 GPU, 0 GPU bytes, 9 full passes, 0 smaller passes and 18 compute groups.
 

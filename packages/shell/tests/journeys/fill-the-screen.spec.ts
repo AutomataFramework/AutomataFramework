@@ -4,6 +4,8 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
+import { firstPlaces } from '../../src/touch-layout/places.ts'
+import { keep } from '../lib/notice-page.ts'
 import {
   changeFile,
   expect,
@@ -17,6 +19,7 @@ import {
   screenIs,
   standInPopup,
   test,
+  sixButtons,
   withSixButtons,
 } from '../lib/fixture.ts'
 
@@ -443,13 +446,9 @@ async function fromCorners(page: Page, safe: Box): Promise<[number, number][]> {
   })
 }
 
-// Case 3 (criterion 10): six buttons on a phone sideways, the same phone with its notch, and a wide computer. Each
-// control's middle is the same number of px from its corner of the safe box on all three, to the pixel.
-test('10c case 3: the stick and six buttons sit the same px from their corners of the safe box on three screens', async ({
-  page,
-  served: game,
-}) => {
-  const copy = await withSixButtons(game.built)
+// The standard layout adapts the stick and Jump to the screen. A saved arc keeps all seven centres fixed.
+async function cornersOnThreeScreens(page: Page, built: string, layout: 'standard' | 'saved') {
+  const copy = await withSixButtons(built)
   try {
     const screens = [
       { viewport: { width: 640, height: 360 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } },
@@ -466,6 +465,8 @@ test('10c case 3: the stick and six buttons sit the same px from their corners o
       // oxlint-disable-next-line no-await-in-loop
       await notch(one, insets)
       // oxlint-disable-next-line no-await-in-loop
+      if (layout === 'saved') await keep(one, { touch: firstPlaces(sixButtons) })
+      // oxlint-disable-next-line no-await-in-loop
       await play(one, copy.url, '?touch')
       const safe = {
         left: insets.left,
@@ -478,21 +479,48 @@ test('10c case 3: the stick and six buttons sit the same px from their corners o
       // oxlint-disable-next-line no-await-in-loop
       await one.close()
     }
-    // The arc round the main button (the arc mockup).
-    expect(found[0]).toEqual([
-      [76, 76],
-      [62, 62],
-      [154, 62],
-      [127, 127],
-      [62, 154],
-      [202, 120],
-      [120, 202],
-    ])
-    expect(found[1]).toEqual(found[0])
-    expect(found[2]).toEqual(found[0])
+    return found
   } finally {
     await copy.close()
   }
+}
+
+test('the standard touch arc clears the notch and uses the wider screen padding on a computer', async ({
+  page,
+  served: game,
+}) => {
+  const [phone, notchedPhone, computer] = await cornersOnThreeScreens(page, game.built, 'standard')
+  const extras = [
+    [154, 62],
+    [127, 134],
+    [55, 154],
+    [202, 134],
+    [127, 206],
+  ]
+  expect(phone).toEqual([[48, 48], [36, 36], ...extras])
+  expect(notchedPhone).toEqual(phone)
+  expect(computer).toEqual([[66, 66], [44, 44], ...extras])
+})
+
+// Case 3 (criterion 10): six buttons on a phone sideways, the same phone with its notch, and a wide computer. Each
+// control's middle is the same number of px from its corner of the safe box on all three, to the pixel.
+test('10c case 3: the stick and six buttons sit the same px from their corners of the safe box on three screens', async ({
+  page,
+  served: game,
+}) => {
+  const found = await cornersOnThreeScreens(page, game.built, 'saved')
+  // The arc round the main button (the arc mockup).
+  expect(found[0]).toEqual([
+    [76, 76],
+    [62, 62],
+    [154, 62],
+    [127, 127],
+    [62, 154],
+    [202, 120],
+    [120, 202],
+  ])
+  expect(found[1]).toEqual(found[0])
+  expect(found[2]).toEqual(found[0])
 })
 
 const meets = (a: Box, b: Box): boolean =>

@@ -369,12 +369,16 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         builds.push({ ...base, sample: grid })
         if (base.source === family.mesh) {
           builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
-          for (const flags of [['GROW'], [], ['FRESNEL']])
-            builds.push({
+          for (const flags of [['GROW'], [], ['FRESNEL']]) {
+            const sample = [...mode, 'UNLIT', 'PASS_COLOUR', ...flags]
+            const pass: Module = {
               ...base,
-              sample: [...mode, 'UNLIT', 'PASS_COLOUR', ...flags],
+              sample,
               state: { blend: flags.includes('GROW') ? 'none' : 'add', depth: { test: true, write: false } },
-            })
+            }
+            builds.push(pass)
+            if (!retro) builds.push({ ...pass, sample: [...sample, 'HDR'] })
+          }
           const wind = [...mode, 'INSTANCES', 'WIND']
           builds.push({ ...base, sample: wind })
           if (retro)

@@ -1910,7 +1910,23 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "eead3ab1df9fc31a9746fc56a1db60840ce054738fdcf5771cad5eb7e99b02e7"
+      "presented": "fe70da3b65473796b39f0d833a6dfed7b98de20a2e6b4e3476ff9a3cea9a6e9b"
+    },
+    "webgl2-station-materials-rim": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9c36d1b807eb078ee5d7b94e639ebc095602f7774641a475043f9af0f8984702"
+    },
+    "webgpu-station-materials-rim": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "444cdecca7e59cde22e603dfd71ae6b6c8b663546b753fb0e6d3e5f2c02461ed"
     }
   }
 }

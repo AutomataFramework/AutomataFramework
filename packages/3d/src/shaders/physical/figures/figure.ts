@@ -175,7 +175,12 @@ export const buildPhysicalMesh: Pick<ShaderSource, 'features' | 'inputs' | 'buil
     const base = texel.rgb.mul(pigment)
     const result = figureResult(context, vertex, axis, base, false)
     if (context.choice.features.includes('PASS_COLOUR'))
-      result.colour = overlayColour(context, axis, () => eyeDirection(data.draw, vertex.point, data.orthographic))
+      result.colour = overlayColour(
+        context,
+        axis,
+        () => eyeDirection(data.draw, vertex.point, data.orthographic),
+        context.choice.features.includes('HDR') ? data.film.exposure : undefined,
+      )
     if (context.choice.features.includes('CARD')) {
       const fade = glancingFade(normal, eyeDirection(data.draw, vertex.vertexPoint, data.orthographic))
       return { position, colour: vec4(result.colour.rgb, result.colour.a.mul(texel.a).mul(fade)) }

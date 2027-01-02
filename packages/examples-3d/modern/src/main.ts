@@ -97,7 +97,8 @@ async function start() {
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
   const preview = new URLSearchParams(globalThis.location?.search)
   const station = preview.get('station') === 'materials'
-  const recipe = preview.get('recipe') === 'rim-highlight' ? 'rim-highlight' : 'outline-hull'
+  const selected = preview.get('recipe')
+  const recipe = selected === 'rim-highlight' || selected === 'off' ? 'rim-highlight' : 'outline-hull'
   let paint: (() => void) | undefined
   let painted = false
   const direct = preview.get('station') === 'one-engine'
@@ -301,7 +302,7 @@ async function start() {
           const id = 'watchman-figure' + (splat ? '-splat' : '')
           studio.drawFigure(renderer, id, simulation.query(scene.pose)[0]!, {
             owner: 60001,
-            ...(station && !splat && { material: recipe, instanceUniforms: { 1: 1 } }),
+            ...(station && !splat && { material: recipe, instanceUniforms: { 1: selected === 'off' ? 0 : 1 } }),
           })
         },
       ],

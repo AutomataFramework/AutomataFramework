@@ -1,0 +1,83 @@
+{
+  "format": 2,
+  "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "move",
+      "label": "move",
+      "kind": "stick",
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:left",
+        "dpad"
+      ],
+      "mouse": [
+        "scroll"
+      ]
+    },
+    {
+      "id": "walk",
+      "label": "walk",
+      "kind": "stick",
+      "keys": [
+        "KeyA",
+        "KeyD",
+        "KeyW",
+        "KeyS"
+      ],
+      "pad": [],
+      "touch": false
+    },
+    {
+      "id": "jump",
+      "label": "jump",
+      "kind": "button",
+      "keys": [
+        "Space",
+        "KeyK"
+      ],
+      "pad": [
+        "button:0"
+      ],
+      "mouse": [
+        "click:right"
+      ]
+    },
+    {
+      "id": "ring",
+      "label": "ring",
+      "kind": "button",
+      "keys": [
+        "KeyX",
+        "KeyJ"
+      ],
+      "pad": [
+        "button:2"
+      ],
+      "mouse": [
+        "click:left"
+      ]
+    },
+    {
+      "id": "select",
+      "label": "logbook",
+      "kind": "button",
+      "keys": [
+        "KeyI"
+      ],
+      "pad": [
+        "button:8"
+      ],
+      "touch": false
+    }
+  ],
+  "players": [],
+  "touchStick": "floating"
+}

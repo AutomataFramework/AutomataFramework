@@ -1,0 +1,248 @@
+{
+  "format": 1,
+  "id": "feel",
+  "uid": "uid://8779rj6o2j0jm",
+  "kind": "feel",
+  "entries": [
+    {
+      "id": "ring",
+      "event": "ring",
+      "sound": {
+        "id": "bell",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.02
+      },
+      "camera": {
+        "trauma": 0.34
+      },
+      "hitstopTicks": 4,
+      "haptics": {
+        "strength": 0.7,
+        "milliseconds": 70,
+        "phone": true
+      }
+    },
+    {
+      "id": "settle",
+      "event": "settle",
+      "sound": {
+        "id": "settle",
+        "gain": 0.5,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "camera": {
+        "trauma": 0.12
+      }
+    },
+    {
+      "id": "splash-big",
+      "event": "splash",
+      "fromStrength": 0.45,
+      "sound": {
+        "id": "splash",
+        "gain": 0.9,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "drops"
+    },
+    {
+      "id": "splash",
+      "event": "splash",
+      "sound": {
+        "id": "splash",
+        "gain": 0.45,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "drops"
+    },
+    {
+      "id": "leap",
+      "event": "leap",
+      "sound": {
+        "id": "leap",
+        "gain": 0.7,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "drops",
+      "haptics": {
+        "strength": 0.25,
+        "milliseconds": 18,
+        "phone": true
+      }
+    },
+    {
+      "id": "stroke",
+      "event": "stroke",
+      "sound": {
+        "id": "stroke",
+        "gain": 0.6,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "bubbles"
+    },
+    {
+      "id": "bounce",
+      "event": "bounce",
+      "sound": {
+        "id": "bounce",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "glints",
+      "camera": {
+        "trauma": 0.16
+      },
+      "hitstopTicks": 3,
+      "haptics": {
+        "strength": 0.5,
+        "milliseconds": 35,
+        "phone": true
+      }
+    },
+    {
+      "id": "sting",
+      "event": "sting",
+      "sound": {
+        "id": "sting",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "particles": "sparks",
+      "camera": {
+        "trauma": 0.4
+      },
+      "hitstopTicks": 6,
+      "flash": {
+        "strength": 0.25
+      },
+      "haptics": {
+        "strength": 0.8,
+        "milliseconds": 80,
+        "phone": true
+      }
+    },
+    {
+      "id": "pearl",
+      "event": "pearl",
+      "sound": {
+        "id": "pearl-sound",
+        "gain": 0.9,
+        "pitch": 1,
+        "pitchSpread": 0
+      },
+      "particles": "glints",
+      "haptics": {
+        "strength": 0.3,
+        "milliseconds": 20,
+        "phone": true
+      }
+    },
+    {
+      "id": "page",
+      "event": "page",
+      "sound": {
+        "id": "page-sound",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0
+      },
+      "particles": "glints",
+      "haptics": {
+        "strength": 0.3,
+        "milliseconds": 20,
+        "phone": true
+      }
+    },
+    {
+      "id": "lamp",
+      "event": "lamp",
+      "sound": {
+        "id": "lamp-sound",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0
+      },
+      "particles": "embers",
+      "haptics": {
+        "strength": 0.4,
+        "milliseconds": 40,
+        "phone": true
+      }
+    },
+    {
+      "id": "gate",
+      "event": "gate",
+      "sound": {
+        "id": "gate-sound",
+        "gain": 0.7,
+        "pitch": 1,
+        "pitchSpread": 0.04
+      },
+      "camera": {
+        "trauma": 0.08
+      }
+    },
+    {
+      "id": "exit",
+      "event": "exit",
+      "sound": {
+        "id": "exit-sound",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0
+      },
+      "particles": "embers"
+    },
+    {
+      "id": "home",
+      "event": "home",
+      "sound": {
+        "id": "home-sound",
+        "gain": 1,
+        "pitch": 1,
+        "pitchSpread": 0
+      },
+      "particles": "embers",
+      "camera": {
+        "trauma": 0.3
+      },
+      "hitstopTicks": 8,
+      "haptics": {
+        "strength": 0.9,
+        "milliseconds": 160,
+        "phone": true
+      }
+    },
+    {
+      "id": "jump",
+      "event": "jump",
+      "sound": {
+        "id": "jump",
+        "gain": 0.5,
+        "pitch": 1,
+        "pitchSpread": 0.05
+      },
+      "particles": "dust"
+    },
+    {
+      "id": "land",
+      "event": "land",
+      "fromStrength": 0.35,
+      "sound": {
+        "id": "land",
+        "gain": 0.5,
+        "pitch": 1,
+        "pitchSpread": 0.08
+      },
+      "particles": "dust"
+    }
+  ]
+}

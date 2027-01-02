@@ -1,0 +1,613 @@
+{
+  "format": 2,
+  "id": "tidebell",
+  "uid": "uid://7h8t2l5p72v98",
+  "name": "Tidebell",
+  "size": [240, 240],
+  "grows": "both",
+  "languages": [
+    "en"
+  ],
+  "start": "menu",
+  "extensions": [
+    "life",
+    "levels",
+    "goals",
+    "journal",
+    "tips",
+    "difficulty",
+    "stats"
+  ],
+  "content": [
+    {
+      "id": "coast",
+      "uid": "uid://24cthlp0k22sk",
+      "kind": "scene2D",
+      "path": "content/coast.json"
+    },
+    {
+      "id": "camera",
+      "uid": "uid://350k3dgf1g5p9",
+      "kind": "cameras2D",
+      "path": "config/camera.json"
+    },
+    {
+      "id": "map-harbour",
+      "uid": "uid://edupqmhmetkh8",
+      "kind": "tilemap2D",
+      "path": "levels/map-harbour.json"
+    },
+    {
+      "id": "harbour",
+      "uid": "uid://b3n9eqm981k9t",
+      "kind": "places",
+      "path": "levels/harbour.json"
+    },
+    {
+      "id": "map-crabs",
+      "uid": "uid://1cfflaolituag",
+      "kind": "tilemap2D",
+      "path": "levels/map-crabs.json"
+    },
+    {
+      "id": "crabs",
+      "uid": "uid://au9fklm2tkd2p",
+      "kind": "places",
+      "path": "levels/crabs.json"
+    },
+    {
+      "id": "map-cave",
+      "uid": "uid://dsc2p9as755vo",
+      "kind": "tilemap2D",
+      "path": "levels/map-cave.json"
+    },
+    {
+      "id": "cave",
+      "uid": "uid://73o4dvkln8jm3",
+      "kind": "places",
+      "path": "levels/cave.json"
+    },
+    {
+      "id": "map-reef",
+      "uid": "uid://74jqsr66f3vfb",
+      "kind": "tilemap2D",
+      "path": "levels/map-reef.json"
+    },
+    {
+      "id": "reef",
+      "uid": "uid://9av9mdomiuv54",
+      "kind": "places",
+      "path": "levels/reef.json"
+    },
+    {
+      "id": "map-storm",
+      "uid": "uid://cu5a11qk26fdm",
+      "kind": "tilemap2D",
+      "path": "levels/map-storm.json"
+    },
+    {
+      "id": "storm",
+      "uid": "uid://f3ish2hhthn9f",
+      "kind": "places",
+      "path": "levels/storm.json"
+    },
+    {
+      "id": "map-undertow",
+      "uid": "uid://1vdmu3i8k1afh",
+      "kind": "tilemap2D",
+      "path": "levels/map-undertow.json"
+    },
+    {
+      "id": "undertow",
+      "uid": "uid://7djnropsslgsq",
+      "kind": "places",
+      "path": "levels/undertow.json"
+    },
+    {
+      "id": "drops",
+      "uid": "uid://2f99759dns4so",
+      "kind": "emitter",
+      "path": "content/drops.json"
+    },
+    {
+      "id": "bubbles",
+      "uid": "uid://ecvcg9a39amrp",
+      "kind": "emitter",
+      "path": "content/bubbles.json"
+    },
+    {
+      "id": "glints",
+      "uid": "uid://ar0kg69jrvacv",
+      "kind": "emitter",
+      "path": "content/glints.json"
+    },
+    {
+      "id": "dust",
+      "uid": "uid://033sopo648qfe",
+      "kind": "emitter",
+      "path": "content/dust.json"
+    },
+    {
+      "id": "sparks",
+      "uid": "uid://8vsv53nfggqm8",
+      "kind": "emitter",
+      "path": "content/sparks.json"
+    },
+    {
+      "id": "embers",
+      "uid": "uid://759baloks05dq",
+      "kind": "emitter",
+      "path": "content/embers.json"
+    },
+    {
+      "id": "feel",
+      "uid": "uid://8779rj6o2j0jm",
+      "kind": "feel",
+      "path": "config/feel.json"
+    },
+    {
+      "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "theme",
+      "uid": "uid://9b6lq9rnue368",
+      "kind": "theme",
+      "path": "config/theme.json"
+    },
+    {
+      "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "sea-state",
+      "uid": "uid://fdquta3u6ue7c",
+      "kind": "difficulty",
+      "path": "content/sea-state.json"
+    },
+    {
+      "id": "course",
+      "uid": "uid://4mne22lbtnlql",
+      "kind": "goals",
+      "path": "content/course.json"
+    },
+    {
+      "id": "log",
+      "uid": "uid://29acu9lmolh6i",
+      "kind": "found",
+      "path": "content/log.json"
+    },
+    {
+      "id": "lessons",
+      "uid": "uid://5pq3ng250632p",
+      "kind": "tips",
+      "path": "content/lessons.json"
+    },
+    {
+      "id": "feats",
+      "uid": "uid://0c0ec19gt3c3a",
+      "kind": "stats",
+      "path": "content/feats.json"
+    },
+    {
+      "id": "guide",
+      "uid": "uid://2ejqdtckdnmce",
+      "kind": "select",
+      "path": "screens/guide.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://e343slpuo480t",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "sound",
+      "uid": "uid://4ocoo8chj9k7h",
+      "kind": "screen",
+      "path": "screens/sound.json"
+    },
+    {
+      "id": "access",
+      "uid": "uid://0b2cr2rvvk9us",
+      "kind": "screen",
+      "path": "screens/access.json"
+    },
+    {
+      "id": "colours",
+      "uid": "uid://1sebm2e1qc1h7",
+      "kind": "screen",
+      "path": "screens/colours.json"
+    },
+    {
+      "id": "controls-screen",
+      "uid": "uid://clb93qca1pfen",
+      "kind": "screen",
+      "path": "screens/controls-screen.json"
+    },
+    {
+      "id": "move-controls",
+      "uid": "uid://58npmqgetvsng",
+      "kind": "screen",
+      "path": "screens/move-controls.json"
+    },
+    {
+      "id": "win",
+      "uid": "uid://b4fr5ni42c1is",
+      "kind": "screen",
+      "path": "screens/win.json"
+    },
+    {
+      "id": "lose",
+      "uid": "uid://f8q72kumvlf8b",
+      "kind": "screen",
+      "path": "screens/lose.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "tiles-dawn",
+      "uid": "uid://fajfchfvddjgh",
+      "kind": "image",
+      "sha256": "8efe62460d23426966f15a6ef9f3423276112f3f5bfe8524bf429e406aedf4da",
+      "bytes": 3198,
+      "path": "images/tiles-dawn.png"
+    },
+    {
+      "id": "tiles-noon",
+      "uid": "uid://0qcha739b9mht",
+      "kind": "image",
+      "sha256": "9c74236df3a9c133a740782105463272f2becfed44f44e4651e15aecf740f5c0",
+      "bytes": 3251,
+      "path": "images/tiles-noon.png"
+    },
+    {
+      "id": "tiles-cave",
+      "uid": "uid://53cgti7lbg48a",
+      "kind": "image",
+      "sha256": "0afa6e6b8a54934cf442e562e990648e6b6751f8a2c107ba340364b5d7552ffa",
+      "bytes": 3238,
+      "path": "images/tiles-cave.png"
+    },
+    {
+      "id": "tiles-dusk",
+      "uid": "uid://8pog3hf1ougni",
+      "kind": "image",
+      "sha256": "928c927c2d5238f856bbcdd2718dbd62304464297b4318ed29ce1a8aff7d3e20",
+      "bytes": 3250,
+      "path": "images/tiles-dusk.png"
+    },
+    {
+      "id": "tiles-storm",
+      "uid": "uid://coi5gr0qv6oug",
+      "kind": "image",
+      "sha256": "6b19c3ef2fa2afa4c656503b408bf1d5f494e9d96e16bbddc9cdaeef531324c4",
+      "bytes": 3314,
+      "path": "images/tiles-storm.png"
+    },
+    {
+      "id": "tiles-night",
+      "uid": "uid://4t1pfffjs7sbn",
+      "kind": "image",
+      "sha256": "54c5c2c8a7a5145c2d681551899597da59baff2ef4b914a49989920554e411f6",
+      "bytes": 3264,
+      "path": "images/tiles-night.png"
+    },
+    {
+      "id": "keeper-sheet",
+      "uid": "uid://1l1tcs3sbtfkf",
+      "kind": "image",
+      "sha256": "249f6dea31573468d58f7347f839976907d7ee69a55e43466aa8a989d8cb2a4d",
+      "bytes": 553,
+      "path": "images/keeper-sheet.png"
+    },
+    {
+      "id": "crab-sheet",
+      "uid": "uid://5n4kjm0gosvpn",
+      "kind": "image",
+      "sha256": "9a31a3d49230258883c0ec6a2c336fdd39396033b880d67a8d4321268896cf3d",
+      "bytes": 294,
+      "path": "images/crab-sheet.png"
+    },
+    {
+      "id": "jelly-sheet",
+      "uid": "uid://550iulnmv3f9r",
+      "kind": "image",
+      "sha256": "254a945c4ec0960cdc7bd0da3ff5dd84a4c1ba10a0ab8667e6478f9f2105a0aa",
+      "bytes": 292,
+      "path": "images/jelly-sheet.png"
+    },
+    {
+      "id": "urchin-sheet",
+      "uid": "uid://20l4ql5immd3m",
+      "kind": "image",
+      "sha256": "fef043a5c7e07dbcf02ca504b9f610a5bb87f81fa18dc8b3bd4a20723e0ee420",
+      "bytes": 254,
+      "path": "images/urchin-sheet.png"
+    },
+    {
+      "id": "pearl-sheet",
+      "uid": "uid://d2tosmlnq41pr",
+      "kind": "image",
+      "sha256": "05a6e34ce49b8141e6f873bba90653d52c1bf940e6afdbe6e760e7ac6fd48570",
+      "bytes": 304,
+      "path": "images/pearl-sheet.png"
+    },
+    {
+      "id": "page-picture",
+      "uid": "uid://710ua05m43kjj",
+      "kind": "image",
+      "sha256": "9a9722799936ce049072bae407468b5ede8e88656b5c2ca560fb8f106a319817",
+      "bytes": 161,
+      "path": "images/page-picture.png"
+    },
+    {
+      "id": "lamp-sheet",
+      "uid": "uid://anjhjrc3se7aj",
+      "kind": "image",
+      "sha256": "67711a21f366d7c7339d9aa0ec087c18811d49bcd68de70796f9276fd2c671a6",
+      "bytes": 267,
+      "path": "images/lamp-sheet.png"
+    },
+    {
+      "id": "raft-picture",
+      "uid": "uid://5p8ntd9v7li67",
+      "kind": "image",
+      "sha256": "f51e13316106ffbfaf4ccd97922c28bed6bb92ccf752d851afe7ba8e7c3474fc",
+      "bytes": 171,
+      "path": "images/raft-picture.png"
+    },
+    {
+      "id": "gate-sheet",
+      "uid": "uid://3ri98jrjfhlo2",
+      "kind": "image",
+      "sha256": "8a092939ff512b83d577b3760e5a39f8d07367b1df5d1be0b724cb773d4060b0",
+      "bytes": 144,
+      "path": "images/gate-sheet.png"
+    },
+    {
+      "id": "door-sheet",
+      "uid": "uid://3f8kst4kg7q79",
+      "kind": "image",
+      "sha256": "de1df27e9c6b861a7ab58fc904fb15c84c20e9d13a530eed856891aabbe3c155",
+      "bytes": 1125,
+      "path": "images/door-sheet.png"
+    },
+    {
+      "id": "bell-sheet",
+      "uid": "uid://eim1d8csp267k",
+      "kind": "image",
+      "sha256": "da00dee0520447ca8fc54bbee3798f7ee75322c3e88669ea6e940a7c1890f9c6",
+      "bytes": 660,
+      "path": "images/bell-sheet.png"
+    },
+    {
+      "id": "glow",
+      "uid": "uid://54ku3elvtna4q",
+      "kind": "image",
+      "sha256": "3fbd343bb0bc63600bc4bede40af81eef7a298efc9e31fca48a60f401f6351cb",
+      "bytes": 1723,
+      "path": "images/glow.png"
+    },
+    {
+      "id": "ripple",
+      "uid": "uid://3tgtgcmbrtj85",
+      "kind": "image",
+      "sha256": "88ed29960d0248be792bdb9eaee3d1ac60c37f3970541be1392914f3f001bb16",
+      "bytes": 3691,
+      "path": "images/ripple.png"
+    },
+    {
+      "id": "cloud",
+      "uid": "uid://38gr9ladutbuc",
+      "kind": "image",
+      "sha256": "945713bf7910c6aa7afdf0cbe11534f4c4384eee07b0b85804f4eb330f3531ee",
+      "bytes": 252,
+      "path": "images/cloud.png"
+    },
+    {
+      "id": "hills",
+      "uid": "uid://2n2mpu1vna4ht",
+      "kind": "image",
+      "sha256": "9a6fa115a72408c550f6f5207b079962a7adee05f47fa4e9217acb2560281b7c",
+      "bytes": 703,
+      "path": "images/hills.png"
+    },
+    {
+      "id": "stack",
+      "uid": "uid://ejqp2eefu5n61",
+      "kind": "image",
+      "sha256": "a7f48ec4d725df5d219c430e79f6e3c01638f14e04eb5c9a87b31baf5981d6a2",
+      "bytes": 1537,
+      "path": "images/stack.png"
+    },
+    {
+      "id": "weed-sheet",
+      "uid": "uid://2rp01eoevh6s4",
+      "kind": "image",
+      "sha256": "b6abf06023487e31202add7342c75ea5f22d586181aa8ce661eebb22038e3e05",
+      "bytes": 202,
+      "path": "images/weed-sheet.png"
+    },
+    {
+      "id": "dark-edge",
+      "uid": "uid://1p0p3t9kqpf17",
+      "kind": "image",
+      "sha256": "f4356d3767aa1633257baf1d39730c7d5e2d283ff3cdd32e9909a3b253f78940",
+      "bytes": 410,
+      "path": "images/dark-edge.png"
+    },
+    {
+      "id": "mote",
+      "uid": "uid://fg90c8jat4r6o",
+      "kind": "image",
+      "sha256": "6482e05001ed43d027241c431ef8c6df62c6bab9612685dffb4afc00fc1ecfe3",
+      "bytes": 90,
+      "path": "images/mote.png"
+    },
+    {
+      "id": "music-day",
+      "uid": "uid://bpe7s8ur6aumr",
+      "kind": "sound",
+      "sha256": "24a85f10e11ef60ba6946e5fb2c3b00e22836d9a78c78127ab23c9f592324b30",
+      "bytes": 610660,
+      "path": "sounds/music-day.wav"
+    },
+    {
+      "id": "music-deep",
+      "uid": "uid://3fi7src1ivs71",
+      "kind": "sound",
+      "sha256": "2706dfd5ebdcae67e790a678eb392a006aedcbba82b288ffc2afdd4aa15509bf",
+      "bytes": 756044,
+      "path": "sounds/music-deep.wav"
+    },
+    {
+      "id": "bell",
+      "uid": "uid://1vbpm9c8rkcuc",
+      "kind": "sound",
+      "sha256": "60b700d5628f63deb79648513b1ac9d4e506878784f22bf79dc4ebeb305e4412",
+      "bytes": 97064,
+      "path": "sounds/bell.wav"
+    },
+    {
+      "id": "settle",
+      "uid": "uid://2oqp9hhjqqj6e",
+      "kind": "sound",
+      "sha256": "a3698a93914854186c9d38000f967933527a14430257e0e96ca421fe5764c5b2",
+      "bytes": 35324,
+      "path": "sounds/settle.wav"
+    },
+    {
+      "id": "splash",
+      "uid": "uid://2d1346qnv2i6q",
+      "kind": "sound",
+      "sha256": "e0486450b90c664921a5da0c82abf8491ec26cc77a14517bc25dc2bd24f0b69e",
+      "bytes": 22094,
+      "path": "sounds/splash.wav"
+    },
+    {
+      "id": "leap",
+      "uid": "uid://1k92ojp48ndtv",
+      "kind": "sound",
+      "sha256": "4cd17b0864c17926054b20ce188b0f4707181c057e012a5d19b26400e421032a",
+      "bytes": 15478,
+      "path": "sounds/leap.wav"
+    },
+    {
+      "id": "stroke",
+      "uid": "uid://8jo62duj36nnp",
+      "kind": "sound",
+      "sha256": "89cc1ab390db98b9a6ab1d7a68de677c51010b0b4e23b33c310c18151d14eac7",
+      "bytes": 13274,
+      "path": "sounds/stroke.wav"
+    },
+    {
+      "id": "bounce",
+      "uid": "uid://deoeighduerdp",
+      "kind": "sound",
+      "sha256": "3008e9089478af9b5080b1b42efc9a10936b21125507328352a67d4a89eabe58",
+      "bytes": 26504,
+      "path": "sounds/bounce.wav"
+    },
+    {
+      "id": "sting",
+      "uid": "uid://9nhcg94hb1hla",
+      "kind": "sound",
+      "sha256": "095d189f1429a94d952cd963c0d02d7ed3c09c61c1bb888e24235023a2381f45",
+      "bytes": 22094,
+      "path": "sounds/sting.wav"
+    },
+    {
+      "id": "pearl-sound",
+      "uid": "uid://1qh4dk6i7gmrd",
+      "kind": "sound",
+      "sha256": "4adee83bb7a3ed05e67974ba84da4849f975ae8756c5a2db4d457c2c3dd05e4c",
+      "bytes": 35324,
+      "path": "sounds/pearl-sound.wav"
+    },
+    {
+      "id": "page-sound",
+      "uid": "uid://70nk1b9sq16js",
+      "kind": "sound",
+      "sha256": "1514d191dc5b1c1ad7b21abe4230d787f2eed8c604de393711efbf21a4242c88",
+      "bytes": 61784,
+      "path": "sounds/page-sound.wav"
+    },
+    {
+      "id": "lamp-sound",
+      "uid": "uid://7htubh8v429rd",
+      "kind": "sound",
+      "sha256": "10422cb780e5f43a9bf7eb90ad3a7d1b3942cb79f357355b65723af928ead4c9",
+      "bytes": 61784,
+      "path": "sounds/lamp-sound.wav"
+    },
+    {
+      "id": "gate-sound",
+      "uid": "uid://2gjcoeeguo1g8",
+      "kind": "sound",
+      "sha256": "f51d82aaa1f8dc5b79d05a542261d676e215ddcaf6c4b5f24170411da913d039",
+      "bytes": 19890,
+      "path": "sounds/gate-sound.wav"
+    },
+    {
+      "id": "exit-sound",
+      "uid": "uid://3muqthqkdqsor",
+      "kind": "sound",
+      "sha256": "76b87c230a11b4c9b999ebe0f5615e29a886153f7e3dfbfe61d183849018351b",
+      "bytes": 70604,
+      "path": "sounds/exit-sound.wav"
+    },
+    {
+      "id": "home-sound",
+      "uid": "uid://2ufbml5ms41ps",
+      "kind": "sound",
+      "sha256": "df461557f08572391e930a7489be5a6b0c55da9ea102701c4d596f7c4f9ccca6",
+      "bytes": 149984,
+      "path": "sounds/home-sound.wav"
+    },
+    {
+      "id": "jump",
+      "uid": "uid://12ih0i4g94h6p",
+      "kind": "sound",
+      "sha256": "d70869391d6a3490ca4727c17244c7604b5b9b1c606402b5892f9f0681626f10",
+      "bytes": 8864,
+      "path": "sounds/jump.wav"
+    },
+    {
+      "id": "land",
+      "uid": "uid://3kmv6jpd1l2o0",
+      "kind": "sound",
+      "sha256": "6de05ff49fef8e549414f9e4adf969f1d737ba574b096dd0a4c5b2ce1253c9b0",
+      "bytes": 8864,
+      "path": "sounds/land.wav"
+    }
+  ]
+}

@@ -35,6 +35,7 @@ export function previewLink(log: string): string | null {
 
 // Table order breaks ties between examples. Package defaults apply only when no example matches.
 const routes = Object.entries({
+  'temp/tidebell/': '/tidebell/',
   'examples/budget/': '/budget/',
   'examples/yard/': '/yard/',
   'examples/dungeon/': '/dungeon/',
@@ -209,6 +210,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     ...(route === '/' ? [] : ['', headline(base)]),
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
+    `[Play Tidebell](${base}/tidebell/)`,
     '',
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
@@ -516,6 +518,21 @@ export async function buildSample(to: string, bake?: typeof import('../packages/
   })
 }
 
+export async function buildTidebell(to: string) {
+  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  const { makeAssets } = await import('../temp/tidebell/make-assets.ts')
+  const root = join(import.meta.dirname, '../temp/tidebell')
+  const packages = join(import.meta.dirname, '../packages')
+  await oneAtATime(join(root, 'node_modules/.automata-build-lock'), async () => {
+    makeAssets()
+    // The preview has no built packages, and the shared aliases leave these two entries out.
+    await buildGame(root, resolve(to), undefined, [
+      { find: '@automataframework/2d/light', replacement: join(packages, '2d/src/light/index.ts') },
+      { find: '@automataframework/physics/2d', replacement: join(packages, 'physics/src/2d.ts') },
+    ])
+  })
+}
+
 export async function loadBeaconBay() {
   const { sourceHook } = await import('./source-3d.ts')
   const hook = await sourceHook()
@@ -584,6 +601,7 @@ async function build(to: string): Promise<void> {
     cpSync(join(example, 'index.html'), join(to, route, 'index.html'))
   }
   await buildStarter(join(to, 'starter'))
+  await buildTidebell(join(to, 'tidebell'))
   await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
   await buildCapsule(join(to, 'capsule'))

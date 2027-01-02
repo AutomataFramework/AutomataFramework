@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "id": "feats",
+  "uid": "uid://0c0ec19gt3c3a",
+  "kind": "stats",
+  "counts": [
+    {
+      "id": "pearls",
+      "label": "pearls",
+      "shows": "game.pearls.length"
+    },
+    {
+      "id": "rings",
+      "label": "rings",
+      "shows": "game.rings"
+    },
+    {
+      "id": "falls",
+      "label": "falls",
+      "shows": "game.life.deaths"
+    }
+  ],
+  "achievements": [
+    {
+      "id": "all-pearls",
+      "name": "featAllPearls",
+      "says": "featAllPearlsSays"
+    },
+    {
+      "id": "all-pages",
+      "name": "featAllPages",
+      "says": "featAllPagesSays"
+    },
+    {
+      "id": "unbroken",
+      "name": "featUnbroken",
+      "says": "featUnbrokenSays"
+    },
+    {
+      "id": "swift",
+      "name": "featSwift",
+      "says": "featSwiftSays"
+    },
+    {
+      "id": "quiet",
+      "name": "featQuiet",
+      "says": "featQuietSays"
+    }
+  ]
+}

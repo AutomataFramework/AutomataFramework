@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "id": "coast",
+  "uid": "uid://24cthlp0k22sk",
+  "kind": "scene2D",
+  "planes": [
+    {
+      "id": "sky",
+      "parallax": 0,
+      "haze": 0,
+      "depth": -1,
+      "castsShadow": false,
+      "receivesLight": false
+    },
+    {
+      "id": "far",
+      "parallax": 0.18,
+      "haze": 0,
+      "depth": -0.82,
+      "castsShadow": false,
+      "receivesLight": false
+    },
+    {
+      "id": "near",
+      "parallax": 0.45,
+      "haze": 0,
+      "depth": -0.55,
+      "castsShadow": false,
+      "receivesLight": false
+    },
+    {
+      "id": "sea",
+      "parallax": 1,
+      "haze": 0,
+      "depth": 0,
+      "castsShadow": false,
+      "receivesLight": true
+    }
+  ],
+  "camera": "camera",
+  "objects": [
+    {
+      "id": "lookout",
+      "position2D": {
+        "x": 120,
+        "y": 120
+      }
+    }
+  ]
+}

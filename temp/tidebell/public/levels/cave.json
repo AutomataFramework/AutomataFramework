@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "cave",
+  "uid": "uid://73o4dvkln8jm3",
+  "kind": "places",
+  "doors": [
+    {
+      "id": "in",
+      "position2D": {
+        "x": 56,
+        "y": 277
+      },
+      "to": "crabs",
+      "arrive": "out"
+    },
+    {
+      "id": "out",
+      "position2D": {
+        "x": 888,
+        "y": 69
+      },
+      "to": "reef",
+      "arrive": "in"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "lamp-0",
+      "position2D": {
+        "x": 248,
+        "y": 85
+      }
+    }
+  ],
+  "signs": []
+}

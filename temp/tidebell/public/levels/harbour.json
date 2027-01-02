@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "harbour",
+  "uid": "uid://b3n9eqm981k9t",
+  "kind": "places",
+  "doors": [
+    {
+      "id": "out",
+      "position2D": {
+        "x": 792,
+        "y": 69
+      },
+      "to": "crabs",
+      "arrive": "in"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "lamp-0",
+      "position2D": {
+        "x": 424,
+        "y": 117
+      }
+    }
+  ],
+  "signs": []
+}

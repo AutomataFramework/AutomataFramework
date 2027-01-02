@@ -1,0 +1,39 @@
+{
+  "format": 2,
+  "id": "lose",
+  "uid": "uid://f8q72kumvlf8b",
+  "kind": "screen",
+  "title": "lampsOut",
+  "above": "gameName",
+  "items": [
+    {
+      "type": "text",
+      "id": "result",
+      "words": "result",
+      "shows": {
+        "pages": "game.pages",
+        "pearls": "game.pearls.length",
+        "rings": "game.rings"
+      }
+    },
+    {
+      "type": "button",
+      "id": "retry",
+      "label": "fromLamp",
+      "does": "retry",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "start-again",
+      "label": "startAgain",
+      "does": "new-game"
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
+  ]
+}

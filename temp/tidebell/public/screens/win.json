@@ -1,0 +1,33 @@
+{
+  "format": 2,
+  "id": "win",
+  "uid": "uid://b4fr5ni42c1is",
+  "kind": "screen",
+  "title": "bellRang",
+  "above": "gameName",
+  "items": [
+    {
+      "type": "text",
+      "id": "result",
+      "words": "result",
+      "shows": {
+        "pages": "game.pages",
+        "pearls": "game.pearls.length",
+        "rings": "game.rings"
+      }
+    },
+    {
+      "type": "button",
+      "id": "play-again",
+      "label": "playAgain",
+      "does": "new-game",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
+  ]
+}

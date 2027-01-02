@@ -1,6 +1,7 @@
 // What the shell's browser tests share: the built test game, served once for each worker, and a few ways to drive it.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { Action } from '@automataframework/core'
 import { type Locator, type Page, test as base, expect } from '@playwright/test'
 import { changeFile } from './change-file.ts'
 import { buildTestGame, copyOf, serve, setRoundSeconds } from './test-game.ts'
@@ -545,7 +546,7 @@ export const sixButtons = [
   { id: 'skill', label: 'skill', kind: 'button', keys: ['KeyE'], pad: ['button:3'] },
   { id: 'block', label: 'block', kind: 'button', keys: ['KeyR'], pad: ['button:4'] },
   { id: 'spellcasting', label: 'spellcasting', kind: 'button', keys: ['KeyF'], pad: ['button:5'] },
-]
+] satisfies Action[]
 
 /** A copy of the built test game with `sixButtons` in its controls file. */
 export async function withSixButtons(built: string): Promise<{ dir: string; url: string; close(): Promise<void> }> {

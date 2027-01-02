@@ -33,6 +33,11 @@ async function start(preview: URLSearchParams) {
   ).json()
   const hall = await (await readAsset('built/hall/world.json')).json()
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== hall.owners['terrace-2'])
+  // Offset the slate by half a course so a grout line does not double the floor shadow.
+  for (const { material, normals, uv } of meshes) {
+    if (material !== 'slate' || normals[1] !== 0) continue
+    for (let v = 1; v < uv.length; v += 2) uv[v] = uv[v]! - 0.18
+  }
   const station =
     route === 'world' ? await (await import('../../modern-stations/src/world.ts')).worldStation(hall) : undefined
   const camera = route === 'camera' ? cameraStation(preview) : undefined

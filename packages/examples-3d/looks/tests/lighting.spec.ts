@@ -8,10 +8,10 @@ type Pools = { strength: number }[]
 type Browser = typeof globalThis & {
   __automata: { state(): { game: { progress: number } } }
   __automata3D: {
-    camera: { yaw: number }
+    camera: { yaw: number; fades: Record<string, number> }
     stage: Stage3D & { setQuality?: Stage3D['quality']; contactPools?: Pools }
-    read(): Promise<Targets>
-    path?: { quality: number; phase: number }
+    read(when?: () => boolean): Promise<Targets>
+    path?: { quality: number }
     contactPools?: Pools
     points: { power: { physical: number } }[]
   }
@@ -210,12 +210,17 @@ for (const backend of ['webgl2', 'webgpu']) {
         expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.rendererName3D())).toBe(backend)
       }
       const quality = async (desired: 1 | 2 | 3) =>
-        page.evaluate((level) => {
-          const { stage, path } = (globalThis as Browser)['__automata3D']
+        page.evaluate(async (level) => {
+          const { stage, path, camera, read } = (globalThis as Browser)['__automata3D']
           if (path) path.quality = level
           stage.setQuality ??= stage.quality
           stage.quality = () => stage.setQuality!(level)
           stage.quality(level)
+          if (location.pathname.startsWith('/orbit/')) {
+            await read(() => camera.fades['gallery-0'] === 0 && Object.values(camera.fades).every((fade) => fade === 0))
+            // The touch strip can refit the stage during the fade and crop the angled wall joint.
+            stage.fit(640, 332)
+          }
           return stage.quality3D()
         }, desired)
       const levels = backend === 'webgl2' ? ([1] as const) : ([1, 2, 3] as const)
@@ -225,6 +230,13 @@ for (const backend of ['webgl2', 'webgpu']) {
         const [day] = await measure(page, [1])
         await tap('Sky')
         await tap('Sky')
+        await page.evaluate(async () => {
+          const { stage, read } = (globalThis as Browser)['__automata3D']
+          // Count only Night draws so the temporal resolve can replace the previous sky.
+          const draws = stage.quality3D() > 1 ? 32 : 1
+          let frames = 0
+          await read(() => stage.look3D().atmosphere === 'night' && ++frames >= draws)
+        })
         const [night] = await measure(page, [1])
         expect(night!.mean).toBeGreaterThanOrEqual(0.12)
         expect(night!.mean).toBeLessThan(day!.mean)
@@ -235,10 +247,16 @@ for (const backend of ['webgl2', 'webgpu']) {
         await open('modern')
         const level = backend === 'webgpu' ? 3 : 1
         expect(await quality(level)).toBe(level)
+        async function walkTo(progress: 0 | 1) {
+          await tap('Walk')
+          await page.waitForFunction(
+            (end) => (globalThis as Browser)['__automata'].state().game.progress === end,
+            progress,
+          )
+        }
         // The terrace wall and watchman in the opening Bay view.
         textured(await measure(page, [8, 60001]))
-        await tap('Walk')
-        await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
+        await walkTo(1)
         await tap('Mood')
         await tap('Mood')
         const [floor, wall, bulb, figure] = await measure(page, [1, 5, 2000, 60001], 'lamps')
@@ -247,12 +265,19 @@ for (const backend of ['webgl2', 'webgpu']) {
         expect(wall!.mean).toBeGreaterThan(0.015)
         expect(figure!.mean).toBeGreaterThan(0.065)
         expect(bulb!.clipped).toBeLessThan(0.05)
-        await page.evaluate(() => {
-          ;(globalThis as Browser)['__automata3D'].path!.phase = 0
-        })
         await tap('Mood')
         await tap('Mood')
         await tap('Mood')
+        const view = (station: string) =>
+          expect(page.getByRole('group', { name: 'View: ' + station, exact: true })).toBeVisible()
+        await view('2 · Weather')
+        await tap('Walk')
+        await view('Bay')
+        await walkTo(1)
+        await walkTo(0)
+        await view('Pool')
+        await tap('Walk')
+        await view('Box')
         // Shaded floor, vertical corner and sunlit wall base.
         const box = await measure(page, [2002, 9, 3], 'day', [
           [8, 3, 'y'],

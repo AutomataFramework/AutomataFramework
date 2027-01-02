@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getContext } from 'svelte'
+  import { innerWidth } from 'svelte/reactivity/window'
   import type { MarkerPlace } from './markers.ts'
   import type { Host } from '../host/host.ts'
   import type { Face as FaceShape } from './face.ts'
@@ -30,6 +31,7 @@
 
 <span
   class={['marker', lit && 'lit']}
+  style:scale={lit && touch ? Math.min(1, (innerWidth.current ?? 1440) / 1440) : null}
   style="left:{at.x}px;top:{at.y}px;width:{lit ? 22 : size}px;height:{lit ? 22 : size}px"
 >
   {#if !lit && !touch}<Ring share={held} {size} />{/if}

@@ -28,6 +28,7 @@ export async function checkBoard(
       stick: boxes('.touch .stick')[0],
       pads: boxes('.touch .pad'),
       markers: boxes('.marker'),
+      dot: boxes('.marker.lit')[0]!,
       hits: boxes('.marker-hit'),
       buttons: boxes('.action-hints .bar button:not([aria-hidden=true]):not(.more)'),
       holds: boxes('.hop'),
@@ -40,6 +41,9 @@ export async function checkBoard(
   })
   const { stage, time, stats, left, corners, stick, pads, markers, hits, buttons, holds, things } = layout
   expect([stage.width, stage.height]).toEqual([width, height])
+  const diameter = touch ? (22 * width) / 1440 : 22
+  expect(layout.dot.width).toBeCloseTo(diameter, 1)
+  expect(layout.dot.height).toBeCloseTo(diameter, 1)
   expect(left).toHaveLength(2)
   expect(corners).toHaveLength(3)
   expect(time.left).toBeGreaterThanOrEqual(stage.left)

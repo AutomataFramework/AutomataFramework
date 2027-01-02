@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 import type { RenderOwner } from '@automataframework/core/render'
 import type { Texture } from 'three/webgpu'
 import { baseColour, type Material } from '../materials/material.ts'
@@ -37,8 +38,7 @@ export function decalRows(
       const file = files?.[id] ?? materialLibrary.get(owner.programs)?.get(id)?.material ?? stockMaterial(id)
       // Three linear bytes fit exactly in the material word of an RGBA32F row.
       colour = 0
-      for (const channel of baseColour(file))
-        colour = colour * 256 + Math.round(Math.min(1, Math.max(0, channel)) * 255)
+      for (const channel of baseColour(file)) colour = colour * 256 + Math.round(clamp(channel, 0, 1) * 255)
       if (colours.size < pool.size) colours.set(id, colour)
     }
     const offset = index * 16

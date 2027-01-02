@@ -1,6 +1,5 @@
 import { cosine, sine, type Vector3D } from '@automataframework/core'
 import type { RenderOwner } from '@automataframework/core/render'
-import { Vector3 } from 'three/webgpu'
 import { attachment } from '../geometry/attachment.ts'
 
 /** A presentation-only mark. Reapply saved marks when loading a game. */
@@ -26,14 +25,13 @@ export function decalPool(size: number) {
   const start = new Float64Array(size),
     life = new Float64Array(size)
   const dirty = new Uint8Array(size)
-  const normal = new Vector3(),
-    right = new Vector3(),
-    up = new Vector3()
   let cursor = 0,
     count = 0
-  function axis(offset: number, vector: Vector3, point: Vector3D) {
-    vector.toArray(values, offset)
-    values[offset + 3] = -vector.dot(point)
+  function axis(offset: number, vx: number, vy: number, vz: number, point: Vector3D) {
+    values[offset] = vx
+    values[offset + 1] = vy
+    values[offset + 2] = vz
+    values[offset + 3] = -(vx * point.x + vy * point.y + vz * point.z)
   }
   return {
     values,
@@ -48,21 +46,47 @@ export function decalPool(size: number) {
     add(decal: Decal3D) {
       const { position3D, normal3D, turn, material } = decal
       if (!Number.isFinite(decal.size) || !Number.isFinite(turn) || !finite(position3D) || !finite(normal3D)) return
-      normal.copy(normal3D)
-      if (!(decal.size > 0 && normal.lengthSq() > 0 && (decal.life === undefined || decal.life > 0))) return
-      normal.normalize()
-      if (Math.abs(normal.y) < 0.99) right.set(0, 1, 0)
-      else right.set(0, 0, -1)
-      right.cross(normal).normalize()
-      up.crossVectors(normal, right)
-      const angle = (turn * Math.PI) / 180
-      right.multiplyScalar(cosine(angle)).addScaledVector(up, sine(angle)).normalize()
-      up.crossVectors(normal, right)
+      let nx = normal3D.x,
+        ny = normal3D.y,
+        nz = normal3D.z
+      const normalLengthSq = nx * nx + ny * ny + nz * nz
+      if (!(decal.size > 0 && normalLengthSq > 0 && (decal.life === undefined || decal.life > 0))) return
+      const normalInv = 1 / Math.sqrt(normalLengthSq)
+      nx *= normalInv
+      ny *= normalInv
+      nz *= normalInv
+      // Keep the zero products in the cross product to preserve signed zeros in the texture.
+      const referenceX = 0,
+        referenceY = Math.abs(ny) < 0.99 ? 1 : 0,
+        referenceZ = referenceY ? 0 : -1
+      let rx = referenceY * nz - referenceZ * ny,
+        ry = referenceZ * nx - referenceX * nz,
+        rz = referenceX * ny - referenceY * nx
+      const rightInv = 1 / (Math.sqrt(rx * rx + ry * ry + rz * rz) || 1)
+      rx *= rightInv
+      ry *= rightInv
+      rz *= rightInv
+      let ux = ny * rz - nz * ry,
+        uy = nz * rx - nx * rz,
+        uz = nx * ry - ny * rx
+      const angle = (turn * Math.PI) / 180,
+        c = cosine(angle),
+        s = sine(angle)
+      const tx = rx * c + ux * s,
+        ty = ry * c + uy * s,
+        tz = rz * c + uz * s
+      const turnInv = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1)
+      rx = tx * turnInv
+      ry = ty * turnInv
+      rz = tz * turnInv
+      ux = ny * rz - nz * ry
+      uy = nz * rx - nx * rz
+      uz = nx * ry - ny * rx
       const offset = cursor * 16,
         scale = 1 / decal.size
-      axis(offset, right.multiplyScalar(scale), position3D)
-      axis(offset + 4, up.multiplyScalar(scale), position3D)
-      axis(offset + 8, normal.multiplyScalar(scale), position3D)
+      axis(offset, rx * scale, ry * scale, rz * scale, position3D)
+      axis(offset + 4, ux * scale, uy * scale, uz * scale, position3D)
+      axis(offset + 8, nx * scale, ny * scale, nz * scale, position3D)
       materials[cursor] = material
       start[cursor] = NaN
       life[cursor] = (decal.life ?? Infinity) * 1000

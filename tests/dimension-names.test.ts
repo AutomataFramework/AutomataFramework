@@ -64,3 +64,12 @@ test('only the 3d entry keeps the spatial suffix on setClosedBoxes3D', () => {
     'setClosedBoxes3D should be setClosedBoxes',
   ])
 })
+
+test('only the 3d entry keeps the spatial suffix on Decal3D, addDecal3D and clearDecals3D', () => {
+  expect(problems({ [framework + '3d']: ['Decal3D', 'addDecal3D', 'clearDecals3D'] })).toEqual([])
+  expect(problems({ [framework + '3d/scene']: ['Decal3D', 'addDecal3D', 'clearDecals3D'] })).toEqual([
+    'Decal3D should be Decal',
+    'addDecal3D should be addDecal',
+    'clearDecals3D should be clearDecals',
+  ])
+})

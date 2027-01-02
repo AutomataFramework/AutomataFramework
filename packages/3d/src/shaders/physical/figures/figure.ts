@@ -1,6 +1,6 @@
 import { overlayColour } from '../../figure-surface/overlay.ts'
 import { windSway } from '../../surface/wind/wind.ts'
-import { growVertex } from '../../geometry/grow.ts'
+import { growVertex } from '../../shared/grow.ts'
 import { warp } from '../../geometry/grid.ts'
 import { modulate, paintedInput } from '../../shared/paint.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
@@ -15,7 +15,7 @@ import { panelOffset } from '../../shared/cloth.ts'
 import { attribute, float, length, mat3, normalize, varying, vec3, vec4 } from 'three/tsl'
 import type { UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
-import { boneRows, skinMatrix } from '../../shared/skin.ts'
+import { boneRows, priorPose, skinMatrix } from '../../shared/skin.ts'
 import type { Rows, Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
 import { eyeDirection } from '../../surface/brdf.ts'
@@ -62,12 +62,11 @@ export function pose(
   const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
   const rest = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
   let prior = rest
-  if (!moved && !box && choice.features.includes('HDR')) {
-    const previous = previousModel(draw)
-    const joints = skin('priorRows')
-    prior = growVertex(context, previous.mul(joints).mul(place), () =>
-      mat3(previous).inverse().transpose().mul(mat3(joints)).mul(attribute<'vec3'>('normal', 'vec3')),
-    )
+  const hdr = choice.features.includes('HDR')
+  const motion = choice.features.includes('SCREEN_VELOCITY')
+  if (!moved && !box && (hdr || motion)) {
+    const joints = hdr ? skin('priorRows') : matrix
+    prior = priorPose(context, previousModel(draw), joints, place, motion ? delta : undefined)
   }
   const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind, previous: prior })
   const view = projection(context, data)

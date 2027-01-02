@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { GpuInfo } from '../packages/core/src/render.ts'
 import { passes, qualityPresets } from '../packages/3d/src/appearance/passes.ts'
-import { passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
+import { selectLook3D } from '../packages/3d/src/stage/pipeline-select/select.ts'
+import { frameNotes, passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
 import { plainLook } from '../packages/3d/src/look-definition/definition.ts'
 import { createLook, modern, vintage, vintageHighPixel, vintageLowPixel } from '../packages/3d/src/look.ts'
 
@@ -17,6 +18,31 @@ const webgl2: GpuInfo = {
   limits: { ...webgpu.limits, storageBuffers: 0 },
   features: new Set(),
 }
+
+test('motion blur requires a floating-point velocity target and keeps the authored tier limit', () => {
+  const maximum = { low: 'off', medium: 'off', high: 'photo', ultra: 'always' } as const
+  for (const [tier, schema] of Object.entries(passes.unwrap().shape)) {
+    expect(schema.parse({}).motionBlur).toBe('off')
+    expect(schema.safeParse({ motionBlur: maximum[tier as keyof typeof maximum] }).success).toBe(true)
+  }
+  for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
+    const request = { ...qualityPresets.ultra, motionBlur: 'always' as const }
+    expect(look.fit(webgpu, request).passes.motionBlur).toBe('always')
+    const result = look.fit(webgl2, request)
+    expect(result.passes.motionBlur).toBe('off')
+    expect(result.lowered).toContainEqual(expect.objectContaining({ pass: 'motionBlur', from: 'always', to: 'off' }))
+  }
+})
+
+test('a second view reports its own motion reduction without changing the main view', () => {
+  const main = selectLook3D([createLook(modern)], new Map(), 'modern', undefined, webgpu)
+  main.setLook3D({ passes: { ...modern.passes, ultra: { ...modern.passes.ultra, motionBlur: 'always' } } })
+  main.frame('low', true)
+  const second = { ...main, ...main.forView(undefined, 'ultra', []) }
+  const notes = (view: typeof main) => frameNotes(view.look3D(), view, view.quality(), false, false).omitted
+  expect(notes(second).motionBlur?.reason).toMatch(/less motion/i)
+  expect(notes(main).motionBlur).toBeUndefined()
+})
 
 test('spot pictures need Medium and more than eight spare texture units', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
@@ -122,6 +148,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'motionBlur',
     'lightCookies',
     'globalLight',
     'gpuParticles',
@@ -171,6 +198,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'lightmapFilter',
     'specularAntiAliasing',
     'materialPasses',
+    'motionBlur',
     'reflections',
   ] as const)
     expect(traceTable[key], key).toEqual({ plain: 'unread', engine: 'read' })

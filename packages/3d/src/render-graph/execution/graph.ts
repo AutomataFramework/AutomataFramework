@@ -1,5 +1,6 @@
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { hasSprites } from '../../sprites/batch.ts'
+import { currentPicture } from '../geometry/read.ts'
 import { spriteView } from '../geometry/sprites.ts'
 import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
@@ -40,7 +41,7 @@ function picture(build: Build, name: string, previous = false) {
       })
     : undefined
   if (blank) release.push(() => blank.destroy())
-  const get = () => (previous ? (targets.previous(name) ?? blank!) : targets.get(name))
+  const get = () => (previous ? (targets.previous(name) ?? blank!) : currentPicture(build.owner, name))
   const node = texture(get().texture)
   // A current picture and its history must keep different bindings after a camera cut.
   Object.assign(node, { mergeable: false })

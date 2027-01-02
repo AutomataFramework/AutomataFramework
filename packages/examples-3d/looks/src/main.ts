@@ -27,7 +27,15 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function start() {
   const query = new URLSearchParams(location.search)
   const cameraSky = query.get('cameraSky')
-  const physical = query.get('exposure') === 'fixed' ? { aperture: 16, shutter: 1 / 250, sensitivity: 100 } : undefined
+  const motion = query.get('motionBlur')
+  const motionBlur = motion === 'photo' || motion === 'always' ? motion : undefined
+  const shutter = Number(query.get('shutter'))
+  const physical =
+    shutter >= 1 / 32000 && shutter <= 60
+      ? { aperture: 16, shutter, sensitivity: 100 }
+      : query.get('exposure') === 'fixed'
+        ? { aperture: 16, shutter: 1 / 250, sensitivity: 100 }
+        : undefined
   const engine = engineControls(query)
   const reflections = query.get('reflections')
   const recipes = ['outline-hull', 'outline-through-wall', 'hit-flash', 'rim-highlight', 'x-ray']
@@ -143,6 +151,7 @@ async function start() {
     const volumes = query.get('volumes') === '1'
     const culling = query.get('gpuCulling') === '1'
     if (
+      motionBlur ||
       spots ||
       recipe ||
       seams ||
@@ -156,6 +165,8 @@ async function start() {
     ) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
+        if (motionBlur && tier === 'ultra') level.motionBlur = motionBlur
+        if (motionBlur && tier === 'high') level.motionBlur = 'photo'
         if (shadows === 'static') level.staticSunShadow = true
         if (shadows === 'soft' && (tier === 'high' || tier === 'ultra')) level.softShadows = true
         if (shadows === 'capsule' && tier !== 'low') level.capsuleShadows = 8
@@ -369,6 +380,7 @@ async function start() {
         Object.assign(tools, { inspect })
         stage = view
         controls.connect(stage)
+        if (motionBlur) stage.looks?.setQuality(motionBlur === 'always' ? 'ultra' : 'high')
         select()
         if (query.get('textures') === 'palette') stage.setLook3D({ textures: 'palette' })
         stage.hudValues = status

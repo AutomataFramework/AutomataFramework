@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Camera motion blur
+
+- Set `motionBlur` to `photo` on High or Ultra for photo mode and cutscene shots, or to `always` on Ultra for gameplay too. A longer camera shutter increases blur. All presets default to `off`, and less motion disables the pass.
+
+<!-- Public API: 628cc235a21d75c8ccccd9c8deff94ee4e3ee257be32b44e24e2faa6ad2dc996 -->
+
 ### Baked reflection probes
 
 - Place a `reflectionProbe3D` in a room and rebuild its environment to capture local reflections. Choose `probes` from Medium quality or `screen` from High to keep local reflections on ray misses.

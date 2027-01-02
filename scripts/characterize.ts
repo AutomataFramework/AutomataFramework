@@ -11,7 +11,7 @@ const lightingUpgrades = (line: string) =>
   / \| (SPOT_CONES|LAMP_PICTURES|SOFT_SUN|CAPSULES|bone and contact occlusion|planar mirror) \| /.test(line)
 const overlay = (line: string) => line.includes(' | PASS_COLOUR | ')
 const surfaceDetail = (line: string) => / \| (PARALLAX|DETAIL_MAP|TRIPLANAR|BROKEN_TILING) \| /.test(line)
-const lens = (line: string) => / \| (chromatic aberration|lens flare|strong deband) \| /.test(line)
+const lens = (line: string) => / \| (chromatic aberration|lens flare|strong deband|motion-blur) \| /.test(line)
 const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
   / \| (SCREEN_ALBEDO|GLOBAL_PROBES|LOCAL_PROBES|SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(

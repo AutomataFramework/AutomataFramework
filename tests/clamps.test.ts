@@ -59,6 +59,11 @@ const notOne: { file: string; holds: string; why: string }[] = [
     holds: '170 + number * 60',
     why: "a player's place in pixels",
   },
+  {
+    file: 'packages/examples-3d/looks/src/main.ts',
+    holds: 'shutter <= 60',
+    why: 'longest camera shutter in seconds',
+  },
 ]
 
 type Kind = 'clamp' | 'step rate' | 'Math.hypot'

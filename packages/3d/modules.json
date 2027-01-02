@@ -133,6 +133,7 @@
   "reflections/pyramid",
   "reflections/screen",
   "render-graph/stages/atmosphere",
+  "lens/motion",
   "particles/compute",
   "particles",
   "light-volumes",

@@ -79,6 +79,7 @@ function domain(file: string) {
   if (part === 'sky' && (nested === 'clock' || nested === 'gradient')) return 'sky/' + nested
   if (
     part === 'look-engine' ||
+    part === 'lens' ||
     part === 'reflections' ||
     part === 'shadows' ||
     part === 'visibility' ||
@@ -194,6 +195,7 @@ const drawingParts = new Set([
   'visibility/cull',
   'visibility/indirect',
   'reflections/screen',
+  'lens/motion',
   'render-graph/stages/atmosphere',
   'render-graph/stages',
   'render-graph/shadows',
@@ -356,6 +358,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
                     'shadows/static',
                     'shadows/soft',
                     'shadows/capsule',
+                    'lens/motion',
                   ]
                 : []),
               'shaders',

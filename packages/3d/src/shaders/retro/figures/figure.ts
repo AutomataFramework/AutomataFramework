@@ -1,6 +1,6 @@
 import { overlayColour } from '../../figure-surface/overlay.ts'
 import { windSway } from '../../surface/wind/wind.ts'
-import { growVertex } from '../../geometry/grow.ts'
+import { growVertex } from '../../shared/grow.ts'
 import { pixelInput, warp } from '../../geometry/grid.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'
@@ -16,7 +16,7 @@ import { Discard, float, Fn, attribute, dot, mat3, mix, screenCoordinate, varyin
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
-import { boneRows, skinMatrix } from '../../shared/skin.ts'
+import { boneRows, skinMatrix, priorVertex, movingVertex } from '../../shared/skin.ts'
 import type { Settings } from '../../painted/light.ts'
 import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
 import { unitDirection, encodeRetro, filmOutputs } from '../light/light.ts'
@@ -28,7 +28,6 @@ export const figureInputs: readonly ShaderInput[] = [
   { name: 'cloth', type: 'texture' },
   { name: 'offsets', type: 'texture' },
 ] as const
-
 export function figureVertex(
   context: ShaderContext,
   splat: boolean,
@@ -55,7 +54,8 @@ export function figureVertex(
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(skin))
   const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
   const rest = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
-  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind })
+  const previous = box || moved ? rest : priorVertex(context, skin, place, delta, rest, draw)
+  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind, previous })
   return {
     data,
     box,
@@ -166,7 +166,7 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
       return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
     })()
-    const prior = context.choice.features.includes('WIND') ? varying(priorPoint) : world
+    const prior = movingVertex(context) ? varying(priorPoint) : world
     const outputs = { ...filmOutputs(context, data, world, axis, fragment, undefined, prior), ...box?.outputs }
     return { position, priorPoint, colour: fragment, albedo, outputs }
   },

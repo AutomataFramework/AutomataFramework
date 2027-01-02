@@ -1,6 +1,6 @@
 import { pictureInputs } from '../spots/layout.ts'
 import { packAlbedo } from './albedo.ts'
-import { growth } from '../geometry/grow.ts'
+import { growth } from '../shared/grow.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
 import { bayerThreshold } from '@automataframework/core/render'
@@ -42,6 +42,7 @@ function forward(name: Kind) {
     )
   }
   if (name === 'mesh') {
+    features.push('MOTION_MODEL')
     inputs.push(growth)
     features.push(growth.feature)
     features.push('DETAIL_MASK', 'WIND', 'PASS_COLOUR', 'FRESNEL')
@@ -130,7 +131,7 @@ function forward(name: Kind) {
         for (const matrix of ['currentView', 'priorView'])
           inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
       } else {
-        features.push('SCREEN_NORMAL')
+        features.push('SCREEN_NORMAL', 'SCREEN_VELOCITY')
         if (name === 'scene') features.push('BLEND_FADES')
         if (name !== 'rain' && name !== 'pond' && name !== 'decal') features.push('DITHER_FADES')
       }

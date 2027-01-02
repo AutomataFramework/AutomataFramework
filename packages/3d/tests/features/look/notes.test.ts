@@ -219,6 +219,7 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
       'capsuleShadows',
       'materialPasses',
       'fogVolumes',
+      'motionBlur',
       'reflections',
       'lightmapFilter',
       'specularAntiAliasing',

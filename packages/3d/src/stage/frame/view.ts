@@ -7,8 +7,7 @@ import { maskView } from '../../figure-draw/view-mask/index.ts'
 import { splatView } from './splats.ts'
 import { pickingView } from '../../picking/view.ts'
 import { prepareMaterials } from '../../material-draw/instances.ts'
-import { qualityPresets } from '../../appearance/passes.ts'
-import { passNotes3D } from '../../look/notes.ts'
+import { frameNotes } from '../../look/notes.ts'
 import type { PhotoSettings } from '../../cameras/photo/photo.ts'
 import { photoFilter } from '../../filters/photo.ts'
 import { enabledFilters } from '../../lens/filters/presentation.ts'
@@ -256,8 +255,7 @@ export function graphView(
       const traces = graph?.trace() ?? []
       if (!traces.length) return traces
       const look = { ...selection.look3D(), lighting: activeLighting() }
-      const defaults = qualityPresets[level]
-      const { unread, omitted } = passNotes3D(look, selection.passes(), defaults, takingPhoto, droppedPasses)
+      const { unread, omitted } = frameNotes(look, selection, level, takingPhoto, droppedPasses)
       const rows = [...traces]
       const { splatSorts = 0, splatOrderBytes = 0 } = splats ?? {}
       rows[0] = { ...rows[0]!, unread, splatSorts, splatOrderBytes }

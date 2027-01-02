@@ -1,3 +1,4 @@
+import { drawDecals } from '../../decals/draw.ts'
 import { bakedSkyColours } from '../../render-graph/surfaces/baked-sky.ts'
 import { lampBindings } from '../../physical/lights/area/bindings.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
@@ -82,7 +83,7 @@ export function physicalStages(
   const { width, height } = owner.targets
   const { cache, figure, surfaces: commands, probe, field } = assets ?? physicalAssets(owner, passes, settings, scene)
   const meshes = commands(!!volume)
-  const { hdr, shadowCascades } = passes
+  const { hdr, shadowCascades, antiAliasing, ambientOcclusion } = passes
   const lighting = lights3D(passes, settings)
   const extra = linearForward(passes)
   const { sky, scattering, refreshSky, destroy } = environmentSky(
@@ -99,7 +100,7 @@ export function physicalStages(
   const history = poseHistory3D()
   let previous: Float32Array | undefined
   let previousSurfaces = new Map<number, number>()
-  let currentSurfaces = passes.antiAliasing === 'temporal' ? new Map<number, number>() : undefined
+  let currentSurfaces = antiAliasing === 'temporal' ? new Map<number, number>() : undefined
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
@@ -166,16 +167,15 @@ export function physicalStages(
     },
   }
   const nodes = filmStages(owner, passes, view, library)
-  const accumulated =
-    passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
+  if (passes.decals) drawDecals(owner, nodes, scene, { film })
+  const accumulated = antiAliasing === 'temporal' ? 'resolved' : ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
   first.droppedLampPictures = lamps.dropped
   const { update: refresh, destroy: close } = first
   first.update = (frame) => {
-    const { draws } = frame
-    const eye = frame.camera.position3D
+    const { draws, camera: shot } = frame
     vertexLightRequested.delete(draws)
-    const { projection, data: values } = camera(draws.projection, eye, frame.camera.physical)
+    const { projection, data: values } = camera(draws.projection, shot.position3D, shot.physical)
     geometryGrid?.update(frame.width, frame.height)
     film.set(values)
     const look = current?.()
@@ -197,9 +197,9 @@ export function physicalStages(
       previousSurfaces.clear()
     }
     Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, linearSky))
-    const cascades = lighting.update(eye, refreshSky, orthographic ? frame.camera : undefined, width / height)
+    const cascades = lighting.update(shot.position3D, refreshSky, orthographic ? shot : undefined, width / height)
     if (passes.sunShadow === 'map') {
-      const matrix = sunMatrix3D(lighting.sun, frame.camera.target3D, settings.sun?.shadowRadius ?? 8)
+      const matrix = sunMatrix3D(lighting.sun, shot.target3D, settings.sun?.shadowRadius ?? 8)
       lighting.data.set(matrix, cascadeOffset(0))
       cascades[0] = depthView(matrix)
     }
@@ -227,7 +227,7 @@ export function physicalStages(
       }
       data.set(transform)
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
-      data.set([eye.x, eye.y, eye.z], drawView.x)
+      data.set([shot.position3D.x, shot.position3D.y, shot.position3D.z], drawView.x)
       data.set(previous ?? (geometryGrid?.snap ? projection : draws.projection), figureOffset.previousClip)
       if (!after && command.rows && (extra || passes.motionBlur !== 'off'))
         command.prior = remember(data, command.rows, command.batch?.geometry)
@@ -289,7 +289,7 @@ export function physicalStages(
     for (const group of draws.faded)
       for (const batch of group.draws) submit(figure(batch, draws, width, height, group.weight), undefined, false, true)
     if (draws.late)
-      for (const batch of orderedCards(draws.late, eye))
+      for (const batch of orderedCards(draws.late, shot.position3D))
         submit(figure(batch, draws, width, height, batch.opacity), undefined, true)
     cards.finish()
     pool.finish()

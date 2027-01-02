@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "id": "breeze",
+  "uid": "uid://9l3j6cg2biuqk",
+  "kind": "atmosphere3D",
+  "time": 0,
+  "sky": {
+    "top": [
+      0.34,
+      0.4,
+      0.5
+    ],
+    "horizon": [
+      0.44,
+      0.65,
+      0.98
+    ],
+    "ground": [
+      0.08,
+      0.065,
+      0.052
+    ]
+  },
+  "fog": {
+    "colour": [
+      0.58,
+      0.74,
+      0.96
+    ],
+    "density": 0,
+    "height": 0,
+    "falloff": 0.55
+  },
+  "rain": 0,
+  "wind": {
+    "direction": 15,
+    "speed": 8
+  },
+  "sun": {
+    "type": "sun",
+    "id": "sun",
+    "colour": "#fff4ea",
+    "direction3D": {
+      "x": -0.65,
+      "y": 1,
+      "z": -0.25
+    },
+    "lux": 95000,
+    "kelvin": 5900,
+    "ambient": 1
+  },
+  "meter": 100000,
+  "gains": {
+    "exterior": 0.08,
+    "interior": 0.45,
+    "emission": 0.42,
+    "bounce": 0.23,
+    "bloom": 0.12
+  },
+  "figureRim": 0,
+  "grade": {}
+}

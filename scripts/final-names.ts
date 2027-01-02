@@ -67,11 +67,14 @@ export function finalNames(api: Surface, globals: Set<string>) {
             ? 'Spatial part API (M4B.7d and M4B.7j)'
             : name === 'setClosedBoxes3D' && entries.get(name)!.every((entry) => entry === '@automataframework/3d')
               ? 'Spatial light volume API (M4B.7k)'
-              : globals.has(bare)
-                ? 'TypeScript global `' + bare + '`'
-                : entries.get(name)!.every((entry) => spatialJoints.get(entry)?.includes(name))
-                  ? 'Spatial joint API (M4B.7c)'
-                  : undefined
+              : ['Decal3D', 'addDecal3D', 'clearDecals3D'].includes(name) &&
+                  entries.get(name)!.every((entry) => entry === '@automataframework/3d')
+                ? 'Spatial decal API (M4B.4e)'
+                : globals.has(bare)
+                  ? 'TypeScript global `' + bare + '`'
+                  : entries.get(name)!.every((entry) => spatialJoints.get(entry)?.includes(name))
+                    ? 'Spatial joint API (M4B.7c)'
+                    : undefined
       return { name, target: reason ? name : bare, reason }
     })
 }

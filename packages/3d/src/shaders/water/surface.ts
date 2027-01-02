@@ -19,8 +19,8 @@ import {
   vec4,
 } from 'three/tsl'
 import { radiance } from '../shared/radiance.ts'
-import { decodeShoulder, shoulder } from '../encode/retro.ts'
-import { decodeDisplay, display } from '../encode/encode.ts'
+import { decodeDisplay, decodeShoulder, shoulder } from '../shared/curves.ts'
+import { display } from '../encode/encode.ts'
 import { gradeFilter, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Triple, Scalar } from '../shared/records.ts'
 import { filmInput, filmRows, imageAt, pictures, pixelAt, sizeOf } from '../shared/screen.ts'

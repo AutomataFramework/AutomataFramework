@@ -1,4 +1,4 @@
-import { vec2, vec3, vec4 } from 'three/tsl'
+import { vec2, vec4 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import type { ShaderContext } from '@automataframework/core/render'
 import type { Scalar, Triple } from '../shared/records.ts'
@@ -9,15 +9,6 @@ export function display(light: Triple, alpha: Scalar, transform: (light: Triple)
 }
 export function linear(light: Triple, alpha: Scalar) {
   return vec4(light, alpha)
-}
-
-// The screen path grades after refraction. Undo its neutral ACES curve and exposure before mixing light.
-export function decodeDisplay(colour: Triple, exposure: Scalar) {
-  const mapped = colour.mul(colour)
-  const a = vec3(2.51).sub(mapped.mul(2.43))
-  const b = mapped.mul(0.59).sub(0.03)
-  const root = b.mul(b).add(a.mul(mapped).mul(0.56)).sqrt()
-  return b.add(root).div(a.mul(2)).div(exposure.max(0.000001))
 }
 
 export function retroVelocity(context: ShaderContext, world: Triple, prior = world) {

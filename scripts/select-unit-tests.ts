@@ -97,6 +97,8 @@ export const noteReaders: Record<string, string> = {
   'docs/examples/instance-uniforms.md': 'packages/3d/tests/features/materials/instances.test.ts',
   'docs/superpowers/audits/m4a-0-frames/q2/': 'tests/scripts/characterization.test.ts',
   'docs/superpowers/audits/m4b-2-frames/M4B.2g/': 'tests/scripts/baked-sky.test.ts',
+  'docs/superpowers/audits/m4b-3-frames/M4B.3e-b/': 'tests/scripts/characterization.test.ts',
+  'docs/superpowers/audits/m4b-7-tracing.md': 'packages/3d/tests/skin-eyes.test.ts',
   'docs/superpowers/audits/u2a-frames/moved.md': 'tests/scripts/characterization.test.ts',
   'docs/superpowers/flaky/': 'tests/scripts/select-browser-tests.test.ts',
   'docs/superpowers/specs/2026-12-20-step-23-3d-reset-builders-and-modern-design.md':

@@ -142,7 +142,9 @@ const defaults = new Map([
 ])
 
 export function primaryRoute(changed: readonly string[], body = ''): string {
-  const override = /^\s*<!-- automata-preview-route: (\/(?:[a-z0-9-]+\/)?) -->\s*$/m.exec(body)?.[1]
+  const override = /^\s*<!-- automata-preview-route: (\/(?:[a-z0-9-]+\/(?:\?station=[a-z0-9-]+)?)?) -->\s*$/m.exec(
+    body,
+  )?.[1]
   if (override && override !== '/') return override
   const paths = changed.map((path) => path.replace(/^tests\/scripts\//, 'scripts/'))
   const match = routes.find(([prefix]) => paths.some((path) => path.startsWith(prefix)))
@@ -170,7 +172,7 @@ export function primaryRoute(changed: readonly string[], body = ''): string {
 /** The big link, the same words in the comment and at the top of the pull request. */
 export function headline(link: string, route = '/'): string {
   if (route !== '/')
-    return `**[Play the ${route.slice(1, -1)} example for this pull request](${link.replace(/\/$/, '')}${route})**`
+    return `**[Play the ${route.split('/')[1]} example for this pull request](${link.replace(/\/$/, '')}${route})**`
   return `**[Play the test game for this pull request](${link})**`
 }
 
@@ -455,6 +457,10 @@ async function buildStudio(
     await buildGame(source, resolve(to), undefined, build3DAliases)
     if (name === 'figure') writeFileSync(join(to, 'automata.json'), JSON.stringify(pair))
   })
+  if (name === 'modern') {
+    const { prepareGeometry } = await import('./geometry-station.ts')
+    prepareGeometry(join(to, 'geometry'))
+  }
   if (name === 'looks') {
     const { prepareProbeRoom } = await import('./environment-examples.ts')
     prepareProbeRoom(source, join(to, 'probe-room'))

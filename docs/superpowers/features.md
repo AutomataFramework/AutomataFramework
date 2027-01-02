@@ -412,6 +412,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | --- | --- | --- |
 | Blend vertex, height and slope layers in both looks, use mask maps in Modern, compare weathering and switch each physical lobe on mesh and splat figures | `packages/3d/tests/engine/layers-lobes-weathering-board.spec.ts` | "blends layers, weathers surfaces and lights mesh and splat finishes" |
 | Shift a texture with height, compare fine detail across renderers with anti-aliasing off, and break up repeated tiles on curved walls | `packages/3d/tests/engine/surface-detail-board.spec.ts` | "shifts, filters and projects surface textures" |
+| Project, fade and clear runtime marks, including on a distance-scaled Vintage grid | `packages/3d/tests/engine/decals-board.spec.ts` | "projects, fades and clears runtime decals" |
+| Compare the outline and Fresnel rim with the unmarked figure and inspect surface finishes and projected marks at Station 5 | `packages/3d/tests/engine/station-materials.spec.ts` | "shows the material station with linked passes and projected marks" |
 | Outline a mesh, show it behind a wall and flash one instance | `packages/3d/tests/engine/material-passes-board.spec.ts` | "draws a hull, occluded silhouette and shared flash" |
 | Compare five material recipes on a figure in front of and behind a wall | `packages/3d/tests/engine/material-recipes-board.spec.ts` | "draws five material recipes on both sides of a wall" |
 | Locate a broken material chain | `packages/tools/tests/features/check/material-passes.test.ts` | "three links fit, a fourth names every file and line" |
@@ -612,9 +614,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Move the sun across the gradient sky. Check its bright side with clouds off, layered and volumetric on WebGPU. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds keep the gradient sun on the same side in all three modes" |
 | U2f unified engine gate. Check the two-column trace table for shading-specific rules. | `tests/architecture/no-locked-feature.test.ts` | "only plain and engine select trace rules" |
 | U2f matrix guard. Build and destroy each shading and switch combination on both backends and check every input has a writer. | `tests/looks/matrix.test.ts` | "engine graph" |
+| Open /modern/?station=world, press Splat to compare surfaces and Walk to break the gate. | `packages/3d/tests/engine/phase8-skin-eyes-board.spec.ts` | "opens the world station and breaks the gate" |
 | Open /modern/?station=one-engine and switch presets at the One engine station. | `packages/examples-3d/modern/tests/modern.spec.ts` | "one engine opens directly with cross-preset switches" |
 | Compare lighting and post in /looks/?station=one-engine. | `packages/examples-3d/looks/tests/looks.spec.ts` | "one engine switches shading and post in the courtyard" |
 | Open /modern/?station=weather. Use Mood to select a layer and Splat to switch it. Walk returns to the bay. | `packages/examples-3d/modern/tests/modern.spec.ts` | "Station 2 switches the weather layers and returns to the bay" |
+| Open /modern/?station=geometry. Walk moves between the urns and the brass inlay. Mood selects detail and culling or grass. Splat switches the selection. | `packages/examples-3d/modern/tests/phase4-station4-board.spec.ts` | "Station 4 compares detail and culling on the same garden walk" |
 | Check that sheltered ground stays dry and free of snow in all three looks. Compare rain, wetness, crystals, spindrift and reduced motion. | `packages/3d/tests/engine/weather-snow-board.spec.ts` | "switches weather layers and freezes falling and drifting snow" |
 | Open /modern/?look=modern&sky=scattering&clouds=volume at High. Compare the layer and volume across viewport sizes. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds shade sunlight and reproject over resize" |
 | Open /modern/?sky=scattering at Medium or above and move the sun. | `packages/3d/tests/modern/sky.spec.ts` | "rebuilds the scattering sky only when the sun or air changes" |

@@ -8,6 +8,8 @@ export type LaterPasses = {
   motionBlur: 'off' | 'photo' | 'always'
   /** Maximum additional material draws per thing. */
   materialPasses: number
+  /** Maximum live surface marks. Vintage draws the newest sixteen. */
+  decals: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
   /** Use compute to cull rigid meshes and issue indirect draws. */
@@ -66,6 +68,7 @@ export const laterDefaults: LaterPasses = {
   softShadows: false,
   capsuleShadows: 0,
   materialPasses: 0,
+  decals: 0,
   views: 0,
   sky: 'gradient',
   fogVolumes: 0,
@@ -81,6 +84,7 @@ const capsuleLimits = { low: 0, medium: 8, high: 16, ultra: 32 }
 const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
 export const drawLimits = { low: 150, medium: 300, high: 600, ultra: 2000 } as const
+const decalLimits = { low: 16, medium: 64, high: 256, ultra: 1024 }
 const links = { low: 1, medium: 2, high: 3, ultra: 3 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
@@ -146,6 +150,7 @@ export function laterFields(tier: QualityLevel) {
       label: 'Additional material passes',
       unit: 'count',
     }),
+    decals: field(z.int().min(0).max(decalLimits[tier]).default(0), { label: 'Decals', unit: 'count' }),
     views: field(z.int().min(0).max(ceilings[tier]).default(laterDefaults.views), {
       label: 'Second views',
       unit: 'count',
@@ -204,6 +209,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   motionBlur: floatTargets,
   reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
+  decals: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
 }
 

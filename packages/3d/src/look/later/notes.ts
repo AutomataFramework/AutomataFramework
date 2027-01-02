@@ -19,6 +19,7 @@ const passNotes = {
   views: allLights,
   materialPasses: engineOnly,
   materialLobes: engineOnly,
+  decals: engineOnly,
   volumetricFog: {
     plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),
     engine: 'read',

@@ -1,3 +1,4 @@
+import { readRgba } from '../../packages/3d/src/bake/read.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { pack } from '../../packages/3d/src/bake-write/write.ts'
@@ -178,7 +179,17 @@ test('every M4B picture names its provisional status and recording unit', () => 
       )) {
         const label = file + '/' + group + '/' + name
         expectProvisional(picture, label)
-        expect(picture.unit, label).toMatch(/^M4B\.\d+[a-z]\d*$/)
+        if (file === 'frames-m4b-3.snap' && /^(webgpu|webgl2)-garden-/.test(name)) {
+          expect(picture.unit, label).toBe('M4B.3e-b')
+          const png = readFileSync('docs/superpowers/audits/m4b-3-frames/M4B.3e-b/' + name + '.png')
+          const { width, height, pixels } = readRgba(png)
+          expect(picture).toMatchObject({
+            renderer: name.split('-')[0],
+            width,
+            height,
+            presented: Bun.CryptoHasher.hash('sha256', pixels, 'hex'),
+          })
+        } else expect(picture.unit, label).toMatch(/^M4B\.\d+[a-z]\d*$/)
         if ('replaces' in picture) expect(picture.replaces, label).toMatch(/^[a-f0-9]{64}$/)
       }
     }

@@ -13,7 +13,9 @@
         "Box",
         "Monitor",
         "oneEngine",
-        "weather"
+        "weather",
+        "world",
+        "geometry"
       ],
       "shows": "game.station",
       "label": "station",
@@ -89,7 +91,9 @@
         "option_buildup",
         "option_crystals",
         "option_spindrift",
-        "option_sheets"
+        "option_sheets",
+        "option_geometry",
+        "option_grass"
       ],
       "shows": "stage.option",
       "label": "mood",

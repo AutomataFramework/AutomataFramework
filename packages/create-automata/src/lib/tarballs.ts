@@ -6,7 +6,13 @@ export type BridgeManifest = { commit: string; packages: Record<string, string> 
 
 export function tarballs(directory: string) {
   const manifest: BridgeManifest = JSON.parse(readFileSync(join(directory, 'manifest.json'), 'utf8'))
-  if (!/^[a-f0-9]{40}$/.test(manifest.commit) || !manifest.packages['@automataframework/core'])
+  if (
+    !/^[a-f0-9]{40}$/.test(manifest?.commit) ||
+    !manifest.packages ||
+    typeof manifest.packages !== 'object' ||
+    Array.isArray(manifest.packages) ||
+    Object.keys(manifest.packages).length === 0
+  )
     throw Error('Expected a bridge manifest.')
   const files = new Map<string, string>()
   for (const [name, digest] of Object.entries(manifest.packages)) {

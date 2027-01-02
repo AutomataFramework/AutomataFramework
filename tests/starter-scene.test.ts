@@ -297,9 +297,9 @@ test('the Style button of the 3D starter does nothing to a game that plays witho
 })
 
 /** Stands in for the screen of module3D, which needs a GPU. */
-function screen(name: string): Module {
+function screen(name: string, names: readonly string[]): Module {
   let look = name
-  const looks = { current: () => look, choose: (next: string) => void (look = next) }
+  const looks = { names: () => names, current: () => look, choose: (next: string) => void (look = next) }
   return {
     name: 'screen',
     build: (engine) => void engine.shared(render),
@@ -307,8 +307,8 @@ function screen(name: string): Module {
   }
 }
 
-async function openScreen(name: string) {
-  const source = defineGame({ modules: [screen(name), styleButton] })
+async function openScreen(name: string, names: readonly string[]) {
+  const source = defineGame({ modules: [screen(name, names), styleButton] })
   const { plan, content } = await engineFor(source).build({ content: null })
   const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
   const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
@@ -326,8 +326,8 @@ async function openScreen(name: string) {
 }
 
 test('each screen of the 3D starter names and switches its own look', async () => {
-  const plain = await openScreen('plain')
-  const vintage = await openScreen('vintage')
+  const plain = await openScreen('plain', ['modern', 'plain'])
+  const vintage = await openScreen('vintage', ['modern', 'vintage'])
   try {
     expect([plain.look(), vintage.look()]).toEqual([{ look: 'plain' }, { look: 'vintage' }])
     vintage.press()
@@ -335,6 +335,8 @@ test('each screen of the 3D starter names and switches its own look', async () =
     vintage.press()
     plain.press()
     expect([plain.look(), vintage.look()]).toEqual([{ look: 'modern' }, { look: 'vintage' }])
+    plain.press()
+    expect([plain.look(), vintage.look()]).toEqual([{ look: 'plain' }, { look: 'vintage' }])
   } finally {
     plain.close()
     vintage.close()

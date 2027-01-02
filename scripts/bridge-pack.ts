@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -10,7 +11,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { join, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { BridgeManifest } from '../packages/create-automata/src/lib/tarballs.ts'
 import { pack, publishable, tarballProblems } from './publish-preview.ts'
 
@@ -47,11 +48,25 @@ function prepare(archive: string, files: string[], directory: string) {
   }
 }
 
-export function bridgePack(output: string) {
-  mkdirSync(output, { recursive: true })
-  const directory = realpathSync(output)
-  if (directory === root || directory.startsWith(root + sep) || readdirSync(directory).length)
+function outputDirectory(output: string) {
+  const target = resolve(output)
+  let ancestor = target
+  while (!existsSync(ancestor)) {
+    const parent = dirname(ancestor)
+    if (parent === ancestor) throw Error('Cannot resolve the output folder.')
+    ancestor = parent
+  }
+  const directory = resolve(realpathSync(ancestor), relative(ancestor, target))
+  const path = relative(root, directory)
+  if (!isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep))
     throw Error('Choose an empty folder outside the repository.')
+  mkdirSync(directory, { recursive: true })
+  if (readdirSync(directory).length) throw Error('Choose an empty folder outside the repository.')
+  return directory
+}
+
+export function bridgePack(output: string) {
+  const directory = outputDirectory(output)
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
   const manifest: BridgeManifest = { commit, packages: {} }
   const sums = []

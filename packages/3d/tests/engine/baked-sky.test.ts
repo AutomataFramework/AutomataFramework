@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import example from '../../../../docs/examples/sectors3D.json' with { type: 'json' }
 import { buildSurfaces, compileSectors, type SectorsPlan } from '../../../world-builder/src/index.ts'
 import { readBuiltScene } from '../../src/built-scene/read.ts'
-import { bakedSkyColours, bakedSkySource, usesBakedSky } from '../../src/look-engine/baked-light/sky.ts'
+import { bakedSkyColours, bakedSkySource, usesBakedSky } from '../../src/render-graph/surfaces/baked-sky.ts'
 import { atmospherePresets } from '../../src/look/appearance-settings.ts'
 import { blendAtmosphere } from '../../src/appearance/weather.ts'
 import { slab3D } from '../vintage/hall.ts'

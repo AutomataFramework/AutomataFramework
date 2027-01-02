@@ -1,4 +1,4 @@
-import { bakedSkyColours } from '../baked-light/sky.ts'
+import { bakedSkyColours } from '../../render-graph/surfaces/baked-sky.ts'
 import { lampBindings } from '../../physical/lights/area/bindings.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'

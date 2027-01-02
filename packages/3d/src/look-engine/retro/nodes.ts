@@ -1,4 +1,4 @@
-import { usesBakedSky } from '../baked-light/sky.ts'
+import { usesBakedSky } from '../../render-graph/surfaces/baked-sky.ts'
 import { modelHistory } from '../../lens/motion/models.ts'
 import { spotPictures } from '../../light/spots/pictures.ts'
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'

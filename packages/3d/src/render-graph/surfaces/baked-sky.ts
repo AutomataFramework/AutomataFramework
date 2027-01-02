@@ -1,7 +1,7 @@
 import type { Atmosphere } from '../../appearance/types.ts'
 import { measuredSky } from '../../built-scene/sky.ts'
 import type { BuiltMesh } from '../../built-scene/types.ts'
-import type { Surface } from '../../render-graph/surfaces/cache.ts'
+import type { Surface } from './cache.ts'
 
 export type BakedSky = 'field' | 'atlas' | false
 

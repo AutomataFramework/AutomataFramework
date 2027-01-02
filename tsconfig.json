@@ -42,6 +42,7 @@
   "include": ["scripts", "tests", "packages", "examples"],
   "exclude": [
     "tests/consumers/*/game.ts",
+    "tests/fixtures/external-bridge",
     "tests/fixtures/external-extension",
     "packages/create-automata/template",
     "packages/create-automata/template-3d/vite.config.ts",

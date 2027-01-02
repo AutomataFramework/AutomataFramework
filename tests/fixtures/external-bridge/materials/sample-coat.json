@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "kind": "material3D",
+  "colour": "#ffffff",
+  "roughness": 0.7,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {
+    "colour": "sample-atlas"
+  },
+  "shading": "unlit",
+  "id": "sample-coat",
+  "uid": "uid://58ku77vheds6i",
+  "nextPass": "sample-outline"
+}

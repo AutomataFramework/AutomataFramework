@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "kind": "material3D",
+  "colour": "#160c32",
+  "roughness": 0.7,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {
+    "colour": "sample-atlas"
+  },
+  "shading": "unlit",
+  "id": "sample-outline",
+  "uid": "uid://2r4nmt1uug4qt",
+  "grow": 0.08,
+  "faces": "back",
+  "overlay": {
+    "blend": "none"
+  }
+}

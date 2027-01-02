@@ -11,6 +11,21 @@
       ],
       "project": ["scripts/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
     },
+    "tests/fixtures/external-bridge": {
+      "entry": ["*.ts"],
+      "project": ["*.ts"],
+      "ignoreDependencies": [
+        "@automataframework/shell",
+        "@automataframework/physics",
+        "@automataframework/2d",
+        "@automataframework/art",
+        "@automataframework/world-builder",
+        "@automataframework/base-figures",
+        "@automataframework/extensions",
+        "vite",
+        "zod"
+      ]
+    },
     "tests/fixtures/external-extension": {
       "entry": ["*.ts"],
       "project": ["*.ts"],

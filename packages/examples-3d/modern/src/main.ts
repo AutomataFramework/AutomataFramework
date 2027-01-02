@@ -307,7 +307,7 @@ async function start() {
   const ready = (value: looks.LookControls) => (controls.modern = value)
   const timing = (ms: number) => (path.ms = ms)
   const gallery = looks.createLook(looks.modern, {
-    scene: { meshes },
+    scene: { meshes, ...(station && { shards: station.shards }) },
     ...(solar && { sun: solar.sun }),
     ready,
     lightField,
@@ -322,7 +322,7 @@ async function start() {
     modules: [
       ...(game.modules ?? []),
       studio.module3D({
-        scene: 'stage',
+        scene: station ? 'world-station' : 'stage',
         looks: [vintage, gallery, studio.plainLook()],
         beforeDraw3D: () => monitor?.draw(),
       }),

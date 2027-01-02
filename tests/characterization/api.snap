@@ -2574,6 +2574,7 @@
     "portalAction",
     "setPortal",
     "syncCapsuleFigure",
+    "syncRagdollFigure",
     "updateLandingFeel",
     "updateWorldPlay"
   ]

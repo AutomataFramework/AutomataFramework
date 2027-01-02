@@ -21,11 +21,7 @@
     "most": 3
   },
   "spread": 75,
-  "direction": [
-    0,
-    1,
-    0
-  ],
+  "direction": [0, 1, 0],
   "gravity": -8,
   "colours": [
     "#ffb449",

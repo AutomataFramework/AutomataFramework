@@ -2,6 +2,7 @@ import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as draw from '@automataframework/3d'
 import * as physics from '@automataframework/physics'
+import { syncRagdollFigure } from '@automataframework/worlds/play'
 import * as worlds from '@automataframework/worlds'
 import { readAsset } from '@automataframework/shell'
 
@@ -24,6 +25,8 @@ function initial() {
 type State = ReturnType<typeof initial>
 
 export async function worldStation(hall: unknown) {
+  const bytes = await (await readAsset('content/gate.bin')).arrayBuffer()
+  const shards = new Map([['gate', scene.decodeShards(new Uint8Array(bytes))]])
   const world = worlds.readBuiltWorld(hall, await (await readAsset('built/hall/colliders.json')).json())
   const tile = { vertices: [2, 0, 0, 2, 0, 3, 7, 0, 3, 7, 0, 0], polys: [{ vertices: [0, 1, 2, 3] }] }
   const route = worlds.readNavigation({ format: 1, mesh: { tiles: { hall: tile } } }, [])
@@ -52,12 +55,19 @@ export async function worldStation(hall: unknown) {
     if (!state.broken && core.wasPressed(simulation, 'walk')) {
       worlds.breakPiece3D(simulation, 'gate')
       worlds.detachPart3D(simulation, 'sentinel', 'strap')
+      state.broken = true
+    }
+    if (simulation.state.tick % 90 === 1 || core.wasPressed(simulation, 'walk')) {
+      core.playSound(simulation, 'impact', { position3D: at(4.5, 0.95, -0.22) })
+      simulation.trigger(core.Events.hit, { position3D: at(3.79, 0.7, 0.18) })
+    }
+    if (state.broken) {
       const legs = { shape: 'capsule' as const, radius: 0.19, height: 1.18, position3D: at(0, -0.32, 0) }
       const chest = { shape: 'capsule' as const, radius: 0.21, height: 0.7, position3D: at(0, 0.05, 0) }
       const rotation = { ...still, w: 1 }
-      physics.startRagdoll3D(
+      syncRagdollFigure(
         simulation,
-        'sentinel',
+        actor,
         [
           { bone: 'hips', shape: legs, mass: 2 },
           { bone: 'spineUpper', parent: 'hips', shape: chest, mass: 1 },
@@ -67,18 +77,9 @@ export async function worldStation(hall: unknown) {
           position3D: core.add3D(position3D, at(0, 0.91 + index * 0.48, 0)),
           rotation,
         })),
+        at(0, -0.91, 0),
         at(3, 1, 0.6),
       )
-      state.broken = true
-    }
-    if (simulation.state.tick % 90 === 1 || core.wasPressed(simulation, 'walk')) {
-      core.playSound(simulation, 'impact', { position3D: at(4.5, 0.95, -0.22) })
-      simulation.trigger(core.Events.hit, { position3D: at(3.79, 0.7, 0.18) })
-    }
-    if (state.broken) {
-      const hips = physics.readRagdoll3D(simulation, 'sentinel')[0]!
-      const root = scene.transform(scene.compose(hips.position3D, hips.rotation), at(0, -0.91, 0))
-      scene.placeFigure(actor, { position3D: at(root.x, root.y, root.z), rotation3D: hips.rotation })
     } else {
       const walker = worlds.walkerFor(state, route, world.blockers, 0.68)
       walker.moveTo(at(state.east ? 5.24 : 3.76, 0, 1.25))
@@ -93,7 +94,7 @@ export async function worldStation(hall: unknown) {
     }
     scene.stepFigures(simulation.entities, () => (state.broken ? [] : [scene.strideLayer(simulation.state.tick / 90)]))
   }
-  return { modules, start, tick, drawStation, initial }
+  return { modules, shards, start, tick, drawStation, initial }
 }
 
 function start(simulation: core.Simulation) {

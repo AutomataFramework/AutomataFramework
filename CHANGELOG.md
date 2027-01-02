@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Skin, eyes and the world station
+
+- Use the skin and eyes presets on mesh or splat figures. Try both in `/modern/?station=world` and press Walk to break the gate.
+- Call `syncRagdollFigure` from `@automataframework/worlds/play` each tick to follow a procedural ragdoll. Its initial pose and impulse apply once. The offset places the figure relative to the first body.
+
+<!-- Public API: 4f6d3527c16e01a2fbfc04d0943014d4638837bf21c161cf31fd4ce4597846cb -->
+
 ### Material layers, weathering and physical finishes
 
 - Add up to three `layers` to a scene material. Give each layer an `id`. Each layer blends the named material's colour, roughness and metallic share using vertex paint, world height, slope or the red channel of a mask map. Vintage skips layers that use mask maps.

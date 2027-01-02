@@ -4,7 +4,6 @@
   "uid": "uid://8hfqdoc9rjfsn",
   "kind": "figure3D",
   "model": "watchman-body",
-  "surface": "mesh",
   "regions": [
     {
       "id": "strap",

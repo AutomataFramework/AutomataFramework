@@ -1,3 +1,4 @@
+import { openStation } from '../../shared/src/stations.ts'
 import { lightingStation } from '../../shared/src/lighting-station.ts'
 import { materialStation } from '../../shared/src/materials-station.ts'
 import { weatherStation } from './weather.ts'
@@ -403,7 +404,4 @@ async function start(preview: URLSearchParams) {
   })
 }
 
-const preview = new URLSearchParams(globalThis.location?.search)
-if (preview.get('station') === 'geometry')
-  await (await import('../../shared/src/geometry-station.ts')).geometryStation(preview)
-else await start(preview)
+await openStation(new URLSearchParams(globalThis.location?.search), start)

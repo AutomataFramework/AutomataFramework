@@ -158,6 +158,8 @@ describe('primaryRoute', () => {
 
   test('a station override keeps its query in both preview links', () => {
     const path = '/modern/?station=materials'
+    const reflections = '/modern/?station=reflections'
+    expect(primaryRoute([], '<!-- automata-preview-route: ' + reflections + ' -->')).toBe(reflections)
     const body = '<!-- automata-preview-route: ' + path + ' -->'
     const changed = ['packages/3d/src/decals/pool.ts']
     const route = primaryRoute(changed, body)

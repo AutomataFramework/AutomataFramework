@@ -205,13 +205,17 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       : undefined
     const access =
       choice.features.includes('BENT_OCCLUSION') && skyAccess && filtered
-        ? bentSpecularVisibility(skyAccess, reflect(view.negate(), filtered.direction), filtered.rough)
+        ? sceneDraw.probePivot
+            .greaterThan(0)
+            .select(1, bentSpecularVisibility(skyAccess, reflect(view.negate(), filtered.direction), filtered.rough))
         : undefined
     if (!settings.paint)
       If(stockMaterial, () => {
         base.addAssign((filtered?.rough ?? wetRoughness(rough, wet.w)).oneMinus().mul(sheen))
       })
-    const bounce = indirect ? globalProbeLight(context, world, axis, skyAccess!.x) : baked
+    const bounce = indirect
+      ? globalProbeLight(context, world, axis, sceneDraw.probePivot.greaterThan(0).select(float(-1), skyAccess!.x))
+      : baked
     const ambientLight = skyFill ? (bounce ?? light.rgb).add(skyFill) : bounce
     const irradiance = lighting(normal, ambientLight).toVar()
     const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)

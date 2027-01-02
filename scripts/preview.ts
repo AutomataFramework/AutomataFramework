@@ -460,6 +460,8 @@ async function buildStudio(
   if (name === 'modern') {
     const { prepareGeometry } = await import('./geometry-station.ts')
     prepareGeometry(join(to, 'geometry'))
+    const { prepareProbeRoom } = await import('./environment-examples.ts')
+    prepareProbeRoom(source, join(to, 'reflections'), 'hall')
   }
   if (name === 'looks') {
     const { prepareProbeRoom } = await import('./environment-examples.ts')

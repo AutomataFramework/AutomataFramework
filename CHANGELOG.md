@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Reflections in the Modern gallery
+
+- Open `/modern/?station=reflections` to compare screen reflections, probe lighting and filtered lightmaps. Press **Mood** to change the sky without a new bake. Press **Splat** to switch the effects off and on.
+
+<!-- Public API: 2bab9bdef40d7c54c4577f1eb545908bbd28a04d3e61d638db67e0b52b325001 -->
+
 ### Screen light shafts
 
 - Set `lightShafts` to `screen` at Medium or above. Every preset defaults to `off`. Froxel fog already scatters sunlight and skips this pass.

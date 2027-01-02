@@ -18,6 +18,9 @@ export const retroSceneSlots = (draw: Rows) => ({
   get daylight() {
     return draw(sceneRows.daylight.index).rgb
   },
+  get probePivot() {
+    return draw(sceneRows.daylight.index).w
+  },
   get regionCentre() {
     return draw(sceneRows.glowRegion.index).xy
   },

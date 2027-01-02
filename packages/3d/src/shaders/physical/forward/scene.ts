@@ -170,7 +170,9 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       normal: fragmentNormal,
       point,
       perPixel,
-      ambient: perPixel ? globalProbeLight(context, point, axis, sky.x) : ambient,
+      ambient: perPixel
+        ? globalProbeLight(context, point, axis, mode.equal(lightingMode.probes).select(float(-1), sky.x))
+        : ambient,
       corners: cornerOcclusion(context.choice.features),
       mode,
       sky: sky.x,

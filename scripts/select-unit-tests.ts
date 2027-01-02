@@ -96,6 +96,7 @@ export const noteReaders: Record<string, string> = {
   'docs/cheatsheet.md': 'tests/consumers/packed.test.ts',
   'docs/examples/instance-uniforms.md': 'packages/3d/tests/features/materials/instances.test.ts',
   'docs/superpowers/audits/m4a-0-frames/q2/': 'tests/scripts/characterization.test.ts',
+  'docs/superpowers/audits/m4b-2-frames/M4B.2i-b/': 'tests/scripts/characterization.test.ts',
   'docs/superpowers/audits/m4b-2-frames/M4B.2g/': 'tests/scripts/baked-sky.test.ts',
   'docs/superpowers/audits/m4b-3-frames/M4B.3e-b/': 'tests/scripts/characterization.test.ts',
   'docs/superpowers/audits/m4b-7-tracing.md': 'packages/3d/tests/skin-eyes.test.ts',

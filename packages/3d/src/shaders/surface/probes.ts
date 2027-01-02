@@ -27,11 +27,12 @@ export function globalProbeLight(context: ShaderContext, point: Triple, normal: 
     // must never regain full strength when the remaining weights are tiny.
     const facing = dot(delta, unit).div(squared.max(1e-8).sqrt())
     const visible = squared.lessThan(1e-8).select(1, smoothstep(0, 0.35, facing))
+    const probeSky = read(start.add(1)).w
+    const match = sky.lessThan(0).select(1, smoothstep(0, 1, sky.sub(probeSky).abs().oneMinus()))
     const light = vec3(0).toVar()
     for (const [index, term] of basis.entries()) light.addAssign(read(start.add(index + 1)).rgb.mul(term))
-    sum.addAssign(light.max(0).mul(weight).mul(visible))
+    sum.addAssign(light.max(0).mul(weight).mul(visible).mul(match))
     total.addAssign(weight)
   })
-  // Ease the byte stream at both ends so a nearly closed surface stays dark.
-  return sum.mul(smoothstep(0, 1, sky)).div(total.max(1e-8).mul(Math.PI))
+  return sum.div(total.max(1e-8).mul(Math.PI))
 }

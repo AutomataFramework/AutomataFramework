@@ -73,7 +73,7 @@ export function retroStages(
   lightmap?: (mesh: BuiltScene['meshes'][number]) => Command3D['baked'],
 ): RenderNode[] {
   const decalProjection = passes?.decals ? new Float32Array(16) : undefined
-  const volume = probeVolume(owner, passes, settings.lightField)
+  const volume = probeVolume(owner, passes, settings.lightField, scene)
   const light = environmentLight(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]

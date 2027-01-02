@@ -9,10 +9,18 @@ function askForLook(simulation: Simulation) {
   if (wasPressed(simulation, 'switch-look')) simulation.emit(switchLook, true)
 }
 
+export function nextLook(names: readonly string[], current: string) {
+  return names[(names.indexOf(current) + 1) % names.length]
+}
+
 function changeLook(simulation: SimulationView, renderer: Renderer) {
-  const stage = renderer.shared(render)
-  for (let presses = takeEffects(simulation, switchLook).length; presses > 0; presses--)
-    stage.looks?.choose(stage.looks.current() === 'modern' ? 'vintage' : 'modern')
+  const { looks } = renderer.shared(render)
+  const presses = takeEffects(simulation, switchLook).length
+  if (!looks) return
+  for (let press = 0; press < presses; press++) {
+    const next = nextLook(looks.names(), looks.current())
+    if (next !== undefined) looks.choose(next)
+  }
 }
 
 /** The Style button. The look belongs to the screen, so it is never part of a save. */

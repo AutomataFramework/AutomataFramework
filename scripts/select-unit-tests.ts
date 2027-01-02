@@ -65,6 +65,8 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/looks/node-import.test.ts': ['create-automata', 'examples-3d', 'sample-3d'],
   'tests/looks/one-look.test.ts': ['examples-3d'],
   'tests/scripts/baked-sky.test.ts': ['art'],
+  'tests/scripts/bridge-checklist.test.ts': ['3d', 'create-automata', 'tools'],
+  'tests/scripts/bridge-pack.test.ts': ['create-automata/src/lib/tarballs.ts'],
   'tests/scripts/browser-times.test.ts': [],
   'tests/scripts/characterization.test.ts': ['3d', 'examples-3d/'],
   'tests/scripts/check-base-figure-3d.test.ts': ['world-builder'],

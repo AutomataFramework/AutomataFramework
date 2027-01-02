@@ -31,6 +31,7 @@
     "@automataframework/2d": "__VERSION__",
     "@automataframework/3d": "__VERSION__",
     "@automataframework/base-figures": "__VERSION__",
+    "@automataframework/characters": "__VERSION__",
     "@automataframework/world-builder": "__VERSION__",
     "@automataframework/core": "__VERSION__",
     "@automataframework/shell": "__VERSION__",

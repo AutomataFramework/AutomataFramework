@@ -23,6 +23,7 @@ import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from 
 
 type Step = (frame: FrameView3D) => void | false | number
 type Build = {
+  figures: import('../look.ts').FigureShaders | undefined
   owner: RenderOwner
   pictures: Map<string, ShaderNode>
   release: (() => void)[]
@@ -112,7 +113,9 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
           scenes.add(output)
           function schedule(draw: typeof pass, active: (frame: FrameView3D) => boolean) {
             let cards: ReturnType<typeof scenePass> | undefined
-            steps.push((frame) => active(frame) && (cards ??= scenePass(owner, draw, node.stencil)).run(frame))
+            steps.push(
+              (frame) => active(frame) && (cards ??= scenePass(owner, draw, node.stencil, build.figures)).run(frame),
+            )
             build.release.push(() => (cards ? cards.destroy() : draw.layer?.destroy()))
           }
           const layer = lateLayers.get(node)
@@ -121,7 +124,7 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
           schedule(pass, drawCards)
           return { [pass.colour]: output }
         }
-        const scene = scenePass(owner, pass, node.stencil)
+        const scene = scenePass(owner, pass, node.stencil, build.figures)
         build.release.push(scene.destroy)
         steps.push(scene.run)
         for (const value of Object.values(scene.pictures)) scenes.add(value)
@@ -249,6 +252,7 @@ export function buildGraph(
   now: () => number,
   materialStencil = false,
   warm?: RenderNode,
+  figures?: Build['figures'],
 ) {
   const all = [...nodes, ...extra]
   const omitted = missingInputs(all, (node) => owner.gpu.api === 'webgl2' && node.compute === 'optional')
@@ -262,7 +266,7 @@ export function buildGraph(
   if (noCompute && required) throw Error(`"${required.name}" requires compute, unavailable on WebGL2.`)
   const stencil = materialStencil || sorted.some((node) => node.stencil)
   owner.targets.stencil('depth', stencil)
-  const build: Build = { owner, pictures: new Map(), release: [], refresh: [] }
+  const build: Build = { owner, figures, pictures: new Map(), release: [], refresh: [] }
   let traces: NodeTrace[] = []
   let destroyed = false
   function destroy() {
@@ -340,7 +344,7 @@ export function buildGraph(
             if (index === graded) afterGrade?.(frame)
             if (index === display && frame.draws.raw?.length) {
               if (!raw) {
-                const pass = displayPass(owner)
+                const pass = displayPass(owner, figures)
                 build.release.push(pass.destroy)
                 raw = measured(owner, now, { name: 'raw' }, [pass.run])
               }

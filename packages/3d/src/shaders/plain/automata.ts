@@ -61,10 +61,7 @@ export const automataLook: ShaderSource = {
           .div(ivec3(255))
           .toVar()
         const colour = vec3(palette(nearest(shade, palette))).div(255)
-        return vec4(
-          choice.features.includes('EDGES') ? outline(input, colour, choice.features.includes('SEAMS')) : colour,
-          1,
-        )
+        return vec4(choice.features.includes('EDGES') ? outline(input, colour, choice) : colour, 1)
       })(),
     }
   },

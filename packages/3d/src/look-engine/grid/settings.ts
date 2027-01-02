@@ -38,6 +38,8 @@ export type RetroSettings = {
   gridLines?: number
   lightKey?: string | { from: string; to: string; mix: number }
   atmosphere: Atmosphere
+  figures?: import('../../render-graph/look.ts').FigureShaders
+  outline?: import('../../appearance/types.ts').LookSettings['outline']
   edges: boolean
   bloom: boolean
   splatLod: SplatLod3D

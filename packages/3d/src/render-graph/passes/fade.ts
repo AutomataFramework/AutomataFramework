@@ -5,7 +5,7 @@ import { batchPass } from '../../figure-draw/render/pass.ts'
 import type { FadedFrame } from '../../geometry/batches.ts'
 
 /** A whole object is composited once. Its back faces never blend through its front. */
-export function fadedObjects(owner: RenderOwner) {
+export function fadedObjects(owner: RenderOwner, figures?: import('../look.ts').FigureShaders) {
   const { renderer, targets } = owner
   const colour = targets.get('colour')
   const { width, height } = colour.description
@@ -20,7 +20,7 @@ export function fadedObjects(owner: RenderOwner) {
   for (const material of [copy, combine]) material.depthTest = material.depthWrite = false
   const quad = new QuadMesh(copy)
   const camera = new OrthographicCamera()
-  const batches = batchPass(owner)
+  const batches = batchPass(owner, undefined, figures)
   return {
     draw(objects: FadedFrame) {
       const before = renderer.getRenderTarget()

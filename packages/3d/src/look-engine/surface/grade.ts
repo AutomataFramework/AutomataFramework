@@ -17,6 +17,9 @@ export type Film = {
   manualEV100?: number
   jitter?: boolean
 }
+export function surfaceSettings(look: FrameLook3D['look']) {
+  return { textureFilter: look.textureFilter, splatSky: look.splatSky ?? 0, gridLines: look.gridLines ?? 0 }
+}
 export function filmFromLook({ air, grade, lessMotion, look, passes }: FrameLook3D): Film {
   const { gains, meter, figureRim, fog } = air
   return {

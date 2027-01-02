@@ -17,6 +17,10 @@ export type LookSettings = {
   textures: 'source' | 'palette'
   textureFilter: 'nearest' | 'bilinear'
   edges: boolean
+  /** Ink and minimum depth separation for silhouettes when edges are enabled. */
+  outline?: { colour?: string; depthShare?: number; depthFloor?: number }
+  /** Project splats as filtered ellipses (default) or crisp circular disks. */
+  splatFootprint?: 'elliptical' | 'disk'
   toneMap: 'none' | 'ACES' | 'AgX'
   filters: readonly { id: string; name: string; settings: Json; on: boolean }[]
   passes: Readonly<Record<QualityLevel, PassSettings>>
@@ -71,7 +75,15 @@ export type PassSettings = import('./later/passes.ts').LaterPasses & {
   /** Multiplies the grid line count, up to the output height. */
   lineScale: number
   /** Changes the line scale between two camera distances in metres. */
-  lineDistance?: { near: number; far: number; farScale: number }
+  lineDistance?: {
+    near: number
+    far: number
+    farScale: number
+    /** Quantize scaled line counts to multiples of this many lines (default 2). */
+    step?: number
+    /** Maximum lines changed per 25 ms. Zero snaps immediately (default 2). */
+    maxRate?: number
+  }
 }
 /** Defines sky colours and environmental lighting at a time of day. */
 export type Atmosphere = AtmosphereFields & {

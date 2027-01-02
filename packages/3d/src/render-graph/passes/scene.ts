@@ -75,6 +75,7 @@ export function scenePass(
   owner: RenderOwner,
   pass: ScenePass & { layer?: CardLayer },
   stencil?: import('../../materials/material.ts').StencilState,
+  figures?: import('../look.ts').FigureShaders,
 ) {
   const { renderer, targets } = owner
   const { outputs = [], into, clear, colour = 'colour', depth = 'depth' } = pass
@@ -105,7 +106,7 @@ export function scenePass(
   )
   if (initial.depthTexture) pictures[depth] = texture(initial.depthTexture)
   const owners = pass.scene && !into && outputs.includes('owner') ? solidOwners(owner, attachments, depth) : undefined
-  const batches = pass.scene ? undefined : batchPass(owner)
+  const batches = pass.scene ? undefined : batchPass(owner, undefined, figures)
   const camera = viewCamera()
   const previous = new Color()
   const viewport = new Vector4()

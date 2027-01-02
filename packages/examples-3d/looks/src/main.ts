@@ -161,6 +161,13 @@ async function start() {
     const shadows = query.get('shadows')
     const globalLight = query.get('globalLight')
     const specular = query.get('specular')
+    const disks = query.get('splats') === 'disk'
+    if (disks)
+      stage.setLook3D({
+        splatFootprint: 'disk',
+        edges: true,
+        outline: { colour: '#264653', depthShare: 0.03, depthFloor: 0.01 },
+      })
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
     const volumes = query.get('volumes') === '1'
@@ -209,7 +216,8 @@ async function start() {
         }
         if (volumes) level.fogVolumes = tier === 'low' ? 2 : 3
         if (seams) level.outlineSeams = true
-        if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
+        if (distance)
+          level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5, ...(disks && { step: 8, maxRate: 0 }) }
       }
       stage.setLook3D({ passes })
     }

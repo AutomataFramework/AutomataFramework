@@ -1,3 +1,4 @@
+import { outlineChoice } from '../finish.ts'
 import { lateCards } from '../late.ts'
 import { filmLength, filmOffset } from '../../shaders/shared/layout.ts'
 import { automataLook } from '../../shaders/plain/automata.ts'
@@ -10,12 +11,14 @@ import { plainLook } from '../../shaders/plain/look.ts'
 import { clearSplats } from './scene.ts'
 import { screenNode } from './screen.ts'
 import type { RenderNode } from '../types.ts'
+export { plainFigures } from '../../figure-draw/render/pass.ts'
 export function plainNodes(
   owner: RenderOwner,
   scene: BuiltScene | null,
   palette = false,
   edges = palette,
   seams = false,
+  outline?: import('../../appearance/types.ts').LookSettings['outline'],
 ): RenderNode[] {
   const { targets } = owner
   const meshes = plainMeshes3D()
@@ -68,7 +71,7 @@ export function plainNodes(
       source: palette ? automataLook : plainLook,
       output: 'screen',
       inputs,
-      choice: { features },
+      choice: outlineChoice(features, outline),
     }),
     lateCards('present', 'screen'),
   ]

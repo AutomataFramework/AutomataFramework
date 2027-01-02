@@ -96,6 +96,23 @@ const lookSchema = z.strictObject({
   textures: field(z.enum(['source', 'palette']), { label: 'Textures' }),
   textureFilter: field(z.enum(['nearest', 'bilinear']), { label: 'Texture filter' }),
   edges: field(z.boolean(), { label: 'Edges' }),
+  splatFootprint: field(z.enum(['elliptical', 'disk']).optional(), { label: 'Splat footprint', unitless: 'Shape' }),
+  outline: field(
+    z
+      .strictObject({
+        colour: field(
+          z
+            .string()
+            .regex(/^#[0-9a-fA-F]{6}$/)
+            .optional(),
+          { label: 'Outline colour', unitless: 'Hex RGB' },
+        ),
+        depthShare: field(number.nonnegative().optional(), { label: 'Depth share', unit: 'share' }),
+        depthFloor: field(number.nonnegative().optional(), { label: 'Depth floor', unit: 'metre' }),
+      })
+      .optional(),
+    { label: 'Outline', unitless: 'Edge settings' },
+  ),
   toneMap: field(z.enum(['none', 'ACES', 'AgX']), { label: 'Tone map' }),
   filters: z.array(filterSchema).superRefine(uniqueIds),
   passes,

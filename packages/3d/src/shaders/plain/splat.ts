@@ -76,13 +76,12 @@ export const plainSplat: ShaderSource = {
       : posed
     const settings = input('splatSettings') as Node<'vec4'>
     const normals = mat3(input('normals') as Node<'mat4'>)
-    const { position, axis, local, filter } = splatVertex(
+    const { position, axis, local, filter, disk } = splatVertex(
       transform.mul(dressed),
       transform,
       normals,
       { settings, axes },
-      choice.features.includes('ORTHOGRAPHIC'),
-      false,
+      choice.features,
       point,
       moved && normals.mul(moved.normal),
     )
@@ -90,7 +89,7 @@ export const plainSplat: ShaderSource = {
     const clip = varying(position)
     const colour = Fn(() => {
       if (choice.features.includes('FADED')) Discard(behindScene(input('sceneDepth') as TextureNode, clip))
-      const finish = splatColour(local, pigment.a, filter, mask, point?.sorted)
+      const finish = splatColour(local, pigment.a, filter, mask, point?.sorted, disk)
       if (choice.features.includes('RAW'))
         return displayColour(
           input,

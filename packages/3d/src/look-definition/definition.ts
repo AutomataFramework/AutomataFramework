@@ -5,7 +5,7 @@ import { attachment } from '../geometry/attachment.ts'
 import { fit as fitPasses } from '../look-engine/fit/fit.ts'
 import { lookPresets, type LookSettings, type Lighting, type PassSettings } from '../look/appearance-settings.ts'
 import type { LookDefinition, LookExtension, LookState, ViewControls } from '../render-graph/look.ts'
-import { extendNodes } from './state.ts'
+import { extendState } from './state.ts'
 
 export type { LoweredPass } from '../look/adapter.ts'
 export type { LookDefinition, LookExtension, LookState, MaterialBinding, ViewControls } from '../render-graph/look.ts'
@@ -96,7 +96,7 @@ export function extendLook(base: LookDefinition, options: LookExtension): LookDe
     record?.scene,
     async (view, built, owner) => {
       const state = record ? await record.load(owner, view, built) : { nodes: base.nodes.bind(base) }
-      return options.nodes ? extendNodes(state, options.nodes) : state
+      return extendState(state, options)
     },
     (gpu, passes, lighting) => {
       const result = record ? record.fit(gpu, passes, lighting) : base.fit(gpu, passes)
@@ -119,9 +119,11 @@ export function extendLook(base: LookDefinition, options: LookExtension): LookDe
 export function plainLook(name = 'plain', observe?: LookState['observe']): LookDefinition {
   const start = { ...lookPresets.vintage, lighting: 'plain', gridLines: 0, edges: name === 'automata' }
   return defineLook3D(name, start, undefined, async (_, scene) => {
-    const { plainNodes } = await import('../render-graph/passes/plain.ts')
+    const { plainNodes, plainFigures } = await import('../render-graph/passes/plain.ts')
     return {
-      nodes: (owner, look, passes) => plainNodes(owner, scene, name === 'automata', look.edges, passes.outlineSeams),
+      figures: plainFigures,
+      nodes: (owner, look, passes) =>
+        plainNodes(owner, scene, name === 'automata', look.edges, passes.outlineSeams, look.outline),
       ...(observe && { observe }),
     }
   })

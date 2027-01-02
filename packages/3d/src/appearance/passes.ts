@@ -47,6 +47,8 @@ const lineDistance = z
   .strictObject({
     near: field(z.number().nonnegative(), { label: 'Near', unit: 'metre' }),
     far: field(z.number().positive(), { label: 'Far', unit: 'metre' }),
+    step: field(z.int().min(1).optional(), { label: 'Line step', unit: 'count' }),
+    maxRate: field(z.number().nonnegative().optional(), { label: 'Maximum line rate', unitless: 'Lines per 25 ms' }),
     farScale: field(scale, { label: 'Far line scale', unitless: 'Multiplier' }),
   })
   .superRefine(({ near, far }, context) => {

@@ -47,7 +47,7 @@ function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, imag
 }
 
 type PostView = ShaftView &
-  Pick<View, 'snapped' | 'orthographic' | 'edges' | 'dynamic' | 'deband' | 'late' | 'fogShader'> & {
+  Pick<View, 'snapped' | 'orthographic' | 'edges' | 'outline' | 'dynamic' | 'deband' | 'late' | 'fogShader'> & {
     screen?: ((nodes: RenderNode[], image: string, late: NonNullable<View['late']>) => void) | undefined
     sun: Float32Array
     linear?: boolean
@@ -208,7 +208,12 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, resolved: str
     nodes.push(node)
     if (view.edges) {
       targets.add(output, display)
-      nodes.push(screenNode({ ...finishScreen(output, film, true, settings.outlineSeams), output: 'screen' }))
+      nodes.push(
+        screenNode({
+          ...finishScreen(output, film, true, settings.outlineSeams, false, undefined, false, view.outline),
+          output: 'screen',
+        }),
+      )
     }
     if (view.late) nodes.push(filmCards(nodes.at(-1)!.name, view.late, settings, film, measured, !!view.deband))
   }

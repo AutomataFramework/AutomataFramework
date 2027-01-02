@@ -37,7 +37,13 @@ type Frame = {
   sceneDepth?: GpuTexture
 }
 
-export function batchPass(owner: RenderOwner, scene = new Scene()) {
+export const plainFigures = { mesh: plainMesh, splat: plainSplat }
+
+export function batchPass(
+  owner: RenderOwner,
+  scene = new Scene(),
+  figures: Pick<FigureLook, 'mesh' | 'splat'> = plainFigures,
+) {
   const pool = meshPool(scene)
   const cache = batchCache(owner)
   const shader = figureShaders(owner.programs, owner, cache.lifetime)
@@ -106,8 +112,8 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       : geometry.cutout && !raw && batch.shading !== 'unlit'
         ? plainCard
         : splat
-          ? (look?.splat ?? plainSplat)
-          : (look?.mesh ?? plainMesh)
+          ? (look?.splat ?? figures.splat)
+          : (look?.mesh ?? figures.mesh)
     if (raw && sceneDepth) {
       inputs.worldDepth = sceneDepth
       inputs.opacity = batch.opacity ?? 1

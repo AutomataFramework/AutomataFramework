@@ -31,7 +31,7 @@ import { lights3D } from '../../physical/lights/lights.ts'
 import { shadowFlags, shadowSettings } from '../../render-graph/shadows/atlas.ts'
 import { depthView, sunMatrix3D } from '../../render-graph/shadows/matrices.ts'
 import { pointView3D } from '../../physical/lights/matrices.ts'
-import { poseHistory3D, surfaceKindsChanged } from '../../physical/vertices/history.ts'
+import { poseHistory3D, rememberSurface, surfaceKindsChanged } from '../../physical/vertices/history.ts'
 import { intersects3D } from '../../physical/lights/bounds.ts'
 import { skyClear3D, sunlight3D } from '../../sky/gradient/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../../physical/surface/scene.ts'
@@ -75,6 +75,8 @@ export function physicalStages(
   current?: () => FrameLook3D | undefined,
   screen?: Parameters<typeof filmStages>[2]['screen'],
   geometryGrid?: import('../features/grid.ts').GeometryGrid,
+  figures: import('../../render-graph/look.ts').FigureShaders = forward,
+  outline?: import('../../appearance/types.ts').LookSettings['outline'],
 ) {
   const volume = probeVolume(owner, passes, settings.lightField, scene)
   const ultra = passes.lights >= 256 || passes.shadowCascades >= 4
@@ -111,6 +113,8 @@ export function physicalStages(
   const lamps = lampBindings(owner, passes, settings)
   const bakedSky = bakedSkyColours()
   function bind(command: Command3D) {
+    if (command.shader === forward.splat) command.shader = figures.splat
+    else if (command.shader === forward.mesh) command.shader = figures.mesh
     const surface = cache.bind(command, !!passes.grassBlades, passes.materialLobes)
     const { inputs, features } = surface
     if (current) bakedSky.bind(surface, command.bakedSky, !!volume)
@@ -157,6 +161,8 @@ export function physicalStages(
     clear,
     dynamic: true,
     edges,
+    outline,
+    figures,
     orthographic,
     deband: !!settings.film?.grade?.deband,
     casters(index, layer) {
@@ -218,11 +224,8 @@ export function physicalStages(
     const transform = clipTransform(projection, owner.renderer.coordinateSystem)
     function submit(command: Command3D, prepared?: Surface, after = false, faded = false) {
       const { data, shader } = command
-      if (currentSurfaces && (shader === forward.mesh || shader === forward.splat)) {
-        const id = data[figureOffset.owner]!
-        const bit = shader === forward.mesh ? 1 : 2
-        currentSurfaces.set(id, (currentSurfaces.get(id) ?? 0) | bit)
-      }
+      if (currentSurfaces && (shader === forward.mesh || shader === forward.splat))
+        rememberSurface(currentSurfaces, data, shader === forward.mesh)
       data.set(transform)
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
       data.set([shot.position3D.x, shot.position3D.y, shot.position3D.z], drawView.x)
@@ -293,9 +296,7 @@ export function physicalStages(
     pool.finish()
     if (currentSurfaces) {
       if (surfaceKindsChanged(previousSurfaces, currentSurfaces)) film[filmOffset.hasPreviousFrame] = 0
-      const reusable = previousSurfaces
-      previousSurfaces = currentSurfaces
-      currentSurfaces = reusable
+      ;[previousSurfaces, currentSurfaces] = [currentSurfaces, previousSurfaces]
     }
     previous = geometryGrid?.snap ? projection : draws.projection.slice()
     refresh?.(frame)

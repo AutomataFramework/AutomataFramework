@@ -17,18 +17,17 @@ export const buildPhysicalSplat: Pick<ShaderSource, 'features' | 'inputs' | 'bui
     const depthOnly = context.choice.features.includes('DEPTH_ONLY')
     const vertex = pose(context, true, point)
     const { position: centre, transform, data, normals } = vertex
-    const { position, axis, local, filter } = splatVertex(
+    const { position, axis, local, filter, disk } = splatVertex(
       centre,
       transform,
       normals,
       data.draw,
-      context.choice.features.includes('ORTHOGRAPHIC'),
-      depthOnly,
+      context.choice.features,
       point,
       vertex.movedNormal,
     )
     const tint = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
-    const finish = () => splatColour(local, tint.a, filter, mask, point?.sorted)
+    const finish = () => splatColour(local, tint.a, filter, mask, point?.sorted, disk)
     if (depthOnly) {
       const shadow = shadowResult(position)
       return {

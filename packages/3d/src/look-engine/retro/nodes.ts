@@ -206,7 +206,7 @@ export function retroStages(
         if (geometryGrid) features.push(...geometryGrid.flags(source.features))
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
-        if (models && !after && !command.blend && command.shader === meshShader) {
+        if (models && !after && !command.blend && command.shader === (settings.figures?.mesh ?? meshShader)) {
           features.push('MOTION_MODEL')
           models.remember(draw)
         }
@@ -256,7 +256,7 @@ export function retroStages(
               if (setup.staticSunShadow) caster.userData.fixed = !command.batch
               const values = draw.slice()
               values.set(projection)
-              if (sheetBase(source) === splat)
+              if (sheetBase(source) === (settings.figures?.splat ?? splat))
                 values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / setup.shadowSize
               const depthInputs = Object.fromEntries(depth.inputs.map(({ name }) => [name, bindings[name]!]))
               setInputs(caster, { ...depthInputs, draw: values })

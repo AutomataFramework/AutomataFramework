@@ -21,13 +21,16 @@ export function splatColour(
   filter: Pair,
   { incoming, share }: ReturnType<typeof levelMask>,
   sorted?: boolean,
+  disk = false,
 ) {
-  const coverage = filteredCoverage(local, opacity).mul(filter.x).mul(filter.y)
+  const coverage = disk ? opacity.mul(filter.x) : filteredCoverage(local, opacity).mul(filter.x).mul(filter.y)
   const alpha = sorted ? coverage.mul(incoming.select(share, share.oneMinus())) : coverage
   const threshold = bayerThreshold(screenCoordinate.xy)
   if (!sorted) Discard(incoming.select(threshold.greaterThanEqual(share), threshold.lessThan(share)))
+  if (disk) Discard(dot(local, local).greaterThan(1))
   if (sorted) Discard(alpha.lessThan(1 / 255))
   else if (sorted === false) Discard(alpha.lessThanEqual(threshold))
+  else if (disk) Discard(filter.x.lessThanEqual(threshold))
   else Discard(filteredCoverage(local, float(1)).lessThan(0.5).or(filter.x.lessThanEqual(threshold)))
   return (colour: Row, light = false) => {
     if (!sorted) return colour

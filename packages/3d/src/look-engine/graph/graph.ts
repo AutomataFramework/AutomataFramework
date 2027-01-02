@@ -16,7 +16,7 @@ import type { PassSettings } from '../../appearance/types.ts'
 import type { RenderType } from '@automataframework/core'
 import { lookPresets } from '../../look/appearance-settings.ts'
 import { geometryGrid } from '../features/grid.ts'
-import type { LookFeatures } from '../features/features.ts'
+import { stagePasses, type LookFeatures } from '../features/features.ts'
 import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import type { GraphContext } from '../state/state.ts'
 
@@ -28,22 +28,7 @@ export function lookNodes(owner: RenderType<'owner'>, features: LookFeatures, co
 }
 function stages(owner: RenderType<'owner'>, features: LookFeatures, context: GraphContext) {
   const { appearance, scene, orthographic, current, secondary } = context
-  const passes = {
-    ...context.passes,
-    post: features.post,
-    hdr: features.encode === 'linear',
-    sky: features.sky,
-    clouds: features.clouds,
-    volumetricFog: features.fog === 'froxel' ? ('froxel' as const) : ('off' as const),
-    sunShadow: features.sunShadow,
-    localShadows: features.localShadows,
-    contactShadows: features.contactShadows,
-    refraction: features.water,
-    ambientOcclusion: features.ambientOcclusion,
-    antiAliasing: features.antiAliasing,
-    bloom: features.post === 'film' && !context.passes.hdr ? 0 : features.bloom,
-    exposure: features.post === 'film' && !context.passes.hdr ? ('areas' as const) : context.passes.exposure,
-  }
+  const passes = stagePasses(features, context.passes)
   const grid = geometryGrid(features, appearance, secondary)
   if ('physicalStages' in context.stages)
     return context.stages.physicalStages(
@@ -65,6 +50,7 @@ function stages(owner: RenderType<'owner'>, features: LookFeatures, context: Gra
               lessMotion: frame.lessMotion,
               bloom: passes.bloom > 0,
               edges: features.edges,
+              outline: appearance.outline,
             }
             const last = nodes.at(-1)!.name,
               lines = features.pixelGrid
@@ -81,6 +67,8 @@ function stages(owner: RenderType<'owner'>, features: LookFeatures, context: Gra
           }
         : undefined,
       grid,
+      context.figures,
+      appearance.outline,
     )
 
   return context.stages.retroStages(
@@ -170,6 +158,7 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
           dynamic: true,
           orthographic,
           edges: appearance.edges,
+          outline: appearance.outline,
           deband: !!current()?.grade.deband,
         },
         nodes,

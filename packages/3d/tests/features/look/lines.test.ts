@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mostLines, renderLines } from '../../../src/appearance/lines.ts'
+import { lineClock, mostLines, renderLines } from '../../../src/appearance/lines.ts'
 import { passes, qualityPresets } from '../../../src/appearance/passes.ts'
 import { lookPresets, lookSettings } from '../../../src/look/appearance-settings.ts'
 import { passNotes3D } from '../../../src/look/notes.ts'
@@ -24,8 +24,28 @@ test('renderLines holds a pair, limits travel in either direction and clamps a s
     [2, 241, 360, 0, 240],
     [10, 101, 180, 1, 100],
   ] as const) {
-    expect(renderLines(look, settings, distance, height, { lines, milliseconds: 50 }, 50 + elapsed)).toBe(expected)
+    const explicit = { lineScale: 1, lineDistance: { ...lineDistance, step: 2, maxRate: 2 } }
+    for (const scale of [settings, explicit])
+      expect(renderLines(look, scale, distance, height, { lines, milliseconds: 50 }, 50 + elapsed)).toBe(expected)
   }
+})
+
+test('eight-line grids snap on cuts, fit the output and accumulate slower rates across frames', () => {
+  const instant = { lineScale: 1, lineDistance: { ...lineDistance, step: 8, maxRate: 0 } }
+  let previous = { lines: 360, milliseconds: 0 }
+  expect(mostLines(look, instant, 359)).toBe(352)
+  expect(mostLines(look, instant, 7)).toBe(0)
+  expect(renderLines(look, instant, 10, 720, previous, 0)).toBe(184)
+  expect(renderLines(look, instant, 2, 201, previous, 0)).toBe(200)
+  expect(renderLines(look, instant, 2, 7, previous, 0)).toBe(0)
+  const smooth = { lineScale: 1, lineDistance: { ...lineDistance, step: 8, maxRate: 2 } }
+  for (let time = 10; time <= 200; time += 10) {
+    const lines = renderLines(look, smooth, 10, 720, previous, time)
+    expect(lines).toBe(360 - 8 * Math.floor(time / 100))
+    previous = lineClock(smooth, previous, lines, time)
+  }
+  expect(renderLines(look, smooth, 2, 720, previous, 300)).toBe(352)
+  expect(passes.parse({ low: instant }).low).toMatchObject(instant)
 })
 
 test('the allocation covers both ends, rounds to even rows and never exceeds the device', () => {
@@ -42,6 +62,9 @@ test('the allocation covers both ends, rounds to even rows and never exceeds the
 test('the schema bounds both scales, orders the distances and defaults every tier to one', () => {
   for (const level of Object.values(passes.parse({}))) expect(level.lineScale).toBe(1)
   for (const low of [
+    { lineDistance: { ...lineDistance, step: 0 } },
+    { lineDistance: { ...lineDistance, step: 1.5 } },
+    { lineDistance: { ...lineDistance, maxRate: -1 } },
     { lineScale: 2.01 },
     { lineScale: 0 },
     { lineDistance: { ...lineDistance, farScale: 2.01 } },

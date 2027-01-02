@@ -39,7 +39,7 @@ export function figures3D(settings: RetroSettings) {
     return {
       figure: !!batch.joints,
       rows: batch.joints ?? identity,
-      shader: splat ? splat3D : mesh3D,
+      shader: splat ? (settings.figures?.splat ?? splat3D) : (settings.figures?.mesh ?? mesh3D),
       batch,
       vertices: geometry.vertices,
       data,

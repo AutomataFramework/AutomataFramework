@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Customize figure shaders, grid steps and outlines
+
+- Use `extendLook` to derive a mesh or splat shader. Set `splatFootprint` to `disk` for circular splats and `outline` to adjust ink colour and depth thresholds.
+- Set `lineDistance.step` to choose the grid increment and `maxRate` to limit changes per 25 ms. Zero switches immediately.
+
+<!-- Public API: f8669104d5857c593b297e4a4c73c52acc570ecfe006da69646da18bd1365a54 -->
+
 ### Derive a 3D look
 
 - Use `extendLook` with a `LookExtension` to add render nodes, adjust passes or wrap material bindings for the main camera and second views. The base look keeps its own nodes.

@@ -143,6 +143,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'softShadows',
     'capsuleShadows',
     'views',
+    'materialLobes',
     'materialPasses',
     'sky',
     'fogVolumes',
@@ -197,6 +198,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'grassBlades',
     'lightmapFilter',
     'specularAntiAliasing',
+    'materialLobes',
     'materialPasses',
     'motionBlur',
     'reflections',
@@ -247,6 +249,18 @@ for (const [tier, limit] of Object.entries({ low: 0, medium: 8, high: 16, ultra:
       }
   })
 }
+
+test('physical lobes are opt-in at High and Ultra on both backends', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].materialLobes).toBe(false)
+    expect(schema.parse({}).materialLobes).toBe(false)
+    const allowed = tier === 'high' || tier === 'ultra'
+    expect(schema.safeParse({ materialLobes: true }).success).toBe(allowed)
+    const request = { ...qualityPresets[tier], materialLobes: allowed }
+    for (const gpu of [webgpu, webgl2]) expect(createLook(modern).fit(gpu, request).passes.materialLobes).toBe(allowed)
+  }
+})
 
 test('both renderers keep the requested material links for every lighting tier', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {

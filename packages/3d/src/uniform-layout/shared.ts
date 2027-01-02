@@ -5,6 +5,16 @@ export function uniformRow(index: number) {
   return { index, x, y: x + 1, z: x + 2, w: x + 3 } as const
 }
 
+export const sceneRows = {
+  colour: uniformRow(4),
+  finish: uniformRow(5),
+  daylight: uniformRow(6),
+  glowRegion: uniformRow(7),
+  skyTop: uniformRow(8),
+  // Scene meshes leave rows 10 through 17 free between the fade controls and the eye.
+  layers: uniformRow(10),
+} as const
+
 export const figureRows = {
   clip: uniformRow(0),
   normals: uniformRow(4),

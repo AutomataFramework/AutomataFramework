@@ -51,14 +51,14 @@ export function physicalAssets(
 ) {
   const field = settings.lightField && irradianceVolume(settings.lightField, passes.lightFieldCoefficients)
   const probe = settings.bindProbes ?? probeBinding3D(field)
-  const figure = figures3D(settings, probe)
   const build = (perPixel: boolean): Command3D[] =>
     sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, !passes.refraction, scene?.surfaces, perPixel)
   const meshes = build(false)
   let visible: Command3D[] | undefined
   const surfaces = (perPixel: boolean) =>
     perPixel && scene?.meshes.some((mesh) => mesh.probePivot3D) ? (visible ??= build(true)) : meshes
-  return { cache: surfaceCache(owner, true), figure, surfaces, probe, field: settings.bindProbes ? undefined : field }
+  const cache = surfaceCache(owner, true, scene?.surfaces)
+  return { cache, figure: figures3D(settings, probe), surfaces, probe, field: settings.bindProbes ? undefined : field }
 }
 
 export function physicalStages(
@@ -106,7 +106,7 @@ export function physicalStages(
   let imageLight: ReturnType<typeof environment>
   const spots = spotPictures(owner, passes, true)
   function bind(command: Command3D) {
-    const surface = cache.bind(command, !!passes.grassBlades)
+    const surface = cache.bind(command, !!passes.grassBlades, passes.materialLobes)
     const { inputs, features } = surface
     if (features) spots.bind(surface.source.features, features, inputs)
     if (command.shader === forward.scene) volume?.bind(features!, inputs)

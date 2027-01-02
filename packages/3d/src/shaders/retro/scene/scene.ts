@@ -1,3 +1,4 @@
+import { layerBlend } from '../../surface/layers/layers.ts'
 import { localReflection } from '../../shared/probes/sample.ts'
 import { globalProbeLight } from '../../surface/probes.ts'
 import { radiance } from '../../shared/radiance.ts'
@@ -12,6 +13,7 @@ import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { sheltered } from '../light/environment.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { atmosphereSlots } from '../light/slots.ts'
+import { sceneRows } from './layout.ts'
 import { retroSceneSlots } from './slots.ts'
 import {
   Discard,
@@ -99,7 +101,9 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     !indirect && choice.features.includes('BAKED_LIGHTMAP') ? sceneLightmap(context, read, index) : undefined
   if (baked && settings.paint) settings.paint = settings.paint.mul(baked)
   const skyAccess =
-    indirect || choice.features.includes('BENT_OCCLUSION') ? varying(attribute<'vec3'>('tint', 'vec3')) : undefined
+    indirect || choice.features.includes('BENT_OCCLUSION') || choice.features.includes('WEATHERING')
+      ? varying(attribute<'vec3'>('tint', 'vec3'))
+      : undefined
   const receiver = choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
   const shaded = choice.features.includes('FILM_NORMAL') ? vec3(0).toVar() : undefined
   const colour = Fn(() => {
@@ -111,7 +115,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       () => (choice.features.includes('ORTHOGRAPHIC') ? parallelBack(clipTransform(draw)) : air.eye.sub(world)),
       bitangentSign,
     )
-    const metal = sceneDraw.metallic
+    let metal = sceneDraw.metallic
     const transmission = draw(mapRows.transmission.index).x
     const ambient = data.lights.sunTintAmbient.w
     const lift = smoothstep(0.75, 1, ambient)
@@ -124,7 +128,6 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const footprint = footprintOf(uv).toVar()
     const properties = sceneDraw.finish
     const rough = properties.x.toVar()
-    const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
     If(maps.enabled, () => {
       normal.assign(maps.normal())
       rough.assign(maps.rough)
@@ -134,6 +137,18 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       rough.assign(properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1))
       base.assign(wornColour(base, uv, footprint, wear))
     })
+    if (choice.features.includes('SURFACE_LAYERS') || choice.features.includes('WEATHERING')) {
+      const finish = layerBlend(
+        context,
+        { point: world, axis, uv, sky: skyAccess?.x ?? float(1) },
+        { base, rough, metal },
+        (row) => draw(sceneRows.layers.index + row),
+      )
+      base.assign(finish.base)
+      rough.assign(finish.rough)
+      metal = finish.metal
+    }
+    const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
     const view = normalize((eye ?? air.eye).sub(world)).toVar()
     If(transmission.greaterThan(0), () => {
       normal.assign(faceViewer(normal, view))

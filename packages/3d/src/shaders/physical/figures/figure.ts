@@ -8,7 +8,7 @@ import { glancingFade } from '../../figure-surface/cards.ts'
 import { restNormal } from '../../splat/splat.ts'
 import { movePoint } from '../../shared/deform/point.ts'
 import { unitNormal } from '../../shared/light.ts'
-import { previousModel, probeSlots, splatSky, splatTransmission } from './slots.ts'
+import { previousModel, probeSlots, splatSky } from './slots.ts'
 import { figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
 import { instance } from '../../shared/instances.ts'
 import { panelOffset } from '../../shared/cloth.ts'
@@ -16,7 +16,7 @@ import { attribute, float, length, mat3, normalize, varying, vec3, vec4 } from '
 import type { UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { boneRows, priorPose, skinMatrix } from '../../shared/skin.ts'
-import type { Rows, Triple } from '../../shared/records.ts'
+import type { Rows, Scalar, Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
 import { eyeDirection } from '../../surface/brdf.ts'
 import { physicalLighting, illuminateModern } from '../lighting/light.ts'
@@ -104,12 +104,12 @@ export function figureResult(
   vertex: Pick<ReturnType<typeof pose>, 'data' | 'point' | 'prior'>,
   axis: Triple,
   base: Triple,
-  splat: boolean,
+  splat: false | { transmission: Scalar },
   finish?: ReturnType<typeof import('../../shared/sprite/quad.ts').spriteFinish>,
 ) {
   const { data, point, prior } = vertex,
     { draw, lights } = data
-  const surface = layerOverlays(context, base)
+  const surface = layerOverlays(context, base, data.lobes?.rough, data.lobes?.metal)
   base = surface.base
   const normal = splat ? unitNormal(axis) : normalize(axis)
   const alpha = context.choice.features.includes('DITHER_FADES') ? float(1) : figureOpacity(draw)
@@ -129,17 +129,20 @@ export function figureResult(
     base: finish?.pigment ?? base,
     ambient: modulate(context, probeLight(draw, axis)),
     ...(surface.rough && { rough: surface.rough }),
+    ...(surface.metal && { metal: surface.metal }),
     sky,
   })
-  const colour = splat
-    ? lit.add(base.mul(splatTransmission(draw)).mul(normal.y.negate().max(0)).mul(lights.ambientStrength))
-    : lit
-  const rough = splat ? splatTransmission(draw).greaterThan(0).select(float(0), float(0.52)) : float(0.52)
+  const colour =
+    splat && !data.lobes
+      ? lit.add(base.mul(splat.transmission).mul(normal.y.negate().max(0)).mul(lights.ambientStrength))
+      : lit
+  const rough = splat ? splat.transmission.greaterThan(0).select(float(0), float(0.52)) : float(0.52)
   const result = surfaceResult(context, data, {
     point,
     prior,
     normal,
     rough: finish?.rough ?? surface.rough ?? rough,
+    ...(surface.metal && { metal: surface.metal }),
     colour: finish ? colour.add(finish.emission) : colour,
     alpha,
   })

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Material layers, weathering and physical finishes
+
+- Add up to three `layers` to a scene material. Give each layer an `id`. Each layer blends the named material's colour, roughness and metallic share using vertex paint, world height, slope or the red channel of a mask map. Vintage skips layers that use mask maps.
+- Set `weather` to control wear, dirt and growth. Omitted channels use the sector condition. Try the courtyard with `?paving=layers`, `?paving=weather` or `?paving=lobes`.
+- Enable `materialLobes` at High or Ultra in Modern for coat, sheen, anisotropy, iridescence, subsurface scattering and transmission on meshes and splats. All presets leave it off. Vintage and Plain report the omissions in the frame trace.
+
+<!-- Public API: 7381ab2a2634001232ffed4e523fc434154c227ff111294050b87c19ed1e8904 -->
+
 ### Camera motion blur
 
 - Set `motionBlur` to `photo` on High or Ultra for photo mode and cutscene shots, or to `always` on Ultra for gameplay too. A longer camera shutter increases blur. All presets default to `off`, and less motion disables the pass.

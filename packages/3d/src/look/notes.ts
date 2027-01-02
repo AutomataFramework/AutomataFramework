@@ -1,3 +1,4 @@
+import { lobeNames } from '../materials/material.ts'
 import { qualityPresets } from '../appearance/passes.ts'
 import { files } from '../look-presets/files.ts'
 import { traceTable, type Setting, type MissingInput } from './later/rules.ts'
@@ -26,6 +27,10 @@ export function passNotes3D(
   const column = look.lighting === 'plain' ? 'plain' : 'engine'
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
+  if (passes.materialLobes && look.lighting !== 'physical') {
+    unread.push('materialLobes')
+    for (const node of lobeNames) omitted[node] = { node, reason: 'Requires physical lighting.' }
+  }
   if (droppedPasses)
     omitted.materialPasses = { node: 'materialPasses', reason: 'Material link exceeds the pass or draw limit.' }
   const motion = lowered.find(({ pass }) => pass === 'motionBlur')

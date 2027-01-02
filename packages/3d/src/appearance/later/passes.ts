@@ -25,6 +25,8 @@ export type LaterPasses = {
   sunShadow: 'off' | 'map' | 'cascades'
   /** Reuse static sun depth until the light, bounds or casters change. */
   staticSunShadow: boolean
+  /** Enable authored physical finishes on High and Ultra. */
+  materialLobes: boolean
   /** Widen the sun filter with distance from the blocker. */
   softShadows: boolean
   /** Maximum number of posed bone capsules casting directional shadows. */
@@ -54,6 +56,7 @@ export const laterDefaults: LaterPasses = {
   fogModel: 'height',
   sunShadow: 'cascades',
   staticSunShadow: false,
+  materialLobes: false,
   softShadows: false,
   capsuleShadows: 0,
   materialPasses: 0,
@@ -118,6 +121,9 @@ export function laterFields(tier: QualityLevel) {
     fogModel: field(z.enum(['distance', 'height']).default(laterDefaults.fogModel), { label: 'Fog model' }),
     sunShadow: field(z.enum(['off', 'map', 'cascades']).default(laterDefaults.sunShadow), { label: 'Sun shadows' }),
     staticSunShadow: field(z.boolean().default(false), { label: 'Cache static sun shadows' }),
+    materialLobes: field((tier === 'low' || tier === 'medium' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Physical material lobes',
+    }),
     softShadows: field((tier === 'low' || tier === 'medium' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Soft sun shadows',
     }),
@@ -171,6 +177,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   fogModel: () => true,
   sunShadow: () => true,
   staticSunShadow: () => true,
+  materialLobes: () => true,
   softShadows: () => true,
   capsuleShadows: () => true,
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

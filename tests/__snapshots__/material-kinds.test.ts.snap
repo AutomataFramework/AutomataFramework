@@ -44,6 +44,24 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "label": "Draw after the finish",
       },
     },
+    "anisotropy": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Anisotropy",
+        "unit": "share",
+      },
+    },
+    "coat": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Clear coat",
+        "unit": "share",
+      },
+    },
     "colour": {
       "pattern": "^#[\\da-fA-F]{6}$",
       "type": "string",
@@ -141,6 +159,15 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "label": "Id",
       },
     },
+    "iridescence": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Iridescence",
+        "unit": "share",
+      },
+    },
     "kind": {
       "const": "material3D",
       "type": "string",
@@ -148,6 +175,70 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "control": "hidden",
         "label": "Kind",
       },
+    },
+    "layers": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Layer ID",
+            },
+          },
+          "mask": {
+            "anyOf": [
+              {
+                "enum": [
+                  "vertex",
+                  "height",
+                  "slope",
+                ],
+                "type": "string",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "map": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "control": "asset",
+                      "label": "Mask map",
+                      "reference": "image",
+                    },
+                  },
+                },
+                "required": [
+                  "map",
+                ],
+                "type": "object",
+              },
+            ],
+            "x-automata": {
+              "label": "Layer mask",
+            },
+          },
+          "material": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "control": "reference",
+              "label": "Layer material",
+              "reference": "material3D",
+            },
+          },
+        },
+        "required": [
+          "id",
+          "material",
+          "mask",
+        ],
+        "type": "object",
+      },
+      "maxItems": 3,
+      "type": "array",
     },
     "linearColour": {
       "items": false,
@@ -424,6 +515,15 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "label": "Shading",
       },
     },
+    "sheen": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Sheen",
+        "unit": "share",
+      },
+    },
     "stencil": {
       "additionalProperties": false,
       "properties": {
@@ -525,6 +625,15 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
       ],
       "type": "object",
     },
+    "subsurface": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Subsurface scattering",
+        "unit": "share",
+      },
+    },
     "tiling": {
       "default": "plain",
       "enum": [
@@ -540,6 +649,15 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
       "type": "boolean",
       "x-automata": {
         "label": "Tint mask",
+      },
+    },
+    "transmission": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Transmission",
+        "unit": "share",
       },
     },
     "uid": {
@@ -560,6 +678,39 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
       "x-automata": {
         "label": "Vertex colour",
       },
+    },
+    "weather": {
+      "additionalProperties": false,
+      "properties": {
+        "dirt": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Dirt",
+            "unit": "share",
+          },
+        },
+        "growth": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Growth",
+            "unit": "share",
+          },
+        },
+        "wear": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Wear",
+            "unit": "share",
+          },
+        },
+      },
+      "type": "object",
     },
   },
   "required": [

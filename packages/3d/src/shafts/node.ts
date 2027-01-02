@@ -1,6 +1,6 @@
 import type { QualityLevel } from '@automataframework/core'
 import type { Node, TextureNode } from 'three/webgpu'
-import { screenUV } from 'three/tsl'
+import { float, screenUV } from 'three/tsl'
 import type { PassSettings } from '../appearance/types.ts'
 import type { RenderNode } from '../render-graph/types.ts'
 import type { Screen } from '../render-graph/passes/screen.ts'
@@ -31,15 +31,16 @@ export function shaftPass(settings: PassSettings, view: ShaftView): Screen | und
 
 // Without temporal history, upsample into the existing presenter. Keep scene detail at full size.
 export function presentShafts(nodes: RenderNode[]) {
-  const index = nodes.findIndex((node) => node.writes.includes('screen'))
+  const output = nodes.some((node) => node.writes.includes('graded')) ? 'graded' : 'screen'
+  const index = nodes.findIndex((node) => node.writes.includes(output))
   const node = nodes[index]!
   nodes[index] = {
     ...node,
     reads: [...node.reads, 'shafts'],
     build(context) {
       const result = node.build(context)
-      const light = (context.read('shafts') as TextureNode).sample(screenUV)
-      return { ...result, screen: (result.screen as Node<'vec4'>).add(light) }
+      const light = (context.read('shafts') as TextureNode).sample(screenUV).level(float(0))
+      return { ...result, [output]: (result[output] as Node<'vec4'>).add(light) }
     },
   }
 }

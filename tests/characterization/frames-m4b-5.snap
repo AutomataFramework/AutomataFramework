@@ -1262,7 +1262,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "59ee56364d4fdfdbe3993e83c5d034cd44a79a3cf79527125e7bcac85f6ee9df"
+      "presented": "f1adf3c112d0004fe4a0e62f9f3186519808ecb737134f246b5de563dd26bfb0"
     },
     "webgl2/light-shafts-board/physical-baseline": {
       "status": "provisional",

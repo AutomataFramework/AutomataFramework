@@ -76,7 +76,9 @@ export function physicalStages(
 ) {
   const weather = surfaceWeather(owner)
   const volume = probeVolume(owner, passes, settings.lightField)
-  const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
+  const ultra = passes.lights >= 256 || passes.shadowCascades >= 4
+  const high = passes.lights >= 64 || passes.shadowCascades >= 3
+  const tier = current?.()?.level ?? (ultra ? 'ultra' : high ? 'high' : 'medium')
   const linearSky = passes.hdr || (!screen && passes.volumetricFog === 'froxel')
   passes = shadowSettings(passes, orthographic)
   const { width, height } = owner.targets

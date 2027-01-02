@@ -64,6 +64,56 @@ test.describe('Station 6', () => {
     await server?.close()
     if (folder) rmSync(folder, { recursive: true, force: true })
   })
+  test('switches shaft steps live after WebGPU recovery', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
+    await prepare(page, 'webgpu')
+    await page.goto(server.url + '?look=modern&station=lighting')
+    await page.waitForFunction(() => !!window.corpus, undefined, { timeout: 120000 })
+    const { rows: tiers, bytes } = await page.evaluate(async () => {
+      const { game, first, newState } = window.corpus
+      const stage = window.corpus.stage as typeof window.corpus.stage & Surface
+      const start = () => newState(game, { players: 1, seed: 20261222, ...(first && { episode: first }) })
+      stage.looks!.setQuality('high')
+      const low = window.corpus.step(game, start(), [{ down: ['tier'], sticks: {} }])
+      stage.draw(game, low)
+      await window.corpus.restoreRenderer()
+      stage.looks!.setQuality('high')
+      const state = start()
+      const { owner } = stage.views
+      type Draw = {
+        material: { name: string }
+        getNodeBuilderState(): { fragmentShader: string }
+      }
+      const { _objects } = owner.renderer as unknown as { _objects: { _renderObjects: Set<Draw> } }
+      stage.fit(640, 360)
+      const rows = []
+      for (const tier of ['low', 'medium', 'high', 'ultra', 'low'] as const) {
+        stage.looks!.setQuality(tier)
+        stage.draw(game, state)
+        const shafts = stage.trace3D().find((row) => row.node === 'light-shafts')
+        // Mirrors use lower tiers, so the main view has the largest march.
+        const steps = [..._objects['_renderObjects']]
+          .filter((draw) => draw.material.name === 'shafts')
+          .map((draw) => Number(draw.getNodeBuilderState().fragmentShader.match(/i < (\d+);/)?.[1]))
+        rows.push([window.activeQuality!(), shafts?.passes ?? 0, Math.max(0, ...steps)])
+      }
+      stage.release()
+      return { rows, bytes: owner.bytes() }
+    })
+    expect(errors).toEqual([])
+    expect(tiers).toEqual([
+      ['low', 0, 0],
+      ['medium', 1, 16],
+      ['high', 1, 16],
+      ['ultra', 1, 32],
+      ['low', 0, 0],
+    ])
+    expect(bytes).toEqual({ buffers: 0, textures: 0 })
+  })
   for (const api of ['webgpu', 'webgl2'] as const)
     test(api + ' lights the hall and releases both cameras', async ({ page }, info) => {
       const errors: string[] = []

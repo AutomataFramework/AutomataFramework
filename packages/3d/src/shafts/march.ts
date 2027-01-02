@@ -1,4 +1,4 @@
-import { Fn, Loop, dot, float, ivec2, normalize, screenCoordinate, screenUV, textureLoad, vec2, vec4 } from 'three/tsl'
+import { Fn, Loop, dot, float, ivec2, screenCoordinate, screenUV, textureLoad, vec2, vec4 } from 'three/tsl'
 import type { ShaderSource } from '@automataframework/core/render'
 import { cellNoise } from '../shaders/shared/hash.ts'
 import { filmInput, imageAt, onScreen, sizeOf } from '../shaders/shared/screen.ts'
@@ -43,7 +43,8 @@ export const lightShafts: ShaderSource = {
         const offset = cellNoise(index, film.time.mul(60).floor()).toVar()
         const centre = worldPosition(film, screenUV, float(0.5))
         const eye = parallel ? parallelEye(film, centre) : film.eye
-        const facing = dot(normalize(centre.sub(eye)), sun).max(0)
+        const direction = centre.sub(eye).toVar()
+        const facing = dot(direction.div(direction.length().max(0.0001)), sun).max(0)
         const sum = float(0).toVar()
         Loop(steps, ({ i }) => {
           const share = float(i).add(offset).div(steps)
@@ -52,8 +53,9 @@ export const lightShafts: ShaderSource = {
           const surface = worldPosition(film, uv, textureLoad(depth, pixel).r)
           const start = parallel ? parallelEye(film, surface) : eye
           const ray = surface.sub(start).toVar()
-          const distance = ray.length().min(12)
-          const point = start.add(normalize(ray).mul(distance).mul(share.oneMinus())).toVar()
+          const length = ray.length().toVar()
+          const distance = length.min(12)
+          const point = start.add(ray.div(length.max(0.0001)).mul(distance).mul(share.oneMinus())).toVar()
           const lit = sunVisibility(data, point, sun)
           sum.addAssign(onScreen(uv).select(lit.mul(distance).mul(share.oneMinus()), 0))
         })

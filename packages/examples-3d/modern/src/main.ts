@@ -337,11 +337,11 @@ async function start() {
         if (direct) engine.apply(stage)
         if (controls.active() === 'modern') solar?.update(stage, film)
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
-        if ((lighting || previewClouds) && path.quality === undefined) {
-          // Override only the shell's initial graphics setting. Later choices belong to the player.
+        if (lighting || (previewClouds && path.quality === undefined)) {
+          // Restore the saved tier once per renderer. Later choices belong to the player.
           stage.quality = () => {
             stage.quality = quality
-            quality((path.quality = lighting || clouds === 'volume' ? 3 : 2))
+            quality((path.quality ??= lighting || clouds === 'volume' ? 3 : 2))
           }
         } else if (!previewClouds) {
           stage.quality = (level) =>

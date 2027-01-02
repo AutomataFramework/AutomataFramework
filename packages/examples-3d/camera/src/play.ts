@@ -22,7 +22,7 @@ export async function play(readAsset: ReadAsset, orbit?: ReturnType<typeof orbit
             headHeight: 1.1,
             tiers: { near: 1.4, middle: 2.6, far: 4 },
           }
-        : { boxAcross: 0.12, boxAlong: 0.12, leadSeconds: 0.03 },
+        : { headHeight: 1.58, boxAcross: 0.12, boxAlong: 0.12, leadSeconds: 0.03 },
   })
   let eyes = scene.createFirstPersonCamera(settings)
   const shoulder = scene.createShoulderCamera(settings)

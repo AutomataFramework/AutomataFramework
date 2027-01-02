@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Per-view upscaling
+
+- Set `upscale` to `spatial` at any tier or `temporal` on High and Ultra. The new `UpscaleMode` type covers both choices and the default `off`. Temporal history resets on resize.
+- Open [Station 7](/modern/?station=camera) to compare focus, lens filters and reconstruction on the garden lamps.
+
+<!-- Public API: 9a98356d00a9b2d4da333046d36281fb54fa53be2d58d655d6586efa4522f8c9 -->
+
 ### Derive a 3D look
 
 - Use `extendLook` with a `LookExtension` to add render nodes, adjust passes or wrap material bindings for the main camera and second views. The base look keeps its own nodes.

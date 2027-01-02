@@ -204,6 +204,7 @@
     "TriangleMesh",
     "TurntableCamera",
     "TurntableSettings",
+    "UpscaleMode",
     "addCameraTargetSource",
     "addDecal3D",
     "addEffectorEffect3D",

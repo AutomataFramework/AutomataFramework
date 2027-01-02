@@ -206,6 +206,7 @@ const drawingParts = new Set([
   'render-graph/shadows',
   'render-graph/sky',
   'lens/filters',
+  'lens/upscale',
   'filters',
   'stage/cards',
   'stage/shards',

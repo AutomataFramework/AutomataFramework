@@ -174,7 +174,8 @@ export function graphView(
     const registry = pixel && state?.filters ? [...state.filters, ...filters] : filters
     nativeScreen.set(
       owner,
-      !!destination ||
+      passes.upscale !== 'off' ||
+        !!destination ||
         (film && !!reflect) ||
         enabled.some(
           (entry) =>
@@ -191,7 +192,20 @@ export function graphView(
       ? registry.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : registry
     const stock = pixel && !palettes ? state?.filters?.find((filter) => filter.name === 'paletteSnap') : undefined
-    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo, stock, grade, nodes)
+    const display = passes.upscale === 'off' ? undefined : { width: across, height: down }
+    const effects = screenFilters(
+      owner,
+      active,
+      enabled,
+      player,
+      () => frames,
+      passes,
+      photo,
+      stock,
+      grade,
+      nodes,
+      display,
+    )
     output = effects.output
     const passesInOrder = [...particleNodes(particles, lighting === 'physical', nodes), ...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))

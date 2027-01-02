@@ -43,6 +43,27 @@ test('owner-local presentation leaves the game and a disabled renderer untouched
   expect(Object.keys(owner)).toEqual([])
 })
 
+test('invalid placements cannot evict a mark or upload a non-finite transform', () => {
+  const pool = decalPool(2)
+  pool.add(mark)
+  pool.add(mark)
+  pool.flush(0, () => {})
+  const before = pool.values.slice()
+  for (const value of [Infinity, -Infinity, NaN]) {
+    pool.add({ ...mark, size: value })
+    pool.add({ ...mark, turn: value })
+    for (const axis of ['x', 'y', 'z']) {
+      pool.add({ ...mark, position3D: { ...mark.position3D, [axis]: value } })
+      pool.add({ ...mark, normal3D: { ...mark.normal3D, [axis]: value } })
+    }
+  }
+  const uploads: number[] = []
+  pool.flush(1, (index) => uploads.push(index))
+  expect(uploads).toEqual([])
+  expect(pool.values).toEqual(before)
+  expect(pool.first).toBe(0)
+})
+
 test('slot n + capacity replaces n without reallocating or uploading unchanged rows', () => {
   const pool = decalPool(3)
   const { values, materials } = pool
@@ -121,7 +142,7 @@ test('one Ultra texture receives four texels per dirty mark across scan lines an
 })
 
 test('L2 and RST-23 keep each decal program inside minimum WebGL2 budgets', () => {
-  for (const features of [[], ['PROJECT']]) {
+  for (const features of [[], ['RETRO'], ['PROJECT'], ['PROJECT', 'DISPLAY']]) {
     const shader = offlineShader(decalShader, true, features, 4, 'mesh')
     expect(shader.vertex).toContain('texelFetch')
     const inputs = decalShader.inputs.filter((input) => !input.feature || features.includes(input.feature))

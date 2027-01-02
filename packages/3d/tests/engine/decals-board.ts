@@ -33,9 +33,16 @@ export const board = (api: Api, lighting: 'physical' | 'retro' | 'painted') =>
     const built = { meshes: [calibrationSphere(origin, 0.92, 'stone', 1)], surfaces }
     const state = await definitionOf(look)!.load(owner, graph.controls, built)
     const selection = selectLook3D([look], new Map([[look, state]]), look.name, undefined, owner.gpu)
-    function configure(decals: number) {
-      const ultra = { ...preset.passes.low, decals, resolutionScale: 1, antiAliasing: 'off' as const, bloom: 0 }
-      selection.setLook3D({ lighting, gridLines: 0, filters: [], passes: { ...preset.passes, ultra } })
+    function configure(decals: number, gridLines = 0) {
+      const ultra = {
+        ...preset.passes.low,
+        decals,
+        ...(gridLines && { lineDistance: { near: 1, far: 3, farScale: 0.5 } }),
+        resolutionScale: 1,
+        antiAliasing: 'off' as const,
+        bloom: 0,
+      }
+      selection.setLook3D({ lighting, gridLines, filters: [], passes: { ...preset.passes, ultra } })
       selection.frame('ultra', false)
       graph.sync(selection, 'ultra')
       graph.controls.resize(width, height)
@@ -49,6 +56,7 @@ export const board = (api: Api, lighting: 'physical' | 'retro' | 'painted') =>
       const bytes = new Uint8ClampedArray(await graph.readScreen())
       canvas.getContext('2d')!.putImageData(new ImageData(bytes, width, height), 0, 0)
       return {
+        green: bytes[((height / 2) * width + width / 2) * 4 + 1]!,
         red: bytes[((height / 2) * width + width / 2) * 4]!,
         presented: assetDigest(new Uint8Array(bytes.buffer)),
         png: canvas.toDataURL().split(',')[1]!,
@@ -95,6 +103,26 @@ export const board = (api: Api, lighting: 'physical' | 'retro' | 'painted') =>
     const full = await capture()
     addDecal3D(owner, outside)
     const wrapped = await capture()
+    let scaled
+    if (lighting === 'retro') {
+      let lines = 0
+      graph.tail.push({
+        name: 'measure',
+        reads: [],
+        writes: [],
+        build: () => ({}),
+        update(frame) {
+          lines = frame.lines
+        },
+      })
+      configure(3, 100)
+      clearDecals3D(owner)
+      const background = await capture()
+      for (let index = 0; index < 3; index++) addDecal3D(owner, outside)
+      addDecal3D(owner, mark)
+      const centre = await capture()
+      scaled = { lines, background: background.red, centre: centre.red, target: owner.targets.height }
+    }
     graph.controls.close()
     await owner.destroy()
     return {
@@ -102,6 +130,7 @@ export const board = (api: Api, lighting: 'physical' | 'retro' | 'painted') =>
       width,
       height,
       blocks,
+      scaled,
       frames: { detached, full, wrapped, off, disabled, empty, hidden, visible, repeat, expired, permanent, cleared },
       released: owner.bytes(),
     }

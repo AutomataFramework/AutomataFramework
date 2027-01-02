@@ -1,4 +1,4 @@
-import type { ShaderSource } from '@automataframework/core/render'
+import { gradeFilter, type ShaderSource } from '@automataframework/core/render'
 import type { Node, TextureNode } from 'three/webgpu'
 import {
   attribute,
@@ -9,18 +9,27 @@ import {
   int,
   ivec2,
   screenCoordinate,
+  screenUV,
   textureLoad,
   varying,
   vec3,
   vec4,
 } from 'three/tsl'
+import { shoulder } from '../encode/retro.ts'
+import { filmInput, filmRows } from '../shared/screen.ts'
 import { recordAt } from '../shared/records.ts'
+
+export function decalFeatures(project: boolean, hdr: boolean) {
+  if (project) return hdr ? ['PROJECT'] : ['PROJECT', 'DISPLAY']
+  return hdr ? [] : ['RETRO']
+}
 
 export const decalShader: ShaderSource = {
   name: 'runtime decals',
-  features: ['PROJECT'],
+  features: ['PROJECT', 'DISPLAY', 'RETRO'],
   parameters: [],
   inputs: [
+    { ...filmInput, feature: 'DISPLAY' },
     { name: 'transform', type: 'mat4' },
     { name: 'ring', type: 'vec2' },
     { name: 'marks', type: 'texture' },
@@ -30,7 +39,7 @@ export const decalShader: ShaderSource = {
   build({ input, choice }) {
     const project = choice.features.includes('PROJECT')
     const ring = input('ring') as Node<'vec2'>
-    const index = int(float(instanceIndex).add(ring.x).mod(ring.y)).mul(4)
+    const index = int(instanceIndex).add(int(ring.x)).mod(int(ring.y)).mul(4)
     const read = recordAt(input('marks') as TextureNode)
     const x = read(index),
       y = read(index.add(1)),
@@ -55,7 +64,12 @@ export const decalShader: ShaderSource = {
         const box = vec3(varying(x).dot(point), varying(y).dot(point), varying(z).dot(point)).div(point.w).abs()
         Discard(box.x.max(box.y).greaterThan(0.5).or(box.z.greaterThan(0.125)))
       }
-      return vec4(data.rgb.mul(data.a), data.a)
+      const rgb = choice.features.includes('DISPLAY')
+        ? gradeFilter.tone(filmRows(input), data.rgb, screenUV)
+        : choice.features.includes('RETRO')
+          ? shoulder(data.rgb)
+          : data.rgb
+      return vec4(rgb.mul(data.a), data.a)
     })()
     return { position, colour }
   },

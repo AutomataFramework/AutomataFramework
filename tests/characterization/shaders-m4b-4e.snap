@@ -1,6 +1,10 @@
 [
-  "webgpu | runtime decals | blend premultiplied | cull back | depth test | rgba8unorm + depth24plus | mesh | f7046a0bb4871d99d1e9416e3574c8b9c7b49925bc7ffa2afacefd13be4e17e2 bfac4ee3a37c298db4367dead41eab82e30a4a51d332e21738c3d1716e29875d",
-  "webgpu | runtime decals | PROJECT | blend premultiplied | cull front | rgba8unorm | mesh | 03caa013538ec02b66c9f20d2deb2daef68b49c0528d4f0d897868c720b71c78 667996f2a3d2835a28a0c09bc24fb80e6cd987257b711917004b2b568177d0f0",
-  "webgl2 | runtime decals | blend premultiplied | cull back | depth test | rgba8unorm + depth24plus | mesh | 96f90fea70a9ae5e6f026ed25ea9bab2eb3c7ce60dfe5d58e3d739fc8b3433b9 767946a2f6b77d9c188d478f1c0b5b9cad823dbc94a835bf4d3e98d4bcee1b93",
-  "webgl2 | runtime decals | PROJECT | blend premultiplied | cull front | rgba8unorm | mesh | 28213ea31f36753593d21efaa8d2fd2f8783232f27f7e721c8ee930ae7a222e0 a60062719a014b21b569ba384eb1880e470460a23dd9acdd050e89b5e3ebb3c9"
+  "webgpu | runtime decals | RETRO | blend premultiplied | cull back | depth test | rgba8unorm + depth24plus | mesh | 35344cd3a8171c7fdeec018b562f551f8effb07bfc9c36bccf15802386f69def e036ca4646b288c9e6756cb88b5ab207491694b8a17a83821b2482c08ca62cc0",
+  "webgpu | runtime decals | DISPLAY | PROJECT | blend premultiplied | cull front | rgba8unorm | mesh | 226e44d0f1b8312f4bc0644a26cb0d72e8596156e7f1013bbc751a984b3a10a8 225dcb5fb66d0e51eefd1fbba8272c0fb7895e147e6e93fb91be6a9076001da1",
+  "webgpu | runtime decals | blend premultiplied | cull back | depth test | rgba16float + depth24plus | mesh | 48db7f474973d92d6a9edffc53ab2e65081c4dfdca7ff54faf6f89567bff357d bfac4ee3a37c298db4367dead41eab82e30a4a51d332e21738c3d1716e29875d",
+  "webgpu | runtime decals | PROJECT | blend premultiplied | cull front | rgba16float | mesh | 7ebd41c017857ce11250f8ddd95633656c750515d835fedccb1a2c8af1bd0862 667996f2a3d2835a28a0c09bc24fb80e6cd987257b711917004b2b568177d0f0",
+  "webgl2 | runtime decals | RETRO | blend premultiplied | cull back | depth test | rgba8unorm + depth24plus | mesh | 1e44cd1b4136f83a9d294658a1ddf4b5aca692a79cb565014b788ccf118b91db 3074fba68156014350f31dbc9ec85343bf13bea4512978a076bd123567dba99e",
+  "webgl2 | runtime decals | DISPLAY | PROJECT | blend premultiplied | cull front | rgba8unorm | mesh | 59bd0dc818b4f5713d53bf763bccf583cf048ff78f1c982d0160820b46b93b53 a80a03f61aedbe24a167a1599ce4c73b5c1391eea73ccfa6ee3b0cd401ab06ef",
+  "webgl2 | runtime decals | blend premultiplied | cull back | depth test | rgba16float + depth24plus | mesh | 88a76e3ca99ffbb11f2e928e3d5ac63c9044bbf1d85f3a6549ee13ca777928a9 767946a2f6b77d9c188d478f1c0b5b9cad823dbc94a835bf4d3e98d4bcee1b93",
+  "webgl2 | runtime decals | PROJECT | blend premultiplied | cull front | rgba16float | mesh | 99e686fb695d45974df0e643f3a58c531091caa0f905eaf9ebb1839f840ee41f a60062719a014b21b569ba384eb1880e470460a23dd9acdd050e89b5e3ebb3c9"
 ]

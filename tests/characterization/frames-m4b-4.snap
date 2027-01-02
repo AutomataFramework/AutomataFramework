@@ -1814,7 +1814,7 @@
       "renderer": "webgl2",
       "width": 320,
       "height": 200,
-      "presented": "5b700dfe93acfe05bc4bb9c4f0b412294cb20566d606f53f2a23601c86cab032"
+      "presented": "ad7a6175550d2ce21316affd53f1a42d0eaf28713dfe13f1252e49883bfc08e2"
     },
     "webgl2-physical-decals-empty": {
       "status": "provisional",
@@ -1830,7 +1830,7 @@
       "renderer": "webgl2",
       "width": 320,
       "height": 200,
-      "presented": "5af279c85e4c8e25d71abd8fa5cbe324044125d8a0287fe1c1b5efec2bc866ee"
+      "presented": "6ea08a7791ea0680f99561251f6b3c4bf448dc153ed3afc369167ef538cdf00e"
     },
     "webgl2-retro-decals-empty": {
       "status": "provisional",
@@ -1846,7 +1846,7 @@
       "renderer": "webgl2",
       "width": 320,
       "height": 200,
-      "presented": "83f115b3210c344654ab5f58424ad4c0dc7e84b26f0bff197b8c93d3c6a141c3"
+      "presented": "ff5830d2488f51d0b55cfdb22f05cb000c96420a43aa647bf839f76c2ffa4107"
     },
     "webgl2-station-materials": {
       "status": "provisional",
@@ -1854,7 +1854,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "1be711edd5d4e09b279625f8a6487b1eecd3a91762c428435e2bf038187afd7d"
+      "presented": "e6f16fe4c20fb9dcc5af38b2edf5970e7db7b29aa40f6bd3f133def266cab2ea"
     },
     "webgpu-painted-decals-empty": {
       "status": "provisional",
@@ -1870,7 +1870,7 @@
       "renderer": "webgpu",
       "width": 320,
       "height": 200,
-      "presented": "e8079e7d72361cfe5b5f26be4dad4c5cd759fcdfb6f5861aeaad17cc0be3528c"
+      "presented": "674575129cdfa653e3aedd327c20e20be91aa2878fadcea5f577fa74cb326f1f"
     },
     "webgpu-physical-decals-empty": {
       "status": "provisional",
@@ -1886,7 +1886,7 @@
       "renderer": "webgpu",
       "width": 320,
       "height": 200,
-      "presented": "6bbe3347e1d2563762dd9209c3eaf29755aa9319b0b2a3342b2296f71f02467e"
+      "presented": "108a0348e95a83035e5717867ecc57ad4ee5229dc1b3befd55c9b6855a4c13f1"
     },
     "webgpu-retro-decals-empty": {
       "status": "provisional",
@@ -1902,7 +1902,7 @@
       "renderer": "webgpu",
       "width": 320,
       "height": 200,
-      "presented": "be6e907a778198115f2251931f94578574cd98392a2454d2e6d0e1fd35c54802"
+      "presented": "fb9f9bcd3aa50b6b6284c5162a335e4a2b9d118de0398c446754ea2f1027d89a"
     },
     "webgpu-station-materials": {
       "status": "provisional",

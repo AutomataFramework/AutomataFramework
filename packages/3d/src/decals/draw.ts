@@ -4,7 +4,8 @@ import type { RenderNode, ScenePass } from '../render-graph/types.ts'
 import type { CardLayer } from '../render-graph/late.ts'
 import type { BuiltScene } from '../built-scene/types.ts'
 import { clipTransform } from '../figure-draw/render/geometry.ts'
-import { decalShader, decalState } from '../shaders/decals/project.ts'
+import { filmOffset } from '../shaders/shared/layout.ts'
+import { decalFeatures, decalShader, decalState } from '../shaders/decals/project.ts'
 import { pools } from './pool.ts'
 import { decalRows } from './rows.ts'
 
@@ -12,17 +13,21 @@ export function drawDecals(
   owner: RenderOwner,
   nodes: RenderNode[],
   built: BuiltScene | null,
-  projection: Float32Array,
-  project = true,
+  view: { film: Float32Array } | { projection: Float32Array; viewport?: ScenePass['viewport'] },
 ) {
   const pool = pools.get(owner)
   if (!pool) return
+  const project = 'film' in view
+  const projection = project ? view.film.subarray(filmOffset.projection, filmOffset.projection + 16) : view.projection
+  const viewport = project ? undefined : view.viewport
   const forward = nodes.find((node) => node.name === 'forward')!
   const build = forward.build
   forward.build = (context) => {
     const result = build(context)
     const { picture, flush } = decalRows(owner, pool, built?.surfaces?.materials)
-    const program = owner.programs.program(decalShader, { features: project ? ['PROJECT'] : [] }, decalState(project))
+    const hdr = owner.targets.get('colour').description.format === 'rgba16float'
+    const features = decalFeatures(project, hdr)
+    const program = owner.programs.program(decalShader, { features }, decalState(project))
     const mesh = new Mesh(project ? new BoxGeometry() : new PlaneGeometry(), program.material)
     mesh.geometry.name = 'mesh'
     mesh.frustumCulled = false
@@ -39,6 +44,7 @@ export function drawDecals(
           ring: [pool.first, pool.size],
           marks: picture,
           ...(project && {
+            ...(!hdr && { film: view.film }),
             inverse: inverse.fromArray(projection).invert().elements,
             sceneDepth: owner.targets.get('depth'),
           }),
@@ -53,7 +59,13 @@ export function drawDecals(
         picture.destroy()
       },
     }
-    const pass: ScenePass & { layer: CardLayer } = { name: 'decals', scene, layer, draws: project ? 'late' : 'clear' }
+    const pass: ScenePass & { layer: CardLayer } = {
+      name: 'decals',
+      scene,
+      layer,
+      draws: project ? 'late' : 'clear',
+      ...(viewport && { viewport }),
+    }
     context.scene(pass)
     return result
   }

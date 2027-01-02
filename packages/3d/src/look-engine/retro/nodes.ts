@@ -310,7 +310,7 @@ export function retroStages(
       return result
     },
   })
-  if (decalProjection) drawDecals(owner, nodes, scene, decalProjection, false)
+  if (decalProjection) drawDecals(owner, nodes, scene, { projection: decalProjection, viewport })
   airPass.insert(nodes)
   const first = nodes.find((node) => !node.when)!
   first.droppedLampPictures = spots.dropped

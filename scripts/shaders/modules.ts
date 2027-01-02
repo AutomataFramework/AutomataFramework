@@ -1,4 +1,4 @@
-import { decalShader, decalState } from '../../packages/3d/src/shaders/decals/project.ts'
+import { decalFeatures, decalShader, decalState } from '../../packages/3d/src/shaders/decals/project.ts'
 import { chromaticAberration, lensFlare, strongDeband } from '../../packages/3d/src/shaders/screen/lens.ts'
 import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
 import { depthFloor, ground } from '../../packages/3d/src/particles/compute/collide.ts'
@@ -107,6 +107,16 @@ function forward(kind: Parameters<typeof family.flags>[0], mode: 'RETRO' | 'PHYS
         : [{ lights: 4 }],
   }
 }
+function decals(project: boolean, hdr: boolean): Module {
+  const colour = hdr ? 'rgba16float' : 'rgba8unorm'
+  return {
+    source: decalShader,
+    geometry: () => 'mesh',
+    sample: decalFeatures(project, hdr),
+    state: decalState(project),
+    targets: project ? [colour] : [colour, 'depth24plus'],
+  }
+}
 const step: Omit<Module, 'source'> = {
   targets: ['rgba8unorm'],
   geometry: () => 'screen',
@@ -197,6 +207,10 @@ export const modules: Record<string, Module> = {
     state: quadState,
   },
   lightShader2D: { source: lightShader2D, ...step, variants: () => [8, 16, 24, 32].map((lights) => ({ lights })) },
+  decalShader: decals(false, false),
+  'decalShader PROJECT': decals(true, false),
+  'decalShader HDR': decals(false, true),
+  'decalShader PROJECT HDR': decals(true, true),
 }
 
 /** Every set of features, from none to all. */
@@ -317,14 +331,6 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
     // Surface programs are composed per draw. Capture four painted layers and one tear in each look.
     const builds = Object.values(modules)
-    for (const project of [false, true])
-      builds.push({
-        source: decalShader,
-        geometry: () => 'mesh',
-        sample: project ? ['PROJECT'] : [],
-        state: decalState(project),
-        targets: project ? ['rgba8unorm'] : ['rgba8unorm', 'depth24plus'],
-      })
     const overlays = new Map<ShaderSource, ShaderSource>()
     for (const base of Object.values(modules)) {
       const { source } = base

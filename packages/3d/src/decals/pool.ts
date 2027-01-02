@@ -16,6 +16,10 @@ export type Decal3D = {
   readonly life?: number
 }
 
+function finite(point: Vector3D) {
+  return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z)
+}
+
 export function decalPool(size: number) {
   const values = new Float32Array(size * 16)
   const materials = Array.from({ length: size }, () => '')
@@ -43,6 +47,7 @@ export function decalPool(size: number) {
     },
     add(decal: Decal3D) {
       const { position3D, normal3D, turn, material } = decal
+      if (!Number.isFinite(decal.size) || !Number.isFinite(turn) || !finite(position3D) || !finite(normal3D)) return
       normal.copy(normal3D)
       if (!(decal.size > 0 && normal.lengthSq() > 0 && (decal.life === undefined || decal.life > 0))) return
       normal.normalize()

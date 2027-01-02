@@ -37,7 +37,16 @@ for (const api of ['webgl2', 'webgpu'] as const)
       expect(frames.wrapped.presented).toBe(frames.empty.presented)
       if (lighting === 'physical') expect(frames.detached.presented).toBe(frames.empty.presented)
       else expect(frames.detached.red).toBeGreaterThan(200)
+      if (lighting === 'retro') {
+        expect(result.scaled).toMatchObject({ lines: 50, target: 100 })
+        expect(result.scaled?.centre).toBeGreaterThan(200)
+        expect(result.scaled?.centre).toBeGreaterThan(result.scaled!.background)
+      }
       expect(frames.visible.red).toBeGreaterThan(200)
+      // The physical look applies ACES. Vintage rolls off the brightest channel before the screen pass.
+      const expected = lighting === 'physical' ? [229, 92] : [236, 24]
+      expect(Math.abs(frames.visible.red - expected[0]!)).toBeLessThanOrEqual(1)
+      expect(Math.abs(frames.visible.green - expected[1]!)).toBeLessThanOrEqual(1)
       expect(frames.visible.presented).not.toBe(frames.empty.presented)
       expect(frames.repeat.presented).toBe(frames.visible.presented)
       expect(frames.permanent.presented).toBe(frames.visible.presented)

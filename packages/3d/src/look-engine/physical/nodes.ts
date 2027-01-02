@@ -165,7 +165,7 @@ export function physicalStages(
     },
   }
   const nodes = filmStages(owner, passes, view, library)
-  if (passes.decals) drawDecals(owner, nodes, scene, film.subarray(filmOffset.projection, filmOffset.projection + 16))
+  if (passes.decals) drawDecals(owner, nodes, scene, { film })
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!

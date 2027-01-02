@@ -29,17 +29,17 @@ function forward(name: Kind) {
   const features: string[] =
     name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
   features.push('REFLECTIVE', 'SCREEN_ALBEDO', ...geometryInputs.map(({ feature }) => feature))
-  const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
+  const inputs: (ShaderSource['inputs'][number] & { mode?: Mode })[] = [...geometryInputs]
   if (name === 'scene') {
     features.push('SURFACE_LAYERS', 'WEATHERING', 'VERTEX_MASK')
     inputs.push(
-      { name: 'layerValues', type: 'vec4', length: 6, feature: 'SURFACE_LAYERS' },
+      { name: 'layerValues', type: 'vec4', length: 6, mode: 'PHYSICAL', feature: 'SURFACE_LAYERS' },
       { name: 'weatherAmounts', type: 'vec3', feature: 'WEATHERING' },
     )
     for (let slot = 0; slot < 3; slot++) {
       const feature = 'LAYER_MAP_' + slot
       features.push(feature)
-      inputs.push({ name: 'layerMask' + slot, type: 'texture', feature })
+      inputs.push({ name: 'layerMask' + slot, type: 'texture', mode: 'PHYSICAL', feature })
     }
     features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES', 'PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING')
     inputs.push(
@@ -52,7 +52,7 @@ function forward(name: Kind) {
   }
   if (name === 'scene' || name === 'mesh' || name === 'splat') {
     features.push('MATERIAL_LOBES')
-    inputs.push({ name: 'materialLobes', type: 'vec4', length: 2, feature: 'MATERIAL_LOBES' })
+    inputs.push({ name: 'materialLobes', type: 'vec4', length: 2, mode: 'PHYSICAL', feature: 'MATERIAL_LOBES' })
   }
   if (name === 'mesh') {
     inputs.push(growth)

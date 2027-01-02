@@ -410,7 +410,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
-| Blend masked materials, compare weathering and switch each physical lobe on mesh and splat figures | `packages/3d/tests/engine/layers-lobes-weathering-board.spec.ts` | "blends layers, weathers surfaces and lights mesh and splat finishes" |
+| Blend vertex, height and slope layers in both looks, use mask maps in Modern, compare weathering and switch each physical lobe on mesh and splat figures | `packages/3d/tests/engine/layers-lobes-weathering-board.spec.ts` | "blends layers, weathers surfaces and lights mesh and splat finishes" |
 | Shift a texture with height, compare fine detail across renderers with anti-aliasing off, and break up repeated tiles on curved walls | `packages/3d/tests/engine/surface-detail-board.spec.ts` | "shifts, filters and projects surface textures" |
 | Outline a mesh, show it behind a wall and flash one instance | `packages/3d/tests/engine/material-passes-board.spec.ts` | "draws a hull, occluded silhouette and shared flash" |
 | Compare five material recipes on a figure in front of and behind a wall | `packages/3d/tests/engine/material-recipes-board.spec.ts` | "draws five material recipes on both sides of a wall" |

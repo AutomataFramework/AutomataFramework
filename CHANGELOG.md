@@ -4,11 +4,11 @@
 
 ### Material layers, weathering and physical finishes
 
-- Add up to three `layers` to a scene material. Each layer blends the named material's colour, roughness and metallic share using vertex paint, world height, slope or the red channel of a mask map.
+- Add up to three `layers` to a scene material. Give each layer an `id`. Each layer blends the named material's colour, roughness and metallic share using vertex paint, world height, slope or the red channel of a mask map. Vintage skips layers that use mask maps.
 - Set `weather` to control wear, dirt and growth. Omitted channels use the sector condition. Try the courtyard with `?paving=layers`, `?paving=weather` or `?paving=lobes`.
 - Enable `materialLobes` at High or Ultra in Modern for coat, sheen, anisotropy, iridescence, subsurface scattering and transmission on meshes and splats. All presets leave it off. Vintage and Plain report the omissions in the frame trace.
 
-<!-- Public API: 0812d37d300268c7b99e3372de46ea67dae256c6df92dd4fa4f1cf85d98a948d -->
+<!-- Public API: 543c693cc29cf3e96e5bdedf197d900407245ccddfa436678250566e83452e36 -->
 
 ### Spot lights
 

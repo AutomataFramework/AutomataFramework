@@ -1,3 +1,4 @@
+import { sceneRows } from '../../shaders/retro/scene/layout.ts'
 import { surfaceFinishes } from '../geometry/layers.ts'
 import { materialLibrary } from '../../material-draw/library.ts'
 import { bindLobes } from './lobes.ts'
@@ -296,10 +297,11 @@ export function surfaceCache(
     const finish = surfaceFinishes.get(vertices)
     if (finish?.values) {
       features.push('SURFACE_LAYERS')
-      inputs.layerValues = finish.values
+      if (physical) inputs.layerValues = finish.values
+      else data.set(finish.values, sceneRows.layers.x)
       if (finish.vertex) features.push('VERTEX_MASK')
       finish.masks.forEach((image, slot) => {
-        if (!image) return
+        if (!physical || !image) return
         features.push('LAYER_MAP_' + slot)
         inputs['layerMask' + slot] = picture(image, false, true)
       })
@@ -308,7 +310,7 @@ export function surfaceCache(
       features.push('WEATHERING')
       inputs.weatherAmounts = finish.weather
     }
-    if (lobes && source.features.includes('MATERIAL_LOBES') && !features.includes('UNLIT')) {
+    if (physical && lobes && source.features.includes('MATERIAL_LOBES') && !features.includes('UNLIT')) {
       const entry =
         batch &&
         (passOf.get(batch)?.entry ??

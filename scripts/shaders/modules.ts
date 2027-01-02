@@ -520,7 +520,8 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     for (const base of Object.values(modules)) {
       const { source, mode } = base
       if (source === family.scene) {
-        for (const flags of [['SURFACE_LAYERS'], ['WEATHERING'], ['SURFACE_LAYERS', 'LAYER_MAP_2', 'WEATHERING']])
+        const mask = mode === 'RETRO' ? 'VERTEX_MASK' : 'LAYER_MAP_2'
+        for (const flags of [['SURFACE_LAYERS'], ['WEATHERING'], ['SURFACE_LAYERS', mask, 'WEATHERING']])
           builds.push({ ...base, sample: flags })
         if (mode === 'RETRO') builds.push({ ...base, sample: ['PAINTED', 'SURFACE_LAYERS', 'WEATHERING'] })
         else

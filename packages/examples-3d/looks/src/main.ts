@@ -89,7 +89,9 @@ async function start() {
       ...(pavingMode === 'detail' && { detailSize: 0.22 }),
       ...(pavingMode === 'triplanar' && { projection: pavingMode }),
       ...(pavingMode === 'broken' && { tiling: pavingMode }),
-      ...(pavingMode === 'layers' && { layers: [{ material: 'lichen', mask: { map: cobble.maps.colour } }] }),
+      ...(pavingMode === 'layers' && {
+        layers: [{ id: 'lichen', material: 'lichen', mask: { map: cobble.maps.colour } }],
+      }),
       ...(pavingMode === 'weather' && { weather: { wear: 0.35, dirt: 0.8, growth: 0.65 } }),
       ...(pavingMode === 'lobes' && { coat: 0.8, iridescence: 0.45, anisotropy: 0.7 }),
     })

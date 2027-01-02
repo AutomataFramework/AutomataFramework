@@ -12,6 +12,7 @@ import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { sheltered } from '../light/environment.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { atmosphereSlots } from '../light/slots.ts'
+import { sceneRows } from './layout.ts'
 import { retroSceneSlots } from './slots.ts'
 import {
   Discard,
@@ -125,7 +126,6 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
     const footprint = footprintOf(uv).toVar()
     const properties = sceneDraw.finish
     const rough = properties.x.toVar()
-    const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
     If(maps.enabled, () => {
       normal.assign(maps.normal())
       rough.assign(maps.rough)
@@ -140,11 +140,13 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
         context,
         { point: world, axis, uv, sky: skyAccess?.x ?? float(1) },
         { base, rough, metal },
+        (row) => draw(sceneRows.layers.index + row),
       )
       base.assign(finish.base)
       rough.assign(finish.rough)
       metal = finish.metal
     }
+    const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
     const view = normalize((eye ?? air.eye).sub(world)).toVar()
     If(transmission.greaterThan(0), () => {
       normal.assign(faceViewer(normal, view))

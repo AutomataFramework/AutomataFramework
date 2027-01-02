@@ -329,7 +329,7 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
         ? transmittedLight(data, 'mode' in material ? material : figureFinish(material), result)
         : result
     }
-    if (data.lobes || !('mode' in material)) return shade()
+    if (!('mode' in material)) return shade()
     const result = vec3(0).toVar()
     If(material.mode.equal(lightingMode.directOnly), () => {
       result.assign(

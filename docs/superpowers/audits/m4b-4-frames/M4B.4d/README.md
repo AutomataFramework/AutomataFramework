@@ -10,6 +10,6 @@ The roughness and metallic pictures change one overlay channel at a time. The fu
 
 ## Scene comparisons
 
-The layers picture applies the red vertex paint channel, a height ramp over the first world metre and the slope in that order. The map picture replaces the slope with the mask texture's red channel. Wear, dirt and growth appear alone and together. Omitted weather channels use sector defaults on materials that opt into weathering or layers.
+The layers picture applies the red vertex paint channel, a height ramp over the first world metre and the slope in that order. The Modern map picture replaces the slope with the mask texture's red channel. Vintage skips map layers to fit the WebGL2 texture limit. Its weathered picture must match the same material with the map layer removed. Wear, dirt and growth appear alone and together. Omitted weather channels use sector defaults on materials that opt into weathering or layers.
 
-Off and omitted must match byte for byte, as must the two Vintage pictures with and without lobes and the repeated combined surface. Both backend runs must release every tracked buffer and texture.
+Off and omitted must match byte for byte, as must the two Vintage pictures with and without lobes and the repeated combined surface. Direct-only lighting must match with lobes enabled and disabled. Both backend runs must release every tracked buffer and texture.

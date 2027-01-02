@@ -110,6 +110,7 @@ async function render(
   enabled: boolean,
   figures: boolean,
   light = lamp,
+  directOnly = false,
 ) {
   const graph = graphView(owner, [], () => 0)
   const preset = lighting === 'physical' ? modern : vintage
@@ -119,6 +120,7 @@ async function render(
       : createLook(preset, {
           time: () => 0,
           lamps: [light],
+          materials: { stone: { directOnly } },
           sun: { direction3D: { x: 0.48, y: 0.64, z: 0.6 }, colour: [1, 0.85, 0.65], strength: 0.7 },
         })
   const materials = {
@@ -207,11 +209,11 @@ export const board = (api: Api) =>
       sample('spot', toward.bytes, away.bytes),
     ]
     const layers: Material['layers'] = [
-      { material: 'rust', mask: 'vertex' },
-      { material: 'moss', mask: 'height' },
-      { material: 'ice', mask: 'slope' },
+      { id: 'rust', material: 'rust', mask: 'vertex' },
+      { id: 'moss', material: 'moss', mask: 'height' },
+      { id: 'ice', material: 'ice', mask: 'slope' },
     ]
-    const mapped: Material['layers'] = [...layers.slice(0, 2), { material: 'ice', mask: { map: 'bands' } }]
+    const mapped: Material['layers'] = [...layers.slice(0, 2), { id: 'ice', material: 'ice', mask: { map: 'bands' } }]
     const variants: Record<string, Material> = {
       vertex: { ...stone, layers: layers.slice(0, 1) },
       height: { ...stone, layers: layers.slice(1, 2) },
@@ -233,11 +235,14 @@ export const board = (api: Api) =>
     }
     const repeat = await surface(variants.combined!)
     results.push(sample('repeat', repeat.bytes))
+    const direct = await render(owner, 'physical', file, true, false, lamp, true)
+    const directBase = await render(owner, 'physical', file, false, false, lamp, true)
     const plain = await render(owner, 'plain', file, true, false)
-    const { retro, vintageBase, weathered } = await withOwner(api, async (other) => ({
+    const { retro, vintageBase, weathered, withoutMap } = await withOwner(api, async (other) => ({
       retro: await render(other, 'retro', file, true, false),
       vintageBase: await render(other, 'retro', stone, false, false),
       weathered: await render(other, 'retro', variants.combined!, true, false),
+      withoutMap: await render(other, 'retro', { ...variants.combined!, layers: mapped.slice(0, 2) }, true, false),
     }))
     results.push(
       sample('vintage', retro.bytes),
@@ -252,6 +257,9 @@ export const board = (api: Api) =>
       results,
       omitted: retro.omitted,
       plain: plain.omitted,
+      direct: assetDigest(direct.bytes),
+      directBase: assetDigest(directBase.bytes),
+      withoutMap: assetDigest(withoutMap.bytes),
       released: owner.bytes(),
     }
   })

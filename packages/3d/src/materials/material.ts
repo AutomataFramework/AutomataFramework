@@ -35,6 +35,7 @@ const parallax = z.strictObject({
 export const lobeNames = ['coat', 'sheen', 'anisotropy', 'iridescence', 'subsurface', 'transmission'] as const
 const weight = (label: string) => field(share.optional(), { label, unit: 'share' })
 const layer = z.strictObject({
+  id: field(id, { label: 'Layer ID' }),
   material: field(id, { label: 'Layer material', reference: 'material3D', control: 'reference' }),
   mask: field(
     z.union([

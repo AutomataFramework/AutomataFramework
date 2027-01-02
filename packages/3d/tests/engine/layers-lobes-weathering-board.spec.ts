@@ -30,6 +30,9 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(result.plain).toEqual(expect.arrayContaining([...lobeNames]))
     expect(result.omitted).toEqual(expect.arrayContaining([...lobeNames]))
     const frame = (name: string) => results.find((item) => item.name === name)!
+    expect(result.direct).toBe(result.directBase)
+    expect(result.direct).not.toBe(frame('bare').presented)
+    expect(result.withoutMap).toBe(frame('retro-weather').presented)
     expect(frame('off').presented).toBe(frame('omitted').presented)
     expect(frame('vintage').presented).toBe(frame('vintage-base').presented)
     for (const name of [

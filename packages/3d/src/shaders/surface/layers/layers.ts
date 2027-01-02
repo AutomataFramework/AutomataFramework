@@ -3,7 +3,7 @@ import type { TextureNode } from 'three/webgpu'
 import { attribute, dot, float, int, mix, smoothstep, uint, varying, vec3 } from 'three/tsl'
 import { cornerOcclusion } from '../../shared/corners.ts'
 import { cellNoise } from '../../shared/hash.ts'
-import { rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
+import { rows, type Pair, type Row, type Scalar, type Triple } from '../../shared/records.ts'
 
 type Finish = { base: Triple; rough: Scalar; metal: Scalar }
 type Location = { point: Triple; axis: Triple; uv: Pair; sky: Scalar }
@@ -32,13 +32,13 @@ function weathering(finish: Finish, at: Location, amounts: Triple, visibility: S
   }
 }
 
-export function layerBlend(context: ShaderContext, at: Location, finish: Finish) {
+export function layerBlend(context: ShaderContext, at: Location, finish: Finish, readLayer?: (index: number) => Row) {
   const {
     choice: { features },
     input,
   } = context
   if (features.includes('SURFACE_LAYERS')) {
-    const read = rows(input, 'layerValues')
+    const read = readLayer ?? rows(input, 'layerValues')
     const vertex = features.includes('VERTEX_MASK') ? varying(attribute<'float'>('layerWeight', 'float')) : float(0)
     const weights = vec3(vertex, smoothstep(0, 1, at.point.y), at.axis.y.abs().oneMinus().clamp(0, 1))
     for (let slot = 0; slot < 3; slot++) {

@@ -6,6 +6,8 @@ export const sceneRows = {
   daylight: uniformRow(6),
   glowRegion: uniformRow(7),
   skyTop: uniformRow(8),
+  // Scene meshes leave rows 10 through 17 free between the fade controls and the eye.
+  layers: uniformRow(10),
 } as const
 export const retroSceneOffset = {
   rainEyeTime: sceneRows.colour.x,

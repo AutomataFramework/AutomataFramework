@@ -1478,7 +1478,7 @@
       "renderer": "webgl2",
       "width": 384,
       "height": 192,
-      "presented": "0f4f809e2f1b7bed6552b2861dc89c1f0eca7cdf3b34ffc58dea12633a3be5fe"
+      "presented": "e438829e7b0f35f894ecc8e831c9a4117dda8875567c3c8163308f00e840f572"
     },
     "webgl2-materials-roughness": {
       "status": "provisional",
@@ -1694,7 +1694,7 @@
       "renderer": "webgpu",
       "width": 384,
       "height": 192,
-      "presented": "0f4f809e2f1b7bed6552b2861dc89c1f0eca7cdf3b34ffc58dea12633a3be5fe"
+      "presented": "e438829e7b0f35f894ecc8e831c9a4117dda8875567c3c8163308f00e840f572"
     },
     "webgpu-materials-roughness": {
       "status": "provisional",

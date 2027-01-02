@@ -12,7 +12,7 @@ import { slab3D } from './vintage/hall.ts'
 const original = readFileSync(new URL('../presets/materials/stone.json', import.meta.url), 'utf8')
 const stone = material.schema.parse(JSON.parse(original))
 const mesh = slab3D(0, 0, 0, 1, 1, 1, 'stone', 1)
-const layer = { material: 'stone', mask: 'height' as const }
+const layer = { id: 'base', material: 'stone', mask: 'height' as const }
 
 test('legacy files keep canonical bytes and bind no finish', () => {
   expect(writeContent(material, stone)).toBe(original)
@@ -26,7 +26,12 @@ test('legacy files keep canonical bytes and bind no finish', () => {
 })
 
 test('three layers resolve in order and a map must exist', () => {
-  const layers = [layer, { ...layer, mask: 'slope' as const }, { ...layer, mask: { map: 'spots' } }]
+  const layers = [
+    layer,
+    { ...layer, id: 'slope', mask: 'slope' as const },
+    { ...layer, id: 'spots', mask: { map: 'spots' } },
+  ]
+  expect(material.schema.safeParse({ ...stone, layers: [{ material: 'stone', mask: 'height' }] }).success).toBe(false)
   const file = material.schema.parse({ ...stone, layers })
   expect(material.schema.safeParse({ ...stone, layers: [...layers, layer] }).success).toBe(false)
   expect(material.schema.safeParse({ ...stone, layers: [{ ...layer, mask: 'noise' }] }).success).toBe(false)

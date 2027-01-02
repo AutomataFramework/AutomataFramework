@@ -25,9 +25,7 @@ export function filterTarget(
       inputSize = { width, height }
       if (snapshot)
         targets.add(snapshot, { size: inputSize, format, ...(sampling && { filter: sampling }), history: true, frame })
-    }
-    inputSize.width = width
-    inputSize.height = height
+    } else if (resized) Object.assign(inputSize, { width, height })
     const previous = step.history && !resized && !view.historyReset ? targets.previous(snapshot ?? name) : undefined
     if (snapshot) renderer.copyTextureToTexture(image.texture, targets.get(snapshot).texture)
     step.update(

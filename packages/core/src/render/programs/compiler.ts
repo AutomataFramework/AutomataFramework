@@ -36,21 +36,22 @@ export function hiddenCompiler(renderer: WebGPURenderer) {
   const camera = new OrthographicCamera()
   /** Asks the library for a pipeline, and gives the promise that may never settle. */
   function compile(program: Program, entry: PipelineEntry) {
-    const mesh = keep('mesh:' + program.handle.key + entry.geometry, () => {
-      const made = new Mesh(programGeometry(entry.geometry), program.handle.material)
-      made.frustumCulled = false
-      return made
-    })
-    const target = entry.targets.length ? hiddenTarget(program, entry.targets) : null
-    const before = { target: renderer.getRenderTarget(), depth: renderer.depth }
+    const { key, material } = program.handle
+    const { geometry, targets } = entry
+    const mesh = keep('mesh:' + key + geometry, () =>
+      Object.assign(new Mesh(programGeometry(geometry), material), { frustumCulled: false }),
+    )
+    const target = targets.length ? hiddenTarget(program, targets) : null
+    const before = renderer.getRenderTarget()
+    const depth = renderer.depth
     renderer.setRenderTarget(target)
     // `compileAsync` takes the depth of the canvas for every target, and a draw takes the depth of its own.
-    renderer.depth = target ? target.depthBuffer : before.depth
+    if (target) renderer.depth = target.depthBuffer
     try {
       return renderer.compileAsync(new Scene().add(mesh), camera)
     } finally {
-      renderer.setRenderTarget(before.target)
-      renderer.depth = before.depth
+      renderer.setRenderTarget(before)
+      renderer.depth = depth
     }
   }
   return {

@@ -26,9 +26,6 @@ const brokenModule = /ShaderModule(?:Descriptor)? "+(?:vertex|fragment)_([^"]*)"
 const brokenPipeline = /Invalid RenderPipeline "renderPipeline_([^"]*)_\d+"/
 const encoder = /CommandEncoder "([^"]*)"/
 
-const programOf = (line: string) =>
-  failed.exec(line)?.[2] ?? diagnostic.exec(line)?.[1] ?? brokenPipeline.exec(line)?.[1] ?? brokenModule.exec(line)?.[1]
-
 /**
  * Ties each line of the library to one pipeline, or to none, and remembers every failure. The library reports a
  * broken text once and stays silent for an equal one, so silence is no proof that a pipeline was built.
@@ -37,15 +34,17 @@ export function failureLog(write: (text: string) => void) {
   const byId = new Map<string, Failure>()
   const byText = new Map<string, Failure>()
   const byState = new Map<string, Failure>()
-  /** Every pipeline that the library was asked for, the newest last. */
+  /** Only the most recent pipeline of each program can receive a diagnostic. */
   const asked = new Map<string, Pipeline>()
-  const news = new Set<Failure>()
-  let waiting: string[] = []
+  const news: Failure[] = []
+  const waiting: string[] = []
 
   const stateKey = ({ text, state }: Pipeline) => text + '\n' + state
-  /** The newest pipeline of a program, because only a new one can bring a line. */
-  function newest(program: string) {
-    return [...asked.values()].findLast((pipeline) => pipeline.program === program)
+  function remember(pipeline: Pipeline, known?: Failure): Failure {
+    const failure = { pipeline, lines: [...(known?.lines ?? [])], encoders: new Set<string>(), told: false }
+    byId.set(pipeline.id, failure)
+    news.push(failure)
+    return failure
   }
   function attach(failure: Failure, line: string) {
     failure.lines.push(line)
@@ -53,14 +52,8 @@ export function failureLog(write: (text: string) => void) {
     if (name) failure.encoders.add(name)
   }
   function fail(pipeline: Pipeline, line: string, shader: boolean) {
-    let failure = byId.get(pipeline.id)
-    if (!failure) {
-      // For a known broken text the library names only the first module, so the reason comes from that failure.
-      const known = byText.get(pipeline.text ?? '')
-      failure = { pipeline, lines: [...(known?.lines ?? [])], encoders: new Set(), told: false }
-      byId.set(pipeline.id, failure)
-      news.add(failure)
-    }
+    // A repeated broken module may only have diagnostics on the first build.
+    const failure = byId.get(pipeline.id) ?? remember(pipeline, byText.get(pipeline.text ?? ''))
     attach(failure, line)
     if (pipeline.text === undefined) return failure
     byState.set(stateKey(pipeline), failure)
@@ -68,18 +61,13 @@ export function failureLog(write: (text: string) => void) {
     return failure
   }
   function close() {
-    const found = [...news].filter(({ told }) => !told)
-    news.clear()
-    const [first] = found
-    for (const line of waiting) {
-      if (first) attach(first, line)
-      else write(line)
-    }
-    waiting = []
-    for (const failure of found) {
+    for (const failure of news.splice(0)) {
+      if (failure.told) continue
+      for (const line of waiting.splice(0)) attach(failure, line)
       failure.told = true
       write(failureText(failure))
     }
+    waiting.splice(0).forEach(write)
   }
   /** The first failure of a program, with any targets and any geometry. */
   function ofProgram(program: string) {
@@ -87,18 +75,18 @@ export function failureLog(write: (text: string) => void) {
   }
   return {
     ask(pipeline: Pipeline) {
-      // Asked for again, it is the newest once more.
-      asked.delete(pipeline.id)
-      asked.set(pipeline.id, pipeline)
+      asked.set(pipeline.program, pipeline)
     },
     /** Takes one error line of the WebGPU backend. `open` is the pipeline that `build` waits for. */
     line(text: string, open?: Pipeline): Failure | undefined {
-      const program = programOf(text)
+      const failedBuild = failed.exec(text)
+      const shader = diagnostic.exec(text)?.[1] ?? brokenModule.exec(text)?.[1]
+      const program = failedBuild?.[2] ?? brokenPipeline.exec(text)?.[1] ?? shader
       // Only `compileAsync` writes this form, so the line belongs to the entry that `build` waits for.
-      const built = open?.program === program && failed.exec(text)?.[1] === 'Async render'
-      const latest = program && newest(program)
+      const built = open?.program === program && failedBuild?.[1] === 'Async render'
+      const latest = program && asked.get(program)
       const pipeline = built ? open : latest && (byId.get(latest.id)?.pipeline ?? latest)
-      if (pipeline) return fail(pipeline, text, diagnostic.test(text) || brokenModule.test(text))
+      if (pipeline) return fail(pipeline, text, shader !== undefined)
       const name = encoder.exec(text)?.[1]
       const holder = name && [...byId.values()].find(({ encoders }) => encoders.has(name))
       if (holder) holder.lines.push(text)
@@ -113,11 +101,7 @@ export function failureLog(write: (text: string) => void) {
       if (own) return own
       if (pipeline.text === undefined) return undefined
       const equal = byText.get(pipeline.text) ?? byState.get(stateKey(pipeline))
-      if (!equal) return undefined
-      const failure: Failure = { pipeline, lines: [...equal.lines], encoders: new Set(), told: false }
-      byId.set(pipeline.id, failure)
-      news.add(failure)
-      return failure
+      return equal && remember(pipeline, equal)
     },
     ofProgram,
     close,

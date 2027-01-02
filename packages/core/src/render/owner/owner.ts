@@ -16,7 +16,7 @@ import type {
   TextureDescription,
 } from '../contract/types.ts'
 
-const ownership = Symbol('render owner')
+const ownership = Symbol()
 type Canvas = (HTMLCanvasElement | OffscreenCanvas) & { [ownership]?: Promise<RenderOwner> | 'spent' }
 
 function gpuInfo(renderer: WebGPURenderer): GpuInfo {
@@ -84,33 +84,37 @@ async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<Render
   const targets = targetSet(texture, () => renderer.info.frame)
 
   const screen = screenPass(renderer)
-  async function readDepth(depth: GpuTexture, pixel?: { x: number; y: number }) {
-    const { width, height } = depth.description
-    const packed = texture(depth.name + ' as bytes', { width, height, format: 'rgba8unorm', use: ['target', 'copy'] })
-    const program = programs.program(depthReader, {}, { depth: { test: false, write: false } })
-    screen.draw(program, groups.of([packed]), { picture: depth })
-    try {
-      return await read(packed, pixel)
-    } finally {
-      packed.destroy()
-    }
-  }
   async function read(picture: GpuTexture, pixel?: { x: number; y: number }): Promise<Uint8Array> {
     const { description, texture: source } = picture
-    if (isDepth(description.format)) return readDepth(picture, pixel)
     const { width, height, use } = description
+    if (isDepth(description.format)) {
+      const packed = texture(picture.name + ' as bytes', {
+        width,
+        height,
+        format: 'rgba8unorm',
+        use: ['target', 'copy'],
+      })
+      const program = programs.program(depthReader, {}, { depth: { test: false, write: false } })
+      try {
+        screen.draw(program, groups.of([packed]), { picture })
+        return await read(packed, pixel)
+      } finally {
+        packed.destroy()
+      }
+    }
+    const flip = gpu.api === 'webgl2' && use.includes('target')
     renderer.initTexture(source)
     // The library reads a texture through a target, and a written picture has none.
     const values = await renderer.readRenderTargetPixelsAsync(
       { textures: [source] } as unknown as RenderTarget,
       pixel?.x ?? 0,
-      pixel ? (gpu.api === 'webgl2' && use.includes('target') ? height - 1 - pixel.y : pixel.y) : 0,
+      pixel ? (flip ? height - 1 - pixel.y : pixel.y) : 0,
       pixel ? 1 : width,
       pixel ? 1 : height,
     )
     const bytes = new Uint8Array(values.buffer, values.byteOffset, values.byteLength)
     // WebGL2 keeps a drawn picture bottom row first. A picture that was written keeps the order of its numbers.
-    if (pixel || gpu.api === 'webgpu' || !use.includes('target')) return bytes
+    if (pixel || !flip) return bytes
     const row = bytes.length / height
     const flipped = new Uint8Array(bytes.length)
     for (let line = 0; line < height; line++)
@@ -170,10 +174,7 @@ export async function openRenderOwner(
 ): Promise<RenderOwner> {
   const canvas: Canvas = surface
   const held = canvas[ownership]
-  if (held === 'spent')
-    throw Error(
-      'This canvas was used up by RenderOwner.destroy(). Use shutdown() for a canvas that is drawn on again, or make a new canvas.',
-    )
+  if (held === 'spent') throw Error('Canvas used up by RenderOwner.destroy(). Use shutdown() to allow reuse.')
   if (held) return held
   const opening = open(canvas, options)
   canvas[ownership] = opening

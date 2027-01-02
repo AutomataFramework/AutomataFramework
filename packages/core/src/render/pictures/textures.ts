@@ -23,89 +23,80 @@ const filters = {
 } as const
 const wraps = { clamp: ClampToEdgeWrapping, repeat: RepeatWrapping }
 
-type Image = { data: ArrayBufferView | null; width: number; height: number; depth?: number }
-const numbersOf = {
-  rgba8unorm: Uint8Array,
-  rgba16float: Uint16Array,
-  rg16float: Uint16Array,
-  rgba32float: Float32Array,
+type Image = {
+  data: Uint8Array<ArrayBuffer> | Uint16Array<ArrayBuffer> | Float32Array<ArrayBuffer>
+  width: number
+  height: number
 }
 
 function images({ width, height, format, layers, mipLevels = 1 }: TextureDescription) {
   if (isDepth(format)) throw Error(`A picture in ${format} is drawn. Give its use as "target".`)
-  const numbers = numbersOf[format as keyof typeof numbersOf]
+  const numbers = format === 'rgba8unorm' ? Uint8Array : format === 'rgba32float' ? Float32Array : Uint16Array
   return Array.from({ length: mipLevels }, (_, level): Image => {
     const size = { width: Math.max(1, width >> level), height: Math.max(1, height >> level) }
-    const length =
-      (textureBytes({ width: size.width, height: size.height, format, use: [] }) * (layers ?? 1)) /
-      numbers.BYTES_PER_ELEMENT
-    return { data: new numbers(length), ...size, ...(layers && { depth: layers }) }
+    const length = (size.width * size.height * formats[format].bytes * (layers ?? 1)) / numbers.BYTES_PER_ELEMENT
+    return { data: new numbers(length), ...size }
   })
-}
-
-/** The library uploads a whole picture at once, so each level and layer keeps its numbers for the next upload. */
-function picture(description: TextureDescription) {
-  const { width, height, shape = 'flat', layers = 1, mipLevels = 1 } = description
-  if (shape === 'array') {
-    if (mipLevels > 1) throw Error('An array of pictures has one size. Leave out mipLevels.')
-    const levels = images({ ...description, layers })
-    const texture = new DataArrayTexture(null, width, height, layers)
-    texture.image = levels[0] as typeof texture.image
-    return { texture, places: [levels] }
-  }
-  if (shape === 'cube') {
-    const places = Array.from({ length: 6 }, () => images(description))
-    const sides = (level: number) =>
-      places.map((levels) => {
-        const { data, width: across, height: down } = levels[level]!
-        // The WebGL2 cube uploader reads mip dimensions from the pixel array.
-        if (data) Object.assign(data, { width: across, height: down })
-        return Object.assign(new DataTexture(null, across, down), { image: { data, width: across, height: down } })
-      })
-    const texture = new CubeTexture(sides(0) as never)
-    texture.mipmaps = Array.from({ length: mipLevels - 1 }, (_, level) => ({ images: sides(level + 1) })) as never
-    return { texture, places }
-  }
-  const levels = images(description)
-  const texture = new DataTexture(null, width, height)
-  texture.image = levels[0] as typeof texture.image
-  if (mipLevels > 1) texture.mipmaps = levels as never
-  return { texture, places: [levels] }
-}
-
-function target({ width, height, format, shape = 'flat', mipLevels = 1 }: TextureDescription): Texture {
-  if (shape !== 'flat' || mipLevels !== 1) throw Error('A picture that is drawn is flat and has one size.')
-  if (isDepth(format)) return new DepthTexture(width, height, formats[format].type)
-  return new RenderTarget(width, height, { depthBuffer: false }).texture
-}
-
-function create(description: TextureDescription & { renderTarget?: RenderTarget }) {
-  if (description.renderTarget) return { texture: description.renderTarget.texture }
-  if (description.use.includes('target')) return { texture: target(description) }
-  if (description.use.includes('storage')) {
-    const { width, height, layers } = description
-    return {
-      texture: layers && layers > 1 ? new Storage3DTexture(width, height, layers) : new StorageTexture(width, height),
-    }
-  }
-  return picture(description)
 }
 
 export function makeTexture(
   name: string,
-  description: TextureDescription,
+  description: TextureDescription & { renderTarget?: RenderTarget },
   released: (texture: GpuTexture) => void,
 ): GpuTexture {
-  const { format, filter = 'nearest', wrap = 'clamp', shape, layers = 1, mipLevels = 1 } = description
-  const made: { texture: Texture; places?: Image[][] } = create(description)
-  const { texture, places } = made
+  const {
+    renderTarget,
+    width,
+    height,
+    format,
+    shape = 'flat',
+    mipLevels = 1,
+    layers = 1,
+    use,
+    filter = 'nearest',
+    wrap = 'clamp',
+  } = description
+  let texture: Texture
+  let places: Image[][] | undefined
+  if (renderTarget) texture = renderTarget.texture
+  else if (use.includes('target')) {
+    if (shape !== 'flat' || mipLevels !== 1) throw Error('A picture that is drawn is flat and has one size.')
+    texture = isDepth(format)
+      ? new DepthTexture(width, height, formats[format].type)
+      : new RenderTarget(width, height, { depthBuffer: false }).texture
+  } else if (use.includes('storage')) {
+    texture = layers > 1 ? new Storage3DTexture(width, height, layers) : new StorageTexture(width, height)
+  } else {
+    // The library uploads whole images, so retain the pixels between partial writes.
+    if (shape === 'array' && mipLevels > 1) throw Error('Array textures cannot have mipLevels.')
+    const faces = Array.from({ length: shape === 'cube' ? 6 : 1 }, () => images(description))
+    places = faces
+    if (shape === 'cube') {
+      const sides = (level: number) =>
+        faces.map((levels) => {
+          const { data, width: across, height: down } = levels[level]!
+          // The WebGL2 cube uploader reads mip dimensions from the pixel array.
+          Object.assign(data, { width: across, height: down })
+          return new DataTexture(data, across, down)
+        })
+      texture = new CubeTexture(sides(0) as never)
+      texture.mipmaps = Array.from({ length: mipLevels - 1 }, (_, level) => ({ images: sides(level + 1) })) as never
+    } else {
+      const levels = faces[0]!
+      const { data } = levels[0]!
+      texture =
+        shape === 'array' ? new DataArrayTexture(data, width, height, layers) : new DataTexture(data, width, height)
+      if (mipLevels > 1) texture.mipmaps = levels as never
+    }
+  }
+  const [magFilter, mipFilter] = filters[filter]
   Object.assign(texture, {
     name,
     format: formats[format].format,
     type: formats[format].type,
     generateMipmaps: false,
-    magFilter: filters[filter][0],
-    minFilter: filters[filter][mipLevels > 1 ? 1 : 0],
+    magFilter,
+    minFilter: mipLevels > 1 ? mipFilter : magFilter,
     wrapS: wraps[description.wrapS ?? wrap],
     wrapT: wraps[description.wrapT ?? wrap],
     flipY: false,
@@ -114,17 +105,11 @@ export function makeTexture(
   // Unwritten texels read as zero, on both backends.
   if (places) texture.needsUpdate = true
 
-  function writeNumbers(pixels: GpuNumbers, image: Image, layer: number) {
-    const data = image.data as Uint8Array
-    const size = data.length / (shape === 'array' ? layers : 1)
-    if (pixels.byteLength !== size * data.BYTES_PER_ELEMENT)
-      throw Error(`"${name}" takes ${size * data.BYTES_PER_ELEMENT} bytes here and got ${pixels.byteLength}.`)
-    const numbers = new (data.constructor as Uint8ArrayConstructor)(
-      pixels.buffer,
-      pixels.byteOffset,
-      pixels.byteLength / data.BYTES_PER_ELEMENT,
-    )
-    data.set(numbers, shape === 'array' ? layer * size : 0)
+  function writeNumbers(pixels: GpuNumbers, { data }: Image, layer: number) {
+    const size = data.byteLength / (shape === 'array' ? layers : 1)
+    if (pixels.byteLength !== size) throw Error(`"${name}" takes ${size} bytes here and got ${pixels.byteLength}.`)
+    const bytes = new Uint8Array(data.buffer)
+    bytes.set(new Uint8Array(pixels.buffer, pixels.byteOffset, size), shape === 'array' ? layer * size : 0)
   }
   const result: GpuTexture = {
     name,
@@ -139,17 +124,15 @@ export function makeTexture(
         throw Error(`"${name}" has no layer ${layer} with mip level ${mipLevel}.`)
       if (ArrayBuffer.isView(pixels)) writeNumbers(pixels, image, layer)
       else {
-        if ((shape ?? 'flat') !== 'flat' || mipLevels !== 1)
-          throw Error(`"${name}" takes numbers. An ImageBitmap fills a flat picture of one size.`)
+        if (shape !== 'flat' || mipLevels !== 1) throw Error(`"${name}" requires a flat, single-level ImageBitmap.`)
         // The library uploads a bitmap by another path than numbers, and chooses it by this flag.
         Object.assign(texture, { isDataTexture: false, image: pixels })
       }
       texture.needsUpdate = true
     },
     destroy() {
-      const drawn = texture.renderTarget
-      if (drawn) drawn.dispose()
-      else texture.dispose()
+      const resource = texture.renderTarget ?? texture
+      resource.dispose()
       released(result)
     },
   }

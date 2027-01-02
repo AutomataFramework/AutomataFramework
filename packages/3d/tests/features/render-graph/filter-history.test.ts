@@ -1,3 +1,5 @@
+import { filterStep } from '@automataframework/core/render'
+import { filterTarget } from '../../../src/render-graph/filter-target.ts'
 import { expect, test } from 'bun:test'
 import { filterView, observeFilter, requestFilter } from '../../../../core/tests/lib/filter-view.ts'
 import { screenFilters } from '../../../src/filters/nodes.ts'
@@ -82,3 +84,33 @@ for (const historySource of ['input', 'self'] as const)
       expect(live.size).toBe(0)
     }
   })
+
+test('input history follows an upstream resize even when the view stays the same size', () => {
+  const { owner, live, copied } = filterView()
+  const { targets } = owner
+  const { filter, previous, frames } = observeFilter({ historySource: 'input' })
+  const step = filterStep({ id: 'scale', filter, settings: {} })
+  let tick = 0
+  const update = filterTarget(owner, 'scale', filter, step, display, () => tick)
+  const source = (width: number) => owner.texture('source', { width, height: 4, format: 'rgba8unorm', use: ['read'] })
+  const first = source(8)
+  const next = source(10)
+  function draw(image: typeof first) {
+    tick++
+    update(image, frame(24, 12), { lessMotion: false, lessFlashing: false })
+    return targets.get('input:scale')
+  }
+  const older = draw(first)
+  const old = draw(first)
+  const resized = draw(next)
+  expect(previous()).toBe(next.texture)
+  expect(resized.description.width).toBe(10)
+  expect(live.has(older) || live.has(old)).toBe(false)
+  draw(next)
+  expect(copied.get(previous())).toBe(next.texture)
+  expect(frames.map(({ historyReset }) => historyReset)).toEqual([true, false, true, false])
+  targets.destroy()
+  first.destroy()
+  next.destroy()
+  expect(live.size).toBe(0)
+})

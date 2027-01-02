@@ -25,7 +25,8 @@ async function sample(page: Page) {
   return page.evaluate(async () => {
     const { stage, read } = (globalThis as Browser)['__automata3D']
     await read()
-    const { width, height, owner } = await read()
+    const { width: columns, height: rows, owner } = await read()
+    const { width, height } = stage.canvas
     const pixels = await stage.readScreen3D()
     const nodes = stage
       .trace3D()
@@ -33,11 +34,26 @@ async function sample(page: Page) {
       .map((row) => row.node)
     let wall = 0,
       count = 0,
+      brassCount = 0,
+      brassTotal = 0,
+      dark = 0,
       binary = ''
     for (const [index, id] of owner.entries()) {
-      if (id !== 4) continue
-      wall += pixels[index * 4]! + pixels[index * 4 + 1]! + pixels[index * 4 + 2]!
-      count++
+      if (id !== 4 && id !== 2002) continue
+      const x = Math.floor((((index % columns) + 0.5) * width) / columns)
+      const y = Math.floor(((Math.floor(index / columns) + 0.5) * height) / rows)
+      const offset = (y * width + x) * 4
+      const red = pixels[offset]!,
+        green = pixels[offset + 1]!,
+        blue = pixels[offset + 2]!
+      if (id === 4) {
+        wall += red + green + blue
+        count++
+      } else {
+        brassCount++
+        brassTotal += red + green + blue
+        if (Math.max(red, green, blue) <= 16) dark++
+      }
     }
     for (let end = 0; end < pixels.length; end += 8192)
       binary += String.fromCharCode(...pixels.subarray(end, end + 8192))
@@ -46,6 +62,7 @@ async function sample(page: Page) {
       height,
       nodes,
       count,
+      brass: { count: brassCount, mean: brassTotal / (3 * brassCount), darkFraction: dark / brassCount },
       wall: wall / (3 * count),
       image: btoa(binary),
       renderer: stage.rendererName3D(),
@@ -105,11 +122,12 @@ for (const backend of ['webgpu', 'webgl2'] as const)
       await group('Tier: High')
     }
     async function capture(label: string) {
-      const { width, height, renderer, image, nodes, count, wall, passes, mood, lowered, programs } = await sample(page)
+      const { width, height, renderer, image, nodes, count, wall, brass, passes, mood, lowered, programs } =
+        await sample(page)
       const pixels = Buffer.from(image, 'base64')
       const presented = createHash('sha256').update(pixels).digest('hex')
       const name = join(directory, backend + '-reflections-' + label)
-      const record = { renderer, width, height, presented, nodes, count, wall, mood, lowered }
+      const record = { renderer, width, height, presented, nodes, count, wall, brass, mood, lowered }
       writeFileSync(name + '.json', JSON.stringify(record))
       expect(renderer).toBe(backend)
       expect(pixels.length).toBe(width * height * 4)
@@ -124,7 +142,7 @@ for (const backend of ['webgpu', 'webgl2'] as const)
       expect(count).toBeGreaterThan(1000)
       expect(nodes.some((node) => /planar|mirror/.test(node))).toBe(false)
       expect(errors).toEqual([])
-      return { pixels, wall, passes, nodes, mood, lowered, programs }
+      return { pixels, wall, brass, passes, nodes, mood, lowered, programs }
     }
     await open('')
     const day = await capture('day')
@@ -150,8 +168,14 @@ for (const backend of ['webgpu', 'webgl2'] as const)
     await group('Tier: Medium')
     const medium = await sample(page)
     for (const frame of [low, medium]) expect(frame.nodes).not.toContain('screen-reflections')
+    await tap('Tier')
+    await group('Tier: High')
     await tap('Style')
     await group('Style: Vintage')
+    const { brass } = await capture('vintage-high')
+    expect(brass.count).toBeGreaterThan(100)
+    expect(brass.mean).toBeGreaterThan(60)
+    expect(brass.darkFraction).toBeLessThan(0.05)
     await tap('Style')
     await group('Style: Modern')
     await release(page)

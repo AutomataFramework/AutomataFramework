@@ -34,6 +34,7 @@ export function prepareMaterial3D(
   if (file.layers?.length || file.weather) surfaceFinishes.set(surface.vertices, surfaceFinish(file, mesh, files))
   return {
     owner: mesh.owner,
+    probePivot: !!mesh.probePivot3D,
     bakedSky: bakedSkySource(mesh, !!baked),
     baked,
     ...surface,
@@ -86,6 +87,7 @@ export function passes3D(surfaces: Surface[], settings: RetroSettings, opacityOf
         retroSceneOffset.finish,
       )
       data.set(settings.atmosphere.daylight ?? [1, 1, 1], retroSceneOffset.daylight)
+      data[retroSceneOffset.probePivot] = Number(surface.probePivot)
       data[mapRows.transmission.x] = 1 - surface.alpha
       data.set(settings.atmosphere.sky.top, retroSceneOffset.skyTop)
       if (surface.bakedSky) {

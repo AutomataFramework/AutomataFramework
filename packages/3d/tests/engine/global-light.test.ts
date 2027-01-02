@@ -6,6 +6,10 @@ import example from '../../../../docs/examples/sectors3D.json' with { type: 'jso
 import { buildSurfaces, compileSectors, type SectorsPlan } from '../../../world-builder/src/index.ts'
 import { readBuiltScene } from '../../src/built-scene/read.ts'
 import { slab3D } from '../vintage/hall.ts'
+import { frame } from '../features/render-graph/frame.ts'
+import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
+import { passes3D, prepareMaterial3D } from '../../src/retro/figures/order.ts'
+import { retroSceneOffset } from '../../src/shaders/retro/scene/layout.ts'
 import { sceneCommands3D } from '../../src/physical/surface/scene.ts'
 import { neutral3D } from '../../src/look-engine/baked-light/atlas.ts'
 import { sceneVertex } from '../../src/physical/vertices/vertices.ts'
@@ -106,6 +110,16 @@ test('only measured shell faces distinguish roofed probes from open sky', () => 
   expect(writes[0]![outside]).toBe(1)
   expect(writes[1]![7]).toBeLessThan(0.1)
   expect(writes[1]![outside]).toBeGreaterThan(0.2)
+})
+
+test('retro draws flag probe pivots only on props, leaving shell sky measurements active', () => {
+  const shell = slab3D(0, 0, 0, 1, 1, 1, 'stone', 1)
+  const prop = { ...shell, owner: 2, probePivot3D: { x: 0, y: 1, z: 0 } }
+  const draw = passes3D([prepareMaterial3D(prop), prepareMaterial3D(shell)], retroDefaults)
+  const view = frame(16, 16)
+  const flags: number[] = []
+  draw(view.draws, view.camera, 16, 16, ({ data }) => flags.push(data[retroSceneOffset.probePivot]!))
+  expect(flags).toEqual([1, 0])
 })
 
 test('per-pixel probe pivots keep sky visibility in the vertex stream', () => {

@@ -1,6 +1,12 @@
 {
   "format": 1,
+  "id": "sample-outline",
+  "uid": "uid://2r4nmt1uug4qt",
   "kind": "material3D",
+  "grow": 0.08,
+  "faces": "back",
+  "overlay": {},
+  "shading": "unlit",
   "colour": "#160c32",
   "roughness": 0.7,
   "metallic": 0,
@@ -10,13 +16,5 @@
   "repeat": [1, 1],
   "maps": {
     "colour": "sample-atlas"
-  },
-  "shading": "unlit",
-  "id": "sample-outline",
-  "uid": "uid://2r4nmt1uug4qt",
-  "grow": 0.08,
-  "faces": "back",
-  "overlay": {
-    "blend": "none"
   }
 }

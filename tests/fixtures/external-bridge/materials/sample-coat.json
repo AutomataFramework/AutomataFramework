@@ -1,6 +1,10 @@
 {
   "format": 1,
+  "id": "sample-coat",
+  "uid": "uid://58ku77vheds6i",
   "kind": "material3D",
+  "nextPass": "sample-outline",
+  "shading": "unlit",
   "colour": "#ffffff",
   "roughness": 0.7,
   "metallic": 0,
@@ -10,9 +14,5 @@
   "repeat": [1, 1],
   "maps": {
     "colour": "sample-atlas"
-  },
-  "shading": "unlit",
-  "id": "sample-coat",
-  "uid": "uid://58ku77vheds6i",
-  "nextPass": "sample-outline"
+  }
 }

@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "kind": "baseFigureTemplate3D",
   "id": "sample-template",
   "uid": "uid://48mau00d0s991",
-  "model": "sample-figure",
+  "kind": "baseFigureTemplate3D",
   "label": "Six boxes",
   "archetype": "custom",
+  "model": "sample-figure",
   "defaultHeightCentimetres": 180,
   "source": {
     "origin": "generated",

@@ -41,13 +41,29 @@ export async function replay(enabled: boolean) {
       hashes.push(hashState(simulation))
     }
     const saved = JSON.parse(JSON.stringify(serialize(simulation)))
-    simulation.shared(marks).set([])
-    if (!restoreState(saved, simulation).ok) throw Error('Load failed')
-    return {
-      hashes,
-      bursts,
-      marks: simulation.shared(marks).get(),
-      detached: gameStore(simulation, 'worlds:detached')?.get(),
+    const reloaded = createSimulation(plan, content, { seed: 23, players: 1 })
+    try {
+      const initialParts = gameStore(reloaded, 'worlds:detached')?.get()
+      if (reloaded.shared(marks).get().length !== 0) throw Error('Fresh simulation has hit marks')
+      if (!Array.isArray(initialParts) || initialParts.length !== 0) throw Error('Expected no detached parts')
+
+      if (!restoreState(saved, reloaded).ok) throw Error('Load failed')
+      const restoredMarks = reloaded.shared(marks).get()
+      const detached = gameStore(reloaded, 'worlds:detached')?.get()
+      const [mark] = restoredMarks
+      if (restoredMarks.length !== 1 || mark?.x !== hit.x || mark.y !== hit.y || mark.z !== hit.z)
+        throw Error('Hit mark was not restored')
+      if (
+        !Array.isArray(detached) ||
+        detached.length !== 1 ||
+        detached[0]?.figure !== 'sample-figure' ||
+        detached[0].region !== 'sample-arm' ||
+        detached[0].index !== 2
+      )
+        throw Error('Detached arm was not restored')
+      return { hashes, bursts, marks: restoredMarks, detached }
+    } finally {
+      reloaded.destroy()
     }
   } finally {
     simulation.destroy()

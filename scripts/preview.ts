@@ -70,6 +70,7 @@ const routes = Object.entries({
   'packages/examples-3d/troupe/': '/troupe/',
   'packages/examples-3d/physics/': '/physics/',
   'packages/examples-3d/modern/': '/modern/',
+  'packages/examples-3d/modern-stations/': '/modern/',
   'packages/examples-3d/sample-3d/': '/sample-3d/',
   'packages/examples-3d/starter-3d/': '/starter-3d/',
   'packages/examples-3d/shared/': '/looks/',

@@ -1,9 +1,9 @@
 import { solarDay } from '../../looks/src/solar-day.ts'
 import { cameraStation, gardenLights } from '../../camera/src/station.ts'
-import { openStation } from '../../shared/src/stations.ts'
+import { openStation } from '../../modern-stations/src/stations.ts'
 import { lightingStation } from '../../shared/src/lighting-station.ts'
 import { materialStation } from '../../shared/src/materials-station.ts'
-import { weatherStation } from './weather.ts'
+import { weatherStation } from '../../modern-stations/src/weather.ts'
 import { engineControls } from '../../shared/src/engine.ts'
 import { pointLight } from '../../shared/src/room.ts'
 import { bulb, block } from '../../shared/src/props.ts'
@@ -33,7 +33,8 @@ async function start(preview: URLSearchParams) {
   ).json()
   const hall = await (await readAsset('built/hall/world.json')).json()
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== hall.owners['terrace-2'])
-  const station = route === 'world' ? await (await import('./world.ts')).worldStation(hall) : undefined
+  const station =
+    route === 'world' ? await (await import('../../modern-stations/src/world.ts')).worldStation(hall) : undefined
   const camera = route === 'camera' ? cameraStation(preview) : undefined
   const direct = route === 'one-engine'
   const engine = engineControls(preview)

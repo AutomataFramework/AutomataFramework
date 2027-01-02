@@ -3,9 +3,9 @@ import * as studio from '@automataframework/3d'
 import { createLook, modern, vintage, windowedIrradiance } from '@automataframework/3d/look'
 import { readAsset, startGame } from '@automataframework/shell'
 import { galleryTools } from '../../camera/src/stage.ts'
-import { pointLight } from './room.ts'
+import { pointLight } from '../../shared/src/room.ts'
 import { lookControls } from '../../pose/src/looks.ts'
-import { block } from './props.ts'
+import { block } from '../../shared/src/props.ts'
 
 const tiers = ['low', 'medium', 'high', 'ultra'] as const
 const moods = ['day', 'dusk', 'night'] as const

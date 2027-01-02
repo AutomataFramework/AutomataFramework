@@ -1,6 +1,5 @@
 import type { Difficulty, GameScreen } from './types.ts'
 export type { Difficulty, GameScreen } from './types.ts'
-import type { Placed, Rect } from '../touch-layout/places.ts'
 import type { ActionRow } from '../events/row.ts'
 import type { Events } from '../events/bus.ts'
 import type { PauseHolders } from '../events/holders.ts'
@@ -253,11 +252,7 @@ export type Host = {
   qualities?: readonly QualityLevel[] | undefined
   /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
   sharpScreen: boolean
-  actionRow: {
-    update(): void
-    read(): ActionRow | undefined
-    placedButtons(boxes: Map<Placed, Rect>): void
-  }
+  actionRow: { update(): void; read(): ActionRow | undefined }
   placedHud(element: HTMLElement): void
   picture(): HTMLElement
   events: Events

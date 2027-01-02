@@ -2,6 +2,7 @@
   import { aside, type ClearPlace } from '../touch-layout/aside.ts'
   import { getContext, onMount, tick, type Snippet } from 'svelte'
   import { SvelteMap } from 'svelte/reactivity'
+  import { placedButtonsFor } from '../display/fit.ts'
   import type { Host } from '../host/host.ts'
   import { fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
@@ -44,7 +45,7 @@
           store: host.signBox,
           controls: $touchDrawn,
           floating: !!floatAt,
-          placedButtons: host.actionRow.placedButtons,
+          placedButtons: placedButtonsFor(host.actionRow),
         },
   )
 

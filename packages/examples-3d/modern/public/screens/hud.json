@@ -12,7 +12,9 @@
         "Pool",
         "Box",
         "Monitor",
-        "oneEngine"
+        "oneEngine",
+        "weather",
+        "world"
       ],
       "shows": "game.station",
       "label": "station",
@@ -82,7 +84,13 @@
         "option_antiAliasing",
         "option_ambientOcclusion",
         "option_edges",
-        "option_bloom"
+        "option_bloom",
+        "option_rain",
+        "option_wetness",
+        "option_buildup",
+        "option_crystals",
+        "option_spindrift",
+        "option_sheets"
       ],
       "shows": "stage.option",
       "label": "mood",

@@ -45,7 +45,7 @@ test('a restored mask keeps the cap, hides mesh and cloud points and leaves loos
       ],
       actor.rig,
     )
-    const cap = draws(owner).get(actor.id)!.parts[2]
+    const cap = draws(owner).get(actor.id)!.parts[2]!
     const commands = renderer.shared(commands3D)
     const intact = structuredClone(serialize(simulation))
     function parts(index: number) {
@@ -53,15 +53,19 @@ test('a restored mask keeps the cap, hides mesh and cloud points and leaves loos
       if (typeof shape !== 'object' || !('parts' in shape)) throw Error('Missing figure')
       return shape.parts
     }
-    function show() {
+    function show(material?: string) {
       commands.count = 0
       drawFrame(simulation, renderer, 0)
-      drawFigure(renderer, actor.id, rest, { owner: 12 })
+      drawFigure(renderer, actor.id, rest, { owner: 12, ...(material && { material }) })
       return parts(0)
     }
     expect(show()).not.toContain(cap)
     detachPart3D(simulation, actor.id, 'glove')
     const saved = structuredClone(serialize(simulation))
+    for (const material of ['skin', 'eyes']) {
+      expect(show(material)).toContain(cap)
+      expect(commands.pool[0]!.placement.material).toBe(material)
+    }
     const attached = show()
     expect(attached).toHaveLength(2)
     expect(attached[1]).toBe(cap)

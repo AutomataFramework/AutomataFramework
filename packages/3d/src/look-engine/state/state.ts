@@ -314,6 +314,7 @@ function createState(entry: Open): Runtime {
       if (count !== stageShadows) version++
       stageShadows = count
       film.points = next
+      film.areas = lights.filter((light) => light.type === 'area')
     },
     contacts(pools) {
       const owned = (lighting === 'retro' ? retro : physical).contactPools

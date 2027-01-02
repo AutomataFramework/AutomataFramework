@@ -48,7 +48,12 @@ export function prepareRig(
       drawing.photo = { pose: structuredClone(camera.pose), roll: camera.roll }
       return {
         saved: rig.pose,
-        shot: { ...photoShot(camera), ...presentation(rig) },
+        shot: {
+          ...photoShot(camera),
+          ...presentation(rig),
+          focusDistance: camera.focusDistance,
+          focusStrength: camera.focusStrength,
+        },
         fades: {},
         photo: { filter: camera.filter, exposure: camera.exposure },
       }

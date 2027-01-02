@@ -1,6 +1,7 @@
 import type { RenderOwner } from '@automataframework/core/render'
 import { attachment } from '../geometry/attachment.ts'
 
+export const bypassInput = attachment<object, string>()
 export const depthLayers = attachment<
   object,
   {

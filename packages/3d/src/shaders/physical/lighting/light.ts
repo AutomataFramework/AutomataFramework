@@ -4,6 +4,7 @@ import { localReflection } from '../../shared/probes/sample.ts'
 import { environmentSampler } from '../../shared/probe.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { cloudLight } from '../../shared/cloud.ts'
+import { areaLighting } from './area.ts'
 import { lampSampler } from '../../spots/cookie.ts'
 import { coneStrength } from '../../spots/cone.ts'
 import { radialLighting } from '../../shared/radial.ts'
@@ -52,6 +53,7 @@ export function physicalLighting(context: ShaderContext) {
     ...shadowData(input, choice.features.includes('ORTHOGRAPHIC'), choice.features, undefined, context),
     lobes: physicalLobes(context),
     cloud: cloudLight(context),
+    rectangles: areaLighting(context),
     pictures: lampSampler(input, choice.features),
     cones: choice.features.includes('SPOT_CONES'),
     radial: radialLighting(context),
@@ -273,6 +275,7 @@ export function localLights(data: Lighting, s: MaterialLight | FigureLight) {
   const { lights, draw } = data
   const { point, normal, base } = s
   const sum = vec3(0).toVar()
+  if (data.rectangles) sum.addAssign(data.rectangles(s, eyeDirection(draw, point, data.orthographic)))
   const skipEmptyCell = clusterMask(data, point)
   Loop(int(lights.pointCount), ({ i }) => {
     skipEmptyCell?.(i)

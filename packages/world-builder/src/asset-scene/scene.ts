@@ -26,7 +26,7 @@ export function projectScene(cwd: string, plan: string) {
   const file = read(entry?.path)
   if (!file) return
   const scene: Scene3D = JSON.parse(file.bytes.toString())
-  function componentObjects(component: 'fracture3D' | 'reflectionProbe3D') {
+  function componentObjects(component: 'fracture3D' | 'reflectionProbe3D' | 'lightPortal3D') {
     const sources = [file!]
     const prefabs = new Map<string, Prefab>()
     const groups = new Set([scene.objects ?? [], ...Object.values(scene.prefabs ?? {}).map((group) => group.objects)])

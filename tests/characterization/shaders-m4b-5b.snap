@@ -1,0 +1,4 @@
+[
+  "webgpu | forward scene | AREA_LIGHTS | PHYSICAL | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh | 18766f28b0e3463ae52eff1889c438bd1a493e98ebe5ca332e744ba481b55624 fb3faaebd688f09dbaeed74be3c109dd7aaa77c1aedaced537b1ba4350f7a6d6",
+  "webgl2 | forward scene | AREA_LIGHTS | PHYSICAL | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh | dedc766e946788dc3622be6e9c6b6a4f9ef8864951b966abfde733bc73a7d067 236bd1e3f37ef5e45e4a1a82b5f82ed5d7979c50f897a16b350258f1d60055df"
+]

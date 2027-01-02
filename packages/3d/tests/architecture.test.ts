@@ -72,6 +72,7 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
+  if (part === 'lens' && nested === 'focus') return 'lens/focus'
   if (part === 'light' && nested === 'spots') return 'light/spots'
   if (part === 'lens' && nested === 'filters') return 'lens/filters'
   if (part === 'particles' && nested === 'compute') return 'particles/compute'
@@ -184,9 +185,11 @@ const drawingParts = new Set([
   'fog/grid',
   'fog-volumes',
   'light-volumes',
+  'lens/focus',
   'light/spots',
   'fog',
   'clouds',
+  'weather',
   'environment',
   'global-light/probes',
   'global-light/screen',
@@ -349,11 +352,13 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'materials',
               'draw',
               'render-graph',
+              ...(file === join(source, 'look-engine/grid/grid.ts') ? ['weather'] : []),
               ...(file === join(source, 'sky/gradient/cube.ts') ? ['sky', 'geometry/attachment.ts'] : []),
               ...(file === join(source, part, 'nodes.ts') && part.startsWith('look-engine/')
                 ? [
                     ...(path === join(source, 'decals/draw.ts') ? ['decals'] : []),
                     'clouds',
+                    'weather',
                     'environment',
                     'global-light/probes',
                     'look-engine/features',

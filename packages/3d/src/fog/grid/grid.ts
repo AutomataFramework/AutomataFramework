@@ -41,11 +41,11 @@ export function fogGrid(owner: RenderOwner, tier: QualityLevel, orthographic: bo
     const far = worldPosition(lens, uv, float(0.5))
     const eye = orthographic ? parallelEye(lens, far) : lens.eye
     const ray = normalize(far.sub(eye)).toVar()
-    const distance = sliceDepth(float(pixel.z).add(offset).div(depth), reach)
-    return { pixel, ray, point: eye.add(ray.mul(distance)).toVar() }
+    const at = (fraction: Scalar) =>
+      eye.add(ray.mul(sliceDepth(float(pixel.z).add(fraction).div(depth), reach))).toVar()
+    return { pixel, ray, point: at(offset), centre: at(float(0.5)) }
   }
-  const injected = volume('fog injection'),
-    blended = volume('fog blend'),
+  const blended = volume('fog blend'),
     prior = volume('fog history'),
     integrated = volume('fog integral')
   return {
@@ -64,7 +64,6 @@ export function fogGrid(owner: RenderOwner, tier: QualityLevel, orthographic: bo
     frame,
     forward,
     cell,
-    injected,
     blended,
     prior,
     integrated,

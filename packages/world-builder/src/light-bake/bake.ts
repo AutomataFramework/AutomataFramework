@@ -1,3 +1,4 @@
+import type { LightBaker } from './contract.ts'
 import { bakeAtlases, layout } from './gather.ts'
 import { createHash } from 'node:crypto'
 import { reflectionRecord, type ProbeInput } from '../light/probes/record.ts'
@@ -10,6 +11,7 @@ import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
 import type { buildWorld } from './world.ts'
 import { filters } from '../light/tint/tint.ts'
 import { bakeOcclusion } from '../light/occlusion.ts'
+import type { Window3D } from '../light/portals/portals.ts'
 import { bakeSky } from '../light/sky.ts'
 import { settings, traceProbe, type LightOptions } from '../light/trace.ts'
 
@@ -20,6 +22,7 @@ type Geometry = ProbeInput & {
   world: World
   shell: Uint8Array
   anatomy?: Uint8Array
+  portals?: readonly Window3D[] | undefined
   assets?: readonly Float32Array[]
 }
 /** Collects world geometry and assets for baking light. */
@@ -28,8 +31,9 @@ export type LightInput = Geometry & Pick<Scene3D, 'paintedLight'>
  * Computes a digest of lighting inputs and bake settings.
  * @param input - Geometry, assets, and optional painted light strokes to digest.
  * @param options - Lighting bake configuration.
+ * @param baker - Optional implementation and cache identity.
  */
-export function lightHash(input: LightInput, options: LightOptions = {}) {
+export function lightHash(input: LightInput, options: LightOptions = {}, baker?: LightBaker) {
   const { world, shell, anatomy, assets = [], paintedLight } = input
   const digest = createHash('sha256')
     .update(world.revision)
@@ -38,8 +42,13 @@ export function lightHash(input: LightInput, options: LightOptions = {}) {
     .update(JSON.stringify(settings.parse(options)))
   if (world.bake?.tintedShadows === true) digest.update(JSON.stringify(filters(input.materials)))
   for (const positions of assets) digest.update(positions)
+  if (input.portals?.length) digest.update(JSON.stringify(input.portals))
   if (paintedLight?.length) digest.update(JSON.stringify(paintedLight))
   if (input.reflectionProbes?.length) digest.update(JSON.stringify([input.reflectionProbes, input.materials]))
+  if (baker && baker.name !== 'typescript') {
+    digest.update(JSON.stringify([baker.name, baker.version, baker.settings]))
+    if (input.materials) digest.update(JSON.stringify(input.materials))
+  }
   return new Uint8Array(digest.digest())
 }
 
@@ -99,8 +108,8 @@ export function prepareBake(input: LightInput, options: LightOptions = {}) {
 export function traceLight({ input, config: options, scene, positions, regions }: ReturnType<typeof prepareBake>) {
   const tint = input.world.bake?.tintedShadows === true ? filters(input.materials) : undefined
   const { fixed, cast, transmit, rays } = bakeOcclusion(scene, input.assets, input.anatomy, tint)
-  const config = { ...options, transmit }
-  const { sky, bentNormals } = bakeSky(scene, cast)
+  const config = { ...options, transmit, portals: input.portals }
+  const { sky, bentNormals } = bakeSky(scene, cast, input.portals)
   const paint = paintStream(scene, input.world, input.paintedLight, sky.length)
   const corners = input.world.bake?.cornerOcclusion ? cornerStream(scene, cast, sky.length) : undefined
   const keys = config.sunKeys.map((key) => new TextEncoder().encode(key.name))

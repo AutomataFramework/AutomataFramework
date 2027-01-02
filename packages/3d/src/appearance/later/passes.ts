@@ -2,6 +2,8 @@ import { field, type QualityLevel, type RenderType } from '@automataframework/co
 import { z } from 'zod'
 
 export type LaterPasses = {
+  /** Blur outside the focal plane for photos and cutscenes, or throughout play. */
+  depthOfField: 'off' | 'photo' | 'always'
   /** Gather along motion vectors in photos and cutscenes, or also during play. */
   motionBlur: 'off' | 'photo' | 'always'
   /** Maximum additional material draws per thing. */
@@ -14,6 +16,8 @@ export type LaterPasses = {
   gpuCulling: boolean
   /** Project spot masks and angular profiles for the first sixteen pictured lamps. */
   lightCookies: boolean
+  /** Maximum number of rectangular emitters per view. */
+  areaLights: number
   gpuParticles: number
   /** Maximum number of decorative plants across all sectors. */
   grassBlades: number
@@ -48,10 +52,12 @@ export type LaterPasses = {
 }
 
 export const laterDefaults: LaterPasses = {
+  depthOfField: 'off',
   motionBlur: 'off',
   detailLevels: false,
   gpuCulling: false,
   lightCookies: false,
+  areaLights: 0,
   gpuParticles: 0,
   grassBlades: 0,
   post: 'film',
@@ -73,6 +79,7 @@ export const laterDefaults: LaterPasses = {
   globalLight: 'baked',
   reflections: 'off',
 }
+const areaLimits = { low: 0, medium: 0, high: 2, ultra: 8 }
 const capsuleLimits = { low: 0, medium: 8, high: 16, ultra: 32 }
 const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
@@ -83,6 +90,8 @@ const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
 
 export function laterFields(tier: QualityLevel) {
+  const focus: z.ZodType<LaterPasses['depthOfField'], LaterPasses['depthOfField']> =
+    tier === 'low' ? z.literal('off') : tier === 'ultra' ? z.enum(['off', 'photo', 'always']) : z.enum(['off', 'photo'])
   const motionBlur: z.ZodType<LaterPasses['motionBlur'], LaterPasses['motionBlur']> =
     tier === 'ultra'
       ? z.enum(['off', 'photo', 'always'])
@@ -108,6 +117,7 @@ export function laterFields(tier: QualityLevel) {
         ? z.enum(['off', 'probes'])
         : z.enum(['off', 'probes', 'screen', 'planar'])
   return {
+    depthOfField: field(focus.default('off'), { label: 'Depth of field' }),
     motionBlur: field(motionBlur.default('off'), { label: 'Motion blur' }),
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
@@ -116,6 +126,7 @@ export function laterFields(tier: QualityLevel) {
     lightCookies: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Spot profiles and cookies',
     }),
+    areaLights: field(z.int().min(0).max(areaLimits[tier]).default(0), { label: 'Area lights', unit: 'count' }),
     gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
       label: 'Compute particles',
       unit: 'count',
@@ -170,13 +181,15 @@ export const floatTargets: Capability = (gpu) =>
 export const supportsScreenLight: Capability = (gpu) =>
   gpu.api === 'webgpu' && gpu.features.has('rg11b10ufloat-renderable')
 export const canCull: Capability = (gpu) => gpu.api === 'webgpu' && gpu.features.has('indirect-first-instance')
+const spareUnits: Capability = ({ limits }) =>
+  !('spareTextureUnits' in limits) || (typeof limits.spareTextureUnits === 'number' && limits.spareTextureUnits > 8)
 const supported: Record<keyof LaterPasses, Capability> = {
   grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
   gpuCulling: canCull,
   // Both backends can sample the atlas unless the host reports a tighter per-pass budget.
-  lightCookies: ({ limits }) =>
-    !('spareTextureUnits' in limits) || (typeof limits.spareTextureUnits === 'number' && limits.spareTextureUnits > 8),
+  lightCookies: spareUnits,
+  areaLights: spareUnits,
   gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,
@@ -191,6 +204,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   specularAntiAliasing: () => true,
   clouds: (gpu) => gpu.api === 'webgpu',
   globalLight: supportsScreenLight,
+  depthOfField: floatTargets,
   sky: floatTargets,
   motionBlur: floatTargets,
   reflections: floatTargets,

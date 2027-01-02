@@ -1,3 +1,4 @@
+import type { Pair, Row, Triple } from '../../shaders/shared/records.ts'
 import {
   Fn,
   Loop,
@@ -6,6 +7,8 @@ import {
   instanceIndex,
   ivec3,
   mix,
+  packHalf2x16,
+  unpackHalf2x16,
   storageTexture3D,
   texture3D,
   texture3DLoad,
@@ -19,27 +22,23 @@ import { sliceAt, sliceDepth } from '../../shaders/fog/sample.ts'
 import { parallelEye } from '../../shaders/shared/view-position.ts'
 import type { Grid } from './grid.ts'
 
-export function blend(grid: Grid) {
-  const { previous, history, reach, prior, blended, injected } = grid
-  return Fn(() => {
-    const { pixel, point } = grid.cell(float(0.5))
-    const clip = previous.projection.mul(vec4(point, 1)).toVar()
-    const uv = clip.xy.div(clip.w.max(0.0001)).mul(vec2(0.5, -0.5)).add(0.5)
-    const origin = grid.orthographic ? parallelEye(previous, point) : previous.eye
-    const z = sliceAt(distance(point, origin), reach)
-    const sample = vec3(uv, z).toVar()
-    const inside = sample.x
-      .min(sample.y)
-      .min(z)
-      .greaterThanEqual(0)
-      .and(sample.x.max(sample.y).max(z).lessThanEqual(1))
-      .and(clip.w.greaterThan(0))
-    const current = texture3DLoad(injected, ivec3(pixel))
-    const old = texture3D(prior, sample, 0)
-    storageTexture3D(blended).store(pixel, mix(current, old, inside.select(history, 0)))
-  })()
-    .compute(grid.count)
-    .setName('fog blend')
+// Match the half-float rounding of the former injection texture before mixing history.
+const half = (pair: Pair) => unpackHalf2x16(packHalf2x16(pair)) as unknown as Pair
+
+export function blend({ previous, history, reach, prior, orthographic }: Grid, point: Triple, current: Row) {
+  const clip = previous.projection.mul(vec4(point, 1)).toVar()
+  const uv = clip.xy.div(clip.w.max(0.0001)).mul(vec2(0.5, -0.5)).add(0.5)
+  const origin = orthographic ? parallelEye(previous, point) : previous.eye
+  const z = sliceAt(distance(point, origin), reach)
+  const sample = vec3(uv, z).toVar()
+  const inside = sample.x
+    .min(sample.y)
+    .min(z)
+    .greaterThanEqual(0)
+    .and(sample.x.max(sample.y).max(z).lessThanEqual(1))
+    .and(clip.w.greaterThan(0))
+  const rounded = vec4(half(current.xy), half(current.zw))
+  return mix(rounded, texture3D(prior, sample, 0), inside.select(history, 0))
 }
 
 export function integrate({ width, height, depth, reach, blended, prior, integrated }: Grid) {

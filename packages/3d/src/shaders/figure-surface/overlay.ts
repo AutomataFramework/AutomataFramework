@@ -1,7 +1,7 @@
 import { Discard, Fn, vec4 } from 'three/tsl'
 import type { ShaderContext } from '@automataframework/core/render'
 import { unitNormal } from '../shared/light.ts'
-import { decodeDisplay } from '../encode/encode.ts'
+import { decodeDisplay } from '../shared/curves.ts'
 import type { Row, Scalar, Triple } from '../shared/records.ts'
 
 export function overlayColour(context: ShaderContext, normal: Triple, view: () => Triple, exposure?: Scalar) {

@@ -1,5 +1,5 @@
 import { scene as sceneShader, decal as decalShader } from '../../../src/shaders/forward/programs.ts'
-import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
+import { surfaceWeather } from '../../../src/weather/uniforms.ts'
 import { retroLightLength, retroLightRows } from '../../../src/shaders/retro/light/layout.ts'
 import { Fn, screenCoordinate, float, vec2, vec3, vec4 } from 'three/tsl'
 import { drawGraphScreen } from '../render-graph/reference.ts'

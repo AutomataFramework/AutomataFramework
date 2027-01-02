@@ -17,7 +17,7 @@ import { draws, setFigureOverlay } from '../../src/figure-draw/overlays/overlays
 import { cloudSurface } from '../../src/figure-draw/parts/surface.ts'
 import { calibrationSphere } from '../fixtures/calibration/sphere.ts'
 
-const width = 384,
+export const width = 384,
   height = 192
 const origin = { x: 0, y: 0, z: 0 }
 const camera = { position3D: { ...origin, z: 3.8 }, target3D: origin }
@@ -33,7 +33,7 @@ const lobes = { coat: 0.85, sheen: 0.8, iridescence: 0.52, anisotropy: 0.78, sub
 const lamp = lantern({ x: 0, y: 1.2, z: 1.9 }, 'none', 7200, 6, [0.5, 0.78, 1])
 const sphere = calibrationSphere(origin, 0.86, 'stone', 1)
 
-function figure(pass: 'mesh' | 'splat', overlay?: { roughness?: number; metallic?: number }): Batch {
+function figure(pass: 'mesh' | 'splat', material: string, overlay?: { roughness?: number; metallic?: number }): Batch {
   const values: number[] = []
   const splat = pass === 'splat'
   for (let i = 0; i < sphere.sky.length; i += splat ? 6 : 1) {
@@ -76,7 +76,7 @@ function figure(pass: 'mesh' | 'splat', overlay?: { roughness?: number; metallic
       regions: { 0: overlay },
     })
   }
-  const batch: Batch = { geometry, material: 'stone', uniforms: new Float32Array(batchFloats) }
+  const batch: Batch = { geometry, material, uniforms: new Float32Array(batchFloats) }
   place3D(
     batch,
     { position3D: { ...origin, x: splat ? 0.98 : -0.98 } },
@@ -87,7 +87,7 @@ function figure(pass: 'mesh' | 'splat', overlay?: { roughness?: number; metallic
   return batch
 }
 
-function sample(name: string, bytes: Uint8Array, reference?: Uint8Array) {
+export function sample(name: string, bytes: Uint8Array, reference?: Uint8Array) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -103,7 +103,7 @@ function sample(name: string, bytes: Uint8Array, reference?: Uint8Array) {
   return { name, mesh, splat, png: canvas.toDataURL().split(',')[1]!, presented: assetDigest(bytes) }
 }
 
-async function render(
+export async function render(
   owner: RenderOwner,
   lighting: 'physical' | 'retro' | 'plain',
   file: Material,
@@ -124,7 +124,7 @@ async function render(
           sun: { direction3D: { x: 0.48, y: 0.64, z: 0.6 }, colour: [1, 0.85, 0.65], strength: 0.7 },
         })
   const materials = {
-    stone: file,
+    [file.id]: file,
     rust: { ...stone, linearColour: [0.82, 0.07, 0.02] as const },
     moss: { ...stone, linearColour: [0.07, 0.57, 0.1] as const },
     ice: { ...stone, linearColour: [0.1, 0.3, 0.84] as const },
@@ -142,7 +142,7 @@ async function render(
     },
   }
   const built = { meshes: figures ? [] : [mesh], surfaces: { materials, pictures } }
-  const library = new Map([['stone', { material: file }]])
+  const library = new Map([[file.id, { material: file }]])
   materialLibrary.set(owner.programs, library)
   const state = await definitionOf(look)!.load(owner, graph.controls, built)
   const selection = selectLook3D([look], new Map([[look, state]]), look.name, undefined, owner.gpu)
@@ -157,9 +157,13 @@ async function render(
   selection.frame('high', false)
   graph.sync(selection, 'high')
   graph.controls.resize(width, height)
-  const batches = figures ? [figure('mesh'), figure('splat')] : []
+  const pair = (finish?: { roughness?: number; metallic?: number }) => [
+    figure('mesh', file.id, finish),
+    figure('splat', file.id, finish),
+  ]
+  const batches = figures ? pair() : []
   async function draw(material: Material, figuresToDraw = batches) {
-    library.set('stone', { material })
+    library.set(file.id, { material })
     const solid = { background: [0, 0, 0, 1], draws: figuresToDraw, program: { pass: 'mesh' as const } }
     graph.draw({ solid, projection: matrix, faded: [] }, camera, { postSolid() {}, beforePresent() {} })
     return new Uint8Array(await graph.readScreen())
@@ -174,7 +178,7 @@ async function render(
       }
       for (const [name, finish] of Object.entries({ roughness: { roughness: 0.9 }, metallic: { metallic: 0.84 } })) {
         // oxlint-disable-next-line no-await-in-loop -- isolate each overlay finish on both figure types
-        results.push(sample(name, await draw(file, [figure('mesh', finish), figure('splat', finish)]), bytes))
+        results.push(sample(name, await draw(file, pair(finish)), bytes))
       }
     }
     return {

@@ -212,6 +212,7 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
       'gpuCulling',
       'detailLevels',
       'lightCookies',
+      'areaLights',
       'gpuParticles',
       'grassBlades',
       'staticSunShadow',
@@ -258,4 +259,13 @@ test('the post destination determines the film inputs under every shading mode',
       expect(notes.omitted.antiAliasing).toEqual(post === 'screen' ? antiAliasing : undefined)
     }
   }
+})
+
+test('plain lighting reads focus while motion blur remains engine only', () => {
+  const look = { ...lookPresets.modern, lighting: 'plain' }
+  const passes = { ...qualityPresets.high, motionBlur: 'photo' as const, depthOfField: 'photo' as const }
+  const notes = passNotes3D(look, passes)
+  expect(notes.unread).toContain('motionBlur')
+  expect(notes.unread).not.toContain('depthOfField')
+  expect(notes.omitted).not.toHaveProperty('focus')
 })

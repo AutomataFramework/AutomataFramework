@@ -32,6 +32,7 @@
 - [extensions](docs/api/extensions.md)
 - [physics](docs/api/physics.md)
 - [rooms](docs/api/rooms.md)
+- [rust-baker](docs/api/rust-baker.md)
 - [shell](docs/api/shell.md)
 - [tools](docs/api/tools.md)
 - [world-builder](docs/api/world-builder.md)

@@ -15,7 +15,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { shoulder } from '../encode/retro.ts'
+import { shoulder } from '../shared/curves.ts'
 import { filmInput, filmRows } from '../shared/screen.ts'
 import { recordAt } from '../shared/records.ts'
 

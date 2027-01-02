@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, statSync } from 'node:fs'
 import manifest from '../package.json' with { type: 'json' }
+import { shaderApis } from '../scripts/shaders/apis.ts'
 import { testShell } from './lib/test-shell.ts'
 
 test('packages contain no raw captures or archives and individual clip files stay under 1 MB', () => {
@@ -77,7 +78,9 @@ test('every change gets one fast install and all checks, only main gets journey 
   expect(jobs.shaders?.['runs-on']).toBe('ubuntu-24.04')
   expect(jobs.shaders?.if).toBeUndefined()
   expect(jobs.shaders?.needs).toBeUndefined()
-  expect(jobs.shaders?.steps.at(-1)).toEqual({ run: 'node scripts/check-shaders.ts' })
+  expect(jobs.shaders?.name).toBe('shaders (${{ matrix.api }})')
+  expect(jobs.shaders?.strategy).toEqual({ 'fail-fast': false, matrix: { api: ['webgpu', 'webgl2'] } })
+  expect(jobs.shaders?.steps.at(-1)).toEqual({ run: 'node scripts/check-shaders.ts --api "${{ matrix.api }}"' })
   expect(jobs.fast.steps.filter((step) => step.run && !step.if).map((step) => step.run)).toEqual([
     'pnpm install --frozen-lockfile',
     'pnpm lint',
@@ -106,17 +109,42 @@ test('every change gets one fast install and all checks, only main gets journey 
   expect(gate.steps[0]?.env?.RESULTS).toBe('${{ toJSON(needs) }}')
 })
 
-test('four independent unit jobs build and run the selected files alongside static checks', () => {
+test('the optional baker is built from its lockfile before checking A16', () => {
+  const baker = jobs.baker!
+  expect(baker.if).toBeUndefined()
+  expect(baker['runs-on']).toBe('ubuntu-latest')
+  expect(baker.steps.slice(-4).map((step) => step.run)).toEqual([
+    'cargo test --manifest-path packages/rust-baker/native/Cargo.toml --locked',
+    'cargo build --manifest-path packages/rust-baker/native/Cargo.toml --release --locked',
+    'pnpm --filter @automataframework/rust-baker... build',
+    'node scripts/check-rust-baker.ts',
+  ])
+})
+
+test('shader checks default to both backends and accept exactly one named backend', () => {
+  expect(shaderApis([])).toEqual(['webgpu', 'webgl2'])
+  for (const api of ['webgpu', 'webgl2'] as const) expect(shaderApis(['--api', api])).toEqual([api])
+  for (const args of [
+    ['--api'],
+    ['--api', ''],
+    ['--api', 'webgl'],
+    ['--other', 'webgpu'],
+    ['--api', 'webgpu', '--api', 'webgl2'],
+  ])
+    expect(() => shaderApis(args)).toThrow()
+})
+
+test('eight independent unit jobs build and run the selected files alongside static checks', () => {
   const unit = jobs.unit
   expect(unit.if).toBeUndefined()
   expect(unit.needs).toBeUndefined()
-  expect(unit.name).toBe('unit ${{ matrix.piece }} of 4')
-  expect(unit.strategy).toEqual({ 'fail-fast': false, matrix: { piece: [1, 2, 3, 4] } })
+  expect(unit.name).toBe('unit ${{ matrix.piece }} of 8')
+  expect(unit.strategy).toEqual({ 'fail-fast': false, matrix: { piece: [1, 2, 3, 4, 5, 6, 7, 8] } })
   expect(unit.steps.slice(0, 5)).toEqual(jobs.fast.steps.slice(0, 5))
   expect(unit.steps.slice(5)).toEqual([
     { run: 'pnpm build' },
     {
-      run: 'node scripts/select-unit-tests.ts --piece "${{ matrix.piece }}" --pieces 4',
+      run: 'node scripts/select-unit-tests.ts --piece "${{ matrix.piece }}" --pieces 8',
       env: { GITHUB_EVENT_NAME: '${{ github.event_name }}' },
     },
   ])
@@ -125,8 +153,8 @@ test('four independent unit jobs build and run the selected files alongside stat
 for (const event of ['pull_request', 'push']) {
   const required = new Set(
     event === 'push'
-      ? ['fast', 'unit', 'shaders', 'private-names', 'timings', 'browser', 'browser-all']
-      : ['fast', 'unit', 'shaders'],
+      ? ['fast', 'unit', 'shaders', 'baker', 'private-names', 'timings', 'browser', 'browser-all']
+      : ['fast', 'unit', 'shaders', 'baker'],
   )
   const results = Object.fromEntries(
     Object.keys(jobs)
@@ -154,6 +182,9 @@ for (const event of ['pull_request', 'push']) {
   rejects('unit', 'failure')
   rejects('unit', 'cancelled')
   rejects('unit')
+  rejects('baker', 'failure')
+  rejects('baker', 'cancelled')
+  rejects('baker')
   rejects('shaders', 'failure')
   rejects('shaders', 'cancelled')
   rejects('shaders')

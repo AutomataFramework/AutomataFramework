@@ -9,6 +9,7 @@ import {
 } from '@automataframework/core'
 import { blendPose, progress } from '../../camera-rig/poses.ts'
 import { camerasKind, type CameraSettings } from '../../camera-content/settings.ts'
+import { presentation } from '../../camera-physical/schema.ts'
 import { cameraState3D } from '../../camera-rig/rig.ts'
 import type { CameraRig } from '../../camera-content/requests.ts'
 import { photoShot, type PhotoCamera } from '../photo/photo.ts'
@@ -37,7 +38,7 @@ export function prepareRig(
   query?: CameraQuery,
   photoCamera?: PhotoCameraProvider,
 ) {
-  const { current: rig, blend, active, drives } = simulation.shared(cameraState3D).state
+  const { current: rig, blend, active, drives, runs } = simulation.shared(cameraState3D).state
   prepareSway(renderer, gameTick(simulation), active ?? '', !!blend)
   const drawing = renderer.shared(drawnRig)
   if (rig?.mode === 'photo' && photoCamera) {
@@ -47,7 +48,12 @@ export function prepareRig(
       drawing.photo = { pose: structuredClone(camera.pose), roll: camera.roll }
       return {
         saved: rig.pose,
-        shot: photoShot(camera),
+        shot: {
+          ...photoShot(camera),
+          ...presentation(rig),
+          focusDistance: camera.focusDistance,
+          focusStrength: camera.focusStrength,
+        },
         fades: {},
         photo: { filter: camera.filter, exposure: camera.exposure },
       }
@@ -59,7 +65,7 @@ export function prepareRig(
     const share = progress(blend.elapsed, blend.ticks, blend.straight)
     const pose = blendPose(drawing.photo.pose, prepared?.shot ?? rig.pose, share, false)
     const shot = photoShot({ pose, roll: drawing.photo.roll * (1 - share) })
-    return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
+    return { saved: rig.pose, shot: { ...shot, ...presentation(rig) }, fades: prepared?.fades ?? {} }
   }
   drawing.photo = undefined
   if (!rig) return prepared
@@ -100,6 +106,8 @@ export function prepareRig(
     const subject = entitiesOf(hostOf(simulation.state).world)[head.subject]
     if (subject !== undefined) shot = { ...shot, mask: headMask(subject, head.pivot3D, head.within) }
   }
+  if (runs && active && Object.values(runs).includes(active)) shot = { ...shot, cutscene: true }
+  if (rig.atmosphere || rig.physical) shot = { ...shot, ...presentation(rig) }
   if (shot !== (prepared?.shot ?? rig.pose)) return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
   return prepared
 }

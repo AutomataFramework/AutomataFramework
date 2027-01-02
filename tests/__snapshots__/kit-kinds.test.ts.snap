@@ -2469,6 +2469,110 @@ exports[`prefab3D editor schema 1`] = `
                   },
                 ],
               },
+              "atmosphereVolume3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "atmosphere": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "control": "reference",
+                      "label": "Atmosphere",
+                      "reference": "atmosphere3D",
+                    },
+                  },
+                  "fade": {
+                    "default": 2,
+                    "maximum": 64,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Fade",
+                      "unit": "metre",
+                    },
+                  },
+                  "groups": {
+                    "items": {
+                      "enum": [
+                        "sky",
+                        "fog",
+                        "clouds",
+                        "gains",
+                        "grade",
+                        "environment",
+                      ],
+                      "type": "string",
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "x-automata": {
+                      "label": "Groups",
+                    },
+                  },
+                  "priority": {
+                    "default": 0,
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-automata": {
+                      "label": "Priority",
+                      "unitless": "Higher blends last",
+                    },
+                  },
+                  "shape": {
+                    "enum": [
+                      "box",
+                      "sphere",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Shape",
+                    },
+                  },
+                  "size3D": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                      },
+                      "y": {
+                        "type": "number",
+                      },
+                      "z": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                    ],
+                    "type": "object",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "Size",
+                      "unit": "metre",
+                    },
+                  },
+                  "weight": {
+                    "default": 1,
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Weight",
+                      "unit": "share",
+                    },
+                  },
+                },
+                "required": [
+                  "shape",
+                  "size3D",
+                  "atmosphere",
+                  "groups",
+                ],
+                "type": "object",
+              },
               "body3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -5635,7 +5739,7 @@ exports[`prefab3D editor schema 1`] = `
                 "type": "object",
               },
               "light3D": {
-                "oneOf": [
+                "anyOf": [
                   {
                     "additionalProperties": false,
                     "properties": {
@@ -5826,6 +5930,29 @@ exports[`prefab3D editor schema 1`] = `
                         ],
                         "type": "object",
                       },
+                      "cookie": {
+                        "items": {
+                          "items": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Strength",
+                              "unit": "share",
+                            },
+                          },
+                          "maxItems": 256,
+                          "minItems": 1,
+                          "type": "array",
+                        },
+                        "maxItems": 256,
+                        "minItems": 1,
+                        "type": "array",
+                        "x-automata": {
+                          "label": "Projected mask",
+                          "unit": "share",
+                        },
+                      },
                       "direction3D": {
                         "additionalProperties": false,
                         "properties": {
@@ -5957,6 +6084,24 @@ exports[`prefab3D editor schema 1`] = `
                           "control": "vector3D",
                           "label": "Position",
                           "unit": "metre",
+                        },
+                      },
+                      "profile": {
+                        "items": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Strength",
+                            "unit": "share",
+                          },
+                        },
+                        "maxItems": 256,
+                        "minItems": 1,
+                        "type": "array",
+                        "x-automata": {
+                          "label": "Strength from axis to outer angle",
+                          "unit": "share",
                         },
                       },
                       "range": {
@@ -6371,6 +6516,201 @@ exports[`prefab3D editor schema 1`] = `
                     ],
                     "type": "object",
                   },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "colour": {
+                        "pattern": "^#[\\da-fA-F]{6}$",
+                        "type": "string",
+                        "x-automata": {
+                          "control": "colour",
+                          "label": "Colour",
+                        },
+                      },
+                      "direction3D": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                          },
+                          "y": {
+                            "type": "number",
+                          },
+                          "z": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z",
+                        ],
+                        "type": "object",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Direction",
+                          "unitless": "Light axis",
+                        },
+                      },
+                      "flicker": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Amount",
+                              "unit": "share",
+                            },
+                          },
+                          "seed": {
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Phase",
+                              "unitless": "Radians",
+                            },
+                          },
+                          "speed": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Speed",
+                              "unit": "hertz",
+                            },
+                          },
+                        },
+                        "required": [
+                          "amount",
+                          "speed",
+                        ],
+                        "type": "object",
+                      },
+                      "height": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Height",
+                          "unit": "metre",
+                        },
+                      },
+                      "id": {
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Id",
+                        },
+                      },
+                      "lamp": {
+                        "enum": [
+                          "exterior",
+                          "interior",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Lamp gain",
+                        },
+                      },
+                      "linearColour": {
+                        "items": false,
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "prefixItems": [
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        ],
+                        "type": "array",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Exact colour",
+                          "unitless": "Linear RGB",
+                        },
+                      },
+                      "lumens": {
+                        "minimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Flux",
+                          "unit": "lumen",
+                        },
+                      },
+                      "position3D": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                          },
+                          "y": {
+                            "type": "number",
+                          },
+                          "z": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z",
+                        ],
+                        "type": "object",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Position",
+                          "unit": "metre",
+                        },
+                      },
+                      "range": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Range",
+                          "unit": "metre",
+                        },
+                      },
+                      "shadow": {
+                        "type": "boolean",
+                        "x-automata": {
+                          "label": "Cast shadows",
+                        },
+                      },
+                      "type": {
+                        "const": "area",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Light type",
+                        },
+                      },
+                      "width": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Width",
+                          "unit": "metre",
+                        },
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "colour",
+                      "position3D",
+                      "lumens",
+                      "range",
+                      "direction3D",
+                      "width",
+                      "height",
+                    ],
+                    "type": "object",
+                  },
                 ],
               },
               "lightArea3D": {
@@ -6393,6 +6733,36 @@ exports[`prefab3D editor schema 1`] = `
                 },
                 "required": [
                   "lighting",
+                ],
+                "type": "object",
+              },
+              "lightPortal3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "size2D": {
+                    "items": false,
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                      },
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                      },
+                    ],
+                    "type": "array",
+                    "x-automata": {
+                      "control": "vector2D",
+                      "label": "Window size",
+                      "unit": "metre",
+                    },
+                  },
+                },
+                "required": [
+                  "size2D",
                 ],
                 "type": "object",
               },
@@ -6539,6 +6909,56 @@ exports[`prefab3D editor schema 1`] = `
                 ],
                 "type": "object",
               },
+              "mirror3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "roughness": {
+                    "default": 0,
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Roughness",
+                      "unit": "share",
+                    },
+                  },
+                  "size2D": {
+                    "items": false,
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                      },
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                      },
+                    ],
+                    "type": "array",
+                    "x-automata": {
+                      "control": "vector2D",
+                      "label": "Size",
+                      "unit": "metre",
+                    },
+                  },
+                  "strength": {
+                    "default": 1,
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Strength",
+                      "unit": "share",
+                    },
+                  },
+                },
+                "required": [
+                  "size2D",
+                ],
+                "type": "object",
+              },
               "navigation3D": {
                 "anyOf": [
                   {
@@ -6572,6 +6992,74 @@ exports[`prefab3D editor schema 1`] = `
                 },
                 "required": [
                   "radius",
+                ],
+                "type": "object",
+              },
+              "reflectionProbe3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "faces": {
+                    "default": 64,
+                    "enum": [
+                      32,
+                      64,
+                      128,
+                    ],
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Face size",
+                      "unit": "pixel",
+                    },
+                  },
+                  "parallax": {
+                    "default": "box",
+                    "enum": [
+                      "box",
+                      "none",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Parallax",
+                    },
+                  },
+                  "priority": {
+                    "default": 0,
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-automata": {
+                      "label": "Priority",
+                      "unitless": "Higher blends last",
+                    },
+                  },
+                  "size3D": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                      },
+                      "y": {
+                        "type": "number",
+                      },
+                      "z": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                    ],
+                    "type": "object",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "Box",
+                      "unit": "metre",
+                    },
+                  },
+                },
+                "required": [
+                  "size3D",
                 ],
                 "type": "object",
               },
@@ -7041,6 +7529,96 @@ exports[`prefab3D editor schema 1`] = `
                           "type": "object",
                         },
                       ],
+                    },
+                    "atmosphereVolume3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "atmosphere": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "control": "reference",
+                            "label": "Atmosphere",
+                            "reference": "atmosphere3D",
+                          },
+                        },
+                        "fade": {
+                          "maximum": 64,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Fade",
+                            "unit": "metre",
+                          },
+                        },
+                        "groups": {
+                          "items": {
+                            "enum": [
+                              "sky",
+                              "fog",
+                              "clouds",
+                              "gains",
+                              "grade",
+                              "environment",
+                            ],
+                            "type": "string",
+                          },
+                          "minItems": 1,
+                          "type": "array",
+                          "x-automata": {
+                            "label": "Groups",
+                          },
+                        },
+                        "priority": {
+                          "maximum": 255,
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Priority",
+                            "unitless": "Higher blends last",
+                          },
+                        },
+                        "shape": {
+                          "enum": [
+                            "box",
+                            "sphere",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Shape",
+                          },
+                        },
+                        "size3D": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                            },
+                            "y": {
+                              "type": "number",
+                            },
+                            "z": {
+                              "type": "number",
+                            },
+                          },
+                          "type": "object",
+                          "x-automata": {
+                            "control": "vector3D",
+                            "label": "Size",
+                            "unit": "metre",
+                          },
+                        },
+                        "weight": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Weight",
+                            "unit": "share",
+                          },
+                        },
+                      },
+                      "type": "object",
                     },
                     "body3D": {
                       "additionalProperties": false,
@@ -10244,6 +10822,29 @@ exports[`prefab3D editor schema 1`] = `
                               },
                               "type": "object",
                             },
+                            "cookie": {
+                              "items": {
+                                "items": {
+                                  "maximum": 1,
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Strength",
+                                    "unit": "share",
+                                  },
+                                },
+                                "maxItems": 256,
+                                "minItems": 1,
+                                "type": "array",
+                              },
+                              "maxItems": 256,
+                              "minItems": 1,
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Projected mask",
+                                "unit": "share",
+                              },
+                            },
                             "direction3D": {
                               "additionalProperties": false,
                               "properties": {
@@ -10361,6 +10962,24 @@ exports[`prefab3D editor schema 1`] = `
                                 "control": "vector3D",
                                 "label": "Position",
                                 "unit": "metre",
+                              },
+                            },
+                            "profile": {
+                              "items": {
+                                "maximum": 1,
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Strength",
+                                  "unit": "share",
+                                },
+                              },
+                              "maxItems": 256,
+                              "minItems": 1,
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Strength from axis to outer angle",
+                                "unit": "share",
                               },
                             },
                             "range": {
@@ -10721,6 +11340,176 @@ exports[`prefab3D editor schema 1`] = `
                           },
                           "type": "object",
                         },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "colour": {
+                              "pattern": "^#[\\da-fA-F]{6}$",
+                              "type": "string",
+                              "x-automata": {
+                                "control": "colour",
+                                "label": "Colour",
+                              },
+                            },
+                            "direction3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Direction",
+                                "unitless": "Light axis",
+                              },
+                            },
+                            "flicker": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "amount": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Amount",
+                                    "unit": "share",
+                                  },
+                                },
+                                "seed": {
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Phase",
+                                    "unitless": "Radians",
+                                  },
+                                },
+                                "speed": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Speed",
+                                    "unit": "hertz",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "height": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Height",
+                                "unit": "metre",
+                              },
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "lamp": {
+                              "enum": [
+                                "exterior",
+                                "interior",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Lamp gain",
+                              },
+                            },
+                            "linearColour": {
+                              "items": false,
+                              "maxItems": 3,
+                              "minItems": 3,
+                              "prefixItems": [
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                              ],
+                              "type": "array",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Exact colour",
+                                "unitless": "Linear RGB",
+                              },
+                            },
+                            "lumens": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Flux",
+                                "unit": "lumen",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "range": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Range",
+                                "unit": "metre",
+                              },
+                            },
+                            "shadow": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Cast shadows",
+                              },
+                            },
+                            "type": {
+                              "const": "area",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Light type",
+                              },
+                            },
+                            "width": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Width",
+                                "unit": "metre",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
                       ],
                     },
                     "lightArea3D": {
@@ -10738,6 +11527,33 @@ exports[`prefab3D editor schema 1`] = `
                           "x-automata": {
                             "label": "Priority",
                             "unitless": "The highest one wins",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "lightPortal3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "size2D": {
+                          "items": false,
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "prefixItems": [
+                            {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                            },
+                            {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                            },
+                          ],
+                          "type": "array",
+                          "x-automata": {
+                            "control": "vector2D",
+                            "label": "Window size",
+                            "unit": "metre",
                           },
                         },
                       },
@@ -10875,6 +11691,51 @@ exports[`prefab3D editor schema 1`] = `
                       },
                       "type": "object",
                     },
+                    "mirror3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "roughness": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Roughness",
+                            "unit": "share",
+                          },
+                        },
+                        "size2D": {
+                          "items": false,
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "prefixItems": [
+                            {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                            },
+                            {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                            },
+                          ],
+                          "type": "array",
+                          "x-automata": {
+                            "control": "vector2D",
+                            "label": "Size",
+                            "unit": "metre",
+                          },
+                        },
+                        "strength": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Strength",
+                            "unit": "share",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
                     "navigation3D": {
                       "anyOf": [
                         {
@@ -10902,6 +11763,63 @@ exports[`prefab3D editor schema 1`] = `
                           "type": "number",
                           "x-automata": {
                             "label": "Radius",
+                            "unit": "metre",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "reflectionProbe3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "faces": {
+                          "enum": [
+                            32,
+                            64,
+                            128,
+                          ],
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Face size",
+                            "unit": "pixel",
+                          },
+                        },
+                        "parallax": {
+                          "enum": [
+                            "box",
+                            "none",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Parallax",
+                          },
+                        },
+                        "priority": {
+                          "maximum": 255,
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Priority",
+                            "unitless": "Higher blends last",
+                          },
+                        },
+                        "size3D": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                            },
+                            "y": {
+                              "type": "number",
+                            },
+                            "z": {
+                              "type": "number",
+                            },
+                          },
+                          "type": "object",
+                          "x-automata": {
+                            "control": "vector3D",
+                            "label": "Box",
                             "unit": "metre",
                           },
                         },

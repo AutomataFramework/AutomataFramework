@@ -33,6 +33,7 @@ import {
   type SimulationView,
   type ShaderModule,
 } from '@automataframework/core'
+import { offspring, particleFamily } from '../particles/compute/child.ts'
 import { drawParticles } from '../particles/draw.ts'
 import { commands3D, drawScene, queue } from '../draw/commands.ts'
 import { camerasKind } from '../camera-content/settings.ts'
@@ -152,6 +153,7 @@ function begin(simulation: SimulationView, renderer: Renderer, options: ModuleOp
     feelParticles(renderer),
     pipelines?.passes().gpuParticles ?? 0,
     pipelines?.lessMotion() ?? false,
+    particleFamily(renderer, simulation),
   )
   const scene = subjects?.movedScene(simulation) ?? stage.scene
   const drawing = renderer.shared(commands3D)
@@ -205,6 +207,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         .shared(
           picking,
           sceneLighting,
+          offspring,
           render,
           commands3D,
           cameraState3D,
@@ -301,7 +304,8 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       )
       await loadEnvironments(stage, appearance.atmospheres, manifest, read)
       const { installViews } = await import('../views/view.ts')
-      installViews(stage, renderer)
+      const available = installViews(stage, renderer)
+      if (available) (await import('../reflections/planar/install.ts')).installMirrors(stage, available)
       if (cards?.stage) {
         const { fit, limitPixelRatio } = cards.stage
         Object.assign(cards.stage, {

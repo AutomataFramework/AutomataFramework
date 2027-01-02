@@ -59,7 +59,7 @@ export type PassSettings = import('./later/passes.ts').LaterPasses & {
   /** Thresholds for the brightest channel and red minus blue. Omit to use the lighting defaults. */
   bloomKeys?: { brightness: readonly [number, number]; warmth: readonly [number, number] }
   bloom: number
-  antiAliasing: 'off' | 'fast' | 'temporal'
+  antiAliasing: 'off' | 'fast' | 'temporal' | 'edges'
   hdr: boolean
   refraction: boolean
   caustics: boolean
@@ -88,7 +88,7 @@ export type Atmosphere = AtmosphereFields & {
   meter: number
   gains: { exterior: number; interior: number; emission: number; bounce: number; bloom: number }
   figureRim: number
-  grade: GradeSettings
+  grade: Omit<GradeSettings, 'deband'> & { deband?: boolean | 'off' | 'light' | 'strong' }
   daylight?: LinearColour
   knee?: number
   emissiveReflection?: number

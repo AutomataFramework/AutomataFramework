@@ -9,6 +9,7 @@ import { lookState } from '../../../src/look-engine/state/state.ts'
 import { lookNodes } from '../../../src/look-engine/graph/graph.ts'
 import { air3D, emission3D } from '../../../src/retro/light/atmosphere.ts'
 import { lighting3D } from '../../../src/retro/light/sun.ts'
+import { screenOffset } from '../../../src/shaders/screen/layout.ts'
 import { screenData3D } from '../../../src/render-graph/passes/screen-data.ts'
 import { filmData3D, filmFromLook } from '../../../src/look-engine/surface/grade.ts'
 import { dynamicResolution } from '../../../src/look-engine/quality/scale.ts'
@@ -16,6 +17,23 @@ const modernTiers = JSON.parse(readFileSync(new URL('./tiers.snap', import.meta.
 import { lights3D } from '../../../src/physical/lights/lights.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { filmStages } from '../../../src/render-graph/stages/nodes.ts'
+
+test('screen exposure dims linearly and lifts midtones above the reference exposure', () => {
+  const settings = { atmosphere: atmospherePresets.day!, bloom: false, grade: { exposure: -1, gamma: 2 } }
+  const screen = (exposure?: number) => screenData3D(settings, 0, [320, 180, 0, 0], false, exposure)
+  const reference = screen(1)
+  expect(reference).toEqual(screen())
+  const linear = screenOffset.film
+  const inverseGamma = linear + 12
+  expect(reference[linear]).toBe(0.5)
+  expect(reference[inverseGamma]).toBe(0.5)
+  const dark = screen(0.5)
+  expect(dark[linear]).toBe(0.25)
+  expect(dark[inverseGamma]).toBe(reference[inverseGamma])
+  const bright = screen(1.6)
+  expect(bright[linear]).toBe(reference[linear])
+  expect(bright[inverseGamma]).toBe(0.5 / 1.6)
+})
 
 // Captured from the pre-file film, air, sun and screen packers at f06b45ca.
 const uniforms = JSON.parse(readFileSync(new URL('./uniforms.snap', import.meta.url), 'utf8'))
@@ -52,6 +70,14 @@ test('all eleven atmospheres reproduce the original frame uniforms', () => {
     }
   }
 })
+test('a flat reflector changes neither the water waves nor the second camera budget', () => {
+  for (const preset of Object.values(lookPresets)) {
+    const look = structuredClone(preset)
+    Object.assign(look.passes.high, { reflections: 'planar', views: 2 })
+    expect(adaptLook3D(look, 'high', false).passes).toEqual({ ...preset.passes.high, reflections: 'planar', views: 2 })
+  }
+})
+
 test('A-23 gets the old pipeline numbers at every level of every look file', () => {
   for (const [id, look] of Object.entries(lookPresets)) {
     const text = readFileSync('packages/3d/src/look-presets/' + id + '.json', 'utf8')
@@ -63,16 +89,25 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         post: id === 'vintage' ? 'screen' : 'film',
         fogModel: id === 'vintage' ? 'distance' : 'height',
         sunShadow: id === 'vintage' ? 'map' : 'cascades',
+        staticSunShadow: false,
+        softShadows: false,
+        capsuleShadows: 0,
         materialPasses: 0,
+        materialLobes: false,
         views: 0,
         sky: 'gradient',
         fogVolumes: 0,
         lightmapFilter: 'bilinear',
         volumetricFog: 'off',
         clouds: 'off',
+        globalLight: 'baked',
         reflections: 'off',
+        depthOfField: 'off',
         detailLevels: false,
         gpuCulling: false,
+        lightCookies: false,
+        areaLights: 0,
+        motionBlur: 'off',
         gpuParticles: 0,
         grassBlades: 0,
         specularAntiAliasing: false,

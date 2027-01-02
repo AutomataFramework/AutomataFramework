@@ -11,7 +11,12 @@ import type { Batch } from '../geometry/batches.ts'
 import { channels3D } from '../geometry/colour.ts'
 import { figureOffset } from '../shaders/shared/layout.ts'
 
-export type Burst = { file: Emitter; origin: Vector3D; time: EmitterTime }
+export type Burst = {
+  parent?: import('./compute/child.ts').Parent | undefined
+  file: Emitter
+  origin: Vector3D
+  time: EmitterTime
+}
 export type Computed = Burst & { count: number; age: number; tint: Float32Array; ordinal: number }
 
 export const computed = attachment<Float32Array, Computed>()

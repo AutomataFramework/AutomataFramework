@@ -94,17 +94,17 @@ export function createLook(preset: LookSettings = modern, options: LookOptions =
     const physical = preset.lighting === 'physical'
     const { openPixelFilter } = await import('./pixel-grid/filter.ts')
     const shared = { owner, built, build, filter: await openPixelFilter() }
-    const screen = async () => {
-      const stages = await import('./look-engine/retro/nodes.ts')
-      return { ...shared, retro: retroOptions(settings), stages }
-    }
+    const screen = async () => ({
+      ...shared,
+      retro: retroOptions(settings),
+      stages: await import('./look-engine/retro/nodes.ts'),
+    })
     const studio = async () => ({
       ...shared,
       physical: physicalOptions(settings),
       stages: await import('./look-engine/physical/nodes.ts'),
     })
-    const alternate = physical ? screen : studio
-    const state = lookState({ ...(await (physical ? studio() : screen())), alternate })
+    const state = lookState({ ...(await (physical ? studio() : screen())), alternate: physical ? screen : studio })
     ready?.({
       ...view,
       update: (changes) =>

@@ -1,3 +1,4 @@
+import { shadowSource } from '../../shadows/soft/filter.ts'
 import { linearForward } from '../passes/forward.ts'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
 import type { Scene } from 'three/webgpu'
@@ -26,9 +27,10 @@ export function waterStage(nodes: Steps['nodes'], settings: PassSettings, view: 
     const { film, lights } = view
     const choice = waterChoice(settings)
     if (view.sky) choice.features.push('RETRO_WATER')
+    const source = view.fogShader?.(physicalWater) ?? physicalWater
     const water = add({
       name: 'clear-and-water',
-      source: view.fogShader?.(physicalWater) ?? physicalWater,
+      source: settings.softShadows ? shadowSource(source, choice.features) : source,
       output: 'water',
       inputs: {
         image,

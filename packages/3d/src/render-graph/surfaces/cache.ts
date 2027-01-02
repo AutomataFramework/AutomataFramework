@@ -1,3 +1,6 @@
+import { surfaceFinishes } from '../geometry/layers.ts'
+import { materialLibrary } from '../../material-draw/library.ts'
+import { bindLobes } from './lobes.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { mesh as meshShader, scene as sceneShader } from '../../shaders/forward/family.ts'
 import { passOf } from '../../material-draw/passes/chain.ts'
@@ -11,7 +14,7 @@ import { splatBuffers, splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { spritePool } from '../../sprites/pool.ts'
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
-import { figureOffset } from '../../shaders/shared/layout.ts'
+import { figureOffset, sceneRows } from '../../shaders/shared/layout.ts'
 import { derived, dispose, keeper3D, own, type Lifetime } from '../../geometry/lifetime.ts'
 import { mip3D } from '../../draw/load/mips.ts'
 import {
@@ -46,6 +49,7 @@ type Command = {
 export type Surface = ReturnType<typeof bindPass> & {
   rigid?: Float32Array | undefined
   linked: boolean
+  fixed?: boolean
   shadowOnly?: Batch['geometry']['shadowOnly']
   stencil?: import('../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
@@ -59,7 +63,11 @@ export function clearState({ features, stencil }: Surface) {
 }
 export const plantedGeometry = attachment<Batch, BufferGeometry>()
 
-export function surfaceCache(owner: RenderOwner, physical: boolean) {
+export function surfaceCache(
+  owner: RenderOwner,
+  physical: boolean,
+  files?: import('../../built-scene/types.ts').BuiltScene['surfaces'],
+) {
   const live = liveBuffers()
   const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
@@ -185,6 +193,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       coordinates: column(9, 2),
       tint: column(11, 3),
     })
+    const weights = surfaceFinishes.get(vertices)?.vertex
+    if (weights) geometry.setAttribute('layerWeight', new BufferAttribute(weights, 1))
     const corners = cornerVertices.get(vertices)
     if (corners)
       geometry.setAttribute(
@@ -209,7 +219,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     }
     return { geometry, details: records(extra) }
   }
-  function bind(command: Command, wind = false): Surface {
+  function bind(command: Command, wind = false, lobes = false): Surface {
     const { vertices, shader: source, data, batch, rows, prior } = command
     const cloth = batch && drawnCloth(batch)
     const features: string[] = []
@@ -283,6 +293,45 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       inputs.roughnessMap = picture(command.maps?.roughnessMap, command.nearest, true)
       inputs.bumps = picture(command.maps?.normal, command.nearest, true)
     }
+    const finish = surfaceFinishes.get(vertices)
+    if (finish?.values) {
+      features.push('SURFACE_LAYERS')
+      if (physical) inputs.layerValues = finish.values
+      else data.set(finish.values, sceneRows.layers.x)
+      if (finish.vertex) features.push('VERTEX_MASK')
+      finish.masks.forEach((image, slot) => {
+        if (!physical || !image) return
+        features.push('LAYER_MAP_' + slot)
+        inputs['layerMask' + slot] = picture(image, false, true)
+      })
+    }
+    if (finish?.weather) {
+      features.push('WEATHERING')
+      inputs.weatherAmounts = finish.weather
+    }
+    if (physical && lobes && source.features.includes('MATERIAL_LOBES') && !features.includes('UNLIT')) {
+      const entry =
+        batch &&
+        (passOf.get(batch)?.entry ??
+          (batch.material ? materialLibrary.get(owner.programs)?.get(batch.material) : undefined))
+      const material = batch?.material ? files?.materials[batch.material] : finish?.file
+      bindLobes(entry?.material ?? material, features, inputs)
+    }
+    if (command.maps) {
+      const { parallax, detail, triplanar, broken } = command.maps
+      if (parallax && source.features.includes('PARALLAX')) {
+        features.push('PARALLAX')
+        inputs.heightMap = picture(parallax.image, false, true)
+        inputs.relief = [parallax.scale, parallax.steps]
+      }
+      if (detail && source.features.includes('DETAIL_MAP')) {
+        features.push('DETAIL_MAP')
+        inputs.detailMap = picture(detail.image, false, true)
+        inputs.detailSize = detail.size
+      }
+      if (triplanar && source.features.includes('TRIPLANAR')) features.push('TRIPLANAR')
+      if (broken && source.features.includes('BROKEN_TILING')) features.push('BROKEN_TILING')
+    }
     if (cards) {
       Object.assign(inputs, spriteInputs(cards, picture))
       const radial = cards.items[0]!.radial
@@ -328,6 +377,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         !batchStencil.get(batch)
       : source === sceneShader
     return {
+      fixed: !batch,
       rigid: rigid ? vertices : undefined,
       shadowOnly: batch?.geometry.shadowOnly,
       ...(indexed && { castsShadow: false }),

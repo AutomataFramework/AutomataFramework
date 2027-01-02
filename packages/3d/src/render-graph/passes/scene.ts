@@ -1,3 +1,4 @@
+import { depthLayers } from '../building.ts'
 import { solidOwners } from '../order/owners.ts'
 import type { CardLayer } from '../late.ts'
 import { orderedCards } from '../order/pass.ts'
@@ -9,6 +10,7 @@ import { Color, Vector4, type Scene, type Camera, type RenderTarget } from 'thre
 import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { batchPass } from '../../figure-draw/render/pass.ts'
+import { currentPicture } from '../geometry/read.ts'
 import { viewCamera } from '../geometry/camera.ts'
 import type { FrameView3D, RenderNode, ScenePass } from '../types.ts'
 
@@ -43,7 +45,7 @@ function draw(
     return
   }
   if (!batches) return
-  const colour = pass.into?.texture ?? owner.targets.get(pass.colour ?? 'colour')
+  const colour = pass.into?.texture ?? currentPicture(owner, pass.colour ?? 'colour')
   if (pass.draws === 'late') {
     const draws = orderedCards(frame.draws.late ?? [], frame.camera.position3D)
     batches.draw(colour, { draws, late: true, sceneDepth: owner.targets.get(pass.depth ?? 'depth') }, camera)
@@ -89,7 +91,7 @@ export function scenePass(
   const target = (): RenderTarget =>
     into?.target ??
     owner.target(
-      attachments.map((name) => targets.get(name)),
+      attachments.map((name) => (pass.draws === 'late' ? currentPicture(owner, name) : targets.get(name))),
       sampleDepth ? undefined : targets.get(depth),
     )
   if (stencil && !into) targets.stencil(depth, true)
@@ -137,6 +139,8 @@ export function scenePass(
         renderer.setRenderTarget(current)
         renderer.autoClear = !!background
         if (background) renderer.setClearColor(background, clear?.[3] ?? 1)
+        const layers = colour === null && pass.scene && depthLayers.get(pass.scene)
+        if (layers) return layers.render(view)
         batches?.begin()
         if (layer) return layer.draw(view, frame)
         if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view, batches, owners))

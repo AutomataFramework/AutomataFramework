@@ -1,5 +1,25 @@
 # Shadows in the courtyard
 
+At High or Ultra, open `/looks/?look=modern&areaLights=on&atmosphere=night`.
+Change `areaLights=on` to `areaLights=off` to compare the light on the paving.
+The panel is 3 metres wide and 0.6 metres high. Its `direction3D` points down and towards the wall.
+Vintage uses a point at its centre and reports `area lowered` in the trace.
+
+All presets start with `areaLights` at zero. Set the pass to at most 2 at High or 8 at Ultra.
+The first panels in scene order fill those slots independently of point and spot lamps.
+
+For baked daylight, place a `lightPortal3D` component at a window with `size2D: [2, 1]`.
+Rotate the object's local XY plane to match the opening and rebuild the environment.
+The baker aims sky rays through the rectangle first. Walls still block those rays.
+
+Compare the courtyard paving at `/looks/?paving=parallax` with the same view at `/looks/`.
+Look down and turn to see the mortar shift with the view. The example uses the red channel
+of the cobble picture as height. Try `paving=detail` for fine grain, `paving=triplanar` for
+world projection or `paving=broken` to vary the repeating pattern. Each option changes only
+the cobbles. Use `&look=modern` or `&lighting=painted` to compare lighting.
+For a close look at the grain, set `antiAliasing` to `'off'` on the active quality tier.
+Physical lighting keeps it off on both WebGPU and WebGL2.
+
 Open the courtyard at `/looks/?look=vintage`. Compare the shaded ground beside the walls at Medium and High.
 High uses a half-resolution depth search. Ultra samples at full resolution. Both apply 60% of the
 ambient darkening before the palette and screen effects. The marks under the watchmen are contact pools
@@ -96,3 +116,24 @@ const look = createLook({ ...vintage, passes: { ...vintage.passes, medium } }, {
   water: { bounds: [-1.85, -1.15, 1.85, 2.7], height: 0.15, depth: 0.4 },
 })
 ```
+
+## Material recipes
+
+Open [the material station](/looks/?station=material-recipes&recipe=outline-hull). The watchman stands
+in front of the wall. The keeper stands behind it. Change `recipe` to compare the same scene.
+
+| Recipe | Look for |
+| --- | --- |
+| `off` | The two figures with the extra pass disabled. |
+| `outline-hull` | A dark line around the visible parts of both figures. |
+| `outline-through-wall` | Orange where the wall hides the keeper. The visible surface writes stencil bit 1. |
+| `hit-flash` | White light added to the visible surfaces. |
+| `rim-highlight` | Cyan light strongest at grazing angles. |
+| `x-ray` | A cyan silhouette behind the wall. |
+
+Append `&lighting=physical`, `&lighting=retro` or `&lighting=painted`. Compare the flash and rim with
+`&strength=0`. To use a recipe, copy its two JSON files into your game, list both as `material3D`
+content and set `materialPasses` to at least 1 on the active tier. Pass the first material's id to
+`drawFigure`. Set `instanceUniforms: { 0: 1 }` for a flash or `instanceUniforms: { 1: 1 }` for a rim.
+A missing strength slot contributes no light. Choose Splat to compare the point clouds without the
+mesh effect. Choose it again to restore the recipe.

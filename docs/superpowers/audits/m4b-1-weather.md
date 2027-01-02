@@ -1,6 +1,6 @@
 # M4B.1f Phase 2 measurements
 
-**Gate open.** Day matched pinned main on tracked bytes, passes, smaller passes, compute groups and draws in all 20 comparisons. The timings do not establish a zero-millisecond change. Station 2 adds memory on every tier and one compute group above Low. The [Day ceilings](m4b-1-budget.md) still apply. Under D1, Owner Gate 1 still needs reference computer, physical phone and tablet timings and owner approval of the opt-in Station 2 cost.
+**Gate open.** Day matched pinned main on tracked bytes, passes, smaller passes, compute groups and draws in all 20 comparisons. The timings do not establish a zero-millisecond change. Station 2 adds memory on every tier and one compute group above Low. The [Day ceilings](m4b-1-budget.md) still apply. The Apple M1 walkthrough below covers the reference computer. Under D1, Owner Gate 1 still needs physical phone and tablet timings and owner approval of the opt-in Station 2 cost.
 
 ## Matched Day walks
 
@@ -102,7 +102,7 @@ The standard check exited 1 on both builds. The first stored compute label was `
 
 ## Shader accounting
 
-Both builds produced 4,361 byte-identical general shader rows, including 22 wind variants. The compact JSON has SHA-256 `06a623b9b32d30e921cb6e5f578f8b4f66190531ae863c80edf0da6bae7a38ed`. The [atmosphere inventory](../../../tests/characterization/shaders-m4b-1.snap) tracks the following six WebGPU froxel compute rows separately. Together these account for 4,367 baseline rows. The [weather inventory](../../../tests/characterization/shaders-m4b-1-weather.snap) now tracks 16 programs separately, including the two wet-only physical variants.
+Both builds produced 4,361 byte-identical general shader rows, including 22 wind variants. The compact JSON has SHA-256 `06a623b9b32d30e921cb6e5f578f8b4f66190531ae863c80edf0da6bae7a38ed`. The [atmosphere inventory](../../../tests/characterization/shaders-m4b-1.snap) retains the six original WebGPU froxel compute rows. The [combined injection inventory](../../../tests/characterization/shaders-m4b-1-injection.snap) records the four replacement programs. Together these account for 4,367 baseline rows. The [weather inventory](../../../tests/characterization/shaders-m4b-1-weather.snap) now tracks 16 programs separately, including the two wet-only physical variants.
 
 | Froxel program | Main SHA-256 | Revised SHA-256 |
 | --- | --- | --- |
@@ -112,3 +112,133 @@ Both builds produced 4,361 byte-identical general shader rows, including 22 wind
 | volumes physical froxel fog inject | `b2ca07de4f995ea5db948e572472dfc7167c222ddd4824376dc95dd8a45abfe2` | `de2870dc248b80b5d306417792f414f5e8c03b9d73e29d7a945dcdcf429a11ef` |
 | volumes retro froxel fog inject | `89c8240485d68dfbf8ee33d520113f7af2d958cc6b66294fd319f08ec3a06253` | `cb6d4b0d7da264bb0d4c50a1486d9037246485a4ad47470ed3c099a787d47c02` |
 | volumes painted froxel fog inject | `89c8240485d68dfbf8ee33d520113f7af2d958cc6b66294fd319f08ec3a06253` | `cb6d4b0d7da264bb0d4c50a1486d9037246485a4ad47470ed3c099a787d47c02` |
+
+## Integration with main at `6481028f`
+
+The forward passes still use the M4B.1f weather uniforms, sheet seeds and roof bounds. Physical surfaces request the roof texture only with `SHELTER`. Retro and painted surfaces use the existing environment records. Material layers supply the dry colour and roughness. Wetness and snow modify them before lighting. When layers are off, the weather calculations receive the same base values as on `d7b09099`. Lamp changes, environment changes and changes in surface cover each invalidate the cached physical draws.
+
+The render graph identifies late cards by their node marker. This lets weather sheets draw without a submitted card group and keeps the final grade on the last screen writer before the cards. The weather switches, Box camera target and gallery route are unchanged.
+
+On the same Windows host, the six weather boards matched `d7b09099` across both APIs and all three lighting modes. All 16 shader rows and 150 frame records matched the parent run. Against the stored provisional frames, 144/150 image hashes matched. Physical `rain`, `wet` and `explicit` differed on each API in both builds. The stored frames remain unchanged. These comparisons cover the weather boards. The Apple M1 results below belong to the original run.
+
+## Apple M1 Phase 2 Gate walkthrough
+
+The functional suite passed **169/169** on `d7b09099`, with 0 failures, 0 retries and 0 skips. **The performance budget gate stays open** for timings on physical phones and tablets and owner approval at Owner Gate 1.
+
+The Apple M1 ran Metal WebGPU in headless Chromium 159.0.8154.6 (`fallback: false`) and WebKit 27.2 (`apple`, `fallback: false`). Chromium boards and dual-look runs used SwiftShader (`fallback: true`).
+
+| Suite | Passed |
+| --- | ---: |
+| `webkit-boards` | 32/32 |
+| `chromium-boards` | 32/32 |
+| `webkit-dual` | 12/12 |
+| `chromium-dual` | 12/12 |
+| `webkit-3d` | 42/42 |
+| `webkit-webgl2` | 39/39 |
+
+Both WebGL2 atmosphere cases passed in 8.5 s on WebKit and 1.6 min on Chromium.
+
+### Brightness, shelter and teardown
+
+All four RST-87 WebGPU High poses stayed below the strict `< 10%` brightness gap.
+
+| Browser | Pose 1 | Pose 2 | Pose 3 | Pose 4 |
+| --- | ---: | ---: | ---: | ---: |
+| WebKit | 0.1077% | 0.0539% | 1.4277% | 2.7940% |
+| Chromium | 0.0792% | 0.0238% | 1.4506% | 3.0844% |
+
+- The shelter mask kept 80/80 pixels unchanged at `y=324, x=96..175` across 12/12 browser × API × look combinations.
+- At teardown, 24/24 observed owners reported `{ buffers: 0, textures: 0 }` with 0 problems. All 12/12 weather sequences and 20/20 Return-to-Day pairs restored the exact Day GPU byte totals.
+- Compared with M4B.0a, target height grew by +62 px at 390×844 (390×758) and +30 px at the other four viewports (844×304, 768×938, 1024×682, 1280×634).
+
+### M4B.1 ceilings and overruns
+
+| Tier | CPU ms | GPU ms | Bytes | Passes | Smaller | Groups | Draws |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Low | 2.152 | 8.032 | 48173512 | 5 | 0 | 0 | 63 |
+| Medium | 3.092 | 45.215 | 97501480 | 8 | 14 | 1 | 106 |
+| High | 5.000 | 85.929 | 167205420 | 9 | 20 | 3 | 236 |
+| Ultra | 8.820 | 135.120 | 219552684 | 9 | 28 | 3 | 271 |
+
+Each count gives the number of measurements above the corresponding ceiling. The Groups column reports compute groups. The last column of each measurement table lists the exceeded ceilings.
+
+| Scene | CPU | GPU | Bytes | Passes | Smaller | Compute | Draws |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Day | 4/20 | 4/20 | 4/20 | 0/20 | 0/20 | 0/20 | 0/20 |
+| Station 2 | 12/20 | 8/20 | 8/20 | 0/20 | 0/20 | 15/20 | 20/20 |
+| Station 2 with rain | 12/20 | 7/20 | 8/20 | 0/20 | 0/20 | 15/20 | 20/20 |
+
+### Day
+
+| Tier | CSS | CPU ms | GPU ms | Bytes | Passes | Smaller | Groups | Draws | Above |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| low | 390×844 | 2.015 | 3.307 | 38623512 | 5 | 0 | 0 | 63 | — |
+| low | 844×390 | 2.040 | 3.532 | 37842632 | 5 | 0 | 0 | 63 | — |
+| low | 768×1024 | 2.018 | 7.077 | 47118792 | 5 | 0 | 0 | 63 | — |
+| low | 1024×768 | 2.013 | 6.914 | 46678472 | 5 | 0 | 0 | 63 | — |
+| low | 1280×720 | 2.007 | 8.014 | 48941512 | 5 | 0 | 0 | 63 | bytes |
+| medium | 390×844 | 3.140 | 17.331 | 60020920 | 8 | 14 | 1 | 106 | cpu |
+| medium | 844×390 | 3.127 | 15.696 | 56950824 | 8 | 14 | 1 | 106 | cpu |
+| medium | 768×1024 | 3.045 | 41.905 | 93361448 | 8 | 14 | 1 | 106 | — |
+| medium | 1024×768 | 3.205 | 40.251 | 91633960 | 8 | 14 | 1 | 106 | cpu |
+| medium | 1280×720 | 3.112 | 46.505 | 100517160 | 8 | 14 | 1 | 106 | cpu, gpu, bytes |
+| high | 390×844 | 4.958 | 44.619 | 123933676 | 9 | 20 | 3 | 236 | — |
+| high | 844×390 | 4.917 | 36.912 | 120391180 | 9 | 20 | 3 | 236 | — |
+| high | 768×1024 | 4.975 | 67.433 | 162425900 | 9 | 20 | 3 | 236 | — |
+| high | 1024×768 | 4.885 | 72.958 | 160431660 | 9 | 20 | 3 | 236 | — |
+| high | 1280×720 | 4.912 | 86.288 | 170687020 | 9 | 20 | 3 | 236 | gpu, bytes |
+| ultra | 390×844 | 8.385 | 90.331 | 164802380 | 9 | 28 | 3 | 271 | — |
+| ultra | 844×390 | 8.550 | 93.380 | 160321708 | 9 | 28 | 3 | 271 | — |
+| ultra | 768×1024 | 8.498 | 144.536 | 213505452 | 9 | 28 | 3 | 271 | gpu |
+| ultra | 1024×768 | 8.537 | 128.777 | 210981932 | 9 | 28 | 3 | 271 | — |
+| ultra | 1280×720 | 8.605 | 140.924 | 223957804 | 9 | 28 | 3 | 271 | gpu, bytes |
+
+### Station 2
+
+| Tier | CSS | CPU ms | GPU ms | Bytes | Groups | Draws | Δ B vs Day | Above |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| low | 390×844 | 2.190 | 4.466 | 38623576 | 0 | 65 | +64 | cpu, draws |
+| low | 844×390 | 2.145 | 4.089 | 37842696 | 0 | 65 | +64 | draws |
+| low | 768×1024 | 2.185 | 9.879 | 47118856 | 0 | 65 | +64 | cpu, gpu, draws |
+| low | 1024×768 | 1.445 | 9.238 | 46678536 | 0 | 65 | +64 | gpu, draws |
+| low | 1280×720 | 2.060 | 10.817 | 48941576 | 0 | 65 | +64 | gpu, bytes, draws |
+| medium | 390×844 | 2.815 | 23.034 | 63543624 | 2 | 109 | +3522704 | compute, draws |
+| medium | 844×390 | 3.005 | 19.805 | 60473528 | 2 | 109 | +3522704 | compute, draws |
+| medium | 768×1024 | 2.965 | 50.634 | 96884152 | 2 | 109 | +3522704 | gpu, compute, draws |
+| medium | 1024×768 | 3.025 | 51.090 | 95156664 | 2 | 109 | +3522704 | gpu, compute, draws |
+| medium | 1280×720 | 2.975 | 56.126 | 104039864 | 2 | 109 | +3522704 | gpu, bytes, compute, draws |
+| high | 390×844 | 5.510 | 34.996 | 148290620 | 4 | 239 | +24356944 | cpu, compute, draws |
+| high | 844×390 | 5.490 | 31.294 | 144706780 | 4 | 239 | +24315600 | cpu, compute, draws |
+| high | 768×1024 | 5.585 | 63.592 | 187206844 | 4 | 239 | +24780944 | cpu, bytes, compute, draws |
+| high | 1024×768 | 5.505 | 78.717 | 185191100 | 4 | 239 | +24759440 | cpu, bytes, compute, draws |
+| high | 1280×720 | 5.400 | 70.654 | 195560124 | 4 | 239 | +24873104 | cpu, bytes, compute, draws |
+| ultra | 390×844 | 8.935 | 56.634 | 189170588 | 4 | 274 | +24368208 | cpu, compute, draws |
+| ultra | 844×390 | 9.075 | 56.792 | 184648572 | 4 | 274 | +24326864 | cpu, compute, draws |
+| ultra | 768×1024 | 9.230 | 128.828 | 238297660 | 4 | 274 | +24792208 | cpu, bytes, compute, draws |
+| ultra | 1024×768 | 9.640 | 149.424 | 235752636 | 4 | 274 | +24770704 | cpu, gpu, bytes, compute, draws |
+| ultra | 1280×720 | 9.420 | 152.564 | 248842172 | 4 | 274 | +24884368 | cpu, gpu, bytes, compute, draws |
+
+### Station 2 with rain
+
+| Tier | CSS | CPU ms | GPU ms | Bytes | Groups | Draws | Δ B vs Day | Above |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| low | 390×844 | 2.140 | 4.362 | 38623576 | 0 | 66 | +64 | draws |
+| low | 844×390 | 2.225 | 3.891 | 37842696 | 0 | 66 | +64 | cpu, draws |
+| low | 768×1024 | 2.080 | 9.840 | 47118856 | 0 | 66 | +64 | gpu, draws |
+| low | 1024×768 | 2.100 | 9.901 | 46678536 | 0 | 66 | +64 | gpu, draws |
+| low | 1280×720 | 1.955 | 10.855 | 48941576 | 0 | 66 | +64 | gpu, bytes, draws |
+| medium | 390×844 | 3.050 | 23.245 | 63543624 | 2 | 110 | +3522704 | compute, draws |
+| medium | 844×390 | 3.115 | 19.616 | 60473528 | 2 | 110 | +3522704 | cpu, compute, draws |
+| medium | 768×1024 | 2.760 | 50.388 | 96884152 | 2 | 110 | +3522704 | gpu, compute, draws |
+| medium | 1024×768 | 3.055 | 55.590 | 95156664 | 2 | 110 | +3522704 | gpu, compute, draws |
+| medium | 1280×720 | 2.985 | 56.029 | 104039864 | 2 | 110 | +3522704 | gpu, bytes, compute, draws |
+| high | 390×844 | 5.310 | 36.267 | 148290620 | 4 | 240 | +24356944 | cpu, compute, draws |
+| high | 844×390 | 5.220 | 32.217 | 144706780 | 4 | 240 | +24315600 | cpu, compute, draws |
+| high | 768×1024 | 5.105 | 66.116 | 187206844 | 4 | 240 | +24780944 | cpu, bytes, compute, draws |
+| high | 1024×768 | 5.225 | 60.809 | 185191100 | 4 | 240 | +24759440 | cpu, bytes, compute, draws |
+| high | 1280×720 | 5.265 | 71.418 | 195560124 | 4 | 240 | +24873104 | cpu, bytes, compute, draws |
+| ultra | 390×844 | 8.835 | 58.094 | 189170588 | 4 | 275 | +24368208 | cpu, compute, draws |
+| ultra | 844×390 | 8.845 | 57.359 | 184648572 | 4 | 275 | +24326864 | cpu, compute, draws |
+| ultra | 768×1024 | 8.970 | 127.948 | 238297660 | 4 | 275 | +24792208 | cpu, bytes, compute, draws |
+| ultra | 1024×768 | 9.005 | 128.756 | 235752636 | 4 | 275 | +24770704 | cpu, bytes, compute, draws |
+| ultra | 1280×720 | 9.060 | 153.562 | 248842172 | 4 | 275 | +24884368 | cpu, gpu, bytes, compute, draws |

@@ -1,11 +1,20 @@
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { hasSprites } from '../../sprites/batch.ts'
+import { currentPicture } from '../geometry/read.ts'
 import { spriteView } from '../geometry/sprites.ts'
 import { applyStencil } from '@automataframework/core/render'
-import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
+import {
+  Timer,
+  GPUTimer,
+  NodeMaterial,
+  QuadMesh,
+  RenderPipeline,
+  type TextureNode,
+  type ComputeNode,
+} from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner, ShaderNode } from '@automataframework/core/render'
-import { building, computeGroups, computeEnabled, skyRebuilt } from '../building.ts'
+import { bypassInput, building, computeGroups, computeEnabled, skyRebuilt, staticCasters } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
 import { isLate, lateLayers, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
@@ -40,7 +49,7 @@ function picture(build: Build, name: string, previous = false) {
       })
     : undefined
   if (blank) release.push(() => blank.destroy())
-  const get = () => (previous ? (targets.previous(name) ?? blank!) : targets.get(name))
+  const get = () => (previous ? (targets.previous(name) ?? blank!) : currentPicture(build.owner, name))
   const node = texture(get().texture)
   // A current picture and its history must keep different bindings after a camera cut.
   Object.assign(node, { mergeable: false })
@@ -155,7 +164,7 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
 function measured(
   owner: RenderOwner,
   now: () => number,
-  node: Pick<RenderNode, 'name' | 'when' | 'update' | 'droppedVolumes'>,
+  node: Pick<RenderNode, 'name' | 'when' | 'update' | 'droppedVolumes' | 'droppedLampPictures'>,
   steps: Step[] | undefined,
 ) {
   const { renderer } = owner
@@ -186,6 +195,8 @@ function measured(
     timer?.begin()
     try {
       node.update?.(frame)
+      const dropped = node.droppedLampPictures?.()
+      if (dropped?.length) trace.droppedLampPictures = dropped
       if (node.droppedVolumes) trace.droppedVolumes = node.droppedVolumes()
       if (node.name === 'atmosphere' && skyRebuilt.get(node)) trace.skyRebuilds = Number(skyRebuilt.get(node)!())
       for (const run of steps) {
@@ -210,6 +221,8 @@ function measured(
         )
       }
     }
+    const count = staticCasters.get(node)
+    if (count) trace.staticCasters = count()
     trace.cpuMilliseconds = now() - start
     trace.draws = info.drawCalls - drawCalls
     trace.triangles = info.triangles - triangles
@@ -269,11 +282,26 @@ export function buildGraph(
       }
       if (!borrowed) build.release.push(() => node.shutdown?.())
       node.resize?.(owner, owner.targets.width, owner.targets.height)
-      return measured(owner, now, node, compile(build, node, index === lastScreen, node === warm))
+      const run = measured(owner, now, node, compile(build, node, index === lastScreen, node === warm))
+      const input = bypassInput.get(node)
+      if (!input) return run
+      // Route the live binding after the pass. Later history refreshes must not undo a bypass.
+      const source = build.pictures.get(input) as TextureNode
+      const name = node.writes[0]!
+      const output = build.pictures.get(name) as TextureNode
+      const routed = texture(output.value)
+      Object.assign(routed, { mergeable: false })
+      build.pictures.set(name, routed)
+      return (frame: FrameView3D) => {
+        const trace = run(frame)
+        routed.value = trace.skipped ? source.value : output.value
+        return trace
+      }
     })
     // The visibility group reads last frame's pyramid just before solid draws, then rebuilds it from their depth.
     const visibility = sorted.find((node) => node.name === 'visibility')
     const cull = visibility && !noCompute && cullSolids.get(visibility)
+    const graded = sorted.findLastIndex((node) => !isLate(node) && node.writes.includes('screen'))
     const display = sorted.findLastIndex((node) => node.writes.includes('screen'))
     let raw: ReturnType<typeof measured> | undefined
     for (const [node, reason] of omitted) {
@@ -286,7 +314,7 @@ export function buildGraph(
       shutdown() {
         for (const node of sorted.toReversed()) if (!noCompute || node.compute !== 'optional') node.shutdown?.()
       },
-      run(frame: FrameView3D) {
+      run(frame: FrameView3D, afterGrade?: (frame: FrameView3D) => void) {
         if (destroyed) throw Error('This render graph was destroyed.')
         if (hasSprites.get(frame.draws)) spriteView(frame.draws, frame.camera)
         const previous = renderer.getRenderTarget()
@@ -309,6 +337,7 @@ export function buildGraph(
             const trace = run(frame)
             if (dispatched && trace.node === 'visibility') trace.passes++
             traces.push(trace)
+            if (index === graded) afterGrade?.(frame)
             if (index === display && frame.draws.raw?.length) {
               if (!raw) {
                 const pass = displayPass(owner)

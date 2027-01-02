@@ -1,3 +1,5 @@
+import { lobeNames } from '../../materials/material.ts'
+import { surfaceFinish, surfaceFinishes } from '../../render-graph/geometry/layers.ts'
 import { scene as shader, pond as waterShader } from '../../shaders/forward/physical.ts'
 import { paneRegion3D } from '../../surfaces/world.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
@@ -29,6 +31,7 @@ export function sceneCommands3D(
   neutral: TextureSource,
   low: boolean,
   files?: BuiltScene['surfaces'],
+  perPixel = false,
 ) {
   const corners = shellCorners(meshes)
   const pigments = new Map<string, TextureSource>()
@@ -50,6 +53,8 @@ export function sceneCommands3D(
       data.set(paneRegion3D(mesh.uv), mapRows.pane.x)
     }
     const vertices = packScene3D(mesh)
+    if (file && (file.weather || file.layers?.length || lobeNames.some((lobe) => file[lobe])))
+      surfaceFinishes.set(vertices, surfaceFinish(file, mesh, files))
     corners(mesh, data)
     const decal = mesh.material?.startsWith('decal-') ?? false
     data[sceneOffset.decalCutout] = Number(decal)
@@ -61,17 +66,19 @@ export function sceneCommands3D(
       }
     }
     if (mesh.probePivot3D && settings.lightField) {
-      const pivot = mesh.probePivot3D === 'vertices' || spansTwoMetres(mesh.positions) ? undefined : mesh.probePivot3D
       data[sceneOffset.lightingMode] = lightingMode.probes
-      for (let i = 0; i < mesh.sky.length; i++) {
-        const j = i * 3
-        const normal = { x: mesh.normals[j]!, y: mesh.normals[j + 1]!, z: mesh.normals[j + 2]! }
-        const point = pivot ?? { x: mesh.positions[j]!, y: mesh.positions[j + 1]!, z: mesh.positions[j + 2]! }
-        const rgb = irradianceAt(settings.lightField, point, normal)
-        vertices.set(
-          rgb.map((value) => value / Math.PI),
-          i * sceneVertex.stride + sceneVertex.skyOrIrradiance,
-        )
+      if (!perPixel) {
+        const pivot = mesh.probePivot3D === 'vertices' || spansTwoMetres(mesh.positions) ? undefined : mesh.probePivot3D
+        for (let i = 0; i < mesh.sky.length; i++) {
+          const j = i * 3
+          const normal = { x: mesh.normals[j]!, y: mesh.normals[j + 1]!, z: mesh.normals[j + 2]! }
+          const point = pivot ?? { x: mesh.positions[j]!, y: mesh.positions[j + 1]!, z: mesh.positions[j + 2]! }
+          const rgb = irradianceAt(settings.lightField, point, normal)
+          vertices.set(
+            rgb.map((value) => value / Math.PI),
+            i * sceneVertex.stride + sceneVertex.skyOrIrradiance,
+          )
+        }
       }
     }
     const { texture: image, baked } = material

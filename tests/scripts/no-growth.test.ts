@@ -5,6 +5,10 @@ import { counts } from '../../scripts/check-line-budgets.ts'
 const ceilings = {
   'core/render/programs': 686,
   '3d/draw': 473,
+  '3d/filters': 122,
+  '3d/lens/filters': 200,
+  '3d/global-light/probes': 300,
+  '3d/global-light/screen': 300,
   '3d/look-engine/features': 150,
   '3d/look-engine/fit': 70,
   '3d/look-engine/state': 330,

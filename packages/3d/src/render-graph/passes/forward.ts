@@ -1,5 +1,9 @@
 import type { PassSettings } from '../../appearance/types.ts'
 
+export function needsDestination({ post, refraction, capsuleShadows, reflections, motionBlur }: PassSettings) {
+  return post === 'film' || refraction || capsuleShadows > 0 || reflections === 'screen' || motionBlur !== 'off'
+}
+
 // The MRT shader writes linear colour alongside normals and velocity, even on an eight-bit target.
 export function linearForward(settings: PassSettings) {
   const { hdr, contactShadows, antiAliasing, ambientOcclusion } = settings
@@ -9,8 +13,10 @@ export function linearForward(settings: PassSettings) {
 }
 
 export function forwardOutputs(settings: PassSettings, extra: boolean) {
-  const outputs = ['owner']
+  const outputs = settings.globalLight === 'screen' ? ['albedo', 'owner'] : ['owner']
   if (settings.hdr || extra) outputs.unshift('velocity', 'normal')
-  else if (settings.ambientOcclusion !== 'off' || settings.reflections === 'screen') outputs.unshift('normal')
+  else if (settings.capsuleShadows || settings.ambientOcclusion !== 'off' || settings.reflections === 'screen')
+    outputs.unshift('normal')
+  if (!outputs.includes('velocity') && settings.motionBlur !== 'off') outputs.unshift('velocity')
   return outputs
 }

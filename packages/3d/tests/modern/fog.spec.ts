@@ -1,5 +1,5 @@
+import { fogShaders } from '../engine/fog-shaders.ts'
 import { expect, test } from '@playwright/test'
-import { readFileSync } from 'node:fs'
 import { openRenderPage, run, renderLaunchOptions } from '../../../core/tests/lib/render-page.ts'
 import type * as Checks from './fog.ts'
 import type * as Sky from './sky.ts'
@@ -7,7 +7,6 @@ import { rays, reference } from './fog-reference.ts'
 
 test.use({ launchOptions: renderLaunchOptions() })
 const fixture = new URL('./fog.ts', import.meta.url)
-const shaders: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-1.snap', 'utf8'))
 for (const api of ['webgpu', 'webgl2'] as const) {
   test(api + ' froxel fog preserves LDR surface brightness and motion with extra targets', async ({ page }) => {
     const errors = await openRenderPage(page, fixture)
@@ -58,7 +57,7 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     }
     const { results, lines } = await run<typeof Checks, 'capture'>(page, 'capture', api)
     expect(errors).toEqual([])
-    expect(lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | fog ')))
+    expect(lines).toEqual(fogShaders.filter((line) => line.startsWith(api + ' | fog ')))
     const red = (index: number) => results[index]!.pixel[0]!
     expect(Math.abs(red(0) - red(2))).toBeGreaterThan(4)
     expect(results[0]!.memory.listeners).toBeGreaterThan(0)

@@ -1,5 +1,6 @@
+import { overlayColour } from '../../figure-surface/overlay.ts'
 import { windSway } from '../../surface/wind/wind.ts'
-import { growVertex } from '../../geometry/grow.ts'
+import { growVertex } from '../../shared/grow.ts'
 import { pixelInput, warp } from '../../geometry/grid.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'
@@ -15,7 +16,7 @@ import { Discard, float, Fn, attribute, dot, mat3, mix, screenCoordinate, varyin
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
-import { boneRows, skinMatrix } from '../../shared/skin.ts'
+import { boneRows, skinMatrix, priorVertex, movingVertex } from '../../shared/skin.ts'
 import type { Settings } from '../../painted/light.ts'
 import { paintInput, paintedInput, surfaceLight, vertexFeatures, vertexLighting } from '../../painted/light.ts'
 import { unitDirection, encodeRetro, filmOutputs } from '../light/light.ts'
@@ -27,7 +28,6 @@ export const figureInputs: readonly ShaderInput[] = [
   { name: 'cloth', type: 'texture' },
   { name: 'offsets', type: 'texture' },
 ] as const
-
 export function figureVertex(
   context: ShaderContext,
   splat: boolean,
@@ -54,7 +54,8 @@ export function figureVertex(
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(skin))
   const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
   const rest = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
-  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind })
+  const previous = box || moved ? rest : priorVertex(context, skin, place, delta, rest, draw)
+  const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind, previous })
   return {
     data,
     box,
@@ -136,21 +137,21 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
     const normal = movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3'))
     const axis = varying(normal)
-    const fade = context.choice.features.includes('CARD')
-      ? glancingFade(
-          normal,
-          context.choice.features.includes('ORTHOGRAPHIC')
-            ? parallelBack(clipTransform(data.draw))
-            : atmosphereSlots(data.draw).eye.sub(vertexPoint),
-        )
-      : undefined
+    const view = (point: Triple) =>
+      context.choice.features.includes('ORTHOGRAPHIC')
+        ? parallelBack(clipTransform(data.draw))
+        : atmosphereSlots(data.draw).eye.sub(point)
+    const fade = context.choice.features.includes('CARD') ? glancingFade(normal, view(vertexPoint)) : undefined
     const uv = warp(position, context)
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
+    const albedo = context.choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
     const fragment = Fn(() => {
       const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
       const late = context.choice.features.includes('LATE')
       if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
+      if (context.choice.features.includes('PASS_COLOUR')) return overlayColour(context, axis, () => view(world))
       const surface = layerOverlays(context, pigment.mul(texel.rgb))
+      albedo?.assign(surface.base)
       const colour = figureColour(
         vertexLighting(data, context.choice.features, vertexPoint, normal),
         world,
@@ -165,8 +166,8 @@ export const buildRetroMesh: Pick<ShaderSource, 'features' | 'inputs' | 'build'>
       if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
       return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
     })()
-    const prior = context.choice.features.includes('WIND') ? varying(priorPoint) : world
+    const prior = movingVertex(context) ? varying(priorPoint) : world
     const outputs = { ...filmOutputs(context, data, world, axis, fragment, undefined, prior), ...box?.outputs }
-    return { position, priorPoint, colour: fragment, outputs }
+    return { position, priorPoint, colour: fragment, albedo, outputs }
   },
 }

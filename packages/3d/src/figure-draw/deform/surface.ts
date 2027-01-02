@@ -20,6 +20,7 @@ function regionRows(state: State) {
       rows.set(row?.tint ? channels3D(row.tint) : [1, 1, 1], start)
       rows[start + 3] = row?.roughness ?? -1
       rows[start + 4] = row?.strength ?? 1
+      rows[start + 5] = row?.metallic ?? -1
     }
   })
   return own(state.rowLifetime, rows)

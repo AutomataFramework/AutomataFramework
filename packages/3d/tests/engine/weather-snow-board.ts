@@ -64,6 +64,8 @@ const board = (api: Api, lighting: 'physical' | 'retro' | 'painted') =>
         atmospheres: new Map([[air.id, air]]),
       },
       undefined,
+      undefined,
+      undefined,
       {
         weatherLayers: layers,
         film,

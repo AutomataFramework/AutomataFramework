@@ -63,6 +63,8 @@ function checkFields(value: unknown, detail: boolean) {
       checkFields(child, detail)
     }
 }
+// Preparation and subsequent checks can bake the same two atlases repeatedly.
+let lastRender: { modelHash: string; optionsHash: string; result: ReturnType<typeof render> } | undefined
 function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
   const { file, id, ...settings } = options
   const result = readGlb(id, bytes)
@@ -87,6 +89,8 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     const skin = readSkin(model, id)
     if (!skin.ok || skin.value.joints.length > 64) throw Error('Prepare the skin again.')
   }
+  const modelHash = bakeDigest(bytes)
+  const optionsHash = settingsHash(settings)
   const fit = fitCollision(model.meshes)
   const files: Record<string, Uint8Array> = { 'model.glb': bytes }
   function levels() {
@@ -95,11 +99,11 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     const near = simplify(model.meshes, Math.min(settings.levels?.near ?? Infinity, max.lod0)),
       middle = simplify(near, Math.min(settings.levels?.middle ?? Infinity, max.lod1))
     const budget = measure(settings.class, model, near, middle)
-    const { impostor, files: atlases } = render(
-      { ...model, meshes: near },
-      fit.size,
-      settings.class === 'prop-small' ? 64 : 128,
-    )
+    if (lastRender?.modelHash !== modelHash || lastRender.optionsHash !== optionsHash) {
+      const side = settings.class === 'prop-small' ? 64 : 128
+      lastRender = { modelHash, optionsHash, result: render({ ...model, meshes: near }, fit.size, side) }
+    }
+    const { impostor, files: atlases } = lastRender.result
     files['lod0.glb'] = near === model.meshes ? bytes : encode({ ...model, meshes: near }, max.side)
     files['lod1.glb'] = middle === near ? files['lod0.glb'] : encode({ ...model, meshes: middle }, max.side)
     Object.assign(files, atlases)
@@ -111,9 +115,12 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     id,
     ...settings,
     source: { path: file, sha256: sourceHash },
-    optionsHash: settingsHash(settings),
+    optionsHash,
     ...detail,
-    outputs: Object.entries(files).map(([path, data]) => ({ path, sha256: bakeDigest(data) })),
+    outputs: Object.entries(files).map(([path, data]) => ({
+      path,
+      sha256: data === bytes ? modelHash : bakeDigest(data),
+    })),
     ...fit,
     camera: cameraLayer(settings.class, fit.size, settings.camera),
     stated: settings.camera !== undefined,

@@ -1,3 +1,4 @@
+import { splatTransmission } from './slots.ts'
 import { figureTint } from '../../shared/slots.ts'
 import { Fn, attribute, varying } from 'three/tsl'
 import type { ShaderSource } from '@automataframework/core/render'
@@ -38,7 +39,8 @@ export const buildPhysicalSplat: Pick<ShaderSource, 'features' | 'inputs' | 'bui
         })(),
       }
     }
-    const result = figureResult(context, vertex, axis, tint.rgb.mul(figureTint(data.draw)), true)
+    const pigment = tint.rgb.mul(figureTint(data.draw))
+    const result = figureResult(context, vertex, axis, pigment, { transmission: splatTransmission(data.draw) })
     return {
       ...result,
       position,

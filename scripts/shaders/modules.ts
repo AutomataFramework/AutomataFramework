@@ -1,13 +1,27 @@
+import { chromaticAberration, lensFlare, strongDeband } from '../../packages/3d/src/shaders/screen/lens.ts'
 import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
+import { depthFloor, ground } from '../../packages/3d/src/particles/compute/collide.ts'
+import { heightPicture } from '../../packages/3d/src/built-scene/height.ts'
+import { trail } from '../../packages/3d/src/particles/compute/trail.ts'
 import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
 import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
+import {
+  displayMask,
+  displaySample,
+  maskState,
+  mirrorShader,
+  sampleState,
+} from '../../packages/3d/src/reflections/planar/shader.ts'
 import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
 import { screenReflections, reflectionBlend } from '../../packages/3d/src/reflections/screen/trace.ts'
 import { programFog } from '../../packages/3d/src/fog/node.ts'
 import { fogGrid } from '../../packages/3d/src/fog/grid/grid.ts'
-import { shadowSource } from '../../packages/3d/src/render-graph/shadows/atlas.ts'
+import { shadowSource } from '../../packages/3d/src/shadows/soft/filter.ts'
+import { capsuleOcclusion } from '../../packages/3d/src/shadows/capsule/visibility.ts'
 import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
+import { atmospherePresets } from '../../packages/3d/src/look/appearance-settings.ts'
+import { precipitation } from '../../packages/3d/src/shaders/surface/snow/particles.ts'
 import { surfaceWeather } from '../../packages/3d/src/weather/uniforms.ts'
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/physical/frame/layout.ts'
 import {
@@ -45,6 +59,7 @@ import { defaultRetroScreen } from '../../packages/3d/src/shaders/screen/screen.
 
 import { cardComposite } from '../../packages/3d/src/shaders/film/screen/cards.ts'
 import { lateState } from '../../packages/3d/src/render-graph/late.ts'
+import { motionGather } from '../../packages/3d/src/lens/motion/blur.ts'
 import { filmCopy, filmPresent, filmTemporal } from '../../packages/3d/src/shaders/film/screen/resolve.ts'
 import { screenFinish, retroFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
 import { physicalOcclusion, physicalBlur } from '../../packages/3d/src/shaders/occlusion/horizons.ts'
@@ -102,6 +117,9 @@ const step: Omit<Module, 'source'> = {
 export const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
+  chromaticAberration: { source: chromaticAberration, ...step },
+  lensFlare: { source: lensFlare, ...step },
+  strongDeband: { source: strongDeband, ...step },
   grade: { source: grade, ...step },
   colourMatrix: { source: colourMatrix, ...step },
   paletteGrid: { source: paletteGrid, ...step },
@@ -139,11 +157,12 @@ export const modules: Record<string, Module> = {
   'pond PHYSICAL': forward('pond', 'PHYSICAL', 'mesh'),
   'mesh PHYSICAL': forward('mesh', 'PHYSICAL', 'skinned'),
   'splat PHYSICAL': forward('splat', 'PHYSICAL', 'skinnedSplat'),
+  motionGather: { source: motionGather, ...step },
   filmCopy: { source: filmCopy, ...step },
   filmTemporal: { source: filmTemporal, ...step },
   filmPresent: { source: filmPresent, ...step },
   retroFinish: { source: retroFinish, ...step },
-  screenFinish: { source: screenFinish, ...step },
+  screenFinish: { source: screenFinish, ...step, flags: screenFinish.features.filter((name) => name !== 'CAPSULES') },
   physicalOcclusion: {
     source: physicalOcclusion,
     flags: physicalOcclusion.features.filter((flag) => flag !== 'REFLECTIVE'),
@@ -233,6 +252,14 @@ async function buildCompute(owner: RenderOwner) {
   const particles = particleBuffers(owner, 64)
   const pyramid = owner.texture('depth-half', { width: 4, height: 4, format: 'rgba16float', use: ['read', 'storage'] })
   const depth = owner.texture('depth', { width: 8, height: 8, format: 'depth24plus', use: ['read', 'target'] })
+  const ribbon = particleBuffers(owner, 64, 6)
+  const strip = trail(owner, ribbon, { points: 6, width: 0.09 })
+  const gpu = { count: 64, bounce: 0.6, collide: 'none' as const }
+  const field: import('@automataframework/core').Emitter['gpu'] = {
+    ...gpu,
+    pulls: [{ position3D: [0, 1.55, 0], strength: 9, radius: 4 }],
+  }
+  const floor = ground(owner, heightPicture([{ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 1]) }]))
   const steps = [
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit)),
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit, true)),
@@ -240,6 +267,11 @@ async function buildCompute(owner: RenderOwner) {
     resolveLight(bins.attribute),
     spawn(particles).step,
     move(particles).step,
+    move(particles, { gravity: 0, gpu: field }).step,
+    move(particles, { gravity: 0, gpu: { ...gpu, collide: 'depth' } }, depthFloor(depth.texture)).step,
+    move(particles, { gravity: 0, gpu: { ...gpu, collide: 'height' } }, floor).step,
+    move(ribbon, undefined, undefined, particles).step,
+    strip.step,
     visibilityStep(depth, pyramid, true),
     visibilityKernel(
       owner.buffer('bounds', 'storage', new Float32Array(header + stride), 4).attribute,
@@ -270,6 +302,9 @@ async function buildCompute(owner: RenderOwner) {
       return 'webgpu | ' + kernel.name + ' | ' + (await digest(computeShader))
     }),
   )
+  strip.destroy()
+  ribbon.destroy()
+  floor.destroy()
   particles.destroy()
   return result
 }
@@ -278,7 +313,8 @@ async function buildCompute(owner: RenderOwner) {
 export async function buildModules(api: 'webgpu' | 'webgl2') {
   const owner = await openRenderOwner(document.createElement('canvas'), api === 'webgl2' ? { api } : {})
   try {
-    surfaceWeather(owner)()
+    const weather = surfaceWeather(owner)
+    weather()
     const { programs, gpu } = owner
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
     // Surface programs are composed per draw. Capture four painted layers and one tear in each look.
@@ -321,6 +357,12 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
         builds.push({ ...base, sample: grid })
         if (base.source === family.mesh) {
           builds.push({ ...base, sample: [...mode, 'DETAIL_MASK'] })
+          for (const flags of [['GROW'], [], ['FRESNEL']])
+            builds.push({
+              ...base,
+              sample: [...mode, 'UNLIT', 'PASS_COLOUR', ...flags],
+              state: { blend: flags.includes('GROW') ? 'none' : 'add', depth: { test: true, write: false } },
+            })
           const wind = [...mode, 'INSTANCES', 'WIND']
           builds.push({ ...base, sample: wind })
           if (retro)
@@ -424,9 +466,25 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
       if (base.source !== family.scene) continue
       const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR', 'OCCLUSION']]
       for (const mode of modes)
+        for (const flags of [[], ['QUADRATIC_PROBES']])
+          builds.push({ ...base, sample: [...mode, 'GLOBAL_PROBES', ...flags] })
+      for (const mode of modes)
         for (const flags of [[], ['BENT_OCCLUSION']])
           builds.push({ ...base, sample: [...mode, 'SPECULAR_AA', ...flags] })
     }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene && base.source !== physicalWater) continue
+      const modes = base.mode === 'RETRO' ? [['SHADOW_ATLAS'], ['SHADOW_ATLAS', 'PAINTED']] : [[]]
+      for (const mode of modes)
+        for (const projection of [[], ['SUN_MAP'], ['ORTHOGRAPHIC']]) {
+          const sample = [...mode, ...projection, 'SOFT_SUN']
+          builds.push({ ...base, source: shadowSource(base.source, sample), sample })
+        }
+    }
+    for (const sample of [['CONTACT_ONLY'], ['NORMALS'], ['ORTHOGRAPHIC', 'CONTACT_ONLY'], ['LINE_DISTANCE']])
+      builds.push({ ...step, source: capsuleOcclusion, sample })
+    builds.push({ ...modules.physicalOcclusion!, source: capsuleOcclusion, sample: ['NORMALS', 'CONTACT'] })
+    builds.push({ ...step, source: screenFinish, sample: ['OCCLUSION', 'CAPSULES'] })
     for (const flags of choices(['ORTHOGRAPHIC', 'CONTACT']))
       builds.push({ ...modules.physicalOcclusion!, sample: ['NORMALS', 'REFLECTIVE', ...flags] })
     for (const source of [screenReflections, reflectionBlend, depthReduction(true), depthReduction(false)])
@@ -438,6 +496,72 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           ? [['FILM_NORMAL'], ['FILM_NORMAL', 'PAINTED'], ['FILM_NORMAL', 'SUN_SHARE']]
           : [['SCREEN_NORMAL'], ['HDR', 'CONTACT']]
       for (const flags of samples) builds.push({ ...base, sample: [...flags, 'REFLECTIVE'] })
+      const options = ['PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING']
+      for (const mode of base.mode === 'RETRO' ? [[], ['PAINTED']] : [[]])
+        for (const flags of [...options.map((feature) => [feature]), options])
+          builds.push({ ...base, sample: [...mode, ...flags] })
+    }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      const samples =
+        base.mode === 'PHYSICAL'
+          ? [['AREA_LIGHTS'], ['SPOT_CONES'], ['SPOT_CONES', 'LAMP_PICTURES']]
+          : [['LAMP_PICTURES'], ['LAMP_PICTURES', 'PAINTED', 'VERTEX_LAMPS']]
+      for (const sample of samples) builds.push({ ...base, sample })
+      if (base.mode === 'PHYSICAL')
+        builds.push({
+          ...base,
+          sample: ['SPOT_CONES', 'LAMP_PICTURES', 'DIRECT_LAMPS'],
+          variants: () => [{ lights: 32 }],
+        })
+    }
+    for (const state of [maskState, displayMask, sampleState, displaySample])
+      builds.push({
+        source: mirrorShader,
+        geometry: () => 'mesh',
+        state,
+        sample: state === displaySample ? ['PICTURE', 'DISPLAY'] : state === sampleState ? ['PICTURE'] : [],
+        targets: ['rgba8unorm', 'depth24plus-stencil8'],
+      })
+    if (api === 'webgpu') {
+      for (const base of Object.values(modules)) {
+        if (![family.scene, family.mesh, family.splat, family.sprite].includes(base.source)) continue
+        const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR', 'CONTACT']]
+        for (const mode of modes)
+          builds.push({
+            ...base,
+            sample: [...mode, 'SCREEN_ALBEDO'],
+            targets: mode.includes('HDR')
+              ? ['rgba16float', 'rg16float', 'rgba16float', 'rg16float', 'rgba8unorm', 'depth24plus']
+              : ['rgba8unorm', 'rg16float', 'rgba8unorm', 'depth24plus'],
+          })
+      }
+    }
+    for (const base of Object.values(modules)) {
+      const { source, mode } = base
+      if (source === family.scene) {
+        const mask = mode === 'RETRO' ? 'VERTEX_MASK' : 'LAYER_MAP_2'
+        for (const flags of [['SURFACE_LAYERS'], ['WEATHERING'], ['SURFACE_LAYERS', mask, 'WEATHERING']])
+          builds.push({ ...base, sample: flags })
+        if (mode === 'RETRO') builds.push({ ...base, sample: ['PAINTED', 'SURFACE_LAYERS', 'WEATHERING'] })
+        else
+          builds.push({
+            ...base,
+            sample: ['SURFACE_LAYERS', 'LAYER_MAP_0', 'LAYER_MAP_1', 'LAYER_MAP_2', 'WEATHERING', 'MATERIAL_LOBES'],
+          })
+      }
+      if (mode !== 'PHYSICAL' || ![family.mesh, family.splat, family.scene].includes(source)) continue
+      builds.push({ ...base, sample: ['MATERIAL_LOBES'] }, { ...base, sample: ['MATERIAL_LOBES', 'HDR', 'CONTACT'] })
+      if (source === family.splat) builds.push({ ...base, sample: ['MATERIAL_LOBES', 'ROWS', 'SORTED'] })
+      const overlay = overlays.get(source)
+      if (overlay) builds.push({ ...base, source: overlay, sample: ['MATERIAL_LOBES'] })
+    }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR']]
+      for (const mode of modes)
+        for (const flags of [[], ['ORTHOGRAPHIC'], ['IBL', 'PROBE', 'REFLECTIVE']])
+          builds.push({ ...base, sample: [...mode, 'LOCAL_PROBES', ...flags] })
     }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
@@ -468,6 +592,21 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     grid?.destroy()
     if (api === 'webgpu') lines.push(...(await buildCompute(owner)))
     const names = new Set(Object.keys(modules).map((key) => key.split(' ')[0]!))
+    // The weather board records the sheet hashes alongside the sheltered scene variants.
+    weather(atmospherePresets.rain)
+    programs.add([precipitation])
+    for (const features of [[], ['RAIN'], ['SPINDRIFT']]) {
+      // oxlint-disable-next-line no-await-in-loop -- the manager builds one entry at a time
+      await programs.build(
+        pipelineEntry(precipitation, {
+          choice: { features },
+          geometry: 'splat',
+          targets: ['rgba8unorm', 'depth24plus'],
+          state: lateState,
+        }),
+      )
+    }
+    names.add('precipitation')
     return { names: [...names], lines, gpu: gpu.name }
   } finally {
     await owner.destroy()

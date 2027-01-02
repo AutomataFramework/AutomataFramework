@@ -1,3 +1,4 @@
+import { lampSampler } from '../../spots/cookie.ts'
 import { fogReader } from '../../shared/fog.ts'
 import { shadowData, type ShadowData } from '../../shared/shadows/filter.ts'
 import { int, ivec2, textureLoad, vec3 } from 'three/tsl'
@@ -8,16 +9,8 @@ import { retroLightSlots } from './slots.ts'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
 import { rows, recordAt, type Scalar, type Triple } from '../../shared/records.ts'
-export {
-  rows,
-  recordAt,
-  type Row,
-  type Rows,
-  type Pair,
-  type Triple,
-  type Scalar,
-  type Records,
-} from '../../shared/records.ts'
+export { rows, recordAt } from '../../shared/records.ts'
+export type { Row, Rows, Pair, Triple, Scalar, Records } from '../../shared/records.ts'
 
 export const drawInputs: readonly ShaderInput[] = [
   { name: 'draw', type: 'vec4', length: 24 },
@@ -39,10 +32,12 @@ export function lightingInputs(context: ShaderContext | ShaderContext['input']) 
         flags,
         (index) =>
           textureLoad(input('shadowLights') as TextureNode, ivec2(typeof index === 'number' ? int(index) : index, 0)),
+        typeof context === 'function' ? undefined : context,
       )
     : undefined
   return {
     atlas,
+    pictures: lampSampler(input, flags),
     input,
     fog: typeof context === 'function' ? undefined : fogReader(context),
     sky: flags.includes('SCATTERING_SKY') ? (input('sky') as TextureNode) : undefined,

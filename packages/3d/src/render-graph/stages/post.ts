@@ -1,19 +1,17 @@
+import { focusAndBloom } from '../../lens/focus/film.ts'
+import { motionPass } from '../../lens/motion/blur.ts'
+import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
+import { screenLight } from '../../global-light/screen/bounce.ts'
 import { reflectionNodes } from '../../reflections/screen/nodes.ts'
 import type { View } from './lighting/lighting.ts'
-import { filmCards, bloomChain } from '../cards/film.ts'
+import { filmCards } from '../cards/film.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { nativeScreen } from '../geometry/read.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { physicalBlur, physicalOcclusion } from '../../shaders/occlusion/horizons.ts'
 import { filmCopy, filmPresent, filmTemporal } from '../../shaders/film/screen/resolve.ts'
-import {
-  filmBloomDown,
-  filmBloomUp,
-  filmComposite,
-  fogComposite,
-  filmExposure,
-} from '../../shaders/film/meter/bloom.ts'
+import { filmBloomDown, filmBloomUp, filmComposite, fogComposite } from '../../shaders/film/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/film/meter/histogram.ts'
 import type { RenderNode } from '../types.ts'
 import { screenNode, type Screen } from '../passes/screen.ts'
@@ -77,9 +75,10 @@ export function postStages(
     nodes.push(row)
     return row
   }
-  const image = resolveImage({ owner, add, nodes, settings, view })
+  const steps = { owner, add, nodes, settings, view }
+  const image = resolveImage(steps)
   if (view.screen) view.screen(nodes, image, view.late!)
-  else finishFrame({ owner, nodes, settings, view, add }, image)
+  else finishFrame(steps, image)
   return nodes
 }
 
@@ -90,32 +89,32 @@ export type Steps = {
   view: PostView
   add: (screen: Screen, scale?: number, history?: boolean) => RenderNode
 }
-function ambientLight(
-  add: Steps['add'],
-  { film, sun }: PostView,
-  { ambientOcclusion, contactShadows, reflections }: PassSettings,
-) {
-  if (ambientOcclusion === 'off' && !contactShadows) return
+function ambientLight(add: Steps['add'], { film, sun }: PostView, settings: PassSettings) {
+  const { ambientOcclusion, contactShadows, capsuleShadows, reflections } = settings
+  const capsules = capsuleBlock(capsuleShadows, sun)
+  if (ambientOcclusion === 'off' && !contactShadows && !capsules) return
   const features = ['NORMALS']
-  if (contactShadows) features.push('CONTACT')
+  if (contactShadows || capsules) features.push('CONTACT')
   if (ambientOcclusion === 'off') features.push('CONTACT_ONLY')
   else if (reflections === 'screen') features.push('REFLECTIVE')
   const scale = ambientOcclusion === 'half' ? 0.5 : 1
-  add(
+  const node = add(
     {
       name: 'ambient-occlusion',
-      source: physicalOcclusion,
+      source: capsules?.source ?? physicalOcclusion,
       output: 'occlusion',
       inputs: {
         depth: 'depth',
         normals: 'normal',
+        ...(capsules && { capsules: capsules.data, owners: 'owner' }),
         film,
-        ...(contactShadows && { sun }),
+        ...((contactShadows || capsules) && { sun }),
       },
       choice: { features, parameters: { steps: contactShadows } },
     },
     scale,
   )
+  capsules?.bind(node)
   if (ambientOcclusion === 'off') return
   add({ name: 'blur-x', source: physicalBlur, output: 'horizontal', inputs: { image: 'occlusion' } }, scale)
   add(
@@ -134,27 +133,30 @@ function ambientLight(
 function resolveImage({ owner, add, nodes, settings, view }: Steps) {
   const { film } = view
   const { ambientOcclusion, antiAliasing } = settings
-  const occluded = ambientOcclusion !== 'off' || settings.contactShadows > 0
-  ambientLight(add, view, settings)
+  const screen = view.retro && view.screen
+  const direct = settings.contactShadows > 0 || (!screen && settings.capsuleShadows > 0)
+  const occluded = ambientOcclusion !== 'off' || direct
+  if (!screen) ambientLight(add, view, settings)
   let image = settings.reflections === 'screen' ? reflectionNodes(owner, nodes, view, settings) : 'colour'
   if (settings.refraction || occluded) {
     add({
       name: 'colour-copy',
       source: filmCopy,
       output: 'copy',
-      inputs: occluded
-        ? {
-            image,
-            normal: 'normal',
-            occlusion: ambientOcclusion === 'off' ? 'occlusion' : 'ambient',
-            ...(settings.contactShadows && { contact: 'occlusion' }),
-          }
-        : { image },
-      choice: { features: occluded ? (settings.contactShadows ? ['OCCLUSION', 'CONTACT'] : ['OCCLUSION']) : [] },
+      inputs: {
+        image,
+        ...(occluded && {
+          normal: 'normal',
+          occlusion: ambientOcclusion === 'off' ? 'occlusion' : 'ambient',
+          ...(direct && { contact: 'occlusion' }),
+        }),
+      },
+      choice: { features: occluded ? (direct ? ['OCCLUSION', 'CONTACT'] : ['OCCLUSION']) : [] },
     })
     image = 'copy'
   }
   if (settings.refraction) image = view.water!(add, image)
+  if (!view.screen) image = screenLight(owner, settings, nodes, image, view.orthographic, film)
   if (antiAliasing === 'temporal') {
     add(
       {
@@ -174,9 +176,9 @@ function resolveImage({ owner, add, nodes, settings, view }: Steps) {
       1,
       true,
     )
-    image = 'resolved'
   }
-  return image
+  const deferredSky = !!screen && !view.orthographic && settings.sky === 'gradient' && settings.clouds === 'off'
+  return motionPass(add, antiAliasing === 'temporal' ? 'resolved' : image, settings.motionBlur, deferredSky)
 }
 
 export function filmMeter(owner: RenderOwner, { exposure, bloom }: PassSettings) {
@@ -185,24 +187,17 @@ export function filmMeter(owner: RenderOwner, { exposure, bloom }: PassSettings)
   return undefined
 }
 
-function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string) {
+function finishFrame({ owner, nodes, settings, view, add }: Steps, resolved: string) {
   const { targets } = owner
   const { film } = view
   const { bloom, hdr, antiAliasing } = settings
   const exposure = filmMeter(owner, settings)
-  const measured = exposure !== undefined
-  if (measured) targets.add('meter', { format: 'rgba16float', size: { width: 1, height: 1 } })
-  if (exposure === 'reduction')
-    nodes.push(screenNode({ name: 'exposure', source: filmExposure, output: 'meter', inputs: { image } }))
-  const start = nodes.length
-  const glow = bloomChain(settings, image, add)
-  if (exposure === 'bloom-histogram') nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
+  const { focused, glow, measured, start } = focusAndBloom(owner, nodes, settings, add, resolved, exposure)
+  if (exposure === 'bloom-histogram') nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, resolved)
+  const canvas = view.dynamic && !nativeScreen.get(owner) ? owner.renderer.domElement : undefined
   const display = {
     format: 'rgba8unorm' as const,
-    ...(view.dynamic &&
-      !nativeScreen.get(owner) && {
-        size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height },
-      }),
+    ...(canvas && { size: { width: canvas.width, height: canvas.height } }),
   }
   targets.add('screen', display)
   // Ink is display colour. Keep it out of history, exposure, bloom and the tone curve.
@@ -218,6 +213,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   const features = view.deband ? ['DEBAND'] : []
   if (view.orthographic) features.push('ORTHOGRAPHIC')
   if (!hdr) {
+    let image = resolved
     const fast = antiAliasing === 'fast'
     const linear =
       view.linear ??
@@ -247,7 +243,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     return picture
   }
   const inputs = {
-    image,
+    image: focused,
     film,
     glow: bloom ? glow : constant('no bloom', 0),
     meter: measured ? 'meter' : constant('unit exposure', 255),

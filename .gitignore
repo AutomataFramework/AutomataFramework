@@ -10,3 +10,4 @@ playwright-report/
 /packages/examples-3d/figure/public/models/*.splat.glb
 intake/
 measurements/
+packages/rust-baker/native/target/

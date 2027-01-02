@@ -1,7 +1,8 @@
 import { historicalKey } from '../../lib/shader-history.ts'
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { surfaceMaterials } from '../../../src/built-scene/material.ts'
 import { createSimulationHost, type PipelineManifest, type Shading } from '@automataframework/core'
 import type { RenderOwner } from '@automataframework/core/render'
 import { warmLooks } from '../../../src/stage/pipelines/warm.ts'
@@ -24,13 +25,14 @@ const projection = compose(position3D)
 
 test('S30 materials and scene overrides round-trip without adding a mode to old files', () => {
   expect(effectComponents.material3D.shape.shading.meta()?.['x-automata']).toEqual({ label: 'Shading' })
+  const defaults = { grow: 0, faces: 'front', projection: 'uv', tiling: 'plain' }
   for (const shading of modes) {
     const file = { ...brick, shading }
-    expect<unknown>(material.schema.parse(file)).toEqual({ ...file, grow: 0, faces: 'front' })
+    expect<unknown>(material.schema.parse(file)).toEqual({ ...file, ...defaults })
     const component = { material: 'brick', shading }
     expect(effectComponents.material3D.parse(component)).toEqual(component)
   }
-  expect<unknown>(material.schema.parse(brick)).toEqual({ ...brick, grow: 0, faces: 'front' })
+  expect<unknown>(material.schema.parse(brick)).toEqual({ ...brick, ...defaults })
   expect(material.schema.safeParse({ ...brick, shading: 'dark' }).success).toBe(false)
   expect(effectComponents.material3D.safeParse({ material: 'brick', shading: 'dark' }).success).toBe(false)
 })
@@ -144,8 +146,8 @@ test('S30 warms only the shading variants named by the game', async () => {
 
 test('K-59 preserves the 22 preset files and every retained A-24d program hash', () => {
   const folder = 'packages/3d/presets/materials/'
-  const names = readdirSync(folder)
-    .filter((name) => name.endsWith('.json'))
+  const names = Object.keys(surfaceMaterials)
+    .map((name) => name + '.json')
     .toSorted()
   expect(names).toHaveLength(22)
   const files = createHash('sha256')

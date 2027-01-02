@@ -46,15 +46,15 @@ export function loadScene(assets: AssetServer, id: string) {
     const content = await sceneFiles3D(read, id)
     const surfaces = new Map<string, 'mesh' | 'splat'>()
     const finishes = new Set<string>()
-    const sprites = new Set<string>()
+    const textureNames = new Set<string>()
     const sounds = new Set<string>()
     for (const item of content.objects) {
       if (item.model) surfaces.set(item.model.split('/')[0]!, item.surface ?? 'mesh')
       const fields = item.components as { material3D?: { material: string }; sound?: { sound: string } } | undefined
       const sprite = item.components?.sprite3D as { picture: string; normalMap?: string; material?: string } | undefined
       if (sprite) {
-        sprites.add(sprite.picture)
-        if (sprite.normalMap) sprites.add(sprite.normalMap)
+        textureNames.add(sprite.picture)
+        if (sprite.normalMap) textureNames.add(sprite.normalMap)
         if (sprite.material) finishes.add(sprite.material)
       }
       if (fields?.material3D) finishes.add(fields.material3D.material)
@@ -71,6 +71,13 @@ export function loadScene(assets: AssetServer, id: string) {
       }),
     )
     const materials = Object.fromEntries([...finishes].map((name) => [name, contentValue(sceneMaterial, files[name])]))
+    const layers = Object.values(materials).flatMap((file) => file.layers ?? [])
+    const names = [...new Set(layers.map((layer) => layer.material))].filter((name) => !finishes.has(name))
+    if (names.length) {
+      const extra = await read(names)
+      for (const name of names) materials[name] = contentValue(sceneMaterial, extra[name])
+    }
+    for (const { mask } of layers) if (typeof mask === 'object') textureNames.add(mask.map)
     const pictures = Object.values(materials).flatMap((material) =>
       Object.values(material.maps).filter((value) => value !== undefined),
     )
@@ -78,7 +85,7 @@ export function loadScene(assets: AssetServer, id: string) {
       content,
       models,
       materials,
-      textures: await read([...new Set([...pictures, ...sprites])]),
+      textures: await read([...new Set([...pictures, ...textureNames])]),
       sounds: Object.fromEntries([...sounds].map((name) => [name, files[name]])),
     }
   })

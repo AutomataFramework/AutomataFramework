@@ -5,11 +5,13 @@ import { chromium, type Page } from '@playwright/test'
 import type { Plugin } from 'rolldown'
 import type * as Library from '../packages/core/tests/features/render/library-page.ts'
 import { chromium3DLaunchOptions } from '../tests/lib/chromium-3d.ts'
+import { shaderApis } from './shaders/apis.ts'
 import type * as Modules from './shaders/modules.ts'
 import { loadShaders, openShaderPage } from './shaders/page.ts'
 
+const apis = shaderApis(process.argv.slice(2))
 const entry = 'scripts/shaders/modules.ts'
-/** Builds every TSL module on both backends, through the manager that a game builds with. */
+/** Builds every TSL module on the selected backends, through the manager that a game builds with. */
 async function buildModules(page: Page, plugins: Plugin[] = []) {
   const module = await loadShaders<typeof Modules>(page, entry, plugins)
   return {
@@ -25,6 +27,7 @@ function programsInSource() {
     'packages/core/src/render/filters',
     'packages/core/src/render/shaders',
     'packages/3d/src/shaders',
+    'packages/3d/src/lens/motion',
   ])
     for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
       if (!file.endsWith('.ts')) continue
@@ -46,32 +49,32 @@ const planted: Plugin = {
 
 async function checkModules(page: Page) {
   const good = await buildModules(page)
-  for (const api of ['webgpu', 'webgl2'] as const) {
+  for (const api of apis) {
     // oxlint-disable-next-line no-await-in-loop -- one GPU device at a time
     const { names, lines, gpu } = await good[api]()
     assert.deepEqual(names.toSorted(), programsInSource(), 'Add each TSL program to ' + entry)
     console.log(`Built ${lines.length} programs of ${names.length} TSL modules on ${api}, ${gpu}`)
   }
   const bad = await buildModules(page, [planted])
-  for (const api of ['webgpu', 'webgl2'] as const)
+  for (const api of apis)
     // oxlint-disable-next-line no-await-in-loop
     await assert.rejects(bad[api](), {
       message: new RegExp(`The shader "plain scene" did not build on ${api}\\. Choice: none\\..*missingValue`, 's'),
     })
-  console.log('A broken TSL module failed on both backends and named itself')
+  console.log(`A broken TSL module failed on ${apis.length === 2 ? 'both backends' : apis[0]} and named itself`)
 }
 
 /** The library draws the pictures that the framework expects of it, on this machine and this browser. */
 async function checkLibrary(page: Page) {
   const file = 'packages/core/tests/features/render/library-page.ts'
   const module = await loadShaders<typeof Library>(page, file)
-  for (const webgl2 of [false, true]) {
+  for (const api of apis) {
     // oxlint-disable-next-line no-await-in-loop -- one GPU device at a time
     const { backend, device, results, problems } = await module.evaluate(
       (checks, legacy) => checks.checkLibrary(legacy),
-      webgl2,
+      api === 'webgl2',
     )
-    assert.equal(backend, webgl2 ? 'webgl2' : 'webgpu')
+    assert.equal(backend, api)
     console.log(`Library pictures on ${backend}, ${device}: ${JSON.stringify(results)}`)
     assert.deepEqual(problems, [])
     for (const [name, counts] of Object.entries(results))

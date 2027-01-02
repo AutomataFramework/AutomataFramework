@@ -5,6 +5,17 @@ import { lookNotes, passNotes3D, traceTable } from '../../../src/look/notes.ts'
 import { passes as passSchema } from '../../../src/appearance/passes.ts'
 import { look as lookKind } from '../../../src/appearance/schema.ts'
 
+test('planar reflections are available to every engine lighting model', () => {
+  for (const lighting of ['retro', 'painted', 'physical'] as const) {
+    const notes = passNotes3D(
+      { ...lookPresets.modern, lighting },
+      { ...qualityPresets.high, reflections: 'planar', views: 1 },
+    )
+    expect(notes.unread).not.toContain('reflections')
+    expect(notes.omitted.reflections).toBeUndefined()
+  }
+})
+
 function checkRows(keys: Iterable<string>) {
   for (const key of keys) {
     for (const lighting of ['plain', 'engine'] as const) {
@@ -81,7 +92,32 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
   }
 })
 
-test('atmosphere, culling, particle and grass overrides are read in every shading mode', () => {
+test('all shading modes read enabled sun upgrades while plain reports them unused', () => {
+  const passes = { ...qualityPresets.high, staticSunShadow: true, softShadows: true, capsuleShadows: 8 }
+  for (const lighting of ['retro', 'physical', 'painted', 'custom', 'plain']) {
+    const { unread } = passNotes3D({ ...lookPresets.modern, lighting }, passes)
+    for (const name of ['staticSunShadow', 'softShadows', 'capsuleShadows'] as const)
+      expect(unread.includes(name), lighting + '/' + name).toBe(lighting === 'plain')
+  }
+})
+
+test('a soft fitted map reads the requested blocker tap count', () => {
+  const passes = { ...qualityPresets.high, sunShadow: 'map' as const, softShadows: true }
+  for (const preset of [lookPresets.modern, lookPresets.vintage])
+    expect(passNotes3D(preset, passes).unread).not.toContain('shadowTaps')
+})
+
+test('all engine modes read the coefficient count across global light settings', () => {
+  for (const lighting of ['retro', 'painted', 'physical'] as const) {
+    const preset = { ...lookPresets.vintage, lighting }
+    for (const globalLight of ['baked', 'probes', 'screen'] as const) {
+      const notes = passNotes3D(preset, { ...preset.passes.ultra, globalLight })
+      expect(notes.unread).not.toContain('lightFieldCoefficients')
+    }
+  }
+})
+
+test('atmosphere, global light, culling, particle and grass overrides are read in every shading mode', () => {
   for (const lighting of ['retro', 'painted', 'physical'] as const) {
     const preset = lighting === 'physical' ? lookPresets.modern : lookPresets.vintage
     const look = { ...preset, lighting }
@@ -92,11 +128,13 @@ test('atmosphere, culling, particle and grass overrides are read in every shadin
       fogVolumes: 8,
       volumetricFog: 'froxel',
       clouds: 'volume',
+      globalLight: 'screen',
       gpuCulling: true,
+      lightCookies: true,
       gpuParticles: 4096,
       grassBlades: 2000,
     } as const
-    const { unread, omitted } = passNotes3D(look, { ...preset.passes.high, ...settings })
+    const { unread, omitted } = passNotes3D(look, { ...preset.passes.ultra, ...settings })
     for (const setting of Object.keys(settings)) {
       expect(unread).not.toContain(setting)
       expect(omitted).not.toHaveProperty(setting)
@@ -173,14 +211,22 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
     unread: [
       'gpuCulling',
       'detailLevels',
+      'lightCookies',
+      'areaLights',
       'gpuParticles',
       'grassBlades',
+      'staticSunShadow',
+      'softShadows',
+      'capsuleShadows',
       'materialPasses',
+      'materialLobes',
       'fogVolumes',
+      'motionBlur',
       'reflections',
       'lightmapFilter',
       'specularAntiAliasing',
       'clouds',
+      'globalLight',
       'sky',
     ],
     omitted: {},
@@ -212,4 +258,13 @@ test('the post destination determines the film inputs under every shading mode',
       expect(notes.omitted.antiAliasing).toEqual(post === 'screen' ? antiAliasing : undefined)
     }
   }
+})
+
+test('plain lighting reads focus while motion blur remains engine only', () => {
+  const look = { ...lookPresets.modern, lighting: 'plain' }
+  const passes = { ...qualityPresets.high, motionBlur: 'photo' as const, depthOfField: 'photo' as const }
+  const notes = passNotes3D(look, passes)
+  expect(notes.unread).toContain('motionBlur')
+  expect(notes.unread).not.toContain('depthOfField')
+  expect(notes.omitted).not.toHaveProperty('focus')
 })

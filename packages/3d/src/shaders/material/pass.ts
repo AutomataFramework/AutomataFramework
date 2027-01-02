@@ -1,4 +1,6 @@
-import type { ShaderSource } from '@automataframework/core/render'
+import { baseColour, type Material } from '../../materials/material.ts'
+import type { InstanceUniforms } from '../../geometry/batches.ts'
+import type { InputValue, ShaderSource } from '@automataframework/core/render'
 import { attachment } from '../../geometry/attachment.ts'
 
 const variants = attachment<ShaderSource, Map<ShaderSource, ShaderSource>>()
@@ -25,4 +27,19 @@ export function passSource(mesh: ShaderSource, colour?: ShaderSource): ShaderSou
   }
   cache.set(colour, source)
   return source
+}
+
+export function bindOverlay(
+  file: Material,
+  features: string[],
+  inputs?: Record<string, InputValue>,
+  values?: InstanceUniforms,
+) {
+  const { strengthSlot, fresnel } = file.overlay!
+  features.push('PASS_COLOUR')
+  if (fresnel) features.push('FRESNEL')
+  if (!inputs) return
+  const strength = strengthSlot === undefined ? 1 : (values?.[strengthSlot] ?? 0)
+  if (typeof strength !== 'number') throw Error('Expected a scalar in instance slot ' + strengthSlot)
+  inputs.passColour = [...baseColour(file), strength]
 }

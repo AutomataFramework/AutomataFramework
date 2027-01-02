@@ -41,14 +41,43 @@ jobs:
       - run: pnpm typecheck
       - run: bun scripts/check-line-budgets.ts
 
+  baker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.21.0
+          cache: pnpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            packages/rust-baker/native/target
+          key: baker-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'packages/rust-baker/native/Cargo.lock') }}
+      - run: cargo test --manifest-path packages/rust-baker/native/Cargo.toml --locked
+      - run: cargo build --manifest-path packages/rust-baker/native/Cargo.toml --release --locked
+      - run: pnpm --filter @automataframework/rust-baker... build
+      - run: node scripts/check-rust-baker.ts
+
   unit:
-    name: unit ${{ matrix.piece }} of 4
+    name: unit ${{ matrix.piece }} of 8
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        piece: [1, 2, 3, 4]
+        piece: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       # The selector compares the merge commit with its first parent.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,11 +94,16 @@ jobs:
           bun-version: 1.4.4
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: node scripts/select-unit-tests.ts --piece "${{ matrix.piece }}" --pieces 4
+      - run: node scripts/select-unit-tests.ts --piece "${{ matrix.piece }}" --pieces 8
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
 
   shaders:
+    name: shaders (${{ matrix.api }})
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [webgpu, webgl2]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -97,7 +131,7 @@ jobs:
           key: playwright-browsers-${{ runner.os }}-v1-${{ steps.version.outputs.version }}
       - if: steps.browsers.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --only-shell chromium
-      - run: node scripts/check-shaders.ts
+      - run: node scripts/check-shaders.ts --api "${{ matrix.api }}"
 
   # Restore once so every piece uses the same timings even if another main run finishes mid-run.
   timings:
@@ -310,7 +344,7 @@ jobs:
 
   # Require every applicable job, including the completeness check on main.
   gate:
-    needs: [fast, unit, shaders, private-names, timings, browser, browser-all]
+    needs: [fast, unit, shaders, baker, private-names, timings, browser, browser-all]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -331,6 +365,7 @@ jobs:
             fast: 'success',
             unit: 'success',
             shaders: 'success',
+            baker: 'success',
             'private-names': mainOnly,
             timings: mainOnly,
             browser: mainOnly,

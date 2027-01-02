@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "x-ray",
+  "uid": "uid://3p9kkso78gqa9",
+  "kind": "material3D",
+  "nextPass": "x-ray-pass",
+  "colour": "#ffffff",
+  "linearColour": [1, 1, 1],
+  "roughness": 0.65,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {}
+}

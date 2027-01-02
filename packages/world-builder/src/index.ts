@@ -26,6 +26,7 @@ export { skyAt } from './light/sky.ts'
 export type { LightOptions } from './light/trace.ts'
 export {
   bakeLight,
+  keepBake,
   typescriptBaker,
   type LightBaker,
   type LightBakeJob,

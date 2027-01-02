@@ -1,12 +1,6 @@
-import { uniformRow } from '../../shared/layout.ts'
+import { sceneRows } from '../../shared/layout.ts'
 
-export const sceneRows = {
-  colour: uniformRow(4),
-  finish: uniformRow(5),
-  daylight: uniformRow(6),
-  glowRegion: uniformRow(7),
-  skyTop: uniformRow(8),
-} as const
+export { sceneRows }
 export const retroSceneOffset = {
   rainEyeTime: sceneRows.colour.x,
   colour: sceneRows.colour.x,

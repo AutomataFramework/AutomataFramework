@@ -82,7 +82,7 @@ export function postStages(
   const steps = { owner, add, nodes, settings, view }
   const image = resolveImage(steps)
   if (view.screen) view.screen(nodes, image, view.late!)
-  else finishFrame(steps, focusFilm(owner, settings, nodes, image))
+  else finishFrame(steps, image)
   return nodes
 }
 
@@ -189,7 +189,8 @@ export function filmMeter(owner: RenderOwner, { exposure, bloom }: PassSettings)
   return undefined
 }
 
-function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string) {
+function finishFrame({ owner, nodes, settings, view, add }: Steps, resolved: string) {
+  const focused = focusFilm(owner, settings, nodes, resolved)
   const { targets } = owner
   const { film } = view
   const { bloom, hdr, antiAliasing } = settings
@@ -197,10 +198,14 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   const measured = exposure !== undefined
   if (measured) targets.add('meter', { format: 'rgba16float', size: { width: 1, height: 1 } })
   if (exposure === 'reduction')
-    nodes.push(screenNode({ name: 'exposure', source: filmExposure, output: 'meter', inputs: { image } }))
+    nodes.push(screenNode({ name: 'exposure', source: filmExposure, output: 'meter', inputs: { image: resolved } }))
   const start = nodes.length
-  const glow = bloomChain(settings, image, add)
-  if (exposure === 'bloom-histogram') nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
+  const glow = bloomChain(settings, focused, add)
+  if (exposure === 'bloom-histogram') {
+    const first = nodes[start]!
+    if (focused !== resolved) nodes[start] = { ...first, reads: [...first.reads, resolved] }
+    nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, resolved)
+  }
   const display = {
     format: 'rgba8unorm' as const,
     ...(view.dynamic &&
@@ -222,6 +227,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   const features = view.deband ? ['DEBAND'] : []
   if (view.orthographic) features.push('ORTHOGRAPHIC')
   if (!hdr) {
+    let image = resolved
     const fast = antiAliasing === 'fast'
     const linear =
       view.linear ??
@@ -251,7 +257,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     return picture
   }
   const inputs = {
-    image,
+    image: focused,
     film,
     glow: bloom ? glow : constant('no bloom', 0),
     meter: measured ? 'meter' : constant('unit exposure', 255),

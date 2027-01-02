@@ -1,3 +1,5 @@
+import { DataUtils } from 'three/webgpu'
+import { channels } from '../../src/materials/colour.ts'
 import { projection } from '../../src/cameras/camera.ts'
 import { modern, vintage } from '../../src/look.ts'
 import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
@@ -14,10 +16,12 @@ function chart() {
   for (const [index, distance] of distances.entries()) {
     for (let stripe = -12; stripe < 12; stripe++) {
       const x = (index - 1) * 200 + stripe * 8
-      slab(x, -120, 8, 240, distance, stripe % 2 ? 'glow' : 'iron')
+      slab(x, -120, 8, 240, distance, stripe % 2 ? 'stone' : 'slate')
     }
   }
   const { materials } = scene.built.surfaces
+  materials.slate!.colour = '#484850'
+  materials.slate!.linearColour = channels(materials.slate!.colour)
   materials.white!.emissive = '#fff1c2'
   materials.white!.emissiveStrength = 72
   function slab(x: number, y: number, across: number, down: number, distance: number, colour: string) {
@@ -40,14 +44,26 @@ function chart() {
   return scene
 }
 
-function contrast(bytes: Uint8Array, centre: number) {
-  let sum = 0
+function panel(bytes: Uint8Array, centre: number) {
+  let contrast = 0,
+    brightness = 0
   for (let y = 120; y < 240; y++)
     for (let x = centre - 72; x < centre + 72; x++) {
       const index = 4 * (y * width + x)
-      sum += Math.abs(bytes[index]! - bytes[index + 32]!)
+      contrast += Math.abs(bytes[index]! - bytes[index + 32]!)
+      brightness += luma(bytes, index)
     }
-  return sum / (120 * 144)
+  return { contrast: contrast / (120 * 144), brightness: brightness / (120 * 144) }
+}
+
+function centreChanges(bytes: Uint8Array, original: Uint8Array) {
+  let changed = 0
+  for (let y = 60; y < 300; y++)
+    for (let x = 224; x < 416; x++) {
+      const index = 4 * (y * width + x)
+      for (let channel = 0; channel < 4; channel++) if (bytes[index + channel] !== original[index + channel]) changed++
+    }
+  return changed
 }
 
 function luma(bytes: Uint8Array, index: number) {
@@ -79,17 +95,22 @@ function highlight(bytes: Uint8Array) {
   let area = 0,
     holes = 0,
     outside = 0,
-    radius = 0
+    radius = 0,
+    intersection = 0,
+    union = 0
   for (let y = 316; y < 348; y++)
     for (let x = 304; x < 336; x++) {
       const distance = Math.hypot(x - 319.5, y - 331.5)
-      if (luma(bytes, 4 * (y * width + x)) > 160) {
+      const bright = luma(bytes, 4 * (y * width + x)) > 160
+      if (bright || distance <= 10) union++
+      if (bright && distance <= 10) intersection++
+      if (bright) {
         area++
         radius = Math.max(radius, distance)
         if (distance > 11.5) outside++
       } else if (distance < 7.5) holes++
     }
-  return { area, radius, holes, outside }
+  return { area, radius, holes, outside, overlap: intersection / union }
 }
 
 async function digest(bytes: Uint8Array<ArrayBuffer>) {
@@ -118,10 +139,11 @@ export const board = (api: Api) =>
         const preset = lighting === 'physical' ? modern : vintage
         let original: Uint8Array
         function configure(depthOfField?: 'off' | 'photo' | 'always', film = false) {
+          const exposure: 'bloom-histogram' | 'reduction' = lighting === 'physical' ? 'bloom-histogram' : 'reduction'
           const ultra = {
             ...preset.passes.low,
             hdr: lighting === 'physical' || film,
-            ...(film && { post: 'film' as const, bloom: 1, exposure: 'reduction' as const }),
+            ...(film && { post: 'film' as const, bloom: 1, exposure }),
             antiAliasing: 'off' as const,
             ...(depthOfField && { depthOfField }),
           }
@@ -135,6 +157,7 @@ export const board = (api: Api) =>
             'far',
             'neutral',
             'narrow',
+            'subpixel',
             'orthographic',
             'hdr-middle',
             'hdr-narrow',
@@ -161,7 +184,8 @@ export const board = (api: Api) =>
           const ran = trace && !trace.skipped
           const format = ran ? owner.targets.get('depth-of-field').description.format : undefined
           if (mode === 'baseline') original = bytes
-          let highlights = 0
+          let highlights = 0,
+            energy = 0
           const linear = ran ? 'depth-of-field' : 'colour'
           if (
             (lighting === 'physical' || mode.startsWith('hdr-')) &&
@@ -172,6 +196,7 @@ export const board = (api: Api) =>
             for (let y = 316; y < 348; y++)
               for (let x = 304; x < 336; x++) {
                 const red = half[4 * (y * width + x)]!
+                energy += DataUtils.fromHalfFloat(red)
                 if (red > 0x3c00 && red < 0x7c00) highlights++
               }
           }
@@ -187,17 +212,22 @@ export const board = (api: Api) =>
               blue = bytes[i + 2]!
             if (red + green + blue === 0 || (red === 255 && !green && blue === 255)) invalid++
           }
+          const panels = (shot.projection ? [72, 320] : [120, 320, 520]).map((x) => panel(bytes, x))
           return {
             lighting,
             mode,
-            contrast: (shot.projection ? [72, 320] : [120, 320, 520]).map((x) => contrast(bytes, x)),
+            contrast: panels.map((sample) => sample.contrast),
+            brightness: panels.map((sample) => sample.brightness),
             ...picture(bytes),
             invalid,
+            meter: mode.startsWith('hdr-') ? (await readHalf('meter'))[0] : undefined,
+            centreChanges: mode === 'narrow' || mode === 'subpixel' ? centreChanges(bytes, original) : undefined,
             bytes: owner.bytes(),
             textures: owner.renderer.info.memory.textures,
             ran,
             format,
             highlights,
+            energy,
             fringe: mode === 'middle' || mode === 'narrow' ? silhouette(bytes, original) : undefined,
             disc: highlight(bytes),
             order: graph.trace().map((row) => row.node),
@@ -216,6 +246,8 @@ export const board = (api: Api) =>
             await capture('middle'),
             await capture('far', 9),
             await capture('narrow', 5, 16),
+            // Force the near side of the depth rounding error even when the device rounds away.
+            await capture('subpixel', 5.00001, 16),
             await capture('neutral'),
             await capture('cutscene'),
             await capture('resume'),
@@ -223,7 +255,7 @@ export const board = (api: Api) =>
           graph.controls.resize(width / 2, height / 2)
           graph.controls.resize(width, height)
           photos.push(await capture('resized'), await capture('ortho-base'), await capture('orthographic'))
-          if (lighting === 'painted') {
+          if (lighting === 'painted' || (lighting === 'physical' && api === 'webgpu')) {
             configure('off', true)
             photos.push(await capture('hdr-off'))
             configure('photo', true)

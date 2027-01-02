@@ -26,6 +26,8 @@ for (const api of ['webgpu', 'webgl2'] as const)
     for (const lighting of ['physical', 'retro', 'painted']) {
       const find = (mode: string) => board.results.find((row) => row.lighting === lighting && row.mode === mode)!
       const base = find('baseline')
+      expect(find('narrow').centreChanges, lighting).toBe(0)
+      expect(find('subpixel').centreChanges, lighting).toBe(0)
       expect(find('off').bytes).toEqual(base.bytes)
       expect(find('restored').bytes).toEqual(base.bytes)
       expect(find('restored').textures).toBe(base.textures)
@@ -60,6 +62,10 @@ for (const api of ['webgpu', 'webgl2'] as const)
         const sharp = find(prefix + 'off')
         const wide = find(prefix + 'middle')
         const narrow = find(prefix + 'narrow')
+        const meter = find('hdr-off').meter
+        expect(meter).toBeGreaterThan(0)
+        expect(find('hdr-middle').meter).toBe(meter)
+        expect(find('hdr-narrow').meter).toBe(meter)
         expect(wide.format).toBe('rgba16float')
         expect(sharp.highlights).toBe(16)
         expect(narrow.highlights).toBeGreaterThan(sharp.highlights)
@@ -70,6 +76,8 @@ for (const api of ['webgpu', 'webgl2'] as const)
         }
         expect(wide.disc.area).toBeGreaterThan(narrow.disc.area * 4)
         expect(wide.disc.radius).toBeGreaterThan(narrow.disc.radius * 2)
+        expect(wide.disc.overlap).toBeGreaterThanOrEqual(0.95)
+        for (const row of [wide, narrow]) expect(row.energy / sharp.energy).toBeCloseTo(1, 2)
         expect(wide.disc.holes).toBe(0)
         expect(wide.disc.outside).toBe(0)
         expect(find(prefix + 'resume').presented).toBe(sharp.presented)
@@ -77,8 +85,11 @@ for (const api of ['webgpu', 'webgl2'] as const)
         for (const pass of prefix ? ['exposure', 'bloom-down-1', 'composite'] : ['composite'])
           expect(wide.order.indexOf(pass)).toBeGreaterThan(focus)
       }
-      for (const plane of [0, 2])
-        expect(find('narrow').contrast[plane]!).toBeGreaterThan(find('middle').contrast[plane]! + 10)
+      for (const plane of [0, 2]) {
+        const wide = find('middle')
+        expect(find('narrow').contrast[plane]!).toBeGreaterThan(wide.contrast[plane]! + 10)
+        expect(Math.abs(wide.brightness[plane]! - base.brightness[plane]!)).toBeLessThanOrEqual(10)
+      }
     }
     for (const row of board.results) {
       expect(row.alpha).toBe(255)

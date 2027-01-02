@@ -1,6 +1,6 @@
 import { clamp, distance3D } from '@automataframework/core'
 import type { RenderOwner } from '@automataframework/core/render'
-import { Fn, Loop, float, ivec2, mix, screenCoordinate, textureLoad, uniform, vec2, vec4 } from 'three/tsl'
+import { Fn, Loop, float, ivec2, mix, screenCoordinate, smoothstep, textureLoad, uniform, vec2, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import type { PassSettings } from '../../appearance/types.ts'
 import { bypassInput } from '../../render-graph/building.ts'
@@ -9,6 +9,9 @@ import type { Pair, Scalar } from '../../shaders/shared/records.ts'
 import { sizeOf } from '../../shaders/shared/screen.ts'
 
 const name = 'depth-of-field'
+
+// Depth reconstruction can put a sharp surface slightly in front of the focal plane.
+const blur = (size: Scalar) => smoothstep(0.1, 1, size)
 
 export function focusFilm(owner: RenderOwner, settings: PassSettings, nodes: RenderNode[], image: string) {
   const mode = settings.depthOfField
@@ -69,18 +72,19 @@ function depthOfField(owner: RenderOwner, mode: 'photo' | 'always', source: stri
       const colour = textureLoad(image, ivec2(point)).rgb.toVar()
       const tap = at(point)
       const separation = offset.length()
-      const cover = (size: Scalar) => size.add(0.5).sub(separation).saturate().mul(size.saturate())
+      const cover = (size: Scalar) => size.add(0.5).sub(separation).saturate().mul(blur(size))
       const front = cover(tap.negate())
       const back = focus.lessThan(0).select(tap.greaterThanEqual(0).select(1, 0), cover(tap.min(focus)))
       background.addAssign(vec4(colour, 1).mul(back))
       foreground.addAssign(vec4(colour, 1).mul(front))
       uncovered.addAssign(tap.greaterThanEqual(0).select(cover(focus.negate()), 0))
     })
-    const average = (sum: typeof foreground) => sum.rgb.div(sum.a.max(0.0001))
-    const behind = background.a.greaterThan(0.0001).select(average(background), centre.rgb)
-    const base = mix(centre.rgb, behind, focus.abs().saturate())
-    const area = focus.lessThan(0).select(uncovered.add(foreground.a), float(taps))
-    const alpha = foreground.a.div(area.max(0.0001)).saturate()
+    const average = (sum: typeof foreground) => sum.rgb.div(sum.a.greaterThan(0).select(sum.a, 1))
+    const behind = background.a.greaterThan(0).select(average(background), centre.rgb)
+    const base = mix(centre.rgb, behind, blur(focus.abs()))
+    // Only a resolved foreground disc can fill its own footprint. Keep at least one tap of support.
+    const area = mix(float(taps), uncovered.add(foreground.a), blur(focus.negate()))
+    const alpha = foreground.a.div(area.max(1)).saturate()
     return vec4(mix(base, average(foreground), alpha), centre.a)
   }
 

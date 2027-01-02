@@ -20,7 +20,9 @@ import { shadowSource } from '../../packages/3d/src/shadows/soft/filter.ts'
 import { capsuleOcclusion } from '../../packages/3d/src/shadows/capsule/visibility.ts'
 import * as family from '../../packages/3d/src/shaders/forward/programs.ts'
 import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
-import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
+import { atmospherePresets } from '../../packages/3d/src/look/appearance-settings.ts'
+import { precipitation } from '../../packages/3d/src/shaders/surface/snow/particles.ts'
+import { surfaceWeather } from '../../packages/3d/src/weather/uniforms.ts'
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/physical/frame/layout.ts'
 import {
   groundShadowShader2D,
@@ -311,7 +313,8 @@ async function buildCompute(owner: RenderOwner) {
 export async function buildModules(api: 'webgpu' | 'webgl2') {
   const owner = await openRenderOwner(document.createElement('canvas'), api === 'webgl2' ? { api } : {})
   try {
-    surfaceWeather(owner)()
+    const weather = surfaceWeather(owner)
+    weather()
     const { programs, gpu } = owner
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
     // Surface programs are composed per draw. Capture four painted layers and one tear in each look.
@@ -589,6 +592,21 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     grid?.destroy()
     if (api === 'webgpu') lines.push(...(await buildCompute(owner)))
     const names = new Set(Object.keys(modules).map((key) => key.split(' ')[0]!))
+    // The weather board records the sheet hashes alongside the sheltered scene variants.
+    weather(atmospherePresets.rain)
+    programs.add([precipitation])
+    for (const features of [[], ['RAIN'], ['SPINDRIFT']]) {
+      // oxlint-disable-next-line no-await-in-loop -- the manager builds one entry at a time
+      await programs.build(
+        pipelineEntry(precipitation, {
+          choice: { features },
+          geometry: 'splat',
+          targets: ['rgba8unorm', 'depth24plus'],
+          state: lateState,
+        }),
+      )
+    }
+    names.add('precipitation')
     return { names: [...names], lines, gpu: gpu.name }
   } finally {
     await owner.destroy()

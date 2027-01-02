@@ -16,7 +16,7 @@ import { texture } from 'three/tsl'
 import type { RenderOwner, ShaderNode } from '@automataframework/core/render'
 import { bypassInput, building, computeGroups, computeEnabled, skyRebuilt, staticCasters } from '../building.ts'
 import { missingInputs, orderedNodes } from '../order/order.ts'
-import { lateLayers, hasLate, noLateDraw, type CardLayer } from '../late.ts'
+import { isLate, lateLayers, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
 import { beforeSolid, cullSolids, scenePass } from '../passes/scene.ts'
 import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
@@ -106,7 +106,7 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
       read: (name) => picture(build, name),
       previous: (name) => picture(build, name, true),
       scene(pass: ScenePass & { layer?: CardLayer }) {
-        if (node.when === hasLate && pass.colour) {
+        if (isLate(node) && pass.colour) {
           // Cards blend in place. Keep the existing picture for filters and allocate the pass on its first draw.
           const output = picture(build, pass.colour)
           scenes.add(output)
@@ -116,8 +116,9 @@ function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
             build.release.push(() => (cards ? cards.destroy() : draw.layer?.destroy()))
           }
           const layer = lateLayers.get(node)
-          if (layer) schedule({ ...pass, layer }, (frame) => !hasLate(frame) || layer.active(frame))
-          schedule(pass, hasLate)
+          const drawCards = node.when!
+          if (layer) schedule({ ...pass, layer }, (frame) => !drawCards(frame) || layer.active(frame))
+          schedule(pass, drawCards)
           return { [pass.colour]: output }
         }
         const scene = scenePass(owner, pass, node.stencil)
@@ -184,7 +185,7 @@ function measured(
     const skip = !steps || (node.when?.(frame) === false && !lateLayers.get(node)?.active(frame))
     if (node.name === 'atmosphere') trace.skyRebuilds = skip ? 0 : 1
     if (skip) {
-      if (node.when === hasLate) trace.reason = noLateDraw
+      if (isLate(node)) trace.reason = noLateDraw
       return trace
     }
     trace.skipped = false
@@ -271,7 +272,7 @@ export function buildGraph(
   }
   try {
     for (const node of omitted.keys()) if (!extra.includes(node)) build.release.push(() => node.destroy?.())
-    const lastScreen = sorted.findLastIndex((node) => node.when !== hasLate)
+    const lastScreen = sorted.findLastIndex((node) => !isLate(node))
     const runs = sorted.map((node, index) => {
       const borrowed = extra.includes(node)
       if (!borrowed) build.release.push(() => node.destroy?.())
@@ -300,7 +301,7 @@ export function buildGraph(
     // The visibility group reads last frame's pyramid just before solid draws, then rebuilds it from their depth.
     const visibility = sorted.find((node) => node.name === 'visibility')
     const cull = visibility && !noCompute && cullSolids.get(visibility)
-    const graded = sorted.findLastIndex((node) => node.when !== hasLate && node.writes.includes('screen'))
+    const graded = sorted.findLastIndex((node) => !isLate(node) && node.writes.includes('screen'))
     const display = sorted.findLastIndex((node) => node.writes.includes('screen'))
     let raw: ReturnType<typeof measured> | undefined
     for (const [node, reason] of omitted) {

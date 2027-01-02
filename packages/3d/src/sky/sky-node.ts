@@ -1,3 +1,4 @@
+import { computeEnabled } from '../render-graph/building.ts'
 import { RepeatWrapping, type Node, type StorageTexture, type TextureNode } from 'three/webgpu'
 import { Fn, screenUV, storageTexture, vec2 } from 'three/tsl'
 import type { GpuTexture, RenderOwner } from '@automataframework/core/render'
@@ -55,7 +56,8 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
     outputs.set(name, node)
     return node
   }
-  let dirty = false
+  let skyDirty = false,
+    dirty = false
   const group: RenderNode = {
     name: 'atmosphere',
     reads: [],
@@ -63,8 +65,9 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
     ...(compute && !cpu && { compute: 'optional' }),
     when(frame) {
       const values = input()
-      const moved = clouds?.update(frame, values)
-      return (dirty = changed(values) || !!moved)
+      skyDirty = changed(values)
+      const cloudDirty = !!clouds?.update(frame, values)
+      return (dirty = skyDirty || cloudDirty)
     },
     build(context) {
       if (cpu) return {}
@@ -80,6 +83,9 @@ export function skyNodes(owner: RenderOwner, sky: ReturnType<typeof scatteringSk
         steps.push(
           dispatch(output('transmittance'), (uv) => transmittance(air, uv)),
           dispatch(output('sky-view'), (uv) => skyView(air, viewDirection(uv), transmission)),
+        )
+        for (const step of steps) computeEnabled.set(step, () => skyDirty)
+        steps.push(
           ...(clouds?.step ? [clouds.step] : []),
           dispatch(output('sky-faces'), (uv) => faces(uv, (ray) => colour(ray, sampleView(view, ray)))),
         )

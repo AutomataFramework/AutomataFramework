@@ -7,7 +7,6 @@ import type { Water } from './water/pond.ts'
 import type { ExposureArea } from './look-engine/quality/meter.ts'
 import { modern } from './look-engine/presets/presets.ts'
 import { definePreset, type LookDefinition, type ViewControls } from './look-definition/definition.ts'
-
 export { modern, vintage, vintageLowPixel, vintageHighPixel } from './look-engine/presets/presets.ts'
 export { lookFeatures, type LookFeatures } from './look-engine/features/features.ts'
 export { nativeGrid, pixelFilter, pixelSettings } from './pixel-grid/filter.ts'
@@ -44,6 +43,8 @@ export type LookOptions = {
   time?: () => number
   opacity?: (owner: number) => number
   doors?: NonNullable<RetroSettings['doors']>
+  /** Switch individual precipitation effects off without replacing the atmosphere. */
+  weatherLayers?: import('./look/weather/layers.ts').WeatherLayers
   sectors?: NonNullable<RetroSettings['sectors']>
   splatLod?: RetroSettings['splatLod']
   adaptive?: boolean

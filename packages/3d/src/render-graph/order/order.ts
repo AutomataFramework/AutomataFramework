@@ -1,5 +1,5 @@
 import { ordered } from '@automataframework/core'
-import { hasLate } from '../late.ts'
+import { isLate } from '../late.ts'
 import type { RenderNode } from '../types.ts'
 
 type Step = Pick<RenderNode, 'name' | 'stencil' | 'reads' | 'writes' | 'before' | 'after' | 'when'>
@@ -60,7 +60,7 @@ export function orderedNodes<Node extends Step>(nodes: readonly Node[], omitted 
       if (!other.node.stencil && other.node.writes.includes('depth')) step.after.add(other.name)
   }
   const explicit = sort().earlier
-  const cards = steps.find(({ node }) => node.when === hasLate)
+  const cards = steps.find(({ node }) => isLate(node))
   const finish = cards?.node.after?.[0]
   for (const step of steps) {
     // Existing writers after the finish follow its in-place blend unless explicitly ordered before it.

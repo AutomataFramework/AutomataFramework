@@ -2,6 +2,7 @@ import { layerBlend } from '../../surface/layers/layers.ts'
 import { localReflection } from '../../shared/probes/sample.ts'
 import { globalProbeLight } from '../../surface/probes.ts'
 import { radiance } from '../../shared/radiance.ts'
+import { snowCover } from '../../surface/snow/ground.ts'
 import { sceneLightmap } from '../../surface/lightmap.ts'
 import { specularFootprint } from '../../surface/specular/widen.ts'
 import { bentSpecularVisibility } from '../../surface/specular/occlusion.ts'
@@ -171,6 +172,25 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
       })
     })
     base.assign(wetColour(base, wet.w))
+    const snow = choice.features.includes('SNOW')
+      ? snowCover(
+          context,
+          world,
+          normal,
+          transmission
+            .greaterThan(0)
+            .or(sheltered(data.record, data.lights.hasEnvironment, world))
+            .select(0, 1),
+          view,
+          data.lights.sunDirectionStrength.xyz,
+        )
+      : undefined
+    if (snow) {
+      normal.assign(snow.normal)
+      base.assign(snow.colour(base))
+      rough.assign(snow.roughness(rough))
+      shaded?.assign(normal)
+    }
     if (receiver) {
       const diffuse = sceneDraw.hasPicture.equal(0).select(tint, base)
       receiver.assign(diffuse.mul(metal.oneMinus()))
@@ -216,6 +236,7 @@ function sceneProgram(context: ShaderContext, decal: boolean) {
         .mul(mix(0.04, 0.35, metal))
       lit.assign(mix(lit, sky, skyWeight))
     }
+    if (snow) lit.addAssign(snow.shine.mul(data.lights.sunDirectionStrength.w.min(1)))
     If(properties.z.greaterThan(0), () => {
       // Keep the hue of the light when its brightest channel exceeds the display range.
       const emission = sceneDraw.colour.mul(properties.z).add(base.mul(irradiance).mul(properties.y)).toVar()

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Weather and snow
+
+- Set `atmosphere3D.snow` to cover exposed surfaces. Set `wetness` to control puddles independently of rain. Existing atmospheres keep their rain response.
+- Use `createLook` with `weatherLayers` to isolate rain, wetness, snow buildup, crystals, spindrift and falling sheets. Try the controls at `/modern/?station=weather`.
+
+<!-- Public API: 2b38ca143a2fab60c2eda1a1a63bb8fb672e8607793df8a9ab12e65609ae3a7c -->
+
 ### Offline light baking
 
 - Use `keepBake` from `@automataframework/world-builder` to retain a replayable light job. An alternate `LightBaker` can supply a version and settings to `lightHash` and receive the resulting hash on `LightBakeJob`. TypeScript remains the default.

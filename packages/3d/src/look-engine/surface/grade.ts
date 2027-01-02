@@ -26,7 +26,7 @@ export function filmFromLook({ air, grade, lessMotion, look, passes }: FrameLook
     grade: passes.post === 'screen' ? { sharpness: 0 } : grade,
     lessMotion,
     toneMap: passes.post === 'screen' ? 'ACES' : look.toneMap,
-    jitter: passes.antiAliasing === 'temporal' && look.jitter !== false,
+    jitter: (passes.antiAliasing === 'temporal' || passes.upscale === 'temporal') && look.jitter !== false,
     ...(passes.post === 'film' && passes.exposure === 'off' && { manualEV100: referenceEV }),
   }
 }

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Per-view upscaling
+
+- Set `upscale` to `spatial` at any tier or `temporal` on High and Ultra. The new `UpscaleMode` type covers both choices and the default `off`. Temporal history resets on resize.
+- Open [Station 7](/modern/?station=camera) to compare focus, lens filters and reconstruction on the garden lamps.
+
+<!-- Public API: 4cdf614a18b4e34291df5a758d0471bc045ff0b3e9ea38b386e3a1636b48d50a -->
+
 ### Depth of field
 
 - Set `depthOfField` to `photo` from Medium quality for photos and cutscenes, or `always` on Ultra for gameplay. All presets default to `off`.

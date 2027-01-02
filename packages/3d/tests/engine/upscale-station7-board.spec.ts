@@ -1,0 +1,167 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { buildModern } from '../../../../scripts/preview.ts'
+import { prepare } from '../../../../scripts/characterization/unify.ts'
+import { serve } from '../../../shell/tests/lib/test-game.ts'
+import type { Surface } from '../../src/stage/stage.ts'
+import { expect, test } from '@playwright/test'
+import { openRenderPage, renderLaunchOptions, run } from '../../../core/tests/lib/render-page.ts'
+import type * as Checks from './upscale-board.ts'
+
+test.use({
+  deviceScaleFactor: 1,
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? renderLaunchOptions() : {}),
+})
+const fixture = new URL('./upscale-board.ts', import.meta.url)
+for (const api of ['webgpu', 'webgl2'] as const)
+  test(api + ' reconstructs a reduced view at each tier and forgets resized history', async ({ page }, info) => {
+    test.setTimeout(300000)
+    const errors = await openRenderPage(page, fixture)
+    const result = await run<typeof Checks, 'board'>(page, 'board', api)
+    const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
+    mkdirSync(directory, { recursive: true })
+    const records = result.results.map(({ png, ...row }) => {
+      if (row.mode !== 'baseline')
+        writeFileSync(join(directory, [api, row.tier, row.mode].join('-') + '.png'), Buffer.from(png, 'base64'))
+      return row
+    })
+    writeFileSync(join(directory, api + '-upscale.json'), JSON.stringify(records))
+    writeFileSync(join(directory, api + '-shaders.json'), JSON.stringify(result.lines))
+    expect(errors).toEqual([])
+    expect(result.api).toBe(api)
+    expect(result.problems).toEqual([])
+    expect(result.released).toEqual({ buffers: 0, textures: 0 })
+    for (const row of records) {
+      const base = records.find((entry) => entry.tier === row.tier && entry.mode === 'baseline')!
+      expect(row.levels).toBeGreaterThan(30)
+      if (row.mode === 'baseline' || row.mode === 'off') {
+        expect(row.nodes.some((node) => node.startsWith('upscale-'))).toBe(false)
+        expect(row.presented).toBe(base.presented)
+        expect(row.allocated).toEqual(base.allocated)
+      } else {
+        expect(row.input).toEqual([480, 270])
+        expect(row.nodes).toContain('upscale-' + row.mode)
+        expect(row.presented).not.toBe(base.presented)
+      }
+      if (row.mode === 'temporal') expect(row).toMatchObject({ first: false, second: true, resized: false })
+    }
+    const shaders: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-6e.snap', 'utf8'))
+    expect(result.lines.length).toBeGreaterThan(0)
+    expect(result.lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | ')))
+  })
+
+test('Station 7 frames the watchman between garden lamps and foliage', async ({ page }, info) => {
+  test.setTimeout(420000)
+  const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
+  mkdirSync(directory, { recursive: true })
+  const folder = info.outputPath('modern')
+  const { AUTOMATA_CHARACTERIZE, AUTOMATA_UNIFY } = process.env
+  try {
+    process.env.AUTOMATA_CHARACTERIZE = process.env.AUTOMATA_UNIFY = '1'
+    await buildModern(folder)
+  } finally {
+    for (const [name, value] of Object.entries({ AUTOMATA_CHARACTERIZE, AUTOMATA_UNIFY })) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  }
+  const server = await serve(folder)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) errors.push(message.text())
+  })
+  await prepare(page, 'webgpu')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  async function gallery(query: string) {
+    await page.goto(server.url + '?station=camera&look=modern' + query)
+    await page.waitForFunction(() => !!window.corpus, undefined, { timeout: 120000 })
+  }
+  async function capture(mode: string, width: number, height: number, sharp = false) {
+    const result = await page.evaluate(
+      async (size) => {
+        const { stage, game, newState, first } = window.corpus
+        const scene = stage as typeof stage & Surface
+        stage.looks!.setQuality('high')
+        stage.fit(size.width, size.height)
+        const state = newState(game, { players: 1, seed: 20261222, ...(first && { episode: first }) })
+        Object.assign(state.game as object, { box: size.sharp })
+        stage.draw(game, state)
+        await new Promise(requestAnimationFrame)
+        stage.draw(game, state)
+        const canvas = document.createElement('canvas')
+        canvas.width = stage.canvas.width
+        canvas.height = stage.canvas.height
+        const context = canvas.getContext('2d')!
+        context.drawImage(stage.canvas, 0, 0)
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+        const presented = new Uint8Array(await crypto.subtle.digest('SHA-256', pixels)).toHex()
+        const { owner } = await scene.readTargets3D()
+        const counts = [60001, 2100, 2103, 2104, 2107].map((id) => owner.filter((value) => value === id).length)
+        const nodes = scene
+          .trace3D()
+          .filter((row) => !row.skipped)
+          .map((row) => row.node)
+        return {
+          width: canvas.width,
+          height: canvas.height,
+          renderer: scene.rendererName3D(),
+          counts,
+          nodes,
+          presented,
+          png: canvas.toDataURL().split(',')[1]!,
+        }
+      },
+      { width, height, sharp },
+    )
+    const { png, ...record } = result
+    writeFileSync(join(directory, 'station-' + mode + '.png'), Buffer.from(png, 'base64'))
+    writeFileSync(join(directory, 'station-' + mode + '.json'), JSON.stringify(record))
+    expect(errors).toEqual([])
+    expect([record.width, record.height]).toEqual([width, height])
+    expect(record.renderer).toBe('webgpu')
+    expect(record.nodes.includes('depth-of-field')).toBe(!sharp)
+    return record
+  }
+  async function release() {
+    const bytes = await page.evaluate(() => {
+      const stage = window.corpus.stage as typeof window.corpus.stage & Surface
+      stage.release()
+      return stage.views.owner.bytes()
+    })
+    expect(bytes).toEqual({ buffers: 0, textures: 0 })
+  }
+  try {
+    await gallery('')
+    const wide = await capture('f1.4', 1280, 720)
+    expect(
+      wide.counts.every((count) => count > 0),
+      JSON.stringify(wide.counts),
+    ).toBe(true)
+    const sharp = await capture('sharp', 1280, 720, true)
+    expect(sharp.presented).not.toBe(wide.presented)
+    await capture('phone', 360, 640)
+    await capture('landscape', 640, 360)
+    await capture('tablet', 768, 1024)
+    await capture('tablet-landscape', 1024, 768)
+    await release()
+    await gallery('&aperture=8')
+    expect((await capture('f8', 1280, 720)).presented).not.toBe(wide.presented)
+    await release()
+    await gallery('&upscale=temporal&motion=on&flare=on&aberration=on&aa=edges&deband=strong')
+    const lens = await capture('filters', 640, 360)
+    expect(lens.nodes).toEqual(
+      expect.arrayContaining([
+        'upscale-temporal',
+        'edge-aa',
+        'deband',
+        'filter:flare',
+        'filter:aberration',
+        'motion-blur',
+      ]),
+    )
+    await release()
+  } finally {
+    await server.close()
+  }
+})

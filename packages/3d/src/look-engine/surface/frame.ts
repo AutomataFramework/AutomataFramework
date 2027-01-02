@@ -11,7 +11,7 @@ import { jitter3D } from './resolve.ts'
 export type FrameEffects3D = { film?: Film; water?: Water | undefined; lightAreas?: ExposureArea[]; sun?: Sun }
 export function cameraFrame3D(
   settings: FrameEffects3D,
-  { hdr, antiAliasing }: Pick<PassSettings, 'hdr' | 'antiAliasing'>,
+  { hdr, antiAliasing, upscale }: Pick<PassSettings, 'hdr' | 'antiAliasing'> & Partial<Pick<PassSettings, 'upscale'>>,
   width: number,
   height: number,
   metered = false,
@@ -31,7 +31,7 @@ export function cameraFrame3D(
             : areaExposure3D(eye, sun?.lux ?? 100000, lightAreas)
     const data = filmData3D(film, measured ? 1 : exposure)
     const projection =
-      antiAliasing === 'temporal' && !film.lessMotion && film.jitter !== false
+      (antiAliasing === 'temporal' || upscale === 'temporal') && !film.lessMotion && film.jitter !== false
         ? jitter3D(matrix, width, height, index, data)
         : matrix.slice()
     if (film.lighting || physical) data[filmOffset.hasFixedExposure] = Number(!measured)

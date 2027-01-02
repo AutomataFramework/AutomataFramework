@@ -12,7 +12,8 @@
         "Pool",
         "Box",
         "Monitor",
-        "oneEngine"
+        "oneEngine",
+        "Camera"
       ],
       "shows": "game.station",
       "label": "station",

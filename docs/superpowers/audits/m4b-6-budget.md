@@ -13,4 +13,8 @@ The [M4B.0a baseline](m4b-0-baseline.md) gives the matching viewport limits, tar
 
 Check photo and motion effects separately from the ordinary walk. Include history targets in GPU bytes and verify the less-motion fallback.
 
-At `M4B.6e`, add the phase 7 station to `/modern/` and repeat the four-tier walkthrough at all five viewports. Compare each existing view with its own baseline before evaluating the new station. Report any overrun. Physical reference phone and tablet measurements and the owner's approval remain owed at the stop.
+## Phase 7 gate status
+
+Windows CPU and Chromium checks for [Station 7](/modern/?station=camera) are complete. The [comparison](m4b-6-upscale.md) records the scale, per-tier texture totals, history reset and software-rendered pictures. The ordinary walk keeps upscaling off. The station, physical exposure and lens comparisons are opt-in. No ceiling changes.
+
+The Apple M1 Phase 7 Gate remains open. Repeat Low, Medium, High and Ultra at 390 × 844, 844 × 390, 768 × 1024, 1024 × 768 and 1280 × 720. Compare each existing view with its own baseline before evaluating the station. Record per-tier timings for off, spatial and each permitted temporal run. Include the two spatial scratch targets and temporal history in their respective totals. Report any overrun. Real phone timings are **owed at the stop**. The physical tablet walkthrough and owner approval are also outstanding.

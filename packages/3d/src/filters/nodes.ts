@@ -23,6 +23,7 @@ export function screenFilters(
   stock?: ScreenFilter,
   grade?: { strongDeband?: boolean },
   scene: readonly RenderNode[] = [],
+  display?: { width: number; height: number },
 ) {
   const { targets } = owner
   const steps = filterSteps(filters, entries)
@@ -31,8 +32,8 @@ export function screenFilters(
       if (step.filter.name === stock.name && (step.settings as { palette: string }).palette === 'automata56')
         step.filter = stock
   if (photo) steps.splice(steps.findLastIndex(({ filter }) => filter.space === 'scene') + 1, 0, photo.step)
-  let enlarged = false
-  const { nodes, source: first, current: lensOutput } = lensNodes(owner, passes, scene, grade)
+  let enlarged = passes.upscale !== 'off'
+  const { nodes, source: first, current: lensOutput } = lensNodes(owner, passes, scene, grade, display, frameNumber)
   let output = first
   let original: string | undefined
   let photoFrame = false
@@ -47,12 +48,11 @@ export function screenFilters(
     const initial = access()
     const step = filterStep(item, owner.globalUniforms.node, initial)
     let table: ReturnType<typeof paletteTable> | undefined
-    // Later scene filters must preserve the enlarged picture.
-    if (item.filter.name === 'pixel') enlarged = true
+    enlarged ||= item.filter.name === 'pixel'
     const { width, height } = appended
       ? targets.get(source).description
       : enlarged || item.filter.space === 'display'
-        ? owner.renderer.domElement
+        ? (display ?? owner.renderer.domElement)
         : targets
     targets.add(name, { size: { width, height }, format: 'rgba8unorm', history: step.history, frame: frameNumber })
     const node: RenderNode = {

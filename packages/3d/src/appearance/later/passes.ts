@@ -1,11 +1,16 @@
 import { field, type QualityLevel, type RenderType } from '@automataframework/core'
 import { z } from 'zod'
 
+/** Selects spatial reconstruction or temporal reconstruction with per-view history. */
+export type UpscaleMode = 'off' | 'spatial' | 'temporal'
+
 export type LaterPasses = {
   /** Blur outside the focal plane for photos and cutscenes, or throughout play. */
   depthOfField: 'off' | 'photo' | 'always'
   /** Gather along motion vectors in photos and cutscenes, or also during play. */
   motionBlur: 'off' | 'photo' | 'always'
+  /** Reconstruct a reduced view at display resolution, optionally with frame history. */
+  upscale: UpscaleMode
   /** Maximum additional material draws per thing. */
   materialPasses: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
@@ -52,6 +57,7 @@ export type LaterPasses = {
 export const laterDefaults: LaterPasses = {
   depthOfField: 'off',
   motionBlur: 'off',
+  upscale: 'off',
   detailLevels: false,
   gpuCulling: false,
   lightCookies: false,
@@ -94,6 +100,8 @@ export function laterFields(tier: QualityLevel) {
       : tier === 'high'
         ? z.enum(['off', 'photo'])
         : z.literal('off')
+  const upscale: z.ZodType<LaterPasses['upscale'], LaterPasses['upscale']> =
+    tier === 'low' || tier === 'medium' ? z.enum(['off', 'spatial']) : z.enum(['off', 'spatial', 'temporal'])
   const clouds: z.ZodType<LaterPasses['clouds'], LaterPasses['clouds']> =
     tier === 'low'
       ? z.literal('off')
@@ -115,6 +123,7 @@ export function laterFields(tier: QualityLevel) {
   return {
     depthOfField: field(focus.default('off'), { label: 'Depth of field' }),
     motionBlur: field(motionBlur.default('off'), { label: 'Motion blur' }),
+    upscale: field(upscale.default('off'), { label: 'Upscale' }),
     detailLevels: field(z.boolean().default(false), { label: 'Mesh detail levels' }),
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Indirect mesh culling',
@@ -202,6 +211,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   depthOfField: floatTargets,
   sky: floatTargets,
   motionBlur: floatTargets,
+  upscale: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

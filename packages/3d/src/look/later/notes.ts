@@ -25,6 +25,7 @@ const passNotes = {
   },
   fogVolumes: engineOnly,
   motionBlur: engineOnly,
+  upscale: allLights,
   reflections: engineOnly,
   lightmapFilter: engineOnly,
   specularAntiAliasing: engineOnly,

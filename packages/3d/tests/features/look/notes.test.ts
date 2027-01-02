@@ -266,5 +266,6 @@ test('plain lighting reads focus while motion blur remains engine only', () => {
   const notes = passNotes3D(look, passes)
   expect(notes.unread).toContain('motionBlur')
   expect(notes.unread).not.toContain('depthOfField')
+  expect(notes.unread).not.toContain('upscale')
   expect(notes.omitted).not.toHaveProperty('focus')
 })

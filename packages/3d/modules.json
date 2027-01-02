@@ -141,6 +141,7 @@
   "lens/focus",
   "render-graph/stages",
   "look-definition",
+  "lens/upscale",
   "lens/filters",
   "filters",
   "stage/pipelines",

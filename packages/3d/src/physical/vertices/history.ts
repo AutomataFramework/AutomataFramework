@@ -24,6 +24,11 @@ export function poseHistory3D() {
   }
 }
 
+export function rememberSurface(kinds: Map<number, number>, data: Float32Array, mesh: boolean) {
+  const id = data[figureOffset.owner]!
+  kinds.set(id, (kinds.get(id) ?? 0) | (mesh ? 1 : 2))
+}
+
 export function surfaceKindsChanged(previous: ReadonlyMap<number, number>, current: ReadonlyMap<number, number>) {
   let addedKinds = 0
   for (const [id, mask] of current) {

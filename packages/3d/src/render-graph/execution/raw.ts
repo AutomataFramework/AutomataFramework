@@ -3,10 +3,10 @@ import type { RenderOwner } from '@automataframework/core/render'
 import { batchPass } from '../../figure-draw/render/pass.ts'
 import type { FrameView3D } from '../types.ts'
 
-export function displayPass(owner: RenderOwner) {
+export function displayPass(owner: RenderOwner, figures?: import('../look.ts').FigureShaders) {
   const { targets, renderer } = owner
   const camera = new OrthographicCamera()
-  const batches = batchPass(owner)
+  const batches = batchPass(owner, undefined, figures)
   function run({ draws }: FrameView3D) {
     const screen = targets.get('screen')
     const auto = renderer.autoClear

@@ -58,7 +58,12 @@ const { module3D, plainLook, extendLook: derive } = await import('@automataframe
 module3D({
   looks: [
     derive(plainLook(), { name: 'simple' }),
-    extendLook(createLook(vintage), { name: 'sample' }),
+    extendLook(createLook(vintage), {
+      name: 'sample',
+      figure() {
+        throw Error('Figure shaders should only load when opening a render owner.')
+      },
+    }),
     createLook(modern),
   ],
   filters: [pixelFilter()],

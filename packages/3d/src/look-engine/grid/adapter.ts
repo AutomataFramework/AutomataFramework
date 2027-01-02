@@ -8,6 +8,8 @@ export type Options = Partial<
     | 'grade'
     | 'atmosphere'
     | 'edges'
+    | 'figures'
+    | 'outline'
     | 'textureFilter'
     | 'bloom'
     | 'lessMotion'

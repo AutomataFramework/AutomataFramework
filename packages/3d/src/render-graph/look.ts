@@ -50,6 +50,8 @@ export type LookExtension = {
       readonly orthographic: boolean
     },
   ): readonly RenderNode[]
+  /** Derive a uniquely named forward shader, or return the base to keep that figure kind unchanged. */
+  figure?(kind: 'splat' | 'mesh', base: ShaderSource): ShaderSource
   material?(material: Material, owner: RenderOwner, base: MaterialBinding): MaterialBinding
 }
 
@@ -60,16 +62,25 @@ export type ViewControls = {
   close(): void
   bytes(): number
 }
+export type FigureShaders = { readonly splat: ShaderSource; readonly mesh: ShaderSource }
 export type LookState = {
+  readonly figures?: FigureShaders
   readonly lighting?: Lighting
   splatLod?(): import('../figure-draw/render/shared.ts').SplatLod3D
   sources?: readonly ShaderModule<RenderType<'node'>>[]
-  nodes: LookDefinition['nodes']
+  nodes(
+    owner: RenderOwner,
+    settings: LookSettings,
+    passes: PassSettings,
+    orthographic?: boolean,
+    figures?: FigureShaders,
+  ): readonly RenderNode[]
   secondaryNodes?(
     owner: RenderType<'owner'>,
     current: () => FrameLook3D,
     orthographic: boolean,
     active: boolean,
+    figures?: FigureShaders,
   ): readonly RenderNode[]
   configure?(frame: FrameLook3D): void
   environment?(light: import('../light/field.ts').LightField): void | Promise<void>

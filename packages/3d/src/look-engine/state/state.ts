@@ -1,4 +1,7 @@
 import type { RenderType, ScreenFilter } from '@automataframework/core'
+import { surfaceSettings } from '../surface/grade.ts'
+import { mesh, splat } from '../../shaders/forward/family.ts'
+import { figureStyle } from '../../render-graph/figures.ts'
 import { lightVolumes } from '../../light-volumes/node.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { lampFrame, shadowCount, type LookLamp } from '../../light/lamps.ts'
@@ -21,6 +24,7 @@ type Owner = RenderType<'owner'>
 type Changes = { retro?: Options; physical?: PhysicalLookOptions }
 export type GraphContext = {
   stages: Retro | Physical
+  figures?: LookState['figures']
   appearance: LookSettings
   passes: PassSettings
   scene: BuiltScene | null
@@ -139,14 +143,7 @@ function createState(entry: Open): Runtime {
       void update({ physical: open.physical })
     }
   }
-  function filmSettings({ air, look }: FrameLook3D) {
-    return {
-      sun: physical.sun ?? directedSun(air.sun),
-      textureFilter: look.textureFilter,
-      splatSky: look.splatSky ?? 0,
-      gridLines: look.gridLines ?? 0,
-    }
-  }
+  const filmSun = (frame: FrameLook3D) => physical.sun ?? directedSun(frame.air.sun)
   function configure(frame: FrameLook3D) {
     if (currentFrame !== frame) stagedSceneSun = undefined
     currentFrame = frame
@@ -162,7 +159,7 @@ function createState(entry: Open): Runtime {
       }
       return
     }
-    Object.assign(film, filmSettings(frame))
+    Object.assign(film, surfaceSettings(frame.look), { sun: filmSun(frame) })
     defaultSun = film.sun
     if (stagedSceneSun) film.sun = stagedSceneSun
     film.film = { ...physical.film, ...studio!.filmFromLook(frame) }
@@ -177,24 +174,24 @@ function createState(entry: Open): Runtime {
     appearance: LookSettings,
     passes: PassSettings,
     orthographic = false,
+    figures = { mesh, splat },
     secondary?: () => FrameLook3D,
     selected = true,
   ) {
     const features = lookFeatures(appearance, passes, owner.gpu)
+    figures = figureStyle(figures, appearance)
     const sceneSun = () => (secondary && !secondary().named ? stagedSceneSun : undefined)
     let view = grid
     let effects = film
     if (features.shading === 'physical') {
       if (secondary) {
         effects = Object.create(film, {
-          sun: { get: () => sceneSun() ?? filmSettings(secondary()).sun },
+          sun: { get: () => sceneSun() ?? filmSun(secondary()) },
           film: { get: () => ({ ...physical.film, ...studio!.filmFromLook(secondary()) }) },
         })
         if (!selected)
           Object.assign(effects, {
-            textureFilter: appearance.textureFilter,
-            splatSky: appearance.splatSky ?? 0,
-            gridLines: appearance.gridLines ?? 0,
+            ...surfaceSettings(appearance),
             materials: materialsFor(appearance.textures),
           })
       } else assets ??= studio!.physicalAssets(owner, passes, film, scene)
@@ -214,7 +211,11 @@ function createState(entry: Open): Runtime {
       appearance,
       passes,
       scene: features.shading === 'physical' ? scene : gridScene,
-      retro: view,
+      figures,
+      retro:
+        view && (appearance.outline || figures.mesh !== mesh || figures.splat !== splat)
+          ? Object.assign(Object.create(view), { figures, outline: appearance.outline })
+          : view,
       physical: effects,
       assets: secondary ? undefined : assets,
       orthographic,
@@ -232,6 +233,7 @@ function createState(entry: Open): Runtime {
       timing.begin()
       if (lighting === 'physical' && physical.film) Object.assign((film.film ??= {}), physical.film)
     },
+    figures: { mesh, splat },
     nodes: graph,
     get settings() {
       return grid
@@ -247,9 +249,9 @@ function createState(entry: Open): Runtime {
     get lampFrame() {
       return lamps[lighting]
     },
-    secondaryNodes(owner, current, orthographic, selected) {
+    secondaryNodes(owner, current, orthographic, selected, figures) {
       const { passes, look } = current()
-      return graph(owner, look, passes, orthographic, current, selected)
+      return graph(owner, look, passes, orthographic, figures, current, selected)
     },
     environment: (lightField) =>
       update({ ...(screen && { retro: { lightField } }), ...(studio && { physical: { lightField } }) }),

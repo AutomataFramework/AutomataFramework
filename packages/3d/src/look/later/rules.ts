@@ -23,6 +23,8 @@ export const traceTable: Record<Setting, Row> = {
   lineDistance: allLights,
   gridLines: allLights,
   edges: allLights,
+  outline: allLights,
+  splatFootprint: allLights,
   outlineSeams: allLights,
   bloomKeys: engineOnly,
   vertexSnap: allLights,

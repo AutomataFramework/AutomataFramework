@@ -100,11 +100,13 @@ export function splatVertex(
   transform: Node<'mat4'>,
   normals: Node<'mat3'>,
   source: Rows | { axes: Node<'mat3'>; settings: Row },
-  orthographic: boolean,
-  depthOnly = false,
+  features: readonly string[],
   point?: ReturnType<typeof import('../shared/splat-rows.ts').indexedSplat>,
   movedNormal?: Triple,
 ) {
+  const disk = features.includes('DISK_FOOTPRINT')
+  const depthOnly = features.includes('DEPTH_ONLY')
+  const orthographic = features.includes('ORTHOGRAPHIC')
   const { axes, settings } =
     typeof source === 'function' ? { axes: point?.axes ?? splatAxes(), settings: splatSettings(source) } : source
   const local = varying(attribute<'vec3'>('position', 'vec3').xy)
@@ -128,6 +130,16 @@ export function splatVertex(
       const first = splatSlope(a, middle).toVar(),
         second = splatSlope(b, middle).toVar(),
         third = splatSlope(c, middle).toVar()
+      if (disk) {
+        const pixels = settings.yz.mul(middle.w)
+        const extent = (slope: Pair) => length(slope.div(pixels))
+        const radius = extent(first).max(extent(second)).max(extent(third)).mul(settings.x.abs()).max(1)
+        const offset = pixels.mul(radius.min(middle.w.mul(splatFootprintCap).div(pixels.x.max(pixels.y)))).mul(local)
+        result.assign(middle.add(vec4(offset, 0, 0)))
+        axis.assign(splatNormal(directions, [second, third], normals, movedNormal))
+        filter.assign(vec2(fade, 1))
+        return
+      }
       const radius = typeof source === 'function' ? filteredRadius(second, third, settings).toVar() : settings.x
       const scale = (slope: Pair) => slope.mul(radius)
       const ellipse = splatEllipse(scale(first), scale(second), scale(third), middle.w, settings.yz).toVar()
@@ -138,5 +150,5 @@ export function splatVertex(
     })
     return result
   })()
-  return { local, axis, filter, position }
+  return { local, axis, filter, position, disk }
 }

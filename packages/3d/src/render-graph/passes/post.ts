@@ -23,7 +23,10 @@ export function screenSource(passes?: PassSettings, water?: boolean): [string, s
 
 export function screenPost(
   owner: RenderOwner,
-  settings: Parameters<typeof screenData3D>[0] & { edges: boolean },
+  settings: Parameters<typeof screenData3D>[0] & {
+    edges: boolean
+    outline?: import('../../appearance/types.ts').LookSettings['outline']
+  },
   passes: PassSettings | undefined,
   orthographic: boolean,
   gridLines: number,
@@ -83,6 +86,7 @@ export function screenPost(
           occluded,
           scaled.length ? gridSizes : undefined,
           !!capsules,
+          settings.outline,
         ),
       ),
     )

@@ -18,20 +18,19 @@ export const buildRetroSplat: Pick<ShaderSource, 'features' | 'inputs' | 'build'
     const depthOnly = context.choice.features.includes('DEPTH_ONLY')
     const vertex = figureVertex(context, true, point)
     const { position: centre, vertexPoint, world, projection, normals, data, movedNormal } = vertex
-    const { position, axis, local, filter } = splatVertex(
+    const { position, axis, local, filter, disk } = splatVertex(
       centre,
       projection,
       normals,
       data.draw,
-      context.choice.features.includes('ORTHOGRAPHIC'),
-      depthOnly,
+      context.choice.features,
       point,
       movedNormal,
     )
     const tint = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
     const albedo = context.choice.features.includes('SCREEN_ALBEDO') ? vec3(0).toVar() : undefined
     const colour = Fn(() => {
-      const finish = splatColour(local, tint.a, filter, mask, point?.sorted)
+      const finish = splatColour(local, tint.a, filter, mask, point?.sorted, disk)
       if (depthOnly) return vec4(0)
       const surface = layerOverlays(context, tint.rgb.mul(figureTint(data.draw)))
       albedo?.assign(surface.base)

@@ -65,6 +65,8 @@ export type View = {
   orthographic?: boolean
   deband?: boolean
   edges?: boolean
+  figures?: import('../../look.ts').FigureShaders
+  outline?: import('../../../appearance/types.ts').LookSettings['outline']
   clear?: [number, number, number, number]
   transparent?: Scene
   late?: Scene
@@ -212,8 +214,9 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         bindings[name] = shared[name] ?? inputs[name]!
       }
       const base = sheetBase(source)
-      const reduced = settings.lightFieldCoefficients === 4 && (base === meshShader || base === splatShader)
-      const caster = layer !== undefined && base === splatShader
+      const splat = base === (view.figures?.splat ?? splatShader)
+      const reduced = settings.lightFieldCoefficients === 4 && (base === (view.figures?.mesh ?? meshShader) || splat)
+      const caster = layer !== undefined && splat
       const scratch =
         (reduced || caster) && inputs.draw instanceof Float32Array ? new Float32Array(inputs.draw.length) : undefined
       const occlusion = choice.features.includes('OCCLUSION')

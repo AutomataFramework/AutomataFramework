@@ -23,7 +23,8 @@ import { buildGraph } from '../../render-graph/execution/graph.ts'
 import type { RenderNode, FrameView3D } from '../../render-graph/types.ts'
 import type { FrameTargets, Shot } from '../../draw/list.ts'
 import type { FrameHooks } from './listener.ts'
-import { mostLines, renderLines } from '../../appearance/lines.ts'
+import { figureStyle } from '../../render-graph/figures.ts'
+import { lineClock, mostLines, renderLines } from '../../appearance/lines.ts'
 import { distance3D, type Projection, type QualityLevel } from '@automataframework/core'
 import type { selectLook3D } from '../pipeline-select/select.ts'
 type DrawPlanar = (frame: FrameView3D) => void
@@ -156,6 +157,8 @@ export function graphView(
       activeLook,
       particles,
       settings.edges,
+      settings.outline,
+      settings.splatFootprint,
       [settings.vertexSnap, settings.affineWarp, settings.ditherFades],
       passes,
       grade?.strongDeband ? 'strong' : grade?.deband,
@@ -210,7 +213,16 @@ export function graphView(
     const passesInOrder = [...particleNodes(particles, lighting === 'physical', nodes), ...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
     const early = head.map((node) => ({ ...node, before: [...passesInOrder, ...extra].map((pass) => pass.name) }))
-    graph = buildGraph(owner, [...passesInOrder, ...last], [...early, ...extra], now, materialStencil, effects.warm)
+    const plain = lighting === 'plain' && state?.figures ? figureStyle(state.figures, settings) : undefined
+    graph = buildGraph(
+      owner,
+      [...passesInOrder, ...last],
+      [...early, ...extra],
+      now,
+      materialStencil,
+      effects.warm,
+      plain,
+    )
     material = new NodeMaterial()
     picture = texture(targets.get(output()).texture)
     material.fragmentNode = destination?.target.textures[1]
@@ -230,7 +242,7 @@ export function graphView(
       owner: 'rgba8unorm',
       read,
       drawFaded(objects) {
-        if (lighting === 'plain') (fade ??= fadedObjects(owner)).draw(objects)
+        if (lighting === 'plain') (fade ??= fadedObjects(owner, plain)).draw(objects)
       },
     }
     key = next
@@ -325,8 +337,7 @@ export function graphView(
         if (first) previous = { lines: 0, milliseconds }
         const distance = distance3D(shot.position3D, shot.target3D)
         const lines = renderLines(grid, passes, distance, height, previous, milliseconds)
-        // Carry the unused fraction of a pair across frames faster than 40 Hz.
-        previous = { lines, milliseconds: milliseconds - ((milliseconds - previous.milliseconds) % 25) }
+        previous = lineClock(passes, previous, lines, milliseconds)
         const size = {
           lines,
           width: lines ? Math.max(1, Math.round((lines * width) / height)) : targets.width,

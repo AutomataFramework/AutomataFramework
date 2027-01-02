@@ -16,10 +16,7 @@ export const plainLook: ShaderSource = {
         .round()
       const lit = uvec3(texel.rgb).mul(uint(texel.a)).add(uvec3(127)).div(uvec3(255))
       const colour = vec3(lit).div(255)
-      return vec4(
-        choice.features.includes('EDGES') ? outline(input, colour, choice.features.includes('SEAMS')) : colour,
-        1,
-      )
+      return vec4(choice.features.includes('EDGES') ? outline(input, colour, choice) : colour, 1)
     })(),
   }),
 }

@@ -25,6 +25,25 @@ export type LookFeatures = {
   edges: boolean
 }
 
+export function stagePasses(features: LookFeatures, passes: PassSettings): PassSettings {
+  return {
+    ...passes,
+    post: features.post,
+    hdr: features.encode === 'linear',
+    sky: features.sky,
+    clouds: features.clouds,
+    volumetricFog: features.fog === 'froxel' ? 'froxel' : 'off',
+    sunShadow: features.sunShadow,
+    localShadows: features.localShadows,
+    contactShadows: features.contactShadows,
+    refraction: features.water,
+    ambientOcclusion: features.ambientOcclusion,
+    antiAliasing: features.antiAliasing,
+    bloom: features.post === 'film' && !passes.hdr ? 0 : features.bloom,
+    exposure: features.post === 'film' && !passes.hdr ? 'areas' : passes.exposure,
+  }
+}
+
 /**
  * Resolves rendering features for the current frame.
  * @param look - Appearance settings.

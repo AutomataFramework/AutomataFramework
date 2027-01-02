@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Customize figure shaders, grid steps and outlines
+
+- Use `extendLook` to derive a mesh or splat shader. Set `splatFootprint` to `disk` for circular splats and `outline` to adjust ink colour and depth thresholds.
+- Set `lineDistance.step` to choose the grid increment and `maxRate` to limit changes per 25 ms. Zero switches immediately.
+
+<!-- Public API: 445c0695234c17e7a805115550299ed30823cfaabe31041b33a5b1dec245ccc3 -->
+
 ### Per-view upscaling
 
 - Set `upscale` to `spatial` at any tier or `temporal` on High and Ultra. The new `UpscaleMode` type covers both choices and the default `off`. Temporal history resets on resize.

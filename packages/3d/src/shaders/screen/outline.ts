@@ -9,9 +9,16 @@ import type { Pair, Triple } from '../shared/records.ts'
 import { depthNormal, activeGrid, gridInput } from './occlusion.ts'
 
 const { share, length, creaseDegrees, seamStrength, inkColour } = defaults.outline
-const channel = (start: number) => Number.parseInt(inkColour.slice(start, start + 2), 16) / 255
-
-export function outline(input: Parameters<typeof viewFilm>[0], colour: Triple, seams: boolean, grid?: Pair) {
+export function outline(
+  input: Parameters<typeof viewFilm>[0],
+  colour: Triple,
+  choice: ShaderContext['choice'],
+  grid?: Pair,
+) {
+  const seams = choice.features.includes('SEAMS')
+  const { ink: rgb, depthShare = share, depthFloor = length } = choice.parameters
+  const packed = Number(rgb ?? Number.parseInt(inkColour.slice(1), 16))
+  const channel = (shift: number) => ((packed >> shift) & 255) / 255
   const film = viewFilm(input)
   const owners = imageAt(input, 'owners'),
     depth = imageAt(input, 'depth')
@@ -31,7 +38,7 @@ export function outline(input: Parameters<typeof viewFilm>[0], colour: Triple, s
     return room.x.min(room.y)
   }
   const here = sample(pixel)
-  const limit = here.distance.mul(share).max(length)
+  const limit = here.distance.mul(Number(depthShare)).max(Number(depthFloor))
   const ink = float(0).toVar()
   Loop(4, ({ i }) => {
     const axis = i.lessThan(2).select(vec2(1, 0), vec2(0, 1))
@@ -58,7 +65,7 @@ export function outline(input: Parameters<typeof viewFilm>[0], colour: Triple, s
       ink.assign(ink.max(seam.select(seamStrength, 0)))
     }
   })
-  return mix(colour, vec3(channel(1), channel(3), channel(5)), ink)
+  return mix(colour, vec3(channel(16), channel(8), channel(0)), ink)
 }
 
 export const edgeInputs = [
@@ -133,7 +140,7 @@ function finish(context: ShaderContext, features: readonly string[]) {
         const factor = here.lessThan(1).select(mix(1, red, 0.6), 1)
         colour = colour.mul(factor)
       }
-      if (features.includes('EDGES')) colour = outline(input, colour, features.includes('SEAMS'), grid?.depth)
+      if (features.includes('EDGES')) colour = outline(input, colour, { ...context.choice, features }, grid?.depth)
       return vec4(colour, original.a)
     })(),
   }

@@ -547,6 +547,7 @@
     "isFigureBatch",
     "jointLimit",
     "jointWorld",
+    "lightPortal",
     "lightSchema",
     "lightVolume",
     "loadFigures",

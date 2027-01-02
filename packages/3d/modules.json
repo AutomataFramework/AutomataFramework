@@ -172,6 +172,7 @@
   "look-engine/surface",
   "physical/materials",
   "physical/lights",
+  "physical/lights/area",
   "physical/figures",
   "physical/surface",
   "look-engine/baked-light",

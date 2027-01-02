@@ -12,7 +12,7 @@ const mask = z
   .refine((lines) => lines.every((line) => line.length === lines[0]!.length), 'Cookie rows must have equal widths.')
 
 /** Validates scene lights, including optional grayscale pictures on spots. */
-export const lightSchema = z.discriminatedUnion('type', [
+export const lightSchema = z.union([
   point,
   spot.extend({
     profile: field(row.optional(), { label: 'Strength from axis to outer angle', unit: 'share' }),
@@ -20,6 +20,7 @@ export const lightSchema = z.discriminatedUnion('type', [
   }),
   area,
   sunlight,
+  area.omit({ size: true }).extend(area.shape.size.shape),
 ])
 
 type LightValue<Value> = Value extends object

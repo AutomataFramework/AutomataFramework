@@ -18,6 +18,29 @@ const webgl2: GpuInfo = {
   features: new Set(),
 }
 
+test('rectangle lights default off, respect tier caps and need nine spare texture units', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    const areaLights = { low: 0, medium: 0, high: 2, ultra: 8 }[tier]
+    expect(schema.parse({}).areaLights).toBe(0)
+    expect(qualityPresets[tier].areaLights).toBe(0)
+    expect(schema.safeParse({ areaLights }).success).toBe(true)
+    expect(schema.safeParse({ areaLights: areaLights + 1 }).success).toBe(false)
+  }
+  const plain = passNotes3D({ ...modern, lighting: 'plain' }, { ...qualityPresets.high, areaLights: 2 })
+  expect(plain.unread).toContain('areaLights')
+  expect(plain.omitted.areaLights?.node).toBe('areaLights')
+  for (const gpu of [webgpu, webgl2]) {
+    const fit = (spareTextureUnits: number) => {
+      const limits = { ...gpu.limits, spareTextureUnits }
+      return createLook(modern).fit({ ...gpu, limits }, { ...qualityPresets.high, areaLights: 2 })
+    }
+    expect(fit(9).passes.areaLights).toBe(2)
+    expect(fit(8).passes.areaLights).toBe(0)
+    expect(fit(8).lowered).toContainEqual(expect.objectContaining({ pass: 'areaLights', from: 2, to: 0 }))
+  }
+})
+
 test('spot pictures need Medium and more than eight spare texture units', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
     const schema = passes.unwrap().shape[tier]
@@ -115,6 +138,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'volumetricFog',
     'clouds',
     'lightCookies',
+    'areaLights',
     'globalLight',
     'gpuParticles',
     'reflections',
@@ -158,6 +182,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'detailLevels',
     'gpuCulling',
     'lightCookies',
+    'areaLights',
     'gpuParticles',
     'grassBlades',
     'lightmapFilter',

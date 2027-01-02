@@ -1,5 +1,6 @@
 import { dot, normalize3D, length3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { z } from 'zod'
+import { throughWindows, type Window3D } from './portals/portals.ts'
 import type { transmission } from './tint/tint.ts'
 import type { Occlusion } from './occlusion.ts'
 
@@ -37,15 +38,13 @@ export const settings = z.object({
 })
 /** Configures sampling for a lighting bake. */
 export type LightOptions = z.input<typeof settings>
-type Settings = z.output<typeof settings> & { transmit?: ReturnType<typeof transmission> | undefined }
-
-function vector3D(): Vector3D {
-  return { x: 0, y: 0, z: 0 }
+type Settings = z.output<typeof settings> & {
+  transmit?: ReturnType<typeof transmission> | undefined
+  portals?: readonly Window3D[] | undefined
 }
 
-function next(value: number) {
-  return (Math.imul(value, 1664525) + 1013904223) | 0
-}
+const vector3D = (): Vector3D => ({ x: 0, y: 0, z: 0 })
+const next = (value: number) => (Math.imul(value, 1664525) + 1013904223) | 0
 
 export function probeTracer(cast: Occlusion, options: Settings, key: Settings['sunKeys'][number], surface?: Vector3D) {
   const result = new Float64Array(surface ? 3 : 27)
@@ -178,7 +177,7 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
     green = 0.6 * (g + green)
     blue = 0.6 * (b + blue)
   }
-  // The caller consumes the result before tracing another texel.
+  const windows = options.portals?.length && throughWindows(options.portals, options.samples, surface)
   return (position3D: Vector3D, index: number, directSun?: Float64Array) => {
     // Flipping the sign bit commutes with the odd LCG multiplier. Signed
     // coordinates then give the same [-1, 1) samples without unsigned conversion.
@@ -187,12 +186,13 @@ export function probeTracer(cast: Occlusion, options: Settings, key: Settings['s
     direct(position3D, undefined, directSun)
     for (let sample = 0; sample < options.samples; sample++) {
       random(primary, surface)
+      const weight = windows ? windows(position3D, primary, sample, seed) : 1
       gather(position3D, primary, 2)
       if (surface) {
-        result[0]! += red / options.samples
-        result[1]! += green / options.samples
-        result[2]! += blue / options.samples
-      } else project(primary, red, green, blue, (4 * Math.PI) / options.samples)
+        result[0]! += (red * weight) / options.samples
+        result[1]! += (green * weight) / options.samples
+        result[2]! += (blue * weight) / options.samples
+      } else project(primary, red, green, blue, (4 * Math.PI * weight) / options.samples)
     }
     return result
   }

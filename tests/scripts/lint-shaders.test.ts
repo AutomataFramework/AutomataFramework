@@ -56,6 +56,12 @@ for (const [mistake, code, rule, advice] of [
     'single names',
   ],
   [
+    'rectangle tables outside the area light bindings',
+    "import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js'\nexport { RectAreaLightTexturesLib }\n",
+    'named-imports',
+    'single names',
+  ],
+  [
     'a candidate outside the graph',
     "import { bloom } from 'three/addons/tsl/display/BloomNode.js'\nexport { bloom }\n",
     'named-imports',

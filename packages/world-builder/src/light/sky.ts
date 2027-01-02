@@ -1,3 +1,4 @@
+import { windowSky, type Window3D } from './portals/portals.ts'
 import { add3D, normalize3D, type Vector3D } from '@automataframework/core'
 import type { BuiltScene } from '@automataframework/3d/scene'
 import { along, vertex3D, type Occlusion } from './occlusion.ts'
@@ -18,7 +19,7 @@ for (const y of [0.25, 0.75]) {
  * @param cast - Ray occlusion test.
  * @param position3D - Sample position.
  */
-export function skyAt(cast: Occlusion, position3D: Vector3D) {
+function openSky(cast: Occlusion, position3D: Vector3D) {
   const sum = { x: 0, y: 0, z: 0 }
   let count = 0
   for (const ray of rays)
@@ -26,6 +27,10 @@ export function skyAt(cast: Occlusion, position3D: Vector3D) {
       add3D(sum, ray, sum)
       count++
     }
+  return { sum, count }
+}
+export function skyAt(cast: Occlusion, position3D: Vector3D, portals?: readonly Window3D[]) {
+  const { sum, count } = portals?.length ? windowSky(portals, position3D, rays, cast) : openSky(cast, position3D)
   const { x, y, z } = count ? normalize3D(sum) : { x: 0, y: 1, z: 0 }
   const scale = 127 / (Math.abs(x) + y + Math.abs(z))
   const bent = z >= 0 ? [x * scale, y * scale] : [Math.sign(x || 1) * (127 - y * scale), 127 - Math.abs(x) * scale]
@@ -50,7 +55,7 @@ function cornerLight(cast: Occlusion, point: Vector3D, normal: Vector3D) {
   }
   return 1 - 0.03 * (1 - gap / 0.18) ** 2
 }
-export function bakeSky(scene: BuiltScene, cast: Occlusion) {
+export function bakeSky(scene: BuiltScene, cast: Occlusion, portals?: readonly Window3D[]) {
   const vertices = scene.meshes.reduce((sum, mesh) => sum + mesh.positions.length / 3, 0)
   const sky = new Uint8Array(vertices),
     bentNormals = new Int8Array(vertices * 2)
@@ -68,7 +73,7 @@ export function bakeSky(scene: BuiltScene, cast: Occlusion) {
       }
       const normal = vertex3D(normals, index),
         origin = along(point, normal, 1e-5)
-      const sample = skyAt(cast, origin)
+      const sample = skyAt(cast, origin, portals)
       sky[offset] = Math.round(sample.sky * cornerLight(cast, origin, normal))
       bentNormals.set(sample.bentNormals, offset++ * 2)
     }

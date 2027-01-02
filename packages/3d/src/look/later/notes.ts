@@ -6,6 +6,7 @@ const passNotes = {
   gpuCulling: engineOnly,
   detailLevels: engineOnly,
   lightCookies: engineOnly,
+  areaLights: engineOnly,
   gpuParticles: engineOnly,
   grassBlades: engineOnly,
   post: allLights,

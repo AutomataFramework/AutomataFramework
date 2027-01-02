@@ -31,6 +31,7 @@ test('only plain leaves light cookies, global light, culling, particles and gras
   for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
     const settings = {
       lightCookies: true,
+      areaLights: 2,
       globalLight: 'probes' as const,
       gpuCulling: true,
       gpuParticles: 4096,

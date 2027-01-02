@@ -1,4 +1,4 @@
-import { sceneStrokes } from '../light/paint/scene.ts'
+import { sceneLighting } from '../light/paint/scene.ts'
 import { validatePlacements } from '../asset-place/place.ts'
 import { failure } from './failure.ts'
 import { existsSync, lstatSync, readFileSync } from 'node:fs'
@@ -48,8 +48,8 @@ export const environmentLight = {
         const coarse =
           existsSync(join(folder, 'manifest.json')) && JSON.parse(read('manifest.json').toString()).profile === 'coarse'
         const materials = world.bake?.tintedShadows ? readMaterials(root) : {}
-        const paintedLight = sceneStrokes(io.cwd, name)
-        const geometry = { materials, paintedLight, world, shell, assets, ...(anatomy && { anatomy }) }
+        const lighting = sceneLighting(io.cwd, name)
+        const geometry = { materials, ...lighting, world, shell, assets, ...(anatomy && { anatomy }) }
         const profile = coarse ? coarseBakeProfile : undefined
         // oxlint-disable-next-line no-await-in-loop -- release each plan's atlases before tracing the next.
         const bytes = keep ? await keepBake(geometry, profile, join(folder, 'bake')) : bakeLight(geometry, profile)

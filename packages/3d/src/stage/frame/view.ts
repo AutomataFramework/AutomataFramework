@@ -259,6 +259,8 @@ export function graphView(
       const look = { ...selection.look3D(), lighting: activeLighting() }
       const defaults = qualityPresets[level]
       const { unread, omitted } = passNotes3D(look, selection.passes(), defaults, takingPhoto, droppedPasses)
+      const area = selection.state()?.lampFrame?.lowered.find(({ pass }) => pass === 'areaLights')
+      if (area) omitted.areaLights = { node: 'areaLights', reason: area.reason }
       const rows = [...traces]
       rows[0] = {
         ...rows[0]!,

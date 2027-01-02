@@ -10,6 +10,8 @@ export type LaterPasses = {
   gpuCulling: boolean
   /** Project spot masks and angular profiles for the first sixteen pictured lamps. */
   lightCookies: boolean
+  /** Maximum number of rectangular emitters per view. */
+  areaLights: number
   gpuParticles: number
   /** Maximum number of decorative plants across all sectors. */
   grassBlades: number
@@ -45,6 +47,7 @@ export const laterDefaults: LaterPasses = {
   detailLevels: false,
   gpuCulling: false,
   lightCookies: false,
+  areaLights: 0,
   gpuParticles: 0,
   grassBlades: 0,
   post: 'film',
@@ -64,6 +67,7 @@ export const laterDefaults: LaterPasses = {
   globalLight: 'baked',
   reflections: 'off',
 }
+const areaLimits = { low: 0, medium: 0, high: 2, ultra: 8 }
 const capsuleLimits = { low: 0, medium: 8, high: 16, ultra: 32 }
 const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
@@ -96,6 +100,7 @@ export function laterFields(tier: QualityLevel) {
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Indirect mesh culling',
     }),
+    areaLights: field(z.int().min(0).max(areaLimits[tier]).default(0), { label: 'Area lights', unit: 'count' }),
     lightCookies: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Spot profiles and cookies',
     }),
@@ -149,13 +154,15 @@ export const floatTargets: Capability = (gpu) =>
 export const supportsScreenLight: Capability = (gpu) =>
   gpu.api === 'webgpu' && gpu.features.has('rg11b10ufloat-renderable')
 export const canCull: Capability = (gpu) => gpu.api === 'webgpu' && gpu.features.has('indirect-first-instance')
+const spareUnits: Capability = ({ limits }) =>
+  !('spareTextureUnits' in limits) || (typeof limits.spareTextureUnits === 'number' && limits.spareTextureUnits > 8)
 const supported: Record<keyof LaterPasses, Capability> = {
   grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
   gpuCulling: canCull,
   // Both backends can sample the atlas unless the host reports a tighter per-pass budget.
-  lightCookies: ({ limits }) =>
-    !('spareTextureUnits' in limits) || (typeof limits.spareTextureUnits === 'number' && limits.spareTextureUnits > 8),
+  lightCookies: spareUnits,
+  areaLights: spareUnits,
   gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,

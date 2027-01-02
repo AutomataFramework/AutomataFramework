@@ -41,6 +41,7 @@ async function start() {
   const comparing = query.get('station') === 'one-engine'
   const vertexLight = query.get('lighting') ?? query.get('vertexLight')
   const painted = vertexLight === 'painted' || vertexLight === 'both'
+  const rectangles = query.get('areaLights')
   const masks = query.get('lightCookies')
   const spots = masks === 'on' || masks === 'off'
   const showcase = spots || painted || vertexLight === 'lamps' || vertexLight === 'off'
@@ -140,6 +141,7 @@ async function start() {
     const volumes = query.get('volumes') === '1'
     const culling = query.get('gpuCulling') === '1'
     if (
+      rectangles ||
       spots ||
       recipe ||
       seams ||
@@ -156,6 +158,9 @@ async function start() {
         if (shadows === 'static') level.staticSunShadow = true
         if (shadows === 'soft' && (tier === 'high' || tier === 'ultra')) level.softShadows = true
         if (shadows === 'capsule' && tier !== 'low') level.capsuleShadows = 8
+        if (tier === 'high' || tier === 'ultra') {
+          if (rectangles) level.areaLights = rectangles === 'on' ? 1 : 0
+        }
         if (tier !== 'low' && spots) level.lightCookies = masks === 'on'
         if (tier !== 'low' && culling) level.gpuCulling = true
         if ((tier === 'high' || tier === 'ultra') && (globalLight === 'probes' || globalLight === 'screen'))
@@ -231,6 +236,22 @@ async function start() {
       versions: [],
       start(_, simulation) {
         if (!recipe && background === undefined) Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
+        if (background === undefined && rectangles)
+          studio.changeObject3D(simulation, 'mist-box', {
+            components: {
+              light3D: {
+                type: 'area',
+                id: 'panel',
+                width: 3,
+                height: 0.6,
+                colour: '#ffd09a',
+                lumens: 6000,
+                range: 8,
+                position3D: at(0, 1, 0),
+                direction3D: at(0, -1, -0.5),
+              },
+            },
+          })
         if (background === undefined && query.get('lightVolumes') === '1') {
           for (const [id, shape] of [
             ['mist-box', 'beam'],

@@ -2,7 +2,7 @@ import { bakeDigest } from '@automataframework/3d/bake'
 import { fracture } from '@automataframework/3d/scene'
 import type { Vector3D } from '@automataframework/core'
 import { projectScene } from '../asset-scene/scene.ts'
-import { sceneStrokes } from '../light/paint/scene.ts'
+import { sceneLighting } from '../light/paint/scene.ts'
 import { sceneTriangles } from '../asset-place/convex.ts'
 import type { preparePlacements } from '../asset-place/place.ts'
 import { fracture3D } from './cells.ts'
@@ -37,7 +37,7 @@ export function fractureRecords(cwd: string, plan: string, placed: ReturnType<ty
   for (const { id, components } of placed.assets)
     if (components?.fracture3D) add(id, components.fracture3D, placed.pieces.get(id)!)
   if (source) {
-    const { pieces, sources } = source.breakableObjects()
+    const { pieces, sources } = source.objectsWith('fracture3D')
     for (const { path, bytes } of sources) placed.sources.push({ path, sha256: bakeDigest(bytes) })
     for (const item of pieces) {
       const finish = item.components?.material3D as { material?: string } | undefined
@@ -49,5 +49,5 @@ export function fractureRecords(cwd: string, plan: string, placed: ReturnType<ty
       )
     }
   }
-  return { records, paintedLight: source && sceneStrokes(cwd, plan, source) }
+  return { records, ...sceneLighting(cwd, plan, source) }
 }

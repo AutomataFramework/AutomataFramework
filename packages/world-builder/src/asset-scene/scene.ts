@@ -26,7 +26,7 @@ export function projectScene(cwd: string, plan: string) {
   const file = read(entry?.path)
   if (!file) return
   const scene: Scene3D = JSON.parse(file.bytes.toString())
-  function breakableObjects() {
+  function objectsWith(component: 'fracture3D' | 'lightPortal3D') {
     const sources = [file!]
     const prefabs = new Map<string, Prefab>()
     const groups = new Set([scene.objects ?? [], ...Object.values(scene.prefabs ?? {}).map((group) => group.objects)])
@@ -34,8 +34,8 @@ export function projectScene(cwd: string, plan: string) {
     for (const objects of groups)
       for (const item of objects) {
         if (
-          item.components?.fracture3D !== undefined ||
-          Object.values(item.overrides ?? {}).some((change) => change.components?.fracture3D !== undefined)
+          item.components?.[component] !== undefined ||
+          Object.values(item.overrides ?? {}).some((change) => change.components?.[component] !== undefined)
         )
           enabled = true
         if (!item.prefab || prefabs.has(item.prefab) || Object.hasOwn(scene.prefabs ?? {}, item.prefab)) continue
@@ -48,10 +48,10 @@ export function projectScene(cwd: string, plan: string) {
       }
     const pieces = enabled
       ? resolveScene(scene, undefined, Object.fromEntries(prefabs)).objects.filter(
-          (item) => item.components?.fracture3D !== undefined,
+          (item) => item.components?.[component] !== undefined,
         )
       : []
     return { pieces, sources: pieces.length ? sources : [] }
   }
-  return { scene, breakableObjects, assets: data.assets as { id: string; path: string }[] | undefined }
+  return { scene, objectsWith, assets: data.assets as { id: string; path: string }[] | undefined }
 }

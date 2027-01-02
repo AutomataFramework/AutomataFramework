@@ -36,8 +36,11 @@ const namedImports = {
         file.endsWith('packages/3d/src/global-light/screen/bounce.ts') &&
         /^three\/addons\/tsl\/display\/(SSGI|Denoise)Node\.js$/.test(String(entry))
       const lighting =
-        file.endsWith('packages/3d/src/render-graph/stages/lighting/clustered.ts') &&
-        entry === 'three/addons/lighting/ClusteredLighting.js'
+        (file.endsWith('packages/3d/src/render-graph/stages/lighting/clustered.ts') &&
+          entry === 'three/addons/lighting/ClusteredLighting.js') ||
+        (file.endsWith('packages/3d/src/physical/lights/area/bindings.ts') &&
+          entry === 'three/addons/lights/RectAreaLightTexturesLib.js' &&
+          node.specifiers?.every(({ imported }) => imported?.name === 'RectAreaLightTexturesLib'))
       if (!named || (entry !== 'three/webgpu' && entry !== 'three/tsl' && !lens && !effect && !indirect && !lighting))
         context.report({ node, message })
     }

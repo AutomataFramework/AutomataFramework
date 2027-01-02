@@ -1,4 +1,4 @@
-import { spotPictures } from '../../light/spots/pictures.ts'
+import { lampBindings } from '../../physical/lights/area/bindings.ts'
 import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
@@ -104,11 +104,11 @@ export function physicalStages(
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
   let imageLight: ReturnType<typeof environment>
-  const spots = spotPictures(owner, passes, true)
+  const lamps = lampBindings(owner, passes, settings)
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades)
     const { inputs, features } = surface
-    if (features) spots.bind(surface.source.features, features, inputs)
+    if (features) lamps.bind(surface.source.features, features, inputs)
     if (command.shader === forward.scene) volume?.bind(features!, inputs)
     if (imageLight && surface.source.features.includes('IBL')) {
       features?.push(...imageLight.features)
@@ -170,7 +170,7 @@ export function physicalStages(
   const accumulated =
     passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes.find((node) => !node.when)!
-  first.droppedLampPictures = spots.dropped
+  first.droppedLampPictures = lamps.dropped
   const refresh = first.update
   const close = first.destroy
   first.update = (frame) => {
@@ -182,7 +182,7 @@ export function physicalStages(
     film.set(values)
     const look = current?.()
     const next = environment(look?.air.environment)
-    if (spots.update(settings.points) || next !== imageLight) {
+    if (lamps.update() || next !== imageLight) {
       imageLight = next
       built.length = 0
     }
@@ -309,7 +309,7 @@ export function physicalStages(
     currentSurfaces?.clear()
     cards.destroy()
     pool.destroy()
-    spots.destroy()
+    lamps.destroy()
     close?.()
     destroy()
     if (!assets) cache.destroy()

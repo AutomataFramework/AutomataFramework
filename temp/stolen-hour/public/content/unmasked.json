@@ -1,0 +1,114 @@
+{
+  "format": 3,
+  "id": "unmasked",
+  "uid": "uid://0oqt7mug0970j",
+  "kind": "sequence",
+  "skippable": true,
+  "paths": "streets",
+  "steps": [
+    {
+      "id": "gather",
+      "type": "run",
+      "then": [
+        {
+          "id": "places",
+          "type": "custom",
+          "name": "case.gather",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "sent",
+      "type": "say",
+      "words": "sceneSent",
+      "ticks": 150
+    },
+    {
+      "id": "come",
+      "type": "move",
+      "who": "marla",
+      "to": "accused"
+    },
+    {
+      "id": "heard-out",
+      "type": "block",
+      "skippable": false,
+      "steps": [
+        {
+          "id": "talk",
+          "type": "say",
+          "talk": "town",
+          "card": "confession"
+        }
+      ]
+    },
+    {
+      "id": "climb",
+      "type": "parallel",
+      "lanes": [
+        {
+          "id": "marla",
+          "steps": [
+            {
+              "id": "walk",
+              "type": "move",
+              "who": "marla",
+              "to": "tower"
+            }
+          ]
+        },
+        {
+          "id": "camera",
+          "steps": [
+            {
+              "id": "up",
+              "type": "camera2D",
+              "shot": {
+                "blendTicks": 120,
+                "ease": "smooth",
+                "shot": {
+                  "position2D": {
+                    "x": 256,
+                    "y": 110
+                  },
+                  "zoom": 1.35
+                }
+              },
+              "ticks": 120
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hush",
+      "type": "wait",
+      "ticks": 50
+    },
+    {
+      "id": "ring",
+      "type": "run",
+      "then": [
+        {
+          "id": "chime",
+          "type": "custom",
+          "name": "case.ring",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "strikes",
+      "type": "say",
+      "words": "sceneStrikes",
+      "ticks": 200
+    },
+    {
+      "id": "lamps",
+      "type": "say",
+      "words": "sceneLamps",
+      "ticks": 220
+    }
+  ]
+}

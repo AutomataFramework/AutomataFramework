@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "voice-soft",
+  "uid": "uid://4dk7i37jnrleg",
+  "kind": "sound",
+  "voice": {
+    "wave": "sine",
+    "hertz": {
+      "from": 300,
+      "to": 270
+    },
+    "seconds": {
+      "attack": 0.008,
+      "hold": 0.03,
+      "release": 0.06
+    }
+  },
+  "gain": 0.5,
+  "pitchSpread": 0.12,
+  "bus": "voice"
+}

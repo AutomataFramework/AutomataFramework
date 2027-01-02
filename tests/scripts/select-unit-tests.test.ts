@@ -516,7 +516,9 @@ describe('slow suites start first on parallel workers', () => {
     expect(discovered).toContain(preview)
     expect(discovered).toContain('./packages/core/tests/features/rollback/session.test.ts')
     expect(discovered.some((file) => file.endsWith('.spec.ts') || file.includes('/node_modules/'))).toBe(false)
-    expect(discovered.toSorted()).toEqual(files.map((file) => './' + file))
+    // Games in temp/ belong to no package, so only the full run takes them.
+    const temporary = [...new Bun.Glob('temp/*/tests/**/*.test.ts').scanSync('.')]
+    expect(discovered.toSorted()).toEqual([...files, ...temporary].map((file) => './' + file).toSorted())
   })
 })
 

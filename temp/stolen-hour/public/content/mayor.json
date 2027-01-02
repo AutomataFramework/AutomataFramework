@@ -1,0 +1,56 @@
+{
+  "format": 2,
+  "id": "mayor",
+  "uid": "uid://2ancml9pkht3k",
+  "kind": "brain",
+  "near": {
+    "steps": 4,
+    "stepSize": 16
+  },
+  "dayTicks": 64800,
+  "schedule": [
+    {
+      "id": "entry-1",
+      "from": 0,
+      "want": "pace"
+    }
+  ],
+  "wants": [
+    {
+      "id": "pace",
+      "score": 0,
+      "tree": {
+        "id": "root-1",
+        "type": "sequence",
+        "children": [
+          {
+            "id": "action-1",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "square"
+            }
+          },
+          {
+            "id": "wait-2",
+            "type": "wait",
+            "ticks": 300
+          },
+          {
+            "id": "action-3",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "square-south"
+            }
+          },
+          {
+            "id": "wait-4",
+            "type": "wait",
+            "ticks": 300
+          }
+        ]
+      }
+    }
+  ]
+}

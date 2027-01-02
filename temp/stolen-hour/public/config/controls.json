@@ -1,0 +1,94 @@
+{
+  "format": 2,
+  "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "move",
+      "label": "move",
+      "kind": "stick",
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:left",
+        "dpad"
+      ],
+      "mouse": [
+        "scroll"
+      ]
+    },
+    {
+      "id": "walk",
+      "label": "walk",
+      "kind": "stick",
+      "keys": [
+        "KeyA",
+        "KeyD",
+        "KeyW",
+        "KeyS"
+      ],
+      "pad": [],
+      "touch": false
+    },
+    {
+      "id": "use",
+      "label": "use",
+      "kind": "button",
+      "keys": [
+        "KeyE",
+        "Space",
+        "Enter"
+      ],
+      "pad": [
+        "button:0"
+      ],
+      "mouse": [
+        "click:left"
+      ],
+      "touch": false
+    },
+    {
+      "id": "next",
+      "label": "next",
+      "kind": "button",
+      "keys": [
+        "KeyF"
+      ],
+      "pad": [
+        "button:3"
+      ],
+      "touch": false
+    },
+    {
+      "id": "wheel",
+      "label": "quickItems",
+      "kind": "button",
+      "keys": [
+        "KeyQ"
+      ],
+      "pad": [
+        "button:4"
+      ],
+      "touch": false
+    },
+    {
+      "id": "select",
+      "label": "casebook",
+      "kind": "button",
+      "keys": [
+        "KeyI"
+      ],
+      "pad": [
+        "button:8"
+      ],
+      "touch": false
+    }
+  ],
+  "players": [],
+  "touchStick": "floating"
+}

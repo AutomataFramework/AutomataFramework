@@ -1,0 +1,45 @@
+{
+  "format": 2,
+  "id": "cart",
+  "uid": "uid://fo41v8vvf0jlo",
+  "kind": "shop",
+  "name": "shopCart",
+  "items": "satchel",
+  "money": "coins",
+  "sells": [
+    {
+      "id": "sale-1",
+      "item": "lens",
+      "price": 5,
+      "stock": 1
+    },
+    {
+      "id": "sale-2",
+      "item": "lantern",
+      "price": 5,
+      "stock": 1
+    },
+    {
+      "id": "sale-3",
+      "item": "bun",
+      "price": 2
+    }
+  ],
+  "buys": [
+    {
+      "id": "purchase-1",
+      "item": "hook",
+      "price": 3
+    },
+    {
+      "id": "purchase-2",
+      "item": "bottle",
+      "price": 2
+    },
+    {
+      "id": "purchase-3",
+      "item": "bun",
+      "price": 1
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "stolen-hour",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node make-assets.ts",
+    "dev": "node make-assets.ts && vite",
+    "build": "node make-assets.ts && vite build",
+    "check": "node make-assets.ts && automata check",
+    "map": "node make-map.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun ../../scripts/test.ts ./temp/stolen-hour/tests"
+  },
+  "dependencies": {
+    "@automataframework/2d": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "@automataframework/extensions": "workspace:*",
+    "@automataframework/shell": "workspace:*"
+  },
+  "devDependencies": {
+    "@automataframework/tools": "workspace:*",
+    "vite": "8.4.0"
+  }
+}

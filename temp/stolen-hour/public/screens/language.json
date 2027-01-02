@@ -1,0 +1,16 @@
+{
+  "format": 2,
+  "id": "language",
+  "uid": "uid://dae2onrupssb8",
+  "kind": "screen",
+  "title": "language",
+  "above": "settings",
+  "back": true,
+  "items": [
+    {
+      "type": "list",
+      "id": "languages",
+      "from": "languages"
+    }
+  ]
+}

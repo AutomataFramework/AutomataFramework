@@ -16,6 +16,11 @@
       "project": ["*.ts"],
       "ignoreDependencies": ["@automataframework/shell", "vite"]
     },
+    "temp/stolen-hour": {
+      "entry": ["src/main.ts", "tests/**/*.test.ts"],
+      "project": ["src/**/*.ts", "art/**/*.ts", "tests/**/*.ts"],
+      "vite": false
+    },
     "packages/*": {
       "entry": ["src/index.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]

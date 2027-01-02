@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "market",
+  "uid": "uid://98tfedkgrn3um",
+  "kind": "places",
+  "doors": [
+    {
+      "id": "east",
+      "position2D": {
+        "x": 504,
+        "y": 256
+      },
+      "to": "docks",
+      "arrive": "west"
+    },
+    {
+      "id": "steps",
+      "position2D": {
+        "x": 256,
+        "y": 200
+      },
+      "to": "market",
+      "arrive": "steps"
+    }
+  ],
+  "checkpoints": [],
+  "signs": []
+}

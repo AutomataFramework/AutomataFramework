@@ -423,6 +423,28 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
 
+  temp/stolen-hour:
+    dependencies:
+      '@automataframework/2d':
+        specifier: workspace:*
+        version: link:../../packages/2d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@automataframework/extensions':
+        specifier: workspace:*
+        version: link:../../packages/extensions
+      '@automataframework/shell':
+        specifier: workspace:*
+        version: link:../../packages/shell
+    devDependencies:
+      '@automataframework/tools':
+        specifier: workspace:*
+        version: link:../../packages/tools
+      vite:
+        specifier: 8.4.0
+        version: 8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)
+
 packages:
 
   '@better-auth/utils@0.5.3':

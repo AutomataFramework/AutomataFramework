@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "voice-low",
+  "uid": "uid://dqef9uam6haoa",
+  "kind": "sound",
+  "voice": {
+    "wave": "triangle",
+    "hertz": {
+      "from": 165,
+      "to": 140
+    },
+    "seconds": {
+      "attack": 0.008,
+      "hold": 0.03,
+      "release": 0.06
+    }
+  },
+  "gain": 0.5,
+  "pitchSpread": 0.12,
+  "bus": "voice"
+}

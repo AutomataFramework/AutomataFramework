@@ -1,0 +1,89 @@
+{
+  "format": 2,
+  "id": "bram",
+  "uid": "uid://eiiuqh1aamm6a",
+  "kind": "brain",
+  "near": {
+    "steps": 4,
+    "stepSize": 16
+  },
+  "dayTicks": 64800,
+  "schedule": [
+    {
+      "id": "entry-1",
+      "from": 0,
+      "want": "load"
+    },
+    {
+      "id": "entry-2",
+      "from": 4,
+      "want": "drink"
+    },
+    {
+      "id": "entry-3",
+      "from": 7,
+      "want": "load"
+    }
+  ],
+  "wants": [
+    {
+      "id": "load",
+      "score": 0,
+      "tree": {
+        "id": "root-1",
+        "type": "sequence",
+        "children": [
+          {
+            "id": "action-1",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "pier"
+            }
+          },
+          {
+            "id": "wait-2",
+            "type": "wait",
+            "ticks": 420
+          },
+          {
+            "id": "action-3",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "quay"
+            }
+          },
+          {
+            "id": "wait-4",
+            "type": "wait",
+            "ticks": 240
+          }
+        ]
+      }
+    },
+    {
+      "id": "drink",
+      "score": 0,
+      "tree": {
+        "id": "root-1",
+        "type": "sequence",
+        "children": [
+          {
+            "id": "action-1",
+            "type": "action",
+            "name": "walk-to",
+            "params": {
+              "place": "drink"
+            }
+          },
+          {
+            "id": "wait-2",
+            "type": "wait",
+            "ticks": 600
+          }
+        ]
+      }
+    }
+  ]
+}

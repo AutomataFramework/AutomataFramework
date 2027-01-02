@@ -1,0 +1,28 @@
+{
+  "format": 2,
+  "id": "save",
+  "uid": "uid://9hgvo7h6shn87",
+  "kind": "screen",
+  "title": "saveYourGame",
+  "back": true,
+  "items": [
+    {
+      "type": "list",
+      "id": "slots",
+      "from": "saves",
+      "details": [
+        {
+          "id": "hour",
+          "label": "hour",
+          "shows": "game.clock"
+        },
+        {
+          "id": "found",
+          "label": "clues",
+          "shows": "game.clues"
+        }
+      ],
+      "does": "save"
+    }
+  ]
+}

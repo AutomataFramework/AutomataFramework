@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "id": "audio",
+  "uid": "uid://f31llmofitfg2",
+  "kind": "audioBusLayout",
+  "buses": [
+    {
+      "id": "master",
+      "label": "master",
+      "setting": "master"
+    },
+    {
+      "id": "music",
+      "effects": [
+        {
+          "id": "speech",
+          "type": "duck",
+          "by": "voice",
+          "amount": 0.6,
+          "attack": 0.04,
+          "release": 0.5
+        }
+      ],
+      "label": "music",
+      "to": "master",
+      "setting": "music"
+    },
+    {
+      "id": "effects",
+      "label": "effects",
+      "to": "master",
+      "setting": "effects"
+    },
+    {
+      "id": "voice",
+      "label": "voices",
+      "to": "master",
+      "setting": "effects"
+    },
+    {
+      "id": "ambience",
+      "effects": [
+        {
+          "id": "speech",
+          "type": "duck",
+          "by": "voice",
+          "amount": 0.4,
+          "attack": 0.04,
+          "release": 0.5
+        }
+      ],
+      "label": "background",
+      "to": "master",
+      "setting": "background"
+    }
+  ]
+}

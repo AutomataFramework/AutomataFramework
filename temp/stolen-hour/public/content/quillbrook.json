@@ -1,0 +1,94 @@
+{
+  "format": 2,
+  "id": "quillbrook",
+  "uid": "uid://c0iekc28l2co2",
+  "kind": "map",
+  "picture": "map-picture",
+  "paths": "streets",
+  "size": {
+    "width": 1024,
+    "height": 576
+  },
+  "legend": [
+    {
+      "id": "sight",
+      "label": "legendSight",
+      "icon": "icon-tower"
+    },
+    {
+      "id": "trade",
+      "label": "legendTrade",
+      "icon": "icon-shop"
+    }
+  ],
+  "places": [
+    {
+      "id": "tower",
+      "name": "placeTower",
+      "position2D": {
+        "x": 256,
+        "y": 130
+      },
+      "legend": "sight",
+      "reach": 70,
+      "travel": {
+        "to": "market",
+        "arrive": "steps"
+      }
+    },
+    {
+      "id": "bakery",
+      "name": "placeBakery",
+      "position2D": {
+        "x": 392,
+        "y": 130
+      },
+      "legend": "trade",
+      "reach": 70
+    },
+    {
+      "id": "clockmaker",
+      "name": "placeClockmaker",
+      "position2D": {
+        "x": 88,
+        "y": 380
+      },
+      "legend": "trade",
+      "reach": 70
+    },
+    {
+      "id": "boathouse",
+      "name": "placeBoathouse",
+      "position2D": {
+        "x": 920,
+        "y": 120
+      },
+      "legend": "sight",
+      "reach": 70,
+      "travel": {
+        "to": "docks",
+        "arrive": "slip"
+      }
+    },
+    {
+      "id": "cart",
+      "name": "placeCart",
+      "position2D": {
+        "x": 768,
+        "y": 190
+      },
+      "legend": "trade",
+      "reach": 70
+    },
+    {
+      "id": "ferry",
+      "name": "placeFerry",
+      "position2D": {
+        "x": 760,
+        "y": 430
+      },
+      "legend": "sight",
+      "reach": 70
+    }
+  ]
+}

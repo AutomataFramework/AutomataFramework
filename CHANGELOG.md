@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Offline light baking
+
+- Use `keepBake` from `@automataframework/world-builder` to retain a replayable light job. An alternate `LightBaker` can supply a version and settings to `lightHash` and receive the resulting hash on `LightBakeJob`. TypeScript remains the default.
+- Pass the result of `createRustBaker()` from `@automataframework/rust-baker` to trace lightmaps and probes with multiple workers and optional material colour bounce.
+
+<!-- Public API: ac18c4fa3aa7538afc56b83fc0e40a6ba150a808d29608557830f89f035de17c -->
+
 ### Depth of field
 
 - Set `depthOfField` to `photo` from Medium quality for photos and cutscenes, or `always` on Ultra for gameplay. All presets default to `off`.

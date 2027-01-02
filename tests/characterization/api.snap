@@ -2266,6 +2266,12 @@
     "hostSameBrowser",
     "sameBrowser"
   ],
+  "@automataframework/rust-baker": [
+    "RustBakerOptions",
+    "createRustBaker",
+    "resolveRustBakerBinary",
+    "rustBaker"
+  ],
   "@automataframework/shell": [
     "Credits",
     "Events",
@@ -2477,6 +2483,7 @@
     "inspectCompare",
     "intersects2D",
     "isBuiltFresh",
+    "keepBake",
     "kitBuilder",
     "kitLibrary",
     "lightHash",

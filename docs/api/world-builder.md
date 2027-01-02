@@ -139,7 +139,7 @@ export type CompiledSectors = Omit<ReturnType<typeof buildShell>, 'failures'> & 
 ### `LightBakeJob`
 
 ```typescript
-export type LightBakeJob = { readonly scene: string; readonly geometry: string; readonly out: string; readonly threads: number; readonly seed: number; };
+export type LightBakeJob = { readonly scene: string; readonly geometry: string; readonly out: string; readonly threads: number; readonly seed: number; readonly hash?: string; };
 ```
 
 ### `LightBakeReport`
@@ -151,7 +151,7 @@ export type LightBakeReport = { readonly baker: string; readonly version: string
 ### `LightBaker`
 
 ```typescript
-export type LightBaker = { readonly name: string; bake(job: LightBakeJob): Promise<LightBakeReport>; };
+export type LightBaker = { readonly name: string; readonly version?: string; readonly settings?: string; bake(job: LightBakeJob): Promise<LightBakeReport>; };
 ```
 
 ### `LightInput`
@@ -400,6 +400,12 @@ export declare function intersects2D(a: Point2D, b: Point2D, c: Point2D, d: Poin
 export declare function isBuiltFresh(cwd: string, content: readonly Entry[], profile?: Profile): boolean;
 ```
 
+### `keepBake`
+
+```typescript
+export declare function keepBake(input: LightInput, options: LightOptions | undefined, out: string, baker?: LightBaker): Promise<Uint8Array<ArrayBuffer>>;
+```
+
 ### `kitBuilder`
 
 ```typescript
@@ -415,7 +421,7 @@ export declare function kitLibrary(cwd?: string): { format: 1; id: string; uid?:
 ### `lightHash`
 
 ```typescript
-export declare function lightHash(input: LightInput, options?: LightOptions): Uint8Array<ArrayBuffer>;
+export declare function lightHash(input: LightInput, options?: LightOptions, baker?: LightBaker): Uint8Array<ArrayBuffer>;
 ```
 
 ### `lightOcclusion`

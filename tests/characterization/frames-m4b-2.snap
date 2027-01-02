@@ -10645,6 +10645,70 @@
       "width": 640,
       "height": 360,
       "presented": "2d7625e1ed4f2544333c4005deea6517ce2cf0e20a01afbb1be7e921f72dfaae"
+    },
+    "webgpu-reflections-day": {
+      "status": "provisional",
+      "unit": "M4B.2i-b",
+      "renderer": "webgpu",
+      "width": 844,
+      "height": 304,
+      "presented": "947cfc85e3ebee9aa747c89555e32051b8efa9b690854a495b7c0d90dbbe390f"
+    },
+    "webgpu-reflections-off": {
+      "status": "provisional",
+      "unit": "M4B.2i-b",
+      "renderer": "webgpu",
+      "width": 844,
+      "height": 304,
+      "presented": "ecc299d98c97a6f2da58a8531e27dfa6206bc2d4232dc1a083c98fd79f9a8788"
+    },
+    "webgpu-reflections-dusk": {
+      "status": "provisional",
+      "unit": "M4B.2i-b",
+      "renderer": "webgpu",
+      "width": 844,
+      "height": 304,
+      "presented": "48919aef0a261ef9959017c67ffcb6d1b3497b41b9d28a3ab78bd80f3a0ccf42"
+    },
+    "webgpu-reflections-night": {
+      "status": "provisional",
+      "unit": "M4B.2i-b",
+      "renderer": "webgpu",
+      "width": 844,
+      "height": 304,
+      "presented": "e321249a261dc9f27c178572c929b892bb99da853abc5420e07bfb032504f36f"
+    },
+    "webgl2-reflections-day": {
+      "status": "provisional",
+      "unit": "M4B.2i-b",
+      "renderer": "webgl2",
+      "width": 844,
+      "height": 304,
+      "presented": "df8d3b7c70edb729e8c87e0cf2b8cb6b2663bc5e5c0bf5de2e4c38f5e559822c"
+    },
+    "webgl2-reflections-off": {
+      "status": "provisional",
+      "unit": "M4B.2i-b",
+      "renderer": "webgl2",
+      "width": 844,
+      "height": 304,
+      "presented": "cda0b09cc07c215f6efc29c380fc77779ca3102e965bc29c66d7a0666bf68891"
+    },
+    "webgl2-reflections-dusk": {
+      "status": "provisional",
+      "unit": "M4B.2i-b",
+      "renderer": "webgl2",
+      "width": 844,
+      "height": 304,
+      "presented": "fdba7a48bfe97fb3a227f8f94cc2ea6df9a6f15c3320e7c570e6fe89d1c2ba7d"
+    },
+    "webgl2-reflections-night": {
+      "status": "provisional",
+      "unit": "M4B.2i-b",
+      "renderer": "webgl2",
+      "width": 844,
+      "height": 304,
+      "presented": "a78e197ae430937b7fca8d4733eee2e7fdf333421c52e5db022e1a91030c959a"
     }
   },
   "history": {

@@ -403,4 +403,6 @@ async function start(preview: URLSearchParams) {
 const preview = new URLSearchParams(globalThis.location?.search)
 if (preview.get('station') === 'geometry')
   await (await import('../../shared/src/geometry-station.ts')).geometryStation(preview)
+else if (preview.get('station') === 'reflections')
+  await (await import('../../shared/src/reflections-station.ts')).reflectionsStation(preview)
 else await start(preview)

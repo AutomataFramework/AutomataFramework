@@ -82,15 +82,20 @@ export function prepareCrate(cwd = crateCache) {
   return result.value.length > 0
 }
 
-/** An opt-in courtyard variant keeps the ordinary example and its recorded bake unchanged. */
-export function prepareProbeRoom(source: string, output: string) {
+/** Keep each probe variant separate from the recorded bake. */
+export function prepareProbeRoom(source: string, output: string, room: 'hall' | 'courtyard' = 'courtyard') {
   const root = join(source, 'public')
-  const plan = sectorsSchema.parse(JSON.parse(readFileSync(join(root, 'content/courtyard.json'), 'utf8')))
+  const plan = sectorsSchema.parse(JSON.parse(readFileSync(join(root, 'content/' + room + '.json'), 'utf8')))
   const compiled = compileSectors(plan)
   if (!compiled.ok) throw Error(compiled.problems[0]!.message)
-  const shell = readFileSync(join(root, 'built/courtyard/shell.glb'))
+  const shell = readFileSync(join(root, 'built/' + room + '/shell.glb'))
   const position3D = { x: 4, y: 1.5, z: 3 }
-  const reflectionProbe3D = { size3D: { x: 8, y: 5, z: 6 }, priority: 1, faces: 64, parallax: 'box' } as const
+  const reflectionProbe3D = {
+    size3D: { x: 8, y: 5, z: 6 },
+    priority: 1,
+    faces: room === 'hall' ? 32 : 64,
+    parallax: 'box',
+  } as const
   const reflectionProbes = [{ position3D, ...reflectionProbe3D }]
   const input = { world: buildWorld(compiled.value), shell, reflectionProbes }
   mkdirSync(output, { recursive: true })
@@ -98,7 +103,7 @@ export function prepareProbeRoom(source: string, output: string) {
     join(output, 'light.bin'),
     bakeLight(input, {
       ...coarseBakeProfile,
-      lamps: [{ position3D, colour: [2, 60, 24] }],
+      lamps: [{ position3D, colour: room === 'hall' ? [42, 18, 4] : [2, 60, 24] }],
     }),
   )
 }

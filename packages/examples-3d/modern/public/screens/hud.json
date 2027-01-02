@@ -15,6 +15,7 @@
         "oneEngine",
         "weather",
         "world",
+        "reflections",
         "geometry"
       ],
       "shows": "game.station",

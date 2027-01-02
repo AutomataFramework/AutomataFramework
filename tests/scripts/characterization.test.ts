@@ -169,19 +169,27 @@ function expectProvisional(picture: { status: string }, name: string) {
 test('every M4B picture names its provisional status and recording unit', () => {
   const files = readdirSync('tests/characterization').filter((file) => /^frames-m4b-\d+\.snap$/.test(file))
   expect(files).toContain('frames-m4b-0.snap')
+  expect(files).toContain('frames-m4b-2.snap')
   expect(files).toContain('frames-m4b-3.snap')
   for (const file of files) {
     const record = snapshot(file.slice(0, -5))
     expect(record.frames, file).toBeObject()
+    if (file === 'frames-m4b-2.snap')
+      for (const renderer of ['webgl2', 'webgpu'])
+        for (const shot of ['day', 'off', 'dusk', 'night'])
+          expect(record.frames[renderer + '-reflections-' + shot]?.unit).toBe('M4B.2i-b')
     for (const group of ['frames', 'goldens', 'history', 'previous', 'mixes']) {
       for (const [name, picture] of Object.entries<{ status: string; unit: string; replaces?: string }>(
         record[group] ?? {},
       )) {
         const label = file + '/' + group + '/' + name
         expectProvisional(picture, label)
-        if (file === 'frames-m4b-3.snap' && /^(webgpu|webgl2)-garden-/.test(name)) {
-          expect(picture.unit, label).toBe('M4B.3e-b')
-          const png = readFileSync('docs/superpowers/audits/m4b-3-frames/M4B.3e-b/' + name + '.png')
+        const garden = file === 'frames-m4b-3.snap' && /^(webgpu|webgl2)-garden-/.test(name)
+        const hall = file === 'frames-m4b-2.snap' && /^(webgpu|webgl2)-reflections-(off|day|dusk|night)$/.test(name)
+        if (garden || hall) {
+          expect(picture.unit, label).toBe(garden ? 'M4B.3e-b' : 'M4B.2i-b')
+          const folder = garden ? 'm4b-3-frames/M4B.3e-b' : 'm4b-2-frames/M4B.2i-b'
+          const png = readFileSync('docs/superpowers/audits/' + folder + '/' + name + '.png')
           const { width, height, pixels } = readRgba(png)
           expect(picture).toMatchObject({
             renderer: name.split('-')[0],

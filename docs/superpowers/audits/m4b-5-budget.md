@@ -14,3 +14,11 @@ The [M4B.0a baseline](m4b-0-baseline.md) gives the matching viewport limits, tar
 Report shadow atlas steps separately. Count the mirror view at its own tier and measure the shafts pass when enabled.
 
 At `M4B.5e`, add the phase 6 station to `/modern/` and repeat the four-tier walkthrough at all five viewports. Compare each existing view with its own baseline before evaluating the new station. Report any overrun. Physical reference phone and tablet measurements and the owner's approval remain owed at the stop.
+
+## M4B.5e Station 6
+
+Open `/modern/?station=lighting` to see the window portals, masked spot, panel light, static, soft and capsule shadows, mirror and still water. Compare `&shafts=off` with the half-size screen pass. It samples the sun shadow 16 times per pixel, or 32 at Ultra. With `&fog=froxel` on a supported renderer, the trace records `froxel` and the screen march is skipped. All presets leave shafts off.
+
+Windows CPU functional checks are complete. The [WebGPU](m4b-5-frames/M4B.5e/webgpu-station-6.png) and [WebGL2](m4b-5-frames/M4B.5e/webgl2-station-6.png) captures are provisional. The off frames match their baselines byte for byte. Browser viewport captures document layout only.
+
+**Phase 6 gate pending.** Repeat the walkthrough on the Apple M1 Mac at all four tiers and five viewports. Compare existing views with their baselines first, then measure Station 6. Report atlas steps separately, the mirror at its own tier, the shaft pass and any overrun. Physical phone and tablet measurements and owner approval remain due.

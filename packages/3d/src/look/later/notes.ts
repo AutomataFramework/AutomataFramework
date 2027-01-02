@@ -15,6 +15,7 @@ const passNotes = {
   staticSunShadow: engineOnly,
   softShadows: engineOnly,
   capsuleShadows: engineOnly,
+  lightShafts: engineOnly,
   views: allLights,
   materialPasses: engineOnly,
   materialLobes: engineOnly,

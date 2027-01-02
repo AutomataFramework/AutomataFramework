@@ -1,0 +1,17 @@
+{
+  "lighting": "retro",
+  "mode": "froxel",
+  "trace": [
+    {
+      "passes": 0,
+      "skipped": true,
+      "reason": "froxel"
+    }
+  ],
+  "passes": ["shadow", "forward", "late-cards", "screen", "light-shafts"],
+  "presented": "96603c70a947c18399e934acbd6fa43c83af6163acb2cfea03d87664587f84b0",
+  "skyColours": 107,
+  "levels": 184,
+  "mean": 188.94647135416668,
+  "alpha": 255
+}

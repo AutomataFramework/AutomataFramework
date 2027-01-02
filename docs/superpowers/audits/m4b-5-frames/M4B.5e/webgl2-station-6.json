@@ -1,0 +1,78 @@
+{
+  "renderer": "webgl2",
+  "width": 640,
+  "height": 360,
+  "presented": "61947565d3a55105b667479c52a31008e62300aaed71b34dbc6afab2593826bb",
+  "trace": [
+    {
+      "node": "shadow-cascade-1",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "forward",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "light-shafts",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "ambient-occlusion",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "colour-copy",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "present",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "late-cards",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/shadow-cascade-1",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/forward",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/light-shafts",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/ambient-occlusion",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/colour-copy",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/present",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/late-cards",
+      "passes": 2,
+      "skipped": false
+    }
+  ]
+}

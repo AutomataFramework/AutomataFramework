@@ -178,6 +178,7 @@ const drawingParts = new Set([
   'shadows/static',
   'shadows/soft',
   'shadows/capsule',
+  'shafts',
   'render-graph/stages/lighting',
   'sky',
   'fog/grid',

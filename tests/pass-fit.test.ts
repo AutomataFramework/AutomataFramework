@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { GpuInfo } from '../packages/core/src/render.ts'
+import { shaftPass } from '../packages/3d/src/shafts/node.ts'
 import { passes, qualityPresets } from '../packages/3d/src/appearance/passes.ts'
 import { selectLook3D } from '../packages/3d/src/stage/pipeline-select/select.ts'
 import { frameNotes, passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
@@ -18,6 +19,25 @@ const webgl2: GpuInfo = {
   limits: { ...webgpu.limits, storageBuffers: 0 },
   features: new Set(),
 }
+
+test('light shafts are opt-in from Medium and only Ultra doubles the march', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    const view = { lights: new Float32Array(84), film: new Float32Array(), tier }
+    const preset = qualityPresets[tier]
+    expect(schema.parse({}).lightShafts).toBe('off')
+    for (const settings of [preset, modern.passes[tier], vintage.passes[tier]]) {
+      expect(settings.lightShafts).toBe('off')
+      expect(shaftPass(settings, view)).toBeUndefined()
+    }
+    expect(schema.safeParse({ lightShafts: 'screen' }).success).toBe(tier !== 'low')
+    if (tier === 'low') continue
+    const enabled = { ...preset, lightShafts: 'screen' as const }
+    expect(shaftPass(enabled, view)?.choice?.parameters?.steps).toBe(tier === 'ultra' ? 32 : 16)
+    expect(shaftPass({ ...enabled, volumetricFog: 'froxel' }, view)).toBeUndefined()
+    expect(shaftPass({ ...enabled, sunShadow: 'off' }, view)).toBeUndefined()
+  }
+})
 
 test('rectangle lights default off, respect tier caps and need nine spare texture units', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
@@ -165,6 +185,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'staticSunShadow',
     'softShadows',
     'capsuleShadows',
+    'lightShafts',
     'views',
     'materialLobes',
     'materialPasses',

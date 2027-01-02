@@ -1,3 +1,4 @@
+import { shaftPass, presentShafts, type ShaftView } from '../../shafts/node.ts'
 import { motionPass } from '../../lens/motion/blur.ts'
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
 import { screenLight } from '../../global-light/screen/bounce.ts'
@@ -50,16 +51,13 @@ function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, imag
   return { ...last, writes: [...last.writes, 'meter'] }
 }
 
-type PostView = Pick<
-  View,
-  'snapped' | 'film' | 'orthographic' | 'edges' | 'dynamic' | 'deband' | 'late' | 'fogShader'
-> & {
-  retro?: boolean
-  screen?: ((nodes: RenderNode[], image: string, late: NonNullable<View['late']>) => void) | undefined
-  sun: Float32Array
-  linear?: boolean
-  water?: (add: Steps['add'], image: string) => string
-}
+type PostView = ShaftView &
+  Pick<View, 'snapped' | 'orthographic' | 'edges' | 'dynamic' | 'deband' | 'late' | 'fogShader'> & {
+    screen?: ((nodes: RenderNode[], image: string, late: NonNullable<View['late']>) => void) | undefined
+    sun: Float32Array
+    linear?: boolean
+    water?: (add: Steps['add'], image: string) => string
+  }
 export function postStages(
   owner: RenderOwner,
   settings: PassSettings,
@@ -76,14 +74,17 @@ export function postStages(
     if (view.orthographic && screen.source.features.includes('ORTHOGRAPHIC')) {
       screen.choice = { ...screen.choice, features: [...(screen.choice?.features ?? []), 'ORTHOGRAPHIC'] }
     }
-    const row = library && replace ? candidate(screen, bloom) : screenNode(screen)
+    const row = library && replace && !screen.inputs.shafts ? candidate(screen, bloom) : screenNode(screen)
     nodes.push(row)
     return row
   }
   const steps = { owner, add, nodes, settings, view }
-  const image = resolveImage(steps)
+  const shafts = shaftPass(settings, view)
+  if (shafts) add(shafts, 0.5)
+  const image = resolveImage(steps, !!shafts)
   if (view.screen) view.screen(nodes, image, view.late!)
   else finishFrame(steps, image)
+  if (shafts && settings.antiAliasing !== 'temporal') presentShafts(nodes)
   return nodes
 }
 
@@ -135,7 +136,7 @@ function ambientLight(add: Steps['add'], { film, sun }: PostView, settings: Pass
   )
 }
 
-function resolveImage({ owner, add, nodes, settings, view }: Steps) {
+function resolveImage({ owner, add, nodes, settings, view }: Steps, shafts: boolean) {
   const { film } = view
   const { ambientOcclusion, antiAliasing } = settings
   const screen = view.retro && view.screen
@@ -167,11 +168,12 @@ function resolveImage({ owner, add, nodes, settings, view }: Steps) {
       {
         name: 'temporal-aa',
         source: filmTemporal,
-        choice: { features: view.snapped ? ['SNAPPED_HISTORY'] : [] },
+        choice: { features: [...(view.snapped ? ['SNAPPED_HISTORY'] : []), ...(shafts ? ['SHAFTS'] : [])] },
         output: 'resolved',
         inputs: {
           image,
           film,
+          ...(shafts && { shafts: 'shafts' }),
           velocity: 'velocity',
           depth: 'depth',
           history: (context) => context.previous('resolved'),
@@ -227,8 +229,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   if (!hdr) {
     const fast = antiAliasing === 'fast'
     const linear =
-      view.linear ??
-      (settings.antiAliasing === 'temporal' || settings.ambientOcclusion !== 'off' || settings.contactShadows > 0)
+      view.linear ?? (antiAliasing === 'temporal' || settings.ambientOcclusion !== 'off' || settings.contactShadows > 0)
     if (view.fogShader || linear) {
       const source = fogComposite(false, linear)
       const sky = {

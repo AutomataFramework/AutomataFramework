@@ -16,6 +16,18 @@
   "start": "menu",
   "content": [
     {
+      "id": "still-water",
+      "uid": "uid://45cbk5aite7k2",
+      "kind": "material3D",
+      "path": "content/still-water.json"
+    },
+    {
+      "id": "lighting",
+      "uid": "uid://2kb72tvr9m516",
+      "kind": "scene3D",
+      "path": "content/lighting.json"
+    },
+    {
       "id": "sunmist",
       "uid": "uid://6nc8a1fopav3e",
       "kind": "atmosphere3D",

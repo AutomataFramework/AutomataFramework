@@ -1,0 +1,17 @@
+{
+  "lighting": "physical",
+  "mode": "froxel",
+  "trace": [
+    {
+      "passes": 0,
+      "skipped": true,
+      "reason": "froxel"
+    }
+  ],
+  "passes": ["shadow-cascade-1", "forward", "sky-fog", "present", "late-cards", "light-shafts"],
+  "presented": "052ca0148b9c7c0657dd48081f5f3f273289791a93c306a59d7a7f1c3dbbb260",
+  "skyColours": 1,
+  "levels": 191,
+  "mean": 203.863984375,
+  "alpha": 255
+}

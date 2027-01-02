@@ -7,6 +7,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const shafts = (line: string) => line.includes(' | light-shafts | ') || line.includes(' | SHAFTS | ')
 const area = (line: string) => line.includes(' | AREA_LIGHTS | ')
 const lightingUpgrades = (line: string) =>
   / \| (SPOT_CONES|LAMP_PICTURES|SOFT_SUN|CAPSULES|bone and contact occlusion|planar mirror) \| /.test(line)
@@ -60,7 +61,27 @@ const radialLight = (line: string) =>
   /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
-if (mode === '--planar' && output) {
+if (mode === '--shafts' && output) {
+  const file = join(baseline, 'frames-m4b-5.snap')
+  const snapshot = JSON.parse(readFileSync(file, 'utf8'))
+  for (const renderer of ['webgpu', 'webgl2']) {
+    const modes = ['baseline', 'screen', 'off', 'froxel']
+    const shots = ['physical', 'retro'].flatMap((lighting) => modes.map((shot) => lighting + '-' + shot))
+    for (const shot of [...shots, 'station-6']) {
+      const key = renderer + '/light-shafts-board/' + shot
+      const previous = snapshot.frames[key]
+      if (previous && (previous.unit !== 'M4B.5e' || previous.status !== 'provisional'))
+        throw Error('Cannot replace frame ' + key)
+      const {
+        presented,
+        width = 640,
+        height = 360,
+      } = JSON.parse(readFileSync(join(output, renderer + '-' + shot + '.json'), 'utf8'))
+      snapshot.frames[key] = { status: 'provisional', unit: 'M4B.5e', renderer, width, height, presented }
+    }
+  }
+  writeFileSync(file, JSON.stringify(snapshot, null, 2) + '\n')
+} else if (mode === '--planar' && output) {
   const frames: Record<string, unknown> = {}
   for (const renderer of ['webgpu', 'webgl2']) {
     const rows = JSON.parse(readFileSync(join(output, renderer + '-planar.json'), 'utf8'))
@@ -110,7 +131,7 @@ if (mode === '--planar' && output) {
 } else {
   if (mode && mode !== '--record' && mode !== '--three')
     throw Error(
-      'Use --record, --three, --times <path>, --planar <path>, --lens-frames <path>, --particle-frames <path> or no arguments',
+      'Use --record, --three, --times <path>, --planar <path>, --shafts <path>, --lens-frames <path>, --particle-frames <path> or no arguments',
     )
   if (mode === '--record') mkdirSync(baseline, { recursive: true })
   function check(name: string, result: unknown) {
@@ -139,10 +160,12 @@ if (mode === '--planar' && output) {
       const { chromium, states, findings, frames, shaders: compiled } = await measure(directory, false)
       check('shaders-m4b-4d', compiled.filter(surfaceFinish))
       check('shaders-m4b-4c', compiled.filter(surfaceDetail))
+      check('shaders-m4b-5e', compiled.filter(shafts))
       check('shaders-m4b-5b', compiled.filter(area))
       check('shaders-m4b-5', compiled.filter(lightingUpgrades))
       const programs = compiled.filter(
-        (line) => !area(line) && !lightingUpgrades(line) && !surfaceDetail(line) && !surfaceFinish(line),
+        (line) =>
+          !shafts(line) && !area(line) && !lightingUpgrades(line) && !surfaceDetail(line) && !surfaceFinish(line),
       )
       check('shaders-m4b-4', programs.filter(overlay))
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))

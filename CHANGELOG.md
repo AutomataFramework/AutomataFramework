@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Screen light shafts
+
+- Set `lightShafts` to `screen` at Medium or above. Every preset defaults to `off`. Froxel fog already scatters sunlight and skips this pass.
+- Open `/modern/?station=lighting` to see the hall with window portals, a masked spot, a panel light, shadows and flat reflections. Append `&shafts=off` to compare.
+
+<!-- Public API: a163d2d650bceead0e4279fe3c918a223c48194384a6035a54b56ce0a7a28f55 -->
+
 ### Rectangle lights and sky portals
 
 - Set `width` and `height` on an `area` light and enable `areaLights` at High or Ultra for rectangular reflections. Existing looks keep the pass off. Vintage uses a point at the centre.

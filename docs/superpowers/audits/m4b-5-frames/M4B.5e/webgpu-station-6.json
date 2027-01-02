@@ -1,0 +1,213 @@
+{
+  "renderer": "webgpu",
+  "width": 640,
+  "height": 360,
+  "presented": "59ee56364d4fdfdbe3993e83c5d034cd44a79a3cf79527125e7bcac85f6ee9df",
+  "trace": [
+    {
+      "node": "light-clusters",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "shadow-cascade-1",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "shadow-cascade-2",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "shadow-cascade-3",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "shadow-local-1",
+      "passes": 6,
+      "skipped": false
+    },
+    {
+      "node": "forward",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "light-shafts",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "ambient-occlusion",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "blur-x",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "blur-y",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "colour-copy",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "clear-and-water",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "temporal-aa",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "bloom-down-1",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "bloom-down-2",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "bloom-down-3",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "bloom-down-4",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "bloom-up-4",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "bloom-up-3",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "bloom-up-2",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "bloom-up-1",
+      "passes": 3,
+      "skipped": false
+    },
+    {
+      "node": "composite",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "late-cards",
+      "passes": 10,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/light-clusters",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/shadow-cascade-1",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/shadow-cascade-2",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/forward",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/light-shafts",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/ambient-occlusion",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/colour-copy",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/clear-and-water",
+      "passes": 2,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/temporal-aa",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/exposure",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/bloom-down-1",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/bloom-down-2",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/bloom-down-3",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/bloom-up-3",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/bloom-up-2",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/bloom-up-1",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/composite",
+      "passes": 1,
+      "skipped": false
+    },
+    {
+      "node": "mirror/mirror/late-cards",
+      "passes": 8,
+      "skipped": false
+    }
+  ]
+}

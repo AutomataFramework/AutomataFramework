@@ -6,6 +6,8 @@ const { quayCrate } = await import('./quay-crate.ts')
 const { prepareAsset, validatePlacements, bakeLight, buildSurfaces, buildWorld, compileSectors, sectorsSchema } =
   await import('../packages/world-builder/src/index.ts')
 const { buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/environment/build.ts')
+const { windows } = await import('../packages/world-builder/src/light/portals/portals.ts')
+const { resolveScene } = await import('../packages/3d/src/scene.ts')
 hook?.deregister()
 export { buildEnvironment, coarseBakeProfile }
 export const galleryProfile = {
@@ -132,6 +134,18 @@ export function prepareStudio(
   }[name]
   const result = buildEnvironment(source, plan, coarseBakeProfile)
   if (!result.ok) throw Error(result.problems[0]!.message)
+  if (name === 'modern') {
+    const root = join(source, 'public')
+    const scene = resolveScene(JSON.parse(readFileSync(join(root, 'content/lighting.json'), 'utf8')))
+    const portals = windows(scene.objects.filter((object) => object.components?.lightPortal3D))
+    const compiled = compileSectors(
+      sectorsSchema.parse(JSON.parse(readFileSync(join(root, 'content/hall.json'), 'utf8'))),
+    )
+    if (!compiled.ok) throw Error(compiled.problems[0]!.message)
+    const shell = readFileSync(join(root, 'built/hall/shell.glb'))
+    const light = bakeLight({ world: buildWorld(compiled.value), shell, portals }, coarseBakeProfile)
+    writeFileSync(join(root, 'built/hall/lighting.bin'), light)
+  }
 }
 
 export function buildExamples({

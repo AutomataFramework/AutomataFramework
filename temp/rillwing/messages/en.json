@@ -1,0 +1,15 @@
+{
+  "howToPlay": "Glide down the canyon and gather thistledown for your nest. Fly close to rock or water to store wind, then Roll to spend it. Bring 30 pieces home and keep your feathers.",
+  "down": "Down",
+  "downCount": "{carried} of 30",
+  "downEnough": "{carried}, enough",
+  "wind": "Wind",
+  "feathers": "Feathers",
+  "enoughDown": "Enough for the nest",
+  "winTitle": "Home, and warm",
+  "loseTitle": "Not this time",
+  "tryAgain": "Try again",
+  "startAgain": "Start again",
+  "homeResult": "Down: {carried} of 52 · Feathers: {feathers} of 3 · Time: {seconds} s",
+  "result": "Down: {carried} of 30 · Feathers: {feathers} of 3 · Time: {seconds} s"
+}

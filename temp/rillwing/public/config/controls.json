@@ -1,0 +1,37 @@
+{
+  "format": 2,
+  "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "fly",
+      "label": "Fly",
+      "kind": "stick",
+      "keys": [
+        "KeyA",
+        "KeyD",
+        "KeyW",
+        "KeyS"
+      ],
+      "pad": [
+        "stick:left"
+      ]
+    },
+    {
+      "id": "roll",
+      "label": "Roll",
+      "kind": "button",
+      "keys": [
+        "Space"
+      ],
+      "pad": [
+        "button:0"
+      ],
+      "mouse": [
+        "click:left"
+      ]
+    }
+  ],
+  "players": []
+}

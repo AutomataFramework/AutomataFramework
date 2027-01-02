@@ -423,6 +423,28 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
 
+  temp/rillwing:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../../packages/3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@automataframework/shell':
+        specifier: workspace:*
+        version: link:../../packages/shell
+    devDependencies:
+      '@automataframework/art':
+        specifier: workspace:*
+        version: link:../../packages/art
+      '@automataframework/tools':
+        specifier: workspace:*
+        version: link:../../packages/tools
+      vite:
+        specifier: 8.4.0
+        version: 8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)
+
 packages:
 
   '@better-auth/utils@0.5.3':

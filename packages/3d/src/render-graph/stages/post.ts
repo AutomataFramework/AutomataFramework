@@ -206,12 +206,10 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, resolved: str
     if (focused !== resolved) nodes[start] = { ...first, reads: [...first.reads, resolved] }
     nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, resolved)
   }
+  const canvas = view.dynamic && !nativeScreen.get(owner) ? owner.renderer.domElement : undefined
   const display = {
     format: 'rgba8unorm' as const,
-    ...(view.dynamic &&
-      !nativeScreen.get(owner) && {
-        size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height },
-      }),
+    ...(canvas && { size: { width: canvas.width, height: canvas.height } }),
   }
   targets.add('screen', display)
   // Ink is display colour. Keep it out of history, exposure, bloom and the tone curve.

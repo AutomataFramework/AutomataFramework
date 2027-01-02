@@ -18,6 +18,21 @@ function savePicture(path: string, png: string, presented: string) {
   for (let index = 3; index < rgba.length; index += 4) minAlpha = Math.min(minAlpha, rgba[index]!)
   expect(minAlpha, path).toBe(255)
   expect(createHash('sha256').update(rgba).digest('hex'), path).toBe(presented)
+  return rgba
+}
+
+function difference(pixels: number[], image: Uint8Array, sharp: Uint8Array) {
+  expect(pixels.length).toBeGreaterThan(0)
+  let total = 0
+  let maximum = 0
+  for (const pixel of pixels)
+    for (let channel = 0; channel < 3; channel++) {
+      const index = pixel * 4 + channel
+      const delta = Math.abs(image[index]! - sharp[index]!)
+      total += delta
+      maximum = Math.max(maximum, delta)
+    }
+  return { mean: total / (pixels.length * 3), maximum }
 }
 
 test.use({
@@ -110,6 +125,13 @@ test('Station 7 frames the watchman between garden lamps and foliage', async ({ 
         const presented = new Uint8Array(await crypto.subtle.digest('SHA-256', pixels)).toHex()
         const { owner } = await scene.readTargets3D()
         const counts = [60001, 2100, 2103, 2104, 2107].map((id) => owner.filter((value) => value === id).length)
+        const watchman: number[] = []
+        const lamps: number[] = []
+        if (size.sharp)
+          owner.forEach((id, pixel) => {
+            if (id === 60001) watchman.push(pixel)
+            if (id === 2104 || id === 2108 || id === 2112 || id === 2116) lamps.push(pixel)
+          })
         const nodes = scene
           .trace3D()
           .filter((row) => !row.skipped)
@@ -118,6 +140,8 @@ test('Station 7 frames the watchman between garden lamps and foliage', async ({ 
           width: canvas.width,
           height: canvas.height,
           renderer: scene.rendererName3D(),
+          watchman,
+          lamps,
           counts,
           nodes,
           presented,
@@ -126,14 +150,14 @@ test('Station 7 frames the watchman between garden lamps and foliage', async ({ 
       },
       { width, height, sharp },
     )
-    const { png, ...record } = result
-    savePicture(join(directory, 'station-' + mode + '.png'), png, record.presented)
+    const { png, watchman, lamps, ...record } = result
+    const rgba = savePicture(join(directory, 'station-' + mode + '.png'), png, record.presented)
     writeFileSync(join(directory, 'station-' + mode + '.json'), JSON.stringify(record))
     expect(errors).toEqual([])
     expect([record.width, record.height]).toEqual([width, height])
     expect(record.renderer).toBe('webgpu')
     expect(record.nodes.includes('depth-of-field')).toBe(!sharp)
-    return record
+    return { ...record, watchman, lamps, rgba }
   }
   async function release() {
     const bytes = await page.evaluate(() => {
@@ -152,13 +176,21 @@ test('Station 7 frames the watchman between garden lamps and foliage', async ({ 
     ).toBe(true)
     const sharp = await capture('sharp', 1280, 720, true)
     expect(sharp.presented).not.toBe(wide.presented)
+    const figure = difference(sharp.watchman, wide.rgba, sharp.rgba)
+    expect(figure.mean).toBeLessThan(0.5)
+    const headAndCollar = sharp.watchman.filter((pixel) => pixel < sharp.width * sharp.height * 0.4)
+    expect(difference(headAndCollar, wide.rgba, sharp.rgba).maximum).toBeLessThan(20)
     await capture('phone', 360, 640)
     await capture('landscape', 640, 360)
     await capture('tablet', 768, 1024)
     await capture('tablet-landscape', 1024, 768)
     await release()
     await gallery('&aperture=8')
-    expect((await capture('f8', 1280, 720)).presented).not.toBe(wide.presented)
+    const narrow = await capture('f8', 1280, 720)
+    expect(narrow.presented).not.toBe(wide.presented)
+    const wideBlur = difference(sharp.lamps, wide.rgba, sharp.rgba)
+    const narrowBlur = difference(sharp.lamps, narrow.rgba, sharp.rgba)
+    expect(wideBlur.mean).toBeGreaterThan(narrowBlur.mean * 2)
     await release()
     await gallery('&upscale=temporal&motion=on&flare=on&aberration=on&aa=edges&deband=strong')
     const lens = await capture('filters', 640, 360)

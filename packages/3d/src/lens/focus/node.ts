@@ -82,7 +82,6 @@ function depthOfField(
     const background = vec4(0).toVar()
     const foreground = vec4(0).toVar()
     const varies = bool(false).toVar()
-    const uncovered = float(0).toVar()
     Loop(taps, ({ i }) => {
       // Vogel disc. Fetch colour and depth at the same texel to avoid mixing across silhouettes.
       const angle = float(i).mul(2.39996323)
@@ -93,18 +92,21 @@ function depthOfField(
       const separation = offset.length()
       const cover = (size: Scalar) => size.add(0.5).sub(separation).saturate().mul(blur(size))
       const front = cover(tap.negate())
-      const back = focus.lessThan(0).select(tap.greaterThanEqual(0).select(1, 0), cover(tap.min(focus)))
+      const back = focus
+        .lessThan(0)
+        .select(tap.greaterThanEqual(0).select(cover(focus.negate()), 0), cover(tap.min(focus)))
       const contributes = back.add(front).greaterThan(0)
       varies.assign(varies.or(contributes.and(colour.notEqual(centre.rgb).any())))
       background.addAssign(vec4(colour, 1).mul(back))
       foreground.addAssign(vec4(colour, 1).mul(front))
-      uncovered.addAssign(tap.greaterThanEqual(0).select(cover(focus.negate()), 0))
     })
     const average = (sum: typeof foreground) => sum.rgb.div(sum.a.greaterThan(0).select(sum.a, 1))
     const behind = background.a.greaterThan(0).select(average(background), centre.rgb)
-    const base = mix(centre.rgb, behind, blur(focus.abs()))
+    // A single partial tap must not replace a sharp silhouette with its background.
+    const resolved = smoothstep(1, 2, focus.negate())
+    const base = mix(centre.rgb, behind, blur(focus).add(resolved))
     // Only a resolved foreground disc can fill its own footprint. Keep at least one tap of support.
-    const area = mix(float(taps), uncovered.add(foreground.a), blur(focus.negate()))
+    const area = mix(float(taps), background.a.add(foreground.a), resolved)
     const alpha = foreground.a.div(area.max(1)).saturate()
     // A rounded average of identical taps can change a neighbouring pixel during sharpening.
     return varies.select(vec4(mix(base, average(foreground), alpha), centre.a), centre)

@@ -1,6 +1,19 @@
 import { clamp, distance3D } from '@automataframework/core'
 import type { RenderOwner } from '@automataframework/core/render'
-import { Fn, Loop, float, ivec2, mix, screenCoordinate, smoothstep, textureLoad, uniform, vec2, vec4 } from 'three/tsl'
+import {
+  Fn,
+  Loop,
+  bool,
+  float,
+  ivec2,
+  mix,
+  screenCoordinate,
+  smoothstep,
+  textureLoad,
+  uniform,
+  vec2,
+  vec4,
+} from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import type { PassSettings } from '../../appearance/types.ts'
 import { bypassInput } from '../../render-graph/building.ts'
@@ -63,6 +76,7 @@ function depthOfField(owner: RenderOwner, mode: 'photo' | 'always', source: stri
     const focus = at(pixel)
     const background = vec4(0).toVar()
     const foreground = vec4(0).toVar()
+    const varies = bool(false).toVar()
     const uncovered = float(0).toVar()
     Loop(taps, ({ i }) => {
       // Vogel disc. Fetch colour and depth at the same texel to avoid mixing across silhouettes.
@@ -75,6 +89,8 @@ function depthOfField(owner: RenderOwner, mode: 'photo' | 'always', source: stri
       const cover = (size: Scalar) => size.add(0.5).sub(separation).saturate().mul(blur(size))
       const front = cover(tap.negate())
       const back = focus.lessThan(0).select(tap.greaterThanEqual(0).select(1, 0), cover(tap.min(focus)))
+      const contributes = back.add(front).greaterThan(0)
+      varies.assign(varies.or(contributes.and(colour.notEqual(centre.rgb).any())))
       background.addAssign(vec4(colour, 1).mul(back))
       foreground.addAssign(vec4(colour, 1).mul(front))
       uncovered.addAssign(tap.greaterThanEqual(0).select(cover(focus.negate()), 0))
@@ -85,7 +101,8 @@ function depthOfField(owner: RenderOwner, mode: 'photo' | 'always', source: stri
     // Only a resolved foreground disc can fill its own footprint. Keep at least one tap of support.
     const area = mix(float(taps), uncovered.add(foreground.a), blur(focus.negate()))
     const alpha = foreground.a.div(area.max(1)).saturate()
-    return vec4(mix(base, average(foreground), alpha), centre.a)
+    // A rounded average of identical taps can change a neighbouring pixel during sharpening.
+    return varies.select(vec4(mix(base, average(foreground), alpha), centre.a), centre)
   }
 
   const node: RenderNode = {

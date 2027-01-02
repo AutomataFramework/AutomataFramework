@@ -98,12 +98,12 @@ export function physicalStages(
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const environment = environmentLight(owner)
-  let snow = false
+  let cover: 'snow' | 'wet' | undefined
   let imageLight: ReturnType<typeof environment>
   function bind(command: Command3D) {
     const surface = cache.bind(command, !!passes.grassBlades)
     const { inputs } = surface
-    if (snow) weather.bindSnow(surface)
+    if (cover) weather.bindShelter(surface, cover === 'snow')
     if (imageLight && surface.source.features.includes('IBL')) {
       surface.features?.push(...imageLight.features)
       Object.assign(inputs, imageLight.inputs)
@@ -181,9 +181,10 @@ export function physicalStages(
     cards.begin()
     const seconds = settings.film?.time ?? (frame.photo ? 0 : look?.seconds)
     const growth = frame.photo ? look?.still : look?.grown
-    const active = weather.update(frame, look?.air, seconds, growth, look?.lessMotion).snow
-    if (next !== imageLight || active !== snow) {
-      snow = active
+    const { snow, wet } = weather.update(frame, look?.air, seconds, growth, look?.lessMotion)
+    const active = snow ? 'snow' : wet ? 'wet' : undefined
+    if (next !== imageLight || active !== cover) {
+      cover = active
       imageLight = next
       built.length = 0
     }

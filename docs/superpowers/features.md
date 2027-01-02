@@ -605,7 +605,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Open /modern/?station=one-engine and switch presets at the One engine station. | `packages/examples-3d/modern/tests/modern.spec.ts` | "one engine opens directly with cross-preset switches" |
 | Compare lighting and post in /looks/?station=one-engine. | `packages/examples-3d/looks/tests/looks.spec.ts` | "one engine switches shading and post in the courtyard" |
 | Open /modern/?station=weather. Use Mood to select a layer and Splat to switch it. Walk returns to the bay. | `packages/examples-3d/modern/tests/modern.spec.ts` | "Station 2 switches the weather layers and returns to the bay" |
-| Compare rain, wetness, snow, sheltered ground, crystals, spindrift and reduced motion in each light. | `packages/3d/tests/engine/weather-snow-board.spec.ts` | "switches weather layers and freezes falling and drifting snow" |
+| Check that sheltered ground stays dry and free of snow in all three looks. Compare rain, wetness, crystals, spindrift and reduced motion. | `packages/3d/tests/engine/weather-snow-board.spec.ts` | "switches weather layers and freezes falling and drifting snow" |
 | Open /modern/?look=modern&sky=scattering&clouds=volume at High. Compare the layer and volume across viewport sizes. | `packages/3d/tests/modern/clouds.spec.ts` | "clouds shade sunlight and reproject over resize" |
 | Open /modern/?sky=scattering at Medium or above and move the sun. | `packages/3d/tests/modern/sky.spec.ts` | "rebuilds the scattering sky only when the sun or air changes" |
 | Open /modern/?time=day at Medium or above and follow the sun for one minute. | `packages/3d/tests/modern/clock.spec.ts` | "time of day moves the scattering sky from morning to noon to sunset" |

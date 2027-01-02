@@ -102,7 +102,7 @@ The standard check exited 1 on both builds. The first stored compute label was `
 
 ## Shader accounting
 
-Both builds produced 4,361 byte-identical general shader rows, including 22 wind variants. The compact JSON has SHA-256 `06a623b9b32d30e921cb6e5f578f8b4f66190531ae863c80edf0da6bae7a38ed`. The [atmosphere inventory](../../../tests/characterization/shaders-m4b-1.snap) tracks the following six WebGPU froxel compute rows separately. Together these account for 4,367 baseline rows. The [14 weather programs](../../../tests/characterization/shaders-m4b-1-weather.snap) remain separate.
+Both builds produced 4,361 byte-identical general shader rows, including 22 wind variants. The compact JSON has SHA-256 `06a623b9b32d30e921cb6e5f578f8b4f66190531ae863c80edf0da6bae7a38ed`. The [atmosphere inventory](../../../tests/characterization/shaders-m4b-1.snap) tracks the following six WebGPU froxel compute rows separately. Together these account for 4,367 baseline rows. The [weather inventory](../../../tests/characterization/shaders-m4b-1-weather.snap) now tracks 16 programs separately, including the two wet-only physical variants.
 
 | Froxel program | Main SHA-256 | Revised SHA-256 |
 | --- | --- | --- |

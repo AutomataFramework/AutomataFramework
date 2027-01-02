@@ -76,16 +76,15 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     const dry = maps.enabled.select(maps.normal(), axis).toVar()
     return glass.select(faceViewer(dry, view), dry)
   })()
-  const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => glass.select(0, 1)).toVar()
+  const exposure = context.choice.features.includes('SHELTER')
+    ? glass
+        .or(sheltered(recordAt(imageAt(context.input, 'roofs')), float(1), point))
+        .select(0, 1)
+        .toVar()
+    : glass.select(0, 1)
+  const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => exposure).toVar()
   const snow = context.choice.features.includes('SNOW')
-    ? snowCover(
-        context,
-        point,
-        wet.xyz,
-        glass.or(sheltered(recordAt(imageAt(context.input, 'snowRoofs')), float(1), point)).select(0, 1),
-        view,
-        lights.sunDirection,
-      )
+    ? snowCover(context, point, wet.xyz, exposure, view, lights.sunDirection)
     : undefined
   const surfaceNormal = snow?.normal ?? wet.xyz
   const filter = context.choice.features.includes('SPECULAR_AA')
@@ -191,7 +190,7 @@ export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'bui
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT', 'CLOUD_SHADOW'],
   inputs: [
     ...forwardInputs,
-    { name: 'snowRoofs', type: 'texture', feature: 'SNOW' },
+    { name: 'roofs', type: 'texture', feature: 'SHELTER' },
     ...pictures('details', 'picture', 'atlas', 'bumps', 'roughnessMap'),
     { name: 'previousAO', type: 'texture', feature: 'OCCLUSION' },
   ],

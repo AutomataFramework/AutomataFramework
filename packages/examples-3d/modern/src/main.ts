@@ -273,6 +273,7 @@ async function start() {
           const radius = bay + (4.15 - bay) * progress
           const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
           const height = (outside ? 2.15 : 1.26) - pitch * 3
+          // Keep the box and the adjoining wall in view above the shaded floor joint.
           const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
           studio.camera(
             renderer,
@@ -283,7 +284,7 @@ async function start() {
                   fieldOfView: 64,
                 }
               : box || path.phase >= 0
-                ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
+                ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.65, -2.65), fieldOfView: lens }
                 : previewClouds && !outside && progress === 0
                   ? {
                       position3D: at(centre + 1.75, 2.6, -0.25),

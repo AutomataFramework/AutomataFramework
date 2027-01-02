@@ -44,6 +44,12 @@ export function surfaceWeather({ globalUniforms }: RenderOwner) {
     }
     // Keep the original packed row for existing puddle programs.
     globalUniforms.set('surfaceRain', [wetness, time, Math.cos(direction) * drift, Math.sin(direction) * drift])
-    return { rain, snow, time, legacy: !snow && air?.wetness === undefined && (!layers || !Object.keys(layers).length) }
+    return {
+      rain,
+      wetness,
+      snow,
+      time,
+      legacy: !snow && air?.wetness === undefined && (!layers || !Object.keys(layers).length),
+    }
   }
 }

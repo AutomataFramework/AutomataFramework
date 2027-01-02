@@ -321,15 +321,17 @@ for (const backend of ['webgl2', 'webgpu'])
 
     expect(first.format).toBe(backend === 'webgpu' ? 'rgba16float' : 'rgba8unorm')
     expect(Math.min(first.count, first.wall)).toBeGreaterThan(20)
-    await button('Walk').tap()
-    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
+    async function walkTo(progress: 0 | 1) {
+      await button('Walk').tap()
+      await page.waitForFunction((end) => (globalThis as Browser)['__automata'].state().game.progress === end, progress)
+    }
+    await walkTo(1)
     const dark = await sample()
 
     expect(dark.mean).toBeLessThan(first.mean)
     if (info.project.name === 'computer') {
       expect(await lantern(page)).toBeGreaterThan(50)
-      await button('Walk').tap()
-      await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 0)
+      await walkTo(0)
       await terrace(page)
     }
     if (info.project.name === 'computer') {
@@ -370,8 +372,8 @@ for (const backend of ['webgl2', 'webgpu'])
         })
       const day = await terraceSample()
       expect(day.turquoise).toBeGreaterThan(100)
-      async function changeMood(mood: string) {
-        await button('Mood').tap()
+      async function changeMood(mood: string, action = 'Mood') {
+        await button(action).tap()
         await expect
           .poll(() => page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.look3D().atmosphere))
           .toBe(mood)
@@ -399,7 +401,11 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(night.chest).toBeGreaterThan(0.2 * night.floor)
       await changeMood('rain')
       await changeMood('fog')
-      await changeMood('day')
+      await changeMood('snowfall')
+      await changeMood('day', 'Walk')
+      await expect(page.getByRole('group', { name: 'View: Bay', exact: true })).toBeVisible()
+      await walkTo(1)
+      await walkTo(0)
       expect((await terraceSample()).bytes).toBe(day.bytes)
     }
     await button('Splat').tap()

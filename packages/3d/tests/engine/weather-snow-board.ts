@@ -85,6 +85,7 @@ const board = (api: Api, lighting: 'physical' | 'retro' | 'painted') =>
     selection.frame('high', false)
     graph.sync(selection, 'high')
     const results = []
+    let dryShelter: Uint8Array | undefined
     try {
       graph.controls.resize(width, height)
       const preset = lighting === 'physical' ? modern : vintage
@@ -132,9 +133,15 @@ const board = (api: Api, lighting: 'physical' | 'retro' | 'painted') =>
         graph.draw({ solid, projection: matrix, faded: [] }, shot, { postSolid() {}, beforePresent() {} })
         // oxlint-disable-next-line no-await-in-loop -- Read the view before changing weather.
         const bytes = await graph.readScreen()
-        if (sample.mode === 'storm') programs.collect()
+        if (sample.mode === 'wet' || sample.mode === 'storm') programs.collect()
         const patch = bytes.slice(4 * (width * 324 + 96), 4 * (width * 324 + 176))
+        dryShelter ??= patch
+        let shelterChanged = 0
+        for (let i = 0; i < patch.length; i += 4)
+          if (patch[i] !== dryShelter[i] || patch[i + 1] !== dryShelter[i + 1] || patch[i + 2] !== dryShelter[i + 2])
+            shelterChanged++
         results.push({
+          shelterChanged,
           lighting,
           mode: sample.mode,
           ...picture(bytes),

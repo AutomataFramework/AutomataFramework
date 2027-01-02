@@ -112,7 +112,7 @@ function forward(name: Kind) {
           inputs.push({ name: matrix, type: 'mat4', feature: 'FILM_VELOCITY' })
       } else {
         features.push('SCREEN_NORMAL')
-        if (name === 'scene') features.push('BLEND_FADES')
+        if (name === 'scene') features.push('BLEND_FADES', 'SHELTER')
         if (name !== 'rain' && name !== 'pond' && name !== 'decal') features.push('DITHER_FADES')
       }
       inputs.push(...builder.inputs.map((input) => ({ ...input, mode })))

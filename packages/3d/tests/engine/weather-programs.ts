@@ -14,7 +14,7 @@ export function weatherPrograms(owner: RenderOwner) {
     collect() {
       for (const rendered of _objects['_renderObjects']) {
         const { name } = rendered.material
-        if (name.includes(' | SNOW | ') || name.startsWith('weather sheets')) {
+        if (name.includes(' | SNOW | ') || name.includes(' | SHELTER | ') || name.startsWith('weather sheets')) {
           const { vertexShader, fragmentShader } = rendered.getNodeBuilderState()
           shaders.set(name, [vertexShader, fragmentShader])
         }

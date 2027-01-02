@@ -51,7 +51,7 @@ export function weatherSheets(
     still?: boolean,
   ) {
     const layers = settings.weatherLayers
-    const { rain, snow, legacy } = uniforms(air, seconds, grown, still, layers)
+    const { rain, wetness, snow, legacy } = uniforms(air, seconds, grown, still, layers)
     const fall = layers?.sheets !== false && !legacy
     const drift = snow > 0 && layers?.spindrift !== false && !!air?.wind.speed
     function emit(kind: Kind) {
@@ -70,17 +70,20 @@ export function weatherSheets(
         roofs: shelter(),
       })
     }
-    if (fall && rain > 0) emit('rain')
+    const drops = fall && rain > 0
+    if (lifetime.size && !drops && !snow && !wetness) dispose(lifetime)
+    if (drops) emit('rain')
     if (fall && snow > 0) emit('snow')
     if (drift) emit('spindrift')
-    return { snow: snow > 0, legacyRain: legacy && rain > 0 }
+    return { snow: snow > 0, wet: wetness > 0, legacyRain: legacy && rain > 0 }
   }
   return {
     update,
-    bindSnow(surface: Surface) {
-      if (!surface.source.features.includes('SNOW')) return
-      surface.features?.push('SNOW')
-      surface.inputs.snowRoofs = shelter()
+    bindShelter(surface: Surface, snow: boolean) {
+      if (!surface.source.features.includes('SHELTER')) return
+      surface.features?.push('SHELTER')
+      if (snow) surface.features?.push('SNOW')
+      surface.inputs.roofs = shelter()
     },
     destroy() {
       for (const buffer of geometry.values()) buffer.dispose()

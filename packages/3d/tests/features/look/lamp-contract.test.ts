@@ -167,7 +167,8 @@ test('C5 four disjoint rows fit each recorded uniform block', () => {
   expect(
     Array.from(physical(lookLamps([], [{ ...card, position3D: { ...focus, x: 2 } }, tagged], frame).lamps).slice(14)),
   ).toEqual([7, 11])
-  const record = programs()
+  const shafts: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-5e.snap', 'utf8'))
+  const record = [...programs(), ...shafts]
   for (const { source, mode } of Object.values(modules)) {
     const input = modeInputs(source, mode ? [mode] : []).find((item) => item.name === 'lights')
     if (!input) continue
@@ -178,7 +179,7 @@ test('C5 four disjoint rows fit each recorded uniform block', () => {
     const limits = new Set(lines.map((line) => Number(/lights=(\d+)/.exec(line)?.[1] ?? 0)))
     for (const lights of limits) {
       const length = mode !== 'RETRO' && lights ? lightLength(lights) : retroLightLength
-      const values = new Float32Array(length * 4)
+      const values = new Float32Array(source === modules.lightShafts!.source ? pointOffset(0) : length * 4)
       const binding = shaderInput(input, { lights })
       binding.set(values)
       expect(values.byteLength).toBeLessThanOrEqual(16384)

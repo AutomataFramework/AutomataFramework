@@ -77,7 +77,9 @@ export function physicalStages(
   geometryGrid?: import('../features/grid.ts').GeometryGrid,
 ) {
   const volume = probeVolume(owner, passes, settings.lightField)
-  const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
+  const ultra = passes.lights >= 256 || passes.shadowCascades >= 4
+  const high = passes.lights >= 64 || passes.shadowCascades >= 3
+  const tier = current?.()?.level ?? (ultra ? 'ultra' : high ? 'high' : 'medium')
   const linearSky = passes.hdr || (!screen && passes.volumetricFog === 'froxel')
   passes = shadowSettings(passes, orthographic)
   const { width, height } = owner.targets
@@ -205,12 +207,8 @@ export function physicalStages(
     }
     shadowViews.forEach((matrix, index) => {
       const slot = index - shadowCascades
-      matrix.set(
-        clipTransform(
-          cascades[index] ?? pointView3D(lighting.slots[Math.floor(slot / 6)]!, slot % 6),
-          owner.renderer.coordinateSystem,
-        ),
-      )
+      const shadow = cascades[index] ?? pointView3D(lighting.slots[Math.floor(slot / 6)]!, slot % 6)
+      matrix.set(clipTransform(shadow, owner.renderer.coordinateSystem))
     })
     currentSurfaces?.clear()
     const remember = history()

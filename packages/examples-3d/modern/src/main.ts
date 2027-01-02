@@ -1,3 +1,4 @@
+import { lightingStation } from '../../shared/src/lighting-station.ts'
 import { materialStation } from '../../shared/src/materials-station.ts'
 import { weatherStation } from './weather.ts'
 import { engineControls } from '../../shared/src/engine.ts'
@@ -88,15 +89,15 @@ function solarDay(atmosphere: 'day' | 'sunmist') {
 }
 
 async function start(preview: URLSearchParams) {
-  const lightField = looks.windowedIrradiance(studio.readLightField(await built('light.bin')))
+  const route = preview.get('station')
+  const lighting = lightingStation(route, preview)
+  const lightField = looks.windowedIrradiance(studio.readLightField(await built(lighting.field)))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   const materials: Record<string, Partial<looks.PhysicalMaterial>> = await (
     await readAsset('content/materials.json')
   ).json()
   const hall = await (await readAsset('built/hall/world.json')).json()
-  const { owners } = hall
-  const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
-  const route = preview.get('station')
+  const meshes = shell.meshes.filter((mesh) => mesh.owner !== hall.owners['terrace-2'])
   const station = route === 'world' ? await (await import('./world.ts')).worldStation(hall) : undefined
   const direct = route === 'one-engine'
   const engine = engineControls(preview)
@@ -116,11 +117,12 @@ async function start(preview: URLSearchParams) {
   materials.glow = { ...materials.glow, emissive: 1.35 }
   const controls = lookControls()
   meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
+  if (lighting.water) meshes.push(basin(lighting.water, 2002))
   const exhibit = route === 'materials' ? await materialStation(meshes, preview.get('recipe')) : undefined
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
   let monitor: Awaited<ReturnType<typeof securityMonitor>> | undefined
-  const tier = () => looks.tierFor(stage.quality3D(), stage.rendererName3D() === 'webgpu')
+  const tier = () => lighting.tier(stage)
   const moods = ['day', 'dusk', 'night', 'rain', 'fog']
   const currentSky = () => {
     const sky = stage.look3D().atmosphere
@@ -141,6 +143,7 @@ async function start(preview: URLSearchParams) {
     }
     if (controls.active() === 'modern' && (solar || preview.get('sky') === 'scattering'))
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
+    if (controls.active() !== 'plain') lighting.configure(passes)
     if (station) {
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].gpuParticles = 128
       passes.high.materialLobes = passes.ultra.materialLobes = true
@@ -159,11 +162,11 @@ async function start(preview: URLSearchParams) {
     stage.setLook({ passes, ...(fog && { atmosphere: atmosphere('fog') }) })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
-  const touring = !station && !exhibit
+  const { bay } = lighting
   const initial = () => ({
     ...view,
     ...(station && { world: station.initial() }),
-    station: exhibit ? 'Materials' : station ? 'world' : weather.active ? 'weather' : direct ? 'oneEngine' : 'Bay',
+    station: exhibit ? 'Materials' : station ? 'world' : weather.active ? 'weather' : direct ? 'oneEngine' : bay,
     walking: false,
     speed: { x: 0, y: 0 },
   })
@@ -192,11 +195,11 @@ async function start(preview: URLSearchParams) {
             if (switched) weather.apply(stage)
             if (leavingWeather) {
               weather.leave()
-              player.station = 'Bay'
+              player.station = bay
               stage.setLook(controls.active())
               sizeLook()
             } else weather.tick(stage, simulation)
-          } else if (touring && !comparing && previous === 'fog' && core.wasPressed(simulation, 'mood')) {
+          } else if (!station && !exhibit && !comparing && previous === 'fog' && core.wasPressed(simulation, 'mood')) {
             weather.apply(stage)
             player.station = 'weather'
             player.walking = player.sun = player.box = false
@@ -215,14 +218,14 @@ async function start(preview: URLSearchParams) {
           if (!station && !leavingWeather && !weather.active && core.wasPressed(simulation, 'walk')) {
             player.box = player.station === 'Pool'
             player.sun = player.progress === 1
-            player.walking = !player.walking && player.station === 'Bay'
+            player.walking = !player.walking && player.station === bay
             if (player.station === 'Box') player.station = 'Monitor'
             else if (player.station === 'Monitor') {
               player.station = 'oneEngine'
               comparing = true
               engine.apply(stage)
             } else if (comparing) {
-              player.station = 'Bay'
+              player.station = bay
               comparing = false
               stage.setLook(controls.active())
               sizeLook()
@@ -263,7 +266,7 @@ async function start(preview: URLSearchParams) {
           scene.placeFigure(world.queryFirst(scene.pose)!, { position3D: contactPools[0]!.position3D })
           scene.stepFigures(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer(3 * progress)] : []))
           if (!exhibit && !weather.active && !comparing && player.station !== 'Monitor')
-            player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
+            player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : bay) : 'Hall'
         },
       ],
       onPrepare: [
@@ -294,10 +297,10 @@ async function start(preview: URLSearchParams) {
           const aspect = stage.canvas.width / stage.canvas.height
           const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
             centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
-          const bay = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
-          const radius = bay + (4.15 - bay) * progress
+          const bayRadius = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
+          const radius = bayRadius + (4.15 - bayRadius) * progress
           const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
-          const height = (outside ? 2.15 : 1.26) - pitch * 3
+          const height = (outside ? 2.15 : lighting.height) - pitch * 3
           // Keep the box and the adjoining wall in view above the shaded floor joint.
           const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
           studio.camera(
@@ -319,7 +322,7 @@ async function start(preview: URLSearchParams) {
                         fieldOfView: 86,
                       }
                     : {
-                        fieldOfView: outside ? 56 - 20 * progress : 36,
+                        fieldOfView: outside ? 56 - 20 * progress : lighting.fieldOfView,
                         position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
                         target3D: at(
                           centre,
@@ -340,10 +343,10 @@ async function start(preview: URLSearchParams) {
   })
   const tools = {}
   const ready = (value: looks.LookControls) => (controls.modern = value)
-  const timing = (ms: number) => (path.ms = ms)
   const gallery = looks.createLook(looks.modern, {
     scene: exhibit?.scene ?? { meshes, ...(station && { shards: station.shards }) },
     weatherLayers: weather.layers,
+    ...lighting.look,
     ...(solar && { sun: solar.sun }),
     ready,
     lightField,
@@ -351,14 +354,14 @@ async function start(preview: URLSearchParams) {
     lamps: points,
     film,
     water,
-    timing,
+    timing: (ms: number) => (path.ms = ms),
   })
   startGame({
     ...game,
     modules: [
       ...(game.modules ?? []),
       studio.module3D({
-        scene: station ? 'world-station' : 'stage',
+        scene: station ? 'world-station' : lighting.scene,
         looks: [vintage, gallery, studio.plainLook()],
         beforeDraw3D: () => {
           monitor?.draw()
@@ -376,11 +379,11 @@ async function start(preview: URLSearchParams) {
         if (weather.active) weather.apply(stage)
         if (controls.active() === 'modern') solar?.update(stage, film)
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
-        if (previewClouds && path.quality === undefined) {
-          // Override only the shell's initial graphics setting. Later choices belong to the player.
+        if (lighting.active || (previewClouds && path.quality === undefined)) {
+          // Restore the saved tier once per renderer. Later choices belong to the player.
           stage.quality = () => {
             stage.quality = quality
-            quality((path.quality = clouds === 'volume' ? 3 : 2))
+            quality((path.quality ??= lighting.active || clouds === 'volume' ? 3 : 2))
           }
         } else if (!previewClouds) {
           stage.quality = (level) =>

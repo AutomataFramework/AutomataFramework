@@ -1,7 +1,21 @@
 import type { PassSettings } from '../../appearance/types.ts'
 
-export function needsDestination({ post, refraction, capsuleShadows, reflections, motionBlur }: PassSettings) {
-  return post === 'film' || refraction || capsuleShadows > 0 || reflections === 'screen' || motionBlur !== 'off'
+export function needsDestination({
+  post,
+  refraction,
+  capsuleShadows,
+  reflections,
+  motionBlur,
+  lightShafts,
+}: PassSettings) {
+  return (
+    post === 'film' ||
+    refraction ||
+    capsuleShadows > 0 ||
+    reflections === 'screen' ||
+    motionBlur !== 'off' ||
+    lightShafts === 'screen'
+  )
 }
 
 // The MRT shader writes linear colour alongside normals and velocity, even on an eight-bit target.

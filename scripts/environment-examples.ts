@@ -8,6 +8,8 @@ const { prepareAsset, validatePlacements, bakeLight, buildSurfaces, buildWorld, 
 const { buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/environment/build.ts')
 const { fractureRecords } = await import('../packages/world-builder/src/fracture/build.ts')
 const { preparePlacements } = await import('../packages/world-builder/src/asset-place/place.ts')
+const { windows } = await import('../packages/world-builder/src/light/portals/portals.ts')
+const { resolveScene } = await import('../packages/3d/src/scene.ts')
 hook?.deregister()
 export { buildEnvironment, coarseBakeProfile }
 export const galleryProfile = {
@@ -129,10 +131,13 @@ export function prepareStudio(
     | 'pose'
     | 'capsule',
 ) {
+  if (name === 'modern') {
+    prepareWorldStation(source)
+    return prepareHall(source)
+  }
   const plan = {
     corners: 'cove',
     physics: 'room',
-    modern: 'hall',
     troupe: 'courtyard',
     sectors: 'hall',
     world: 'harbour',
@@ -142,9 +147,23 @@ export function prepareStudio(
     pose: 'course',
     capsule: 'course',
   }[name]
-  if (name === 'modern') prepareWorldStation(source)
   const result = buildEnvironment(source, plan, coarseBakeProfile)
   if (!result.ok) throw Error(result.problems[0]!.message)
+}
+
+export function prepareHall(source: string) {
+  const result = buildEnvironment(source, 'hall', coarseBakeProfile)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  const root = join(source, 'public')
+  const scene = resolveScene(JSON.parse(readFileSync(join(root, 'content/lighting.json'), 'utf8')))
+  const portals = windows(scene.objects.filter((object) => object.components?.lightPortal3D))
+  const compiled = compileSectors(
+    sectorsSchema.parse(JSON.parse(readFileSync(join(root, 'content/hall.json'), 'utf8'))),
+  )
+  if (!compiled.ok) throw Error(compiled.problems[0]!.message)
+  const shell = readFileSync(join(root, 'built/hall/shell.glb'))
+  const light = bakeLight({ world: buildWorld(compiled.value), shell, portals }, coarseBakeProfile)
+  writeFileSync(join(root, 'built/hall/lighting.bin'), light)
 }
 
 export function buildExamples({

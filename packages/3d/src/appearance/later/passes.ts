@@ -37,6 +37,8 @@ export type LaterPasses = {
   softShadows: boolean
   /** Maximum number of posed bone capsules casting directional shadows. */
   capsuleShadows: number
+  /** March toward the sun at half resolution unless froxel fog already scatters its light. */
+  lightShafts: 'off' | 'screen'
   /** Maximum local fog volumes, limited to four with analytic fog. */
   fogVolumes: number
   volumetricFog: 'off' | 'froxel'
@@ -67,6 +69,7 @@ export const laterDefaults: LaterPasses = {
   materialLobes: false,
   softShadows: false,
   capsuleShadows: 0,
+  lightShafts: 'off',
   materialPasses: 0,
   decals: 0,
   views: 0,
@@ -146,6 +149,9 @@ export function laterFields(tier: QualityLevel) {
       label: 'Bone shadows',
       unit: 'count',
     }),
+    lightShafts: field((tier === 'low' ? z.literal('off') : z.enum(['off', 'screen'])).default('off'), {
+      label: 'Light shafts',
+    }),
     materialPasses: field(z.int().min(0).max(links[tier]).default(0), {
       label: 'Additional material passes',
       unit: 'count',
@@ -198,6 +204,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   materialLobes: () => true,
   softShadows: () => true,
   capsuleShadows: () => true,
+  lightShafts: () => true,
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   volumetricFog: (gpu) => gpu.api === 'webgpu',
   lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',

@@ -1,0 +1,149 @@
+{
+  "format": 2,
+  "id": "lighting",
+  "uid": "uid://2kb72tvr9m516",
+  "kind": "scene3D",
+  "objects": [
+    {
+      "id": "watchman",
+      "position3D": {
+        "x": 4.5,
+        "y": 0,
+        "z": -0.62
+      }
+    },
+    {
+      "id": "west-window",
+      "position3D": {
+        "x": 1.7,
+        "y": 1.775,
+        "z": 0
+      },
+      "components": {
+        "lightPortal3D": {
+          "size2D": [1.8, 1.65]
+        }
+      }
+    },
+    {
+      "id": "east-window",
+      "position3D": {
+        "x": 7.3,
+        "y": 1.775,
+        "z": 0
+      },
+      "components": {
+        "lightPortal3D": {
+          "size2D": [1.8, 1.65]
+        }
+      }
+    },
+    {
+      "id": "panel",
+      "position3D": {
+        "x": 5.4,
+        "y": 2.9,
+        "z": 1.4
+      },
+      "components": {
+        "light3D": {
+          "type": "area",
+          "id": "panel",
+          "colour": "#95cdff",
+          "position3D": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "lumens": 10000,
+          "range": 6,
+          "direction3D": {
+            "x": -0.25,
+            "y": -1,
+            "z": -0.45
+          },
+          "width": 2.1,
+          "height": 0.55
+        }
+      }
+    },
+    {
+      "id": "lantern",
+      "position3D": {
+        "x": 2.45,
+        "y": 2.38,
+        "z": 2.4
+      },
+      "components": {
+        "light3D": {
+          "type": "spot",
+          "id": "lantern",
+          "colour": "#ffb75b",
+          "position3D": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "lumens": 16000,
+          "range": 6,
+          "direction3D": {
+            "x": 0.3,
+            "y": -0.3,
+            "z": -1
+          },
+          "cone": {
+            "inner": 0.95,
+            "outer": 0.8
+          },
+          "profile": [1, 1, 0.85, 0],
+          "cookie": [
+            [1, 1, 0, 1, 1],
+            [1, 1, 0, 1, 1],
+            [0, 0, 0, 0, 0],
+            [1, 1, 0, 1, 1],
+            [1, 1, 0, 1, 1]
+          ]
+        }
+      }
+    },
+    {
+      "id": "mirror",
+      "position3D": {
+        "x": 5.94,
+        "y": 1.4,
+        "z": 0.11
+      },
+      "components": {
+        "mirror3D": {
+          "size2D": [0.86, 2.45],
+          "strength": 0.93,
+          "roughness": 0.02
+        }
+      }
+    },
+    {
+      "id": "pool",
+      "position3D": {
+        "x": 3.38,
+        "y": 0.2,
+        "z": 1.03
+      },
+      "rotation3D": {
+        "x": -0.7071067811865476,
+        "y": 0,
+        "z": 0,
+        "w": 0.7071067811865476
+      },
+      "components": {
+        "material3D": {
+          "material": "still-water"
+        },
+        "mirror3D": {
+          "size2D": [1.45, 1.12],
+          "strength": 0.72,
+          "roughness": 0.08
+        }
+      }
+    }
+  ]
+}

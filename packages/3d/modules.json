@@ -145,6 +145,7 @@
   "light-volumes",
   "decals",
   "lens/focus",
+  "shafts",
   "render-graph/stages",
   "look-definition",
   "lens/filters",

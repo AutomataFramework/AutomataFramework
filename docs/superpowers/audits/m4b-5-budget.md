@@ -13,4 +13,22 @@ The [M4B.0a baseline](m4b-0-baseline.md) gives the matching viewport limits, tar
 
 Report shadow atlas steps separately. Count the mirror view at its own tier and measure the shafts pass when enabled.
 
-At `M4B.5e`, add the phase 6 station to `/modern/` and repeat the four-tier walkthrough at all five viewports. Compare each existing view with its own baseline before evaluating the new station. Report any overrun. Physical reference phone and tablet measurements and the owner's approval remain owed at the stop.
+Compare each existing view with its own baseline before evaluating Station 6. Report any overrun.
+
+## M4B.5e Station 6
+
+Open `/modern/?station=lighting` to see the window portals, masked spot, panel light, static, soft and capsule shadows, mirror and still water. Compare `&shafts=off` with the half-size screen pass. It samples the sun shadow 16 times per pixel, or 32 at Ultra. With `&fog=froxel` on a supported renderer, the trace records `froxel` and the screen march is skipped. All presets leave shafts off.
+
+Windows CPU functional checks are complete. The [WebGPU](m4b-5-frames/M4B.5e/webgpu-station-6.png) and [WebGL2](m4b-5-frames/M4B.5e/webgl2-station-6.png) captures are provisional. The off frames match their baselines byte for byte. Browser viewport captures document layout only.
+
+## Phase 6 walkthrough on M1
+
+At `4e713ecc`, the walkthrough retained 2,400 frames across four tiers and five viewports. Memory returned to baseline in 20/20 pairs. Day exceeded the tier ceilings in 8/20 pairs and Station 6 in 18/20. The browser sweeps passed 129/131 checks. The two failures are documented under RST-87 and predate #882. All 196/196 raw RGBA hashes and 693/693 checksums matched.
+
+### Revision 3 at `190ea209`
+
+The delta passed 10/10 browser tests and 647/647 focused unit tests. Both decoders confirmed 44/44 opaque PNGs and all 134/134 checksums matched. No `null.targets` errors occurred.
+
+Before renderer recovery, a live switch in Auto mode went from Ultra to Low. Follow up on that transition separately. After recovery, native Metal matched Low, Medium, High, Ultra and Low with 0, 16, 16, 32 and 0 march steps. Teardown left no buffers or textures.
+
+Independent visual review found no blocking defects. The delta did not repeat the full timing walkthrough. Physical phone and tablet timings and the owner's Gate 1 review remain open.

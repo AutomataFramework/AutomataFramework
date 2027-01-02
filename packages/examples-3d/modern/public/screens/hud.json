@@ -15,7 +15,8 @@
         "oneEngine",
         "weather",
         "world",
-        "geometry"
+        "geometry",
+        "lighting"
       ],
       "shows": "game.station",
       "label": "station",

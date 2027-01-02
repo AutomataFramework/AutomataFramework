@@ -11,6 +11,7 @@ pub struct Bake<'a> {
     pub seed: u32,
     pub bounces: u32,
     pub tinted: bool,
+    pub material: bool,
 }
 struct Random(u32);
 impl Random {
@@ -18,6 +19,17 @@ impl Random {
         self.0 = self.0.wrapping_mul(1664525).wrapping_add(1013904223);
         f64::from(self.0 as i32) / 2147483648.
     }
+    fn sun(&mut self, axis: Vector, (u, v): (Vector, Vector)) -> Vector {
+        loop {
+            let x = self.next();
+            let y = self.next();
+            if x * x + y * y <= 1. {
+                return (axis + (u * x + v * y) * 0.035).unit();
+            }
+        }
+    }
+    // Adding a unit normal to a uniform sphere direction and normalizing
+    // gives the cosine-weighted hemisphere, so diffuse throughput is albedo.
     fn direction(&mut self, normal: Option<Vector>) -> Vector {
         loop {
             let v = Vector::from([self.next(), self.next(), self.next()]);
@@ -45,6 +57,7 @@ struct Path<'a> {
     random: Random,
     key: &'a Sun,
     sun_ray: Vector,
+    disc: Option<(Vector, Vector)>,
     settings: &'a Settings,
     tinted: bool,
     samples: u32,
@@ -106,20 +119,31 @@ impl Path<'_> {
         if normal.is_some() {
             return colour * cosine * weight / PI;
         }
-        self.project(ray, colour, weight);
+        self.project(ray, colour.radiance(), weight);
         Vector::ZERO
     }
     fn direct(&mut self, origin: Vector, normal: Option<Vector>) -> Vector {
         let mut sum = Vector::ZERO;
         if normal.is_some() || self.surface.is_none() || self.tinted {
-            sum = self.source(
-                origin,
-                normal,
-                self.sun_ray,
-                self.key.colour,
-                f64::INFINITY,
-                1.,
-            );
+            let count = if self.disc.is_some() && normal.is_none() {
+                self.samples
+            } else {
+                1
+            };
+            for _ in 0..count {
+                let ray = self
+                    .disc
+                    .map_or(self.sun_ray, |disc| self.random.sun(self.sun_ray, disc));
+                sum = sum
+                    + self.source(
+                        origin,
+                        normal,
+                        ray,
+                        self.key.colour,
+                        f64::INFINITY,
+                        1. / f64::from(count),
+                    );
+            }
         }
         if normal.is_none() {
             self.sun = self.bands
@@ -181,6 +205,16 @@ impl Bake<'_> {
             .seed
             .wrapping_add((index as u32).wrapping_mul(2654435761))
             ^ 0x80000000;
+        let sun_ray = key.direction.unit();
+        let disc = self.material.then(|| {
+            let up = if sun_ray.y.abs() < 0.9 {
+                [0., 1., 0.]
+            } else {
+                [1., 0., 0.]
+            };
+            let tangent = sun_ray.cross(up.into()).unit();
+            (tangent, sun_ray.cross(tangent))
+        });
         let mut path = Path {
             rays: Rays {
                 tree: self.tree,
@@ -188,7 +222,8 @@ impl Bake<'_> {
             },
             random: Random(seed),
             key,
-            sun_ray: key.direction.unit(),
+            sun_ray,
+            disc,
             settings: self.settings,
             tinted: self.tinted,
             surface,
@@ -199,12 +234,15 @@ impl Bake<'_> {
         path.direct(point, None);
         for _ in 0..samples {
             let ray = path.random.direction(surface);
-            let colour = path.gather(point, ray, self.bounces);
+            let colour = path.gather(point, ray, self.bounces).radiance();
             if surface.is_some() {
                 path.bands[0] = path.bands[0] + colour / f64::from(samples)
             } else {
                 path.project(ray, colour, 4. * PI / f64::from(samples))
             }
+        }
+        if surface.is_some() {
+            path.bands[0] = path.bands[0].radiance()
         }
         Sample {
             bands: path.bands,

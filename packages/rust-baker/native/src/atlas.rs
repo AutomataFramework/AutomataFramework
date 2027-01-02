@@ -1,3 +1,4 @@
+mod wavelet;
 use crate::{
     geometry::Vertex,
     scene::{Layout, Scene},
@@ -5,6 +6,7 @@ use crate::{
     vector::Vector,
 };
 use rayon::prelude::*;
+use wavelet::Texel;
 
 type Pixel = [u8; 4];
 fn upper_bound(value: f64) -> usize {
@@ -19,14 +21,14 @@ fn rgbm(colour: Vector) -> Pixel {
         .map(|v| (v * 255. * 255. / (8. * multiplier) + 0.5) as u8);
     [r, g, b, multiplier as u8]
 }
-struct Chart {
+pub(crate) struct Chart {
     left: usize,
     top: usize,
     right: usize,
     bottom: usize,
 }
 impl Chart {
-    fn bounds(vertices: &[Vertex], layout: &Layout) -> Result<Self, &'static str> {
+    pub(crate) fn bounds(vertices: &[Vertex], layout: &Layout) -> Result<Self, &'static str> {
         let mut low = [2048.; 2];
         let mut high = [0.; 2];
         for vertex in vertices {
@@ -41,6 +43,9 @@ impl Chart {
         }
         let [left, top] = low.map(|value| (value + 0.5) as usize);
         let [right, bottom] = high.map(upper_bound);
+        if left >= right || top >= bottom {
+            return Err("Invalid lightmap coordinates");
+        }
         Ok(Self {
             left,
             top,
@@ -84,7 +89,7 @@ impl Chart {
         }
     }
 }
-fn rasterize(triangle: &[Vertex], width: usize, points: &mut Vec<(usize, Vector)>) {
+fn rasterize(triangle: &[Vertex], width: usize, points: &mut Vec<(usize, Vector, Vector)>) {
     let [u, v] = triangle[0].uv;
     let [ax, ay] = [triangle[1].uv[0] - u, triangle[1].uv[1] - v];
     let [bx, by] = [triangle[2].uv[0] - u, triangle[2].uv[1] - v];
@@ -96,7 +101,10 @@ fn rasterize(triangle: &[Vertex], width: usize, points: &mut Vec<(usize, Vector)
     let mut insert = |slot, a: f64, b: f64| {
         let point =
             triangle[0].point * (1. - a - b) + triangle[1].point * a + triangle[2].point * b;
-        points.push((slot, point))
+        let normal =
+            (triangle[0].normal * (1. - a - b) + triangle[1].normal * a + triangle[2].normal * b)
+                .unit();
+        points.push((slot, point, normal))
     };
     for y in (v + ay.min(by).min(0.)) as usize..upper_bound(v + ay.max(by).max(0.)) {
         for x in (u + ax.min(bx).min(0.)) as usize..upper_bound(u + ax.max(bx).max(0.)) {
@@ -116,6 +124,7 @@ fn rasterize(triangle: &[Vertex], width: usize, points: &mut Vec<(usize, Vector)
             triangle[0].point * (1. - 1. / 3. - 1. / 3.)
                 + triangle[1].point * (1. / 3.)
                 + triangle[2].point * (1. / 3.),
+            triangle[0].normal,
         ));
     }
 }
@@ -147,15 +156,15 @@ pub fn write(
                 .filter(|v| !v.is_empty())
                 .ok_or("Invalid chart")?;
             let bounds = Chart::bounds(chart, layout)?;
-            let normal = chart[0].normal;
+
             let mut points = Vec::new();
             for triangle in chart.chunks_exact(3) {
                 rasterize(triangle, width, &mut points)
             }
             // Preserve triangle order for coincident coverage at shared edges.
-            let values: Vec<_> = points
+            let (mut texels, counts): (Vec<_>, Vec<_>) = points
                 .par_iter()
-                .map(|&(slot, point)| {
+                .map(|&(slot, point, normal)| {
                     let sample = bake.sample(
                         point + normal * 1e-5,
                         slot,
@@ -163,12 +172,31 @@ pub fn write(
                         Some(normal),
                         scene.settings.samples,
                     );
-                    (slot, rgbm(sample.bands[0]), sample.count)
+                    (
+                        Texel {
+                            slot,
+                            normal,
+                            colour: sample.bands[0],
+                        },
+                        sample.count,
+                    )
                 })
-                .collect();
-            for (slot, pixel, count) in values {
-                pixels[slot] = pixel;
-                rays += count
+                .unzip();
+            rays += counts.into_iter().sum::<u64>();
+            for texel in &texels {
+                let x = texel.slot % width;
+                let y = texel.slot / width;
+                if !(bounds.left..bounds.right).contains(&x)
+                    || !(bounds.top..bounds.bottom).contains(&y)
+                {
+                    return Err("Invalid lightmap coordinates");
+                }
+            }
+            if bake.material {
+                wavelet::filter(&bounds, width, &mut texels)
+            }
+            for texel in texels {
+                pixels[texel.slot] = rgbm(texel.colour)
             }
             bounds.extend(&mut pixels, width);
         }

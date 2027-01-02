@@ -10,7 +10,7 @@ import {
 import { writeShell } from '../../world-builder/src/surfaces/write.ts'
 import plaster from '../../3d/presets/materials/plaster.json' with { type: 'json' }
 
-function finish(id: string, colour: string, linearColour: number[]) {
+export function finish(id: string, colour: string, linearColour: number[]) {
   return material.schema.parse({ ...plaster, id, colour, linearColour, maps: {} })
 }
 const materials = {
@@ -19,7 +19,7 @@ const materials = {
   jade: finish('jade', '#1cc88e', [0.012, 0.58, 0.27]),
 }
 
-export function room() {
+export function studio() {
   const surface = { material: 'plaster' }
   const plan = compileSectors(
     sectorsSchema.parse({
@@ -51,7 +51,11 @@ export function room() {
     }),
   )
   if (!plan.ok) throw Error(plan.problems[0]!.message)
-  const { spans, owners } = surfaceSpans(plan.value)
+  return { ...surfaceSpans(plan.value), world: buildWorld(plan.value) }
+}
+
+export function room() {
+  const { spans, owners, world } = studio()
   for (const span of spans) {
     if (span.normal.x > 0.9) span.material = 'coral'
     if (span.normal.x < -0.9) span.material = 'jade'
@@ -62,7 +66,7 @@ export function room() {
     ),
   )
   const shell = writeShell(spans, charts, owners)
-  return { shell, world: buildWorld(plan.value), materials }
+  return { shell, world, materials }
 }
 export const production: LightOptions = {
   seed: 7,

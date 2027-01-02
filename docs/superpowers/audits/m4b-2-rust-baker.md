@@ -1,71 +1,100 @@
 # M4B.2j · Optional Rust light baker
 
-## Speed and byte identity
+## One second in a sunlit alcove
 
-Five interleaved runs on macOS arm64 (M1, eight cores, Node 24.22.3, Rust 1.95.0 release).
-Each run bakes the same 6 × 5 × 3.5 m room with two area lights, seed 7, 64 samples, 2 m probe
-spacing, 18 probes and two neutral 0.6 bounces. Both implementations trace at full texel resolution.
-Wall time covers the whole `keepBake` call, including job files, process startup for Rust, atlas
-readback and runtime PNG encoding. Speedup divides the two medians.
+Sun enters through a glazed arch at left. The white sphere and Gaussian splat robot sit in shadow
+beside the sunlit terracotta. Look for the warm reflection on their left sides, blue sky at right
+and the soft edges of the window bars on the floor. The wall behind the figures shows how much
+sampling noise remains. These frames are provisional.
 
-| Baker | Workers | Median seconds | Range in seconds | Speedup | Rays per bake | Intermediate SHA-256 |
-| --- | ---: | ---: | --- | ---: | ---: | --- |
-| TypeScript | 1 | 5.315490 | 4.843190–5.815314 | 1.00× | 21,335,370 | `3deee213e473cda5025e91c85ba9aae2c88c18bd7205935f6a2028382be5b9bc` |
-| Rust | 1 | 2.444983 | 2.268000–2.624018 | 2.17× | 21,335,370 | `d938b272469ad37dc69b550e552e3c5331d0b9775a58877fe3ef9450e7a35701` |
-| Rust | 4 | 0.651372 | 0.624926–0.881767 | 8.16× | 21,335,370 | `d938b272469ad37dc69b550e552e3c5331d0b9775a58877fe3ef9450e7a35701` |
+| Renderer | Before · TypeScript | After · Rust | Changed pixels | Mean absolute RGB change | Black splat pixels before / after | Remaining buffers / textures |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| WebKit WebGPU | ![WebKit WebGPU before](m4b-2-frames/M4B.2j/webkit-webgpu-before-ts.png) | ![WebKit WebGPU after](m4b-2-frames/M4B.2j/webkit-webgpu-after-rust.png) | 214,502 | 15.4581 | 123 / 123 | 0 / 0 |
+| WebKit WebGL2 | ![WebKit WebGL2 before](m4b-2-frames/M4B.2j/webkit-webgl2-before-ts.png) | ![WebKit WebGL2 after](m4b-2-frames/M4B.2j/webkit-webgl2-after-rust.png) | 214,017 | 15.6095 | 0 / 0 | 0 / 0 |
+| Chromium WebGPU | ![Chromium WebGPU before](m4b-2-frames/M4B.2j/chromium-webgpu-before-ts.png) | ![Chromium WebGPU after](m4b-2-frames/M4B.2j/chromium-webgpu-after-rust.png) | 214,505 | 15.4620 | 124 / 124 | 0 / 0 |
+| Chromium WebGL2 | ![Chromium WebGL2 before](m4b-2-frames/M4B.2j/chromium-webgl2-before-ts.png) | ![Chromium WebGL2 after](m4b-2-frames/M4B.2j/chromium-webgl2-after-rust.png) | 214,014 | 15.6065 | 0 / 0 | 0 / 0 |
 
-The four-worker result clears the 5× threshold. All ten Rust `light.bin` files matched byte for
-byte. The two bakers have distinct cache identities. After the 32-byte identity, the complete
-encoded runtime payload matched TypeScript in every neutral run. The test pins the Rust SHA-256
-above for every host. The local measurement covers macOS arm64. Linux x64 runs in the baker job.
-A Windows x64 result is still outstanding.
-
-The default preview build matched **273 of 273** digest entries and **116 of 116** stamps against
-`4f6bcf19` on Node 24.19.0, including all 15 light files. Neither snapshot changed. An initial
-Node 24.22.3 comparison differed on the generated keeper model alone. The reference run used
-the same game build and sound deduplication as characterization.
-
-## Indirect colour on static and moving subjects
-
-The provisional pairs below use a fixed 640 × 360 view, the same two lamps, seed 7 and 192 samples.
-The quality comparison changes three settings together. It does not isolate the contribution of each.
-
-| Setting | Before · TypeScript | After · Rust |
-| --- | --- | --- |
-| Indirect bounces | 2 | 4 |
-| Reflectance | 0.6 grey | Material albedo with a 0.6 fallback |
-| Probe spacing | 2 m | 0.75 m |
-| Volume samples | 18 | 280 |
-
-The room uses baked lightmaps. The dynamic sphere and Gaussian splat robot sample the irradiance
-volume from the same light field. The browser receives the shell and encoded lighting as binary
-responses. Owner masks isolate each subject and keep the pixel counts equal within each pair.
-Static sector floors, ceilings and walls carry IDs in AFLB. They remain occluders, while unbound
-moving owners are excluded from tracing.
+WebKit WebGPU ran on the Apple M1 with `fallback: false`. Chromium WebGPU reported Google
+SwiftShader with `fallback: true`. The mean RGB change averages absolute channel differences across the
+640 × 360 display on a 0–255 scale. The black-pixel count includes every zero-RGB pixel in the
+robot mask. It stayed constant within each pair. No splat shader changed. A second capture
+reproduced all eight PNGs byte for byte.
 
 | Native WebGPU mask | Pixels | Before mean RGB | After mean RGB |
 | --- | ---: | --- | --- |
-| Back wall | 67,703 | 167.99, 168.93, 171.09 | 175.23, 171.45, 169.77 |
-| Dynamic sphere | 18,318 | 205.49, 205.89, 206.88 | 212.27, 204.00, 202.40 |
-| Splat character | 20,603 | 125.67, 118.26, 115.26 | 128.59, 122.09, 115.63 |
+| Rear wall and arch | 92,223 | 96.51, 66.48, 70.48 | 129.27, 54.89, 58.65 |
+| Dynamic sphere | 13,815 | 144.56, 156.18, 176.00 | 185.63, 130.28, 160.33 |
+| Splat robot | 17,035 | 63.13, 74.49, 95.11 | 99.73, 81.55, 102.73 |
 
-WebKit used native WebGPU with `fallback: false`. Chromium WebGPU reported a software adapter.
-Mean absolute change averages display RGB differences over all pixels on a 0–255 scale.
-Every capture released all tracked buffers and textures.
+Both sides use the same shell, materials, exposure, camera, day key, seed 7 and no lamps.
+Both trace every covered texel. The floor and arch trim use 16 texels/m, walls use 8 and the
+hidden ceiling and front wall use 2. TypeScript could afford full coverage at 64 samples.
+The comparison changes sampling, reflectance, filtering and probe density together.
 
-| Renderer | Before | After | Changed pixels | Mean absolute change | Remaining buffers / textures |
-| --- | --- | --- | ---: | ---: | --- |
-| WebKit WebGPU | ![WebKit WebGPU before](m4b-2-frames/M4B.2j/webkit-webgpu-before-ts.png) | ![WebKit WebGPU after](m4b-2-frames/M4B.2j/webkit-webgpu-after-rust.png) | 226,737 | 3.6224 | 0 / 0 |
-| WebKit WebGL2 | ![WebKit WebGL2 before](m4b-2-frames/M4B.2j/webkit-webgl2-before-ts.png) | ![WebKit WebGL2 after](m4b-2-frames/M4B.2j/webkit-webgl2-after-rust.png) | 225,291 | 3.6230 | 0 / 0 |
-| Chromium WebGPU | ![Chromium WebGPU before](m4b-2-frames/M4B.2j/chromium-webgpu-before-ts.png) | ![Chromium WebGPU after](m4b-2-frames/M4B.2j/chromium-webgpu-after-rust.png) | 226,689 | 3.6212 | 0 / 0 |
-| Chromium WebGL2 | ![Chromium WebGL2 before](m4b-2-frames/M4B.2j/chromium-webgl2-before-ts.png) | ![Chromium WebGL2 after](m4b-2-frames/M4B.2j/chromium-webgl2-after-rust.png) | 225,296 | 3.6229 | 0 / 0 |
+| Alcove setting | TypeScript | Rust |
+| --- | ---: | ---: |
+| Workers | 1 | 8 |
+| Samples | 64 | 256 |
+| Indirect bounces | 2 grey | 4 material |
+| Probe spacing | 2 m | 0.75 m |
+| L2 probes | 18 | 280 |
+| Sun | Single direction | Sampled disc |
+| Filter | None | À trous |
+| Rays | 2,750,046 | 23,460,140 |
+| Median `report.seconds` | 0.990497 s | 1.030794 s |
+| Median `keepBake` | 1.034403 s | 1.067374 s |
+| Wall range | 1.021559–1.088941 s | 1.035843–1.229864 s |
 
-## Reproduce
+The medians cover five interleaved pairs. Every replay matched its captured intermediate digest.
+The final browser run spent 1.058746 s in TypeScript and 1.043544 s in Rust before loading the
+results in the browsers. Browser startup and rendering are outside both timers.
 
-Follow the [package build steps](../../../packages/rust-baker/README.md), then run the checks from
-the repository root. The browser board requires installed Playwright engines and native WebKit WebGPU.
+## Same work at three worker counts
+
+Five interleaved rounds on macOS arm64 used an eight-core Apple M1, Node 24.19.0 and Rust 1.95.0
+in release mode. The closed 6 × 5 × 3.5 m room uses two area lights, 64 samples, seed 7,
+18 probes on a 2 m grid and two grey bounces. Each run traced 21,335,370 rays.
+The tracer column uses `report.seconds`, which includes reading the job and building the field.
+Wall time covers the whole `keepBake` call, including file preparation, native process startup,
+readback and PNG encoding. Each speedup divides the TypeScript median by the corresponding median.
+
+| Baker | Workers | Tracer median (range), s | Tracer speedup | Wall median (range), s | Wall speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TypeScript | 1 | 4.979833 (4.798163–5.206112) | 1.00× | 5.017219 (4.834130–5.242340) | 1.00× |
+| Rust | 1 | 1.055285 (1.043593–1.087848) | 4.72× | 1.088317 (1.073728–1.118899) | 4.61× |
+| Rust | 4 | 0.281865 (0.280017–0.422031) | 17.67× | 0.311333 (0.309722–0.454741) | 16.12× |
+| Rust | 8 | 0.217842 (0.204938–0.243470) | 22.86× | 0.247311 (0.234592–0.274405) | 20.29× |
+
+Full rectangular outer panels can bound a ray with one slab intersection. This particularly
+benefits the closed room. The alcove also traverses a flat 12-bin surface-area hierarchy for
+the arch, glazing, trim and other triangles. A separate single-worker profile of the alcove
+found the most active samples in closest-hit traversal. The closed-room speedup should not
+be extrapolated to arbitrary meshes. CI requires at least 6× wall speedup on four workers.
+
+## Reproducibility
+
+| Job | Intermediate SHA-256 |
+| --- | --- |
+| TypeScript room | `3deee213e473cda5025e91c85ba9aae2c88c18bd7205935f6a2028382be5b9bc` |
+| Rust room | `fd845b0729da330d7b27f30bc0f0e5983413eab276d9e62b5f7f95711be7f0c3` |
+| TypeScript alcove | `a72501af10f23d2d6cddb5948efd6d3e33550ee929d9ec85acdf936a37b04e06` |
+| Rust alcove | `d156fe4c8986c287d34a9966c950ba3a8abd56942246966f69c8ddbf0412a31d` |
+
+The checker compares intermediate bytes at one, four and all available workers and pins both
+Rust digests for Linux CI. The local measurements cover macOS arm64. In the neutral room the
+entire runtime payload after the 32-byte cache identity also matched TypeScript. Alternate
+settings include a tracing revision and omit worker count. The default preview kept all 273
+digest entries and 116 stamps on Node 24.19.0.
+
+Keep both fixtures when changing the kernel. The closed room alone cannot catch errors in
+triangle traversal or the material filter. The anatomy test traces through moving leaves
+and shutters to a fixed glass pane and opaque frame. A separate regression rejects charts
+whose rounded bounds contain no texel before gutter extension.
+
+Follow the [package build steps](../../../packages/rust-baker/README.md), then run these checks
+from the repository root. The board writes the two bake reports to `timings.json`.
 
 ```sh
 node scripts/check-rust-baker.ts
-BAKER_FRAMES="$PWD/frames" pnpm exec playwright test -c packages/rust-baker/tests/playwright.config.ts
+BAKER_FRAMES="$PWD/frames" pnpm test:browser -c packages/rust-baker/tests/playwright.config.ts
 ```

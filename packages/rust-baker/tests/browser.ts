@@ -1,4 +1,4 @@
-import { readBuiltScene, readLightField, type Material } from '@automataframework/3d/scene'
+import { atmospherePresets, readBuiltScene, readLightField, type Material } from '@automataframework/3d/scene'
 import { createLook, modern, regionLightmaps, contactPool } from '@automataframework/3d/look'
 import { withOwner, type Api } from '../../core/tests/lib/shader-fixture.ts'
 import { projection } from '../../3d/src/cameras/camera.ts'
@@ -10,10 +10,21 @@ import { subjects } from './subjects.ts'
 
 const load = async (name: string) => new Uint8Array(await (await fetch('/' + name)).arrayBuffer())
 
+function paving() {
+  const bytes = new Uint8Array(128 * 128 * 4)
+  for (let y = 0; y < 128; y++)
+    for (let x = 0; x < 128; x++) {
+      const seam = x % 64 < 2 || y % 64 < 2
+      const value = seam ? 116 : Math.floor(222 + ((x * 17 + y * 19 + x * y) % 13) + (x < 64 === y < 64 ? 14 : 0))
+      bytes.set([value, value, value, 255], 4 * (128 * y + x))
+    }
+  return { width: 128, height: 128, bytes }
+}
+
 async function board(api: Api, file: string, materials: Record<string, Material>) {
   const lightField = readLightField(await load(file))
   const scene = readBuiltScene(await load('shell.glb'), { light: lightField })
-  const built = { ...scene, surfaces: { materials, pictures: {} } }
+  const built = { ...scene, surfaces: { materials, pictures: { paving: paving() } } }
   const bakedMeshes = await regionLightmaps(lightField, scene.meshes)
   return withOwner(api, async (owner) => {
     const device = Reflect.get(owner.renderer.backend, 'device') as GPUDevice | undefined
@@ -22,13 +33,17 @@ async function board(api: Api, file: string, materials: Record<string, Material>
     const graph = graphView(owner, [], () => 0)
     const look = createLook(modern, {
       lightField,
+      film: { manualEV100: 16.14 },
       bakedMeshes,
       time: () => 0,
-      contactPools: [-1.48, 1.48].map((x) => contactPool({ x, y: 0, z: 0.42 })),
+      contactPools: [-0.06, 1.55].map((x) => contactPool({ x, y: 0, z: -0.5 }, 0.97, 1)),
       sun: { direction3D: { x: 0, y: 1, z: 0 }, strength: 0, lux: 95000, colour: [0, 0, 0] },
     })
     const state = await definitionOf(look)!.load(owner, graph.controls, built)
-    const selection = selectLook3D([look], new Map([[look, state]]), 'modern', undefined, owner.gpu)
+    const day = atmospherePresets.day!
+    const air = { ...day, gains: { ...day.gains, bounce: 0.012 }, grade: {} }
+    const files = { looks: new Map([['modern', modern]]), atmospheres: new Map([['day', air]]) }
+    const selection = selectLook3D([look], new Map([[look, state]]), 'modern', files, owner.gpu)
     const ultra = {
       ...modern.passes.ultra,
       sunShadow: 'off' as const,
@@ -38,15 +53,15 @@ async function board(api: Api, file: string, materials: Record<string, Material>
       lightFieldCoefficients: 9 as const,
       resolutionScale: 1,
       bloom: 0,
-      ambientOcclusion: 'off' as const,
+      ambientOcclusion: 'full' as const,
     }
     selection.setLook3D({ ...modern, passes: { ...modern.passes, ultra } })
     selection.frame('ultra', false)
     graph.sync(selection, 'ultra')
     const shot = {
-      position3D: { x: 0, y: 1.65, z: 5.6 },
-      target3D: { x: 0, y: 1.4, z: 0 },
-      projection: { type: 'perspective' as const, fieldOfView: 39 },
+      position3D: { x: 0.38, y: 2.06, z: 5.38 },
+      target3D: { x: 0.04, y: 1.27, z: 0 },
+      projection: { type: 'perspective' as const, fieldOfView: 38 },
     }
     const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
     const solid = { background: [0, 0, 0, 1], draws: subjects(matrix), program: { pass: 'mesh' as const } }
@@ -57,13 +72,15 @@ async function board(api: Api, file: string, materials: Record<string, Material>
       const labels = (await graph.read()).owner
       function region(id: number) {
         const sum = [0, 0, 0]
+        let zeros = 0
         let pixels = 0
         for (const [index, value] of labels.entries())
           if (value === id) {
             pixels++
+            if (!(bytes[index * 4] || bytes[index * 4 + 1] || bytes[index * 4 + 2])) zeros++
             for (let channel = 0; channel < 3; channel++) sum[channel]! += bytes[index * 4 + channel]!
           }
-        return { pixels, rgb: sum.map((value) => value / pixels) }
+        return { pixels, zeros, rgb: sum.map((value) => value / pixels) }
       }
       return {
         png: picture(bytes).png,
@@ -79,6 +96,7 @@ async function board(api: Api, file: string, materials: Record<string, Material>
       ...frame,
       api: owner.gpu.api,
       name: owner.gpu.name,
+      adapter: device?.adapterInfo.description,
       fallback: device?.adapterInfo.isFallbackAdapter,
       problems,
       bytes: owner.bytes(),

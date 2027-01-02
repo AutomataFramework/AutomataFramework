@@ -52,6 +52,7 @@ pub struct Lamp {
 }
 #[derive(Deserialize)]
 pub struct Sources {
+    pub anatomy: Option<String>,
     pub assets: usize,
     pub world: World,
     #[serde(default)]
@@ -146,6 +147,13 @@ impl Sources {
             None if name == "glass" => Some(Vector::from([0.39, 0.61, 0.7]) * 0.78),
             None => None,
         };
-        (if albedo { rgb } else { grey }, filter)
+        (
+            if albedo {
+                Vector::from(rgb.values().map(|v| v.clamp(0., 1.)))
+            } else {
+                grey
+            },
+            filter,
+        )
     }
 }

@@ -19,14 +19,19 @@ import { createRustBaker } from '@automataframework/rust-baker'
 async function bakeRoom(plan: CompiledSectors, materials: NonNullable<LightInput['materials']>) {
   const input = { shell: buildSurfaces(plan).shell, world: buildWorld(plan), materials }
   const baker = createRustBaker({ threads: 4, bounces: 4, albedoBounce: true })
-  const bytes = await keepBake(input, { spacing: 0.75, samples: 192 }, 'bake', baker)
+  const bytes = await keepBake(input, { spacing: 0.75, samples: 256 }, 'bake', baker)
   await writeFile('light.bin', bytes)
 }
 ```
 
 Omit the last argument for TypeScript. Use `rustBaker` for two neutral bounces. Supply
 `binary` to select an existing executable. Worker count changes scheduling only.
-Material bounce uses linear RGB when available, then the hex swatch, then 0.6 grey.
+With `albedoBounce: true`, the tracer uses linear RGB when available, then the hex
+swatch, then 0.6 grey. It also samples a sun disc and filters linear light with three
+à trous passes before RGBM encoding. Each pass follows the surface normal and stays
+inside the occupied chart. The renderer still supplies unobstructed direct sun.
+Enable tinted shadows to bake transmitted sunlight through glass. Door leaves and
+shutters move at runtime. Fixed frames and glass remain in the bake.
 Set spacing before creating the job. The executable traces each supplied probe
 and every covered texel, even when the job requests four samples or fewer.
 

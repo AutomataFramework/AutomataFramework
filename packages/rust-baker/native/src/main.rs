@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod anatomy;
 mod atlas;
 mod geometry;
 mod occlusion;
@@ -84,7 +85,7 @@ impl Options {
             return Ok(bytes);
         }
         let mut digest = Sha256::new();
-        digest.update(b"rust:1");
+        digest.update(b"rust:1:2");
         digest.update(json);
         digest.update(binary);
         digest.update(self.seed.to_le_bytes());
@@ -95,7 +96,14 @@ impl Options {
 }
 fn floats(bytes: &mut Vec<u8>, value: Vector) {
     for channel in value.values() {
-        bytes.extend((channel as f32).to_le_bytes())
+        // Higher spherical harmonic coefficients can be negative.
+        let limit = f64::from(f32::MAX);
+        let finite = if channel.is_nan() {
+            0.
+        } else {
+            channel.clamp(-limit, limit)
+        };
+        bytes.extend((finite as f32).to_le_bytes())
     }
 }
 fn render(
@@ -126,6 +134,7 @@ fn render(
         seed: options.seed as u32,
         bounces: options.bounces,
         tinted: scene.sources.world.bake.tinted_shadows,
+        material: options.albedo,
     };
     let mut bytes = Vec::new();
     let mut rays = atlas::write(&mut bytes, scene, &bake, vertices)?;

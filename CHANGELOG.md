@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Offline light baking
+
+- Use `keepBake` from `@automataframework/world-builder` to retain a replayable light job. An alternate `LightBaker` can supply a version and settings to `lightHash` and receive the resulting hash on `LightBakeJob`. TypeScript remains the default.
+- Pass the result of `createRustBaker()` from `@automataframework/rust-baker` to trace lightmaps and probes with multiple workers and optional material colour bounce.
+
+<!-- Public API: 9c0ce04c1962cb675d1b88e637721725b92bf7f09309d7f166e81fb4b3b1e2f1 -->
+
 ### Spot lights
 
 - Physical lighting now uses the inner and outer cone angles. At Medium and above, set `lightCookies` to project a grayscale `cookie` or apply an angular `profile` in any lit look. All presets leave pictures off. The trace names spots that exceed the sixteen-picture limit.

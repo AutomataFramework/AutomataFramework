@@ -94,12 +94,12 @@ export function subjects(matrix: Float32Array<ArrayBuffer>) {
     }
     place3D(
       batch,
-      { position3D: { x, y, z: 0.42 } },
+      { position3D: { x, y, z: -0.5 } },
       matrix,
       { ambient: 1, sunDirection3D: { x: 0, y: 1, z: 0 } },
       owner,
     )
     return batch
   }
-  return [draw('mesh', sculpture(), -1.48, 0.76, 81), draw('splat', robot(), 1.48, 0, 82)]
+  return [draw('mesh', sculpture(), -0.06, 0.76, 81), draw('splat', robot(), 1.55, 0, 82)]
 }

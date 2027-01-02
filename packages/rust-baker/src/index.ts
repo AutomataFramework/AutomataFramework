@@ -28,7 +28,7 @@ export function createRustBaker(options: RustBakerOptions = {}): LightBaker {
   return {
     name: 'rust',
     version: '1',
-    settings: JSON.stringify({ bounces, albedoBounce }),
+    settings: JSON.stringify({ revision: 2, bounces, albedoBounce }),
     async bake(job) {
       const args = [
         '--scene',

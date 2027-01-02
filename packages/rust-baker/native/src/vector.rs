@@ -63,6 +63,11 @@ impl Vector {
         ]
         .into()
     }
+    pub fn radiance(self) -> Self {
+        self.values()
+            .map(|channel| channel.max(0.).min(f64::from(f32::MAX)))
+            .into()
+    }
     pub fn length(self) -> f64 {
         self.dot(self).sqrt()
     }

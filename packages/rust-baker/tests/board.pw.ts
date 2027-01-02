@@ -1,12 +1,12 @@
 import { test, expect, chromium, webkit } from '@playwright/test'
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { availableParallelism, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { keepBake } from '@automataframework/world-builder'
 import { bundle } from '../../../tests/lib/bundle.ts'
 import { chromium3DLaunchOptions } from '../../../tests/lib/chromium-3d.ts'
 import { createRustBaker } from '../src/index.ts'
-import { production, room } from './room.ts'
+import { alcove, beforeSettings, afterSettings, materialBounce } from './alcove.ts'
 import type { Board } from './browser.ts'
 
 declare global {
@@ -17,22 +17,27 @@ declare global {
 
 const root = mkdtempSync(join(tmpdir(), 'comparison-'))
 const output = process.env.BAKER_FRAMES ?? join(root, 'frames')
-const input = room()
-const lighting: typeof production = {
-  ...production,
-  samples: 192,
-  lamps: [-2.7, 2.7].map((x) => ({ position3D: { x, y: 2.2, z: 0.55 }, colour: [2.5, 2.5, 2.5], radius: 0.12 })),
-}
+const input = alcove()
 let code: string
 test.beforeAll(async () => {
   mkdirSync(output, { recursive: true })
-  const before = await keepBake(input, lighting, join(root, 'before'))
+  const start = performance.now()
+  const before = await keepBake(input, beforeSettings, join(root, 'before'))
+  const middle = performance.now()
   const after = await keepBake(
     input,
-    { ...lighting, spacing: 0.75 },
+    afterSettings,
     join(root, 'after'),
-    createRustBaker({ threads: 4, bounces: 4, albedoBounce: true }),
+    createRustBaker({ threads: availableParallelism(), ...materialBounce }),
   )
+  const end = performance.now()
+  const results = ['before', 'after'].map((side, index) => {
+    const report = JSON.parse(readFileSync(join(root, side, 'report.json'), 'utf8'))
+    report.wallSeconds = (index ? end - middle : middle - start) / 1000
+    return report
+  })
+  console.log(results)
+  writeFileSync(join(output, 'timings.json'), JSON.stringify(results, null, 2) + '\n')
   writeFileSync(join(root, 'before-ts.bin'), before)
   writeFileSync(join(root, 'after-rust.bin'), after)
   writeFileSync(join(root, 'shell.glb'), input.shell)
@@ -66,6 +71,7 @@ for (const engine of ['webkit', 'chromium'] as const)
           writeFileSync(join(output, stem + '.json'), JSON.stringify(data, null, 2) + '\n')
           console.log(stem, data)
           expect(data.api).toBe(api)
+          expect(data.probes).toBe(file === 'before-ts.bin' ? 18 : 280)
           if (engine === 'webkit' && api === 'webgpu') expect(data.fallback).toBe(false)
           expect(data.problems).toEqual([])
           expect(data.bytes).toEqual({ buffers: 0, textures: 0 })

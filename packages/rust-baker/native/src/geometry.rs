@@ -38,6 +38,7 @@ pub fn read(scene: &Scene, bytes: &[u8], albedo: bool) -> Result<Geometry, &'sta
         .checked_sub(scene.sources.assets)
         .ok_or(error)?;
     let mut shaded = 0;
+    let moving = crate::anatomy::moving_owners(scene.sources.anatomy.as_deref())?;
     for (index, range) in scene.ranges.iter().enumerate() {
         let first = vertices.len();
         if first != range.first || range.length > count - first || range.length % 3 != 0 {
@@ -73,10 +74,6 @@ pub fn read(scene: &Scene, bytes: &[u8], albedo: bool) -> Result<Geometry, &'sta
             }
             vertices.push(Vertex { point, normal, uv });
         }
-        // AFLB gives fixed floors, ceilings and walls owner IDs too.
-        let moving = range.owner.is_some()
-            && scene.sources.world.sector(range.owner).is_none()
-            && range.region.is_none();
         for start in (first..end).step_by(3) {
             let offset = 24 + 36 * count + 2 * (start / 3);
             if u16::from_le_bytes(bytes[offset..offset + 2].try_into().unwrap()) as usize
@@ -84,7 +81,7 @@ pub fn read(scene: &Scene, bytes: &[u8], albedo: bool) -> Result<Geometry, &'sta
             {
                 return Err(error);
             }
-            if moving || name.starts_with("decal-") {
+            if range.owner.is_some_and(|id| moving.contains(&id)) || name.starts_with("decal-") {
                 continue;
             }
             let [a, b, c] = [start, start + 1, start + 2].map(|i| vertices[i].point);

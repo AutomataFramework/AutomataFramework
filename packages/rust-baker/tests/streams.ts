@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { availableParallelism, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readLightField } from '@automataframework/3d/scene'
 import { keepBake, type LightInput } from '@automataframework/world-builder'
@@ -34,6 +34,7 @@ export async function streams() {
     const single = await quality.bake(job)
     const many = await quality.bake({ ...job, threads: 4 })
     assert.equal(single.digest, many.digest)
+    assert.equal((await quality.bake({ ...job, threads: availableParallelism() })).digest, single.digest)
     assert.equal(many.bounces, 4)
     assert.notEqual((await quality.bake({ ...job, seed: 30 })).digest, single.digest)
     await assert.rejects(quality.bake({ ...job, threads: 0 }))

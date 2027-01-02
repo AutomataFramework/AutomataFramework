@@ -1,3 +1,4 @@
+import { surfaceFinish, surfaceFinishes } from '../../render-graph/geometry/layers.ts'
 import { scene as scene3D, decal as decal3D } from '../../shaders/forward/retro.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
@@ -25,9 +26,11 @@ export function prepareMaterial3D(
   file?: Material,
   pictures?: Readonly<Record<string, TextureSource>>,
   baked?: Command3D['baked'],
+  files?: import('../../index.ts').BuiltScene['surfaces'],
 ) {
   file ??= { ...stockMaterial(mesh.material), maps: {} }
   const surface = retroSurface(mesh, file, pictures)
+  if (file.layers?.length || file.weather) surfaceFinishes.set(surface.vertices, surfaceFinish(file, mesh, files))
   return {
     owner: mesh.owner,
     baked,

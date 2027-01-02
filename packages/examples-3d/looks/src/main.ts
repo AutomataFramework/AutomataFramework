@@ -27,8 +27,17 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function start() {
   const query = new URLSearchParams(location.search)
   const cameraSky = query.get('cameraSky')
-  const physical = query.get('exposure') === 'fixed' ? { aperture: 16, shutter: 1 / 250, sensitivity: 100 } : undefined
+  const motion = query.get('motionBlur')
+  const motionBlur = motion === 'photo' || motion === 'always' ? motion : undefined
+  const shutter = Number(query.get('shutter'))
+  const physical =
+    shutter >= 1 / 32000 && shutter <= 60
+      ? { aperture: 16, shutter, sensitivity: 100 }
+      : query.get('exposure') === 'fixed'
+        ? { aperture: 16, shutter: 1 / 250, sensitivity: 100 }
+        : undefined
   const engine = engineControls(query)
+  const reflections = query.get('reflections')
   const recipes = ['outline-hull', 'outline-through-wall', 'hit-flash', 'rim-highlight', 'x-ray']
   const requested = query.get('recipe') ?? ''
   const recipe =
@@ -55,7 +64,10 @@ async function start() {
 
   const contactPools = feet.map((point) => contactPool(point))
   const built = async (name: string) => new Uint8Array(await (await read('built/courtyard/' + name)).arrayBuffer())
-  const lightField = studio.readLightField(await built('light.bin'))
+  const probes = reflections === 'probes'
+  const lightField = studio.readLightField(
+    probes ? new Uint8Array(await (await read('probe-room/light.bin')).arrayBuffer()) : await built('light.bin'),
+  )
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   type Fixture = [Parameters<typeof vintageBox>[0], number, number, number, number, number, number]
   const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
@@ -75,7 +87,7 @@ async function start() {
   const meshes = [...shell.meshes, ...fixtures]
   const builtScene: studio.BuiltScene = { meshes }
   const pavingMode = query.get('paving')
-  if (pavingMode === 'parallax' || pavingMode === 'detail' || pavingMode === 'triplanar' || pavingMode === 'broken') {
+  if (pavingMode && ['parallax', 'detail', 'triplanar', 'broken', 'layers', 'weather', 'lobes'].includes(pavingMode)) {
     const preset = new URL('../../../3d/presets/materials/cobble.json', import.meta.url)
     const cobble = studio.material.schema.parse(await (await readAsset(preset.href)).json())
     const maps = {
@@ -90,12 +102,18 @@ async function start() {
       ...(pavingMode === 'detail' && { detailSize: 0.22 }),
       ...(pavingMode === 'triplanar' && { projection: pavingMode }),
       ...(pavingMode === 'broken' && { tiling: pavingMode }),
+      ...(pavingMode === 'layers' && {
+        layers: [{ id: 'lichen', material: 'lichen', mask: { map: cobble.maps.colour } }],
+      }),
+      ...(pavingMode === 'weather' && { weather: { wear: 0.35, dirt: 0.8, growth: 0.65 } }),
+      ...(pavingMode === 'lobes' && { coat: 0.8, iridescence: 0.45, anisotropy: 0.7 }),
     })
     const pictures = await studio.loadStockTextures(
       (path) => read(new URL(`../../../3d/presets/textures/${path}`, import.meta.url).href),
       Object.values(paving.maps).filter((name) => name !== undefined),
     )
-    builtScene.surfaces = { materials: { cobble: paving }, pictures }
+    const lichen = { ...cobble, id: 'lichen', linearColour: [0.12, 0.32, 0.06] as const, roughness: 0.94 }
+    builtScene.surfaces = { materials: { cobble: paving, ...(pavingMode === 'layers' && { lichen }) }, pictures }
   }
   if (showcase)
     paintCourtyard(
@@ -137,11 +155,12 @@ async function start() {
     const specular = query.get('specular')
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
-    const reflections = query.get('reflections') === 'screen'
     const volumes = query.get('volumes') === '1'
     const culling = query.get('gpuCulling') === '1'
     if (
       rectangles ||
+      pavingMode === 'lobes' ||
+      motionBlur ||
       spots ||
       recipe ||
       seams ||
@@ -155,6 +174,9 @@ async function start() {
     ) {
       const passes = structuredClone(stage.look3D().passes)
       for (const [tier, level] of Object.entries(passes)) {
+        if (pavingMode === 'lobes' && (tier === 'high' || tier === 'ultra')) level.materialLobes = true
+        if (motionBlur && tier === 'ultra') level.motionBlur = motionBlur
+        if (motionBlur && tier === 'high') level.motionBlur = 'photo'
         if (shadows === 'static') level.staticSunShadow = true
         if (shadows === 'soft' && (tier === 'high' || tier === 'ultra')) level.softShadows = true
         if (shadows === 'capsule' && tier !== 'low') level.capsuleShadows = 8
@@ -169,8 +191,12 @@ async function start() {
           level.specularAntiAliasing = true
           level.specularOcclusion = specular === 'bent'
         }
+        if (probes && tier !== 'low') level.reflections = 'probes'
         if (recipe) level.materialPasses = requested === 'off' ? 0 : 1
-        if (reflections && (tier === 'high' || tier === 'ultra')) level.reflections = 'screen'
+        if (tier === 'high' || tier === 'ultra') {
+          if (reflections === 'screen' || reflections === 'planar') level.reflections = reflections
+          if (reflections === 'planar') level.views = 1
+        }
         if (volumes) level.fogVolumes = tier === 'low' ? 2 : 3
         if (seams) level.outlineSeams = true
         if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
@@ -252,6 +278,11 @@ async function start() {
               },
             },
           })
+        if (background === undefined && reflections === 'planar')
+          studio.changeObject3D(simulation, 'mist-sphere', {
+            position3D: { x: 4, y: 1.25, z: 2.45 },
+            components: { mirror3D: { size2D: [3.4, 2.3], strength: 1, roughness: 0 } },
+          })
         if (background === undefined && query.get('lightVolumes') === '1') {
           for (const [id, shape] of [
             ['mist-box', 'beam'],
@@ -294,6 +325,7 @@ async function start() {
         onPrepare: [
           (simulation, renderer) => {
             const live = background === undefined
+            if (live && reflections === 'planar' && stage.quality3D() < 3) stage.quality(3)
             const angle = (live ? -yaw : 0) - 0.035
             const position3D = at(
               4 + Math.sin(angle) * 3.43,
@@ -377,6 +409,7 @@ async function start() {
         Object.assign(tools, { inspect })
         stage = view
         controls.connect(stage)
+        if (motionBlur) stage.looks?.setQuality(motionBlur === 'always' ? 'ultra' : 'high')
         select()
         if (query.get('textures') === 'palette') stage.setLook3D({ textures: 'palette' })
         stage.hudValues = status

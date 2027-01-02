@@ -1,4 +1,6 @@
+import { lobeLight, physicalLobes } from '../../surface/layers/lobes.ts'
 import { sunVisibility } from '../../shared/shadows/visibility.ts'
+import { localReflection } from '../../shared/probes/sample.ts'
 import { environmentSampler } from '../../shared/probe.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { cloudLight } from '../../shared/cloud.ts'
@@ -23,6 +25,7 @@ import {
   length,
   mix,
   reflect,
+  refract,
   smoothstep,
   uint,
   vec2,
@@ -48,6 +51,7 @@ export function physicalLighting(context: ShaderContext) {
   const limit = Number(choice.parameters.lights)
   return {
     ...shadowData(input, choice.features.includes('ORTHOGRAPHIC'), choice.features, undefined, context),
+    lobes: physicalLobes(context),
     cloud: cloudLight(context),
     rectangles: areaLighting(context),
     pictures: lampSampler(input, choice.features),
@@ -55,6 +59,7 @@ export function physicalLighting(context: ShaderContext) {
     radial: radialLighting(context),
     film: frame(input),
     draw: rows(input, 'draw'),
+    local: localReflection(context),
     probe: environmentSampler(input, choice.features),
     sky: imageAt(input, 'sky'),
     direct: choice.features.includes('CONTACT') ? vec3(0).toVar() : undefined,
@@ -64,7 +69,15 @@ export function physicalLighting(context: ShaderContext) {
   }
 }
 export type Lighting = ReturnType<typeof physicalLighting>
-type FigureLight = { rough?: Scalar; point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
+type FigureLight = {
+  metal?: Scalar
+  rough?: Scalar
+  point: Triple
+  normal: Triple
+  base: Triple
+  sky: Scalar
+  ambient: Triple
+}
 type MaterialLight = Surface & {
   perPixel?: boolean
   reflectionNormal?: Triple | undefined
@@ -128,7 +141,8 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
   const { reflected } = scattering(draw, s, nv)
   const ray = reflect(view.negate(), s.reflectionNormal ?? normal)
   const reflectedSky = data.probe?.(ray, rough) ?? radiance(sky, ray, rough.mul(lights.skyMaxLevel))
-  const reflection = reflectedSky.mul(priorVisibility(data, s, nv))
+  const incomingSky = data.local?.(point, ray, rough, reflectedSky) ?? reflectedSky
+  const reflection = incomingSky.mul(priorVisibility(data, s, nv))
   const incoming = s.specularVisibility ? reflection.mul(s.specularVisibility) : reflection
   const specular = incoming.mul(reflected).toVar()
   const result = vec3(0).toVar()
@@ -159,14 +173,17 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
         )
       })
     const sun = lights.sunDirection
-    If(s.visibility.greaterThan(0).and(dot(normal, sun).greaterThan(0)), () => {
-      const direct = lights.sunRadiance
-        .mul(s.visibility)
-        .mul(data.cloud(point, sunVisibility(data, point, normal)))
-        .mul(directLight(draw, s, sun, data.orthographic))
-      data.direct?.assign(direct)
-      result.addAssign(direct)
-    })
+    If(
+      data.lobes ? s.visibility.greaterThan(0) : s.visibility.greaterThan(0).and(dot(normal, sun).greaterThan(0)),
+      () => {
+        const direct = lights.sunRadiance
+          .mul(s.visibility)
+          .mul(data.cloud(point, sunVisibility(data, point, normal)))
+          .mul(data.lobes ? lobeLight(data, s, sun) : directLight(draw, s, sun, data.orthographic))
+        data.direct?.assign(direct)
+        result.addAssign(direct)
+      },
+    )
   })
   return result
 }
@@ -195,6 +212,14 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
     .add(s.rough ? rim.mul(float(1.52).sub(s.rough)) : rim)
     .toVar()
   const cosine = dot(normal, lights.sunDirection)
+  if (data.lobes) {
+    const direct = lights.sunRadiance
+      .mul(data.cloud(point, sunVisibility(data, point, normal)))
+      .mul(lobeLight(data, figureFinish(s), lights.sunDirection))
+    data.direct?.assign(direct)
+    result.addAssign(direct)
+    return result
+  }
   If(cosine.greaterThan(0), () => {
     const direct = lights.sunRadiance
       .mul(data.cloud(point, sunVisibility(data, point, normal)))
@@ -243,6 +268,9 @@ export function clusterMask(data: Pick<Lighting, 'grid' | 'lights' | 'orthograph
     })
   }
 }
+function figureFinish(s: FigureLight): Surface {
+  return { ...s, rough: s.rough ?? float(0.52), metal: s.metal ?? float(0) }
+}
 export function localLights(data: Lighting, s: MaterialLight | FigureLight) {
   const { lights, draw } = data
   const { point, normal, base } = s
@@ -259,8 +287,9 @@ export function localLights(data: Lighting, s: MaterialLight | FigureLight) {
     If(radius.lessThan(lamp.w), () => {
       const falloff = radius.mul(radius).div(lamp.w.mul(lamp.w)).oneMinus()
       const direction = ray.div(radius.max(0.001))
-      const brdf =
-        'mode' in s
+      const brdf = data.lobes
+        ? lobeLight(data, 'mode' in s ? s : figureFinish(s), direction)
+        : 'mode' in s
           ? mix(base.mul(s.metal.oneMinus()), directLight(draw, s, direction, data.orthographic), 0.72)
           : base.mul(dot(normal, direction).max(0).mul(0.72).add(0.28))
       const gain = falloff.mul(falloff).mul(direction.y.max(0).mul(0.28).add(0.72)).div(radius.mul(radius).add(0.48))
@@ -295,13 +324,16 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
       'mode' in s
         ? { ...s, ...common, rough: s.rough.toVar(), visibility: s.visibility.toVar() }
         : s.rough
-          ? { ...common, rough: s.rough }
+          ? { ...common, rough: s.rough, ...(s.metal && { metal: s.metal }) }
           : common
     const shade = () => {
       const lit = 'mode' in material ? environment(data, material, hemi) : figureLight(data, material, hemi)
       const weight = contact(lights, lights.contactStart(data.limit), s.point, s.normal)
       data.direct?.mulAssign(weight)
-      return lit.add(localLights(data, material)).mul(weight)
+      const result = lit.add(localLights(data, material)).mul(weight)
+      return data.lobes
+        ? transmittedLight(data, 'mode' in material ? material : figureFinish(material), result)
+        : result
     }
     if (!('mode' in material)) return shade()
     const result = vec3(0).toVar()
@@ -314,3 +346,12 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
     })
     return result
   })()
+
+function transmittedLight(data: Lighting, surface: Surface, lit: Triple) {
+  const { normal, point, rough, base, metal } = surface
+  const view = eyeDirection(data.draw, point, data.orthographic)
+  const ray = refract(view.negate(), normal, 1 / 1.5)
+  const sky = data.probe?.(ray, rough) ?? radiance(data.sky, ray, rough.mul(data.lights.skyMaxLevel))
+  const weight = data.lobes!.transmission.mul(metal.oneMinus()).mul(dot(normal, view).abs().clamp(0, 1))
+  return mix(lit, sky.mul(base.sqrt()), weight.mul(0.9))
+}

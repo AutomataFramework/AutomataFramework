@@ -50,6 +50,12 @@ for (const [mistake, code, rule, advice] of [
     'single names',
   ],
   [
+    'motion blur outside the lens pass',
+    "import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js'\nexport { motionBlur }\n",
+    'named-imports',
+    'single names',
+  ],
+  [
     'a lens effect outside its shader',
     "import { lensflare } from 'three/addons/tsl/display/LensflareNode.js'\nexport { lensflare }\n",
     'named-imports',

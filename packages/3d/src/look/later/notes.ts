@@ -17,11 +17,13 @@ const passNotes = {
   capsuleShadows: engineOnly,
   views: allLights,
   materialPasses: engineOnly,
+  materialLobes: engineOnly,
   volumetricFog: {
     plain: (passes: LaterPasses) => (passes.volumetricFog === 'froxel' ? ('unread' as const) : ('read' as const)),
     engine: 'read',
   },
   fogVolumes: engineOnly,
+  motionBlur: engineOnly,
   reflections: engineOnly,
   lightmapFilter: engineOnly,
   specularAntiAliasing: engineOnly,

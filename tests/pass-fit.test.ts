@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { GpuInfo } from '../packages/core/src/render.ts'
 import { passes, qualityPresets } from '../packages/3d/src/appearance/passes.ts'
-import { passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
+import { selectLook3D } from '../packages/3d/src/stage/pipeline-select/select.ts'
+import { frameNotes, passNotes3D, traceTable } from '../packages/3d/src/look/notes.ts'
 import { plainLook } from '../packages/3d/src/look-definition/definition.ts'
 import { createLook, modern, vintage, vintageHighPixel, vintageLowPixel } from '../packages/3d/src/look.ts'
 
@@ -39,6 +40,31 @@ test('rectangle lights default off, respect tier caps and need nine spare textur
     expect(fit(8).passes.areaLights).toBe(0)
     expect(fit(8).lowered).toContainEqual(expect.objectContaining({ pass: 'areaLights', from: 2, to: 0 }))
   }
+})
+
+test('motion blur requires a floating-point velocity target and keeps the authored tier limit', () => {
+  const maximum = { low: 'off', medium: 'off', high: 'photo', ultra: 'always' } as const
+  for (const [tier, schema] of Object.entries(passes.unwrap().shape)) {
+    expect(schema.parse({}).motionBlur).toBe('off')
+    expect(schema.safeParse({ motionBlur: maximum[tier as keyof typeof maximum] }).success).toBe(true)
+  }
+  for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
+    const request = { ...qualityPresets.ultra, motionBlur: 'always' as const }
+    expect(look.fit(webgpu, request).passes.motionBlur).toBe('always')
+    const result = look.fit(webgl2, request)
+    expect(result.passes.motionBlur).toBe('off')
+    expect(result.lowered).toContainEqual(expect.objectContaining({ pass: 'motionBlur', from: 'always', to: 'off' }))
+  }
+})
+
+test('a second view reports its own motion reduction without changing the main view', () => {
+  const main = selectLook3D([createLook(modern)], new Map(), 'modern', undefined, webgpu)
+  main.setLook3D({ passes: { ...modern.passes, ultra: { ...modern.passes.ultra, motionBlur: 'always' } } })
+  main.frame('low', true)
+  const second = { ...main, ...main.forView(undefined, 'ultra', []) }
+  const notes = (view: typeof main) => frameNotes(view.look3D(), view, view.quality(), false, false).omitted
+  expect(notes(second).motionBlur?.reason).toMatch(/less motion/i)
+  expect(notes(main).motionBlur).toBeUndefined()
 })
 
 test('spot pictures need Medium and more than eight spare texture units', () => {
@@ -97,10 +123,18 @@ test('screen reflections need float targets, while the other choices remain dist
     const request = { ...qualityPresets.high, reflections: 'screen' as const }
     for (const gpu of [webgpu, capable]) expect(look.fit(gpu, request).passes.reflections).toBe('screen')
     const { passes: fitted, lowered } = look.fit(webgl2, request)
-    expect(fitted.reflections).toBe('off')
-    expect(lowered).toContainEqual(expect.objectContaining({ pass: 'reflections', from: 'screen', to: 'off' }))
+    expect(fitted.reflections).toBe('probes')
+    expect(lowered).toContainEqual(
+      expect.objectContaining({
+        pass: 'reflections',
+        from: 'screen',
+        to: 'probes',
+        reason: expect.stringContaining('float targets'),
+      }),
+    )
     for (const reflections of ['probes', 'planar'] as const)
-      expect(look.fit(webgl2, { ...request, reflections }).passes.reflections).toBe(reflections)
+      for (const gpu of [webgpu, webgl2])
+        expect(look.fit(gpu, { ...request, reflections, views: 2 }).passes).toMatchObject({ reflections, views: 2 })
   }
 })
 
@@ -132,11 +166,13 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'softShadows',
     'capsuleShadows',
     'views',
+    'materialLobes',
     'materialPasses',
     'sky',
     'fogVolumes',
     'volumetricFog',
     'clouds',
+    'motionBlur',
     'lightCookies',
     'areaLights',
     'globalLight',
@@ -187,7 +223,9 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'grassBlades',
     'lightmapFilter',
     'specularAntiAliasing',
+    'materialLobes',
     'materialPasses',
+    'motionBlur',
     'reflections',
   ] as const)
     expect(traceTable[key], key).toEqual({ plain: 'unread', engine: 'read' })
@@ -236,6 +274,18 @@ for (const [tier, limit] of Object.entries({ low: 0, medium: 8, high: 16, ultra:
       }
   })
 }
+
+test('physical lobes are opt-in at High and Ultra on both backends', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(qualityPresets[tier].materialLobes).toBe(false)
+    expect(schema.parse({}).materialLobes).toBe(false)
+    const allowed = tier === 'high' || tier === 'ultra'
+    expect(schema.safeParse({ materialLobes: true }).success).toBe(allowed)
+    const request = { ...qualityPresets[tier], materialLobes: allowed }
+    for (const gpu of [webgpu, webgl2]) expect(createLook(modern).fit(gpu, request).passes.materialLobes).toBe(allowed)
+  }
+})
 
 test('both renderers keep the requested material links for every lighting tier', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {

@@ -26,7 +26,7 @@ export function projectScene(cwd: string, plan: string) {
   const file = read(entry?.path)
   if (!file) return
   const scene: Scene3D = JSON.parse(file.bytes.toString())
-  function objectsWith(component: 'fracture3D' | 'lightPortal3D') {
+  function componentObjects(component: 'fracture3D' | 'reflectionProbe3D' | 'lightPortal3D') {
     const sources = [file!]
     const prefabs = new Map<string, Prefab>()
     const groups = new Set([scene.objects ?? [], ...Object.values(scene.prefabs ?? {}).map((group) => group.objects)])
@@ -53,5 +53,5 @@ export function projectScene(cwd: string, plan: string) {
       : []
     return { pieces, sources: pieces.length ? sources : [] }
   }
-  return { scene, objectsWith, assets: data.assets as { id: string; path: string }[] | undefined }
+  return { scene, componentObjects, assets: data.assets as { id: string; path: string }[] | undefined }
 }

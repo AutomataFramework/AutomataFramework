@@ -1,6 +1,7 @@
 import { fractureRecords } from '../fracture/build.ts'
 import { bakeDigest } from '@automataframework/3d/bake'
 import { materialCopies, prepareMaterialFolder } from '../picture-materials/sample.ts'
+import { lightMaterials } from '../light/probes/inputs.ts'
 import { readPlan, type PlanSource, withSectorPlans } from '../plan-check/files.ts'
 import { preparePlacements } from '../asset-place/place.ts'
 import { scatterSplats3D } from '../surfaces/scatter.ts'
@@ -59,20 +60,10 @@ function layers(cwd: string, source: LayerPlan) {
   if (plan.anatomy.length || plan.decals.length) names.push('anatomy.glb')
   if (placed.assets.length) names.push('assets.json')
   if (splats.length) names.push('splats.json', ...splats.map((item) => item.path))
-  const { records, paintedLight, portals } = fractureRecords(cwd, plan.id, placed)
+  const { records, ...lighting } = fractureRecords(cwd, plan.id, placed)
   names.push(...records.keys())
   const { copies, palette } = materialCopies(cwd, plan)
-  return {
-    kits,
-    records,
-    paintedLight,
-    portals,
-    ...placed,
-    splats,
-    copies,
-    palette,
-    names: [...names, ...copies.keys()],
-  }
+  return { kits, records, lighting, ...placed, splats, copies, palette, names: [...names, ...copies.keys()] }
 }
 
 export function checkLayers3D(cwd: string, { plan, pictures }: LayerPlan, file: string): Problem[] {
@@ -121,7 +112,7 @@ function problem(file: string, reason: string): Problem {
 }
 
 function inspect(cwd: string, input: Source, profile: Profile) {
-  const { entry, plan, names, geometry: assets, paintedLight, portals } = input
+  const { entry, plan, names, geometry: assets, materials, lighting } = input
   const base = folder(entry.id)
   const path = base + 'manifest.json'
   const stale = 'was baked from an older public/' + entry.path
@@ -159,10 +150,7 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     const anatomy = outputs[names.indexOf('anatomy.glb')]
     const world = buildWorld(plan)
     const shell = outputs[1]!
-    const expected = lightHash(
-      { world, shell, materials: input.materials, assets, paintedLight, portals, ...(anatomy && { anatomy }) },
-      profile,
-    )
+    const expected = lightHash({ world, shell, materials, assets, ...lighting, ...(anatomy && { anatomy }) }, profile)
     if (!outputs[3]!.subarray(0, 32).equals(expected)) return problem(base + 'light.bin', stale)
   } catch (error) {
     return problem(file, (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'is missing' : edited)
@@ -228,13 +216,13 @@ export function outputWriter(cwd: string, id: string) {
 }
 
 function write(cwd: string, input: Source, profile: Profile) {
-  const { plan, materials, geometry: positions, paintedLight, portals } = input
+  const { plan, materials, geometry: positions, lighting } = input
   const save = outputWriter(cwd, plan.id)
   const world = buildWorld(plan)
   const { shell } = buildSurfaces(plan, [], input.staticPieces)
   const { names, assets, splats, bodies } = input
   const colliders = buildColliders(plan)
-  const geometry: LightInput = { world, shell, materials, assets: positions, paintedLight, portals }
+  const geometry: LightInput = { world, shell, materials, assets: positions, ...lighting }
   if (plan.anatomy.length || plan.decals.length) {
     const result = checkedAnatomy3D(plan, input.entry.path, input.pictures, input.kits)
     if (!result.ok) return result
@@ -271,7 +259,9 @@ function write(cwd: string, input: Source, profile: Profile) {
 }
 function prepare(cwd: string, source: PlanSource): Result<Source> {
   try {
-    return { ok: true, value: { ...source, ...layers(cwd, source) } }
+    const prepared = layers(cwd, source)
+    const materials = lightMaterials(cwd, prepared.lighting.reflectionProbes.length > 0, source.materials)
+    return { ok: true, value: { ...source, ...prepared, materials } }
   } catch (error) {
     return { ok: false, problems: [layerProblem(source.entry.path, error)] }
   }

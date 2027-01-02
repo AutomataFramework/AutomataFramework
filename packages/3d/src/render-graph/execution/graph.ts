@@ -1,5 +1,6 @@
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { hasSprites } from '../../sprites/batch.ts'
+import { currentPicture } from '../geometry/read.ts'
 import { spriteView } from '../geometry/sprites.ts'
 import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
@@ -40,7 +41,7 @@ function picture(build: Build, name: string, previous = false) {
       })
     : undefined
   if (blank) release.push(() => blank.destroy())
-  const get = () => (previous ? (targets.previous(name) ?? blank!) : targets.get(name))
+  const get = () => (previous ? (targets.previous(name) ?? blank!) : currentPicture(build.owner, name))
   const node = texture(get().texture)
   // A current picture and its history must keep different bindings after a camera cut.
   Object.assign(node, { mergeable: false })
@@ -277,6 +278,7 @@ export function buildGraph(
     // The visibility group reads last frame's pyramid just before solid draws, then rebuilds it from their depth.
     const visibility = sorted.find((node) => node.name === 'visibility')
     const cull = visibility && !noCompute && cullSolids.get(visibility)
+    const graded = sorted.findLastIndex((node) => node.when !== hasLate && node.writes.includes('screen'))
     const display = sorted.findLastIndex((node) => node.writes.includes('screen'))
     let raw: ReturnType<typeof measured> | undefined
     for (const [node, reason] of omitted) {
@@ -289,7 +291,7 @@ export function buildGraph(
       shutdown() {
         for (const node of sorted.toReversed()) if (!noCompute || node.compute !== 'optional') node.shutdown?.()
       },
-      run(frame: FrameView3D) {
+      run(frame: FrameView3D, afterGrade?: (frame: FrameView3D) => void) {
         if (destroyed) throw Error('This render graph was destroyed.')
         if (hasSprites.get(frame.draws)) spriteView(frame.draws, frame.camera)
         const previous = renderer.getRenderTarget()
@@ -312,6 +314,7 @@ export function buildGraph(
             const trace = run(frame)
             if (dispatched && trace.node === 'visibility') trace.passes++
             traces.push(trace)
+            if (index === graded) afterGrade?.(frame)
             if (index === display && frame.draws.raw?.length) {
               if (!raw) {
                 const pass = displayPass(owner)

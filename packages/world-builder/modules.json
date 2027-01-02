@@ -17,6 +17,7 @@
   "asset-scene",
   "light/paint",
   "light/corners",
+  "light/probes",
   "light-bake",
   "light-bake/seam",
   "kits",

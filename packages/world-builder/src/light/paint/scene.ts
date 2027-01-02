@@ -8,6 +8,6 @@ const scenePaint = z.object({ paintedLight: paintedLightStroke.array().max(4096)
 
 export function sceneLighting(cwd: string, plan: string, source = projectScene(cwd, plan)) {
   const paintedLight = scenePaint.parse(source?.scene ?? {}).paintedLight
-  const portals = source && windows(source.objectsWith('lightPortal3D').pieces)
+  const portals = source && windows(source.componentObjects('lightPortal3D').pieces)
   return { paintedLight, ...(portals?.length && { portals }) }
 }

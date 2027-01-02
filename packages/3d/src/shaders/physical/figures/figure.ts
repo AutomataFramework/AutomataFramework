@@ -1,6 +1,6 @@
 import { overlayColour } from '../../figure-surface/overlay.ts'
 import { windSway } from '../../surface/wind/wind.ts'
-import { growVertex } from '../../geometry/grow.ts'
+import { growVertex } from '../../shared/grow.ts'
 import { warp } from '../../geometry/grid.ts'
 import { modulate, paintedInput } from '../../shared/paint.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
@@ -8,15 +8,15 @@ import { glancingFade } from '../../figure-surface/cards.ts'
 import { restNormal } from '../../splat/splat.ts'
 import { movePoint } from '../../shared/deform/point.ts'
 import { unitNormal } from '../../shared/light.ts'
-import { previousModel, probeSlots, splatSky, splatTransmission } from './slots.ts'
+import { previousModel, probeSlots, splatSky } from './slots.ts'
 import { figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
 import { instance } from '../../shared/instances.ts'
 import { panelOffset } from '../../shared/cloth.ts'
 import { attribute, float, length, mat3, normalize, varying, vec3, vec4 } from 'three/tsl'
 import type { UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
-import { boneRows, skinMatrix } from '../../shared/skin.ts'
-import type { Rows, Triple } from '../../shared/records.ts'
+import { boneRows, priorPose, skinMatrix } from '../../shared/skin.ts'
+import type { Rows, Scalar, Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
 import { eyeDirection } from '../../surface/brdf.ts'
 import { physicalLighting, illuminateModern } from '../lighting/light.ts'
@@ -62,12 +62,11 @@ export function pose(
   const movedNormal = moved ? figureNormals(draw).mul(moved.normal) : undefined
   const rest = growVertex(context, placed, () => movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
   let prior = rest
-  if (!moved && !box && choice.features.includes('HDR')) {
-    const previous = previousModel(draw)
-    const joints = skin('priorRows')
-    prior = growVertex(context, previous.mul(joints).mul(place), () =>
-      mat3(previous).inverse().transpose().mul(mat3(joints)).mul(attribute<'vec3'>('normal', 'vec3')),
-    )
+  const hdr = choice.features.includes('HDR')
+  const motion = choice.features.includes('SCREEN_VELOCITY')
+  if (!moved && !box && (hdr || motion)) {
+    const joints = hdr ? skin('priorRows') : matrix
+    prior = priorPose(context, previousModel(draw), joints, place, motion ? delta : undefined)
   }
   const { world, priorPoint } = windSway(rest, { context, height: place.y, plant: box?.wind, previous: prior })
   const view = projection(context, data)
@@ -105,12 +104,12 @@ export function figureResult(
   vertex: Pick<ReturnType<typeof pose>, 'data' | 'point' | 'prior'>,
   axis: Triple,
   base: Triple,
-  splat: boolean,
+  splat: false | { transmission: Scalar },
   finish?: ReturnType<typeof import('../../shared/sprite/quad.ts').spriteFinish>,
 ) {
   const { data, point, prior } = vertex,
     { draw, lights } = data
-  const surface = layerOverlays(context, base)
+  const surface = layerOverlays(context, base, data.lobes?.rough, data.lobes?.metal)
   base = surface.base
   const normal = splat ? unitNormal(axis) : normalize(axis)
   const alpha = context.choice.features.includes('DITHER_FADES') ? float(1) : figureOpacity(draw)
@@ -130,17 +129,20 @@ export function figureResult(
     base: finish?.pigment ?? base,
     ambient: modulate(context, probeLight(draw, axis)),
     ...(surface.rough && { rough: surface.rough }),
+    ...(surface.metal && { metal: surface.metal }),
     sky,
   })
-  const colour = splat
-    ? lit.add(base.mul(splatTransmission(draw)).mul(normal.y.negate().max(0)).mul(lights.ambientStrength))
-    : lit
-  const rough = splat ? splatTransmission(draw).greaterThan(0).select(float(0), float(0.52)) : float(0.52)
+  const colour =
+    splat && !data.lobes
+      ? lit.add(base.mul(splat.transmission).mul(normal.y.negate().max(0)).mul(lights.ambientStrength))
+      : lit
+  const rough = splat ? splat.transmission.greaterThan(0).select(float(0), float(0.52)) : float(0.52)
   const result = surfaceResult(context, data, {
     point,
     prior,
     normal,
     rough: finish?.rough ?? surface.rough ?? rough,
+    ...(surface.metal && { metal: surface.metal }),
     colour: finish ? colour.add(finish.emission) : colour,
     alpha,
   })

@@ -157,21 +157,17 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
   }).Else(() => {
     const shade = (light: Triple) => (s.corners ? light.mul(s.corners) : light)
     const diffuse = reflected.oneMinus().mul(base).mul(metal.oneMinus())
-    if (s.perPixel) {
+    const bakedSurface = () => {
+      const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
       result.assign(
-        shade((s.daylight ? ambient.add(s.daylight) : ambient).mul(lights.ambientStrength))
+        shade((s.daylight ? bounce.add(s.daylight) : bounce).mul(lights.ambientStrength).add(hemi))
           .mul(diffuse)
-          .add(specular),
+          .add(specular.mul(metal).mul(0.65)),
       )
-    } else
-      If(mode.equal(lightingMode.baked).or(mode.equal(lightingMode.probes)), () => {
-        const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
-        result.assign(
-          shade((s.daylight ? bounce.add(s.daylight) : bounce).mul(lights.ambientStrength).add(hemi))
-            .mul(diffuse)
-            .add(specular.mul(metal).mul(0.65)),
-        )
-      }).Else(() => {
+    }
+    if (s.perPixel) bakedSurface()
+    else
+      If(mode.equal(lightingMode.baked).or(mode.equal(lightingMode.probes)), bakedSurface).Else(() => {
         const irradiance = data.probe?.(s.bent).mul(data.film.bounceGain) ?? radiance(sky, s.bent, lights.skyMaxLevel)
         result.assign(
           shade(ambient.add(s.daylight ?? irradiance.mul(s.sky)))

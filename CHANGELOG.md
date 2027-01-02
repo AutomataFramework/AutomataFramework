@@ -6,6 +6,8 @@
 
 - Open `/modern/?station=reflections` to compare screen reflections, probe lighting and filtered lightmaps. Press **Mood** to change the sky without a new bake. Press **Splat** to switch the effects off and on.
 
+<!-- Public API: 2bab9bdef40d7c54c4577f1eb545908bbd28a04d3e61d638db67e0b52b325001 -->
+
 ### Runtime surface marks
 
 - Set `decals` on a look to reserve a fixed number of marks. Place and clear them with `addDecal3D` and `clearDecals3D`. Every preset leaves marks off. Try `/modern/?station=materials` for the material gallery.

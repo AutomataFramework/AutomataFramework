@@ -76,7 +76,7 @@ export function physicalStages(
   screen?: Parameters<typeof filmStages>[2]['screen'],
   geometryGrid?: import('../features/grid.ts').GeometryGrid,
 ) {
-  const volume = probeVolume(owner, passes, settings.lightField)
+  const volume = probeVolume(owner, passes, settings.lightField, scene)
   const tier = current?.()?.level ?? (passes.lights >= 64 || passes.shadowCascades >= 3 ? 'high' : 'medium')
   const linearSky = passes.hdr || (!screen && passes.volumetricFog === 'froxel')
   passes = shadowSettings(passes, orthographic)

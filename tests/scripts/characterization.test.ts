@@ -188,8 +188,10 @@ test('every M4B picture names its provisional status and recording unit', () => 
         const hall = file === 'frames-m4b-2.snap' && /^(webgpu|webgl2)-reflections-(off|day|dusk|night)$/.test(name)
         if (garden || hall) {
           expect(picture.unit, label).toBe(garden ? 'M4B.3e-b' : 'M4B.2i-b')
-          const folder = garden ? 'm4b-3-frames/M4B.3e-b' : 'm4b-2-frames/M4B.2i-b'
-          const png = readFileSync('docs/superpowers/audits/' + folder + '/' + name + '.png')
+          const folder = garden
+            ? 'docs/superpowers/audits/m4b-3-frames/M4B.3e-b/'
+            : 'docs/superpowers/audits/m4b-2-frames/M4B.2i-b/'
+          const png = readFileSync(folder + name + '.png')
           const { width, height, pixels } = readRgba(png)
           expect(picture).toMatchObject({
             renderer: name.split('-')[0],

@@ -24,9 +24,9 @@ Open `/modern/?station=reflections` for High at day. **Walk** moves closer to th
 | High | Screen | Probes | On | Bicubic |
 | Ultra | Screen | Screen on supported WebGPU devices, otherwise probes | On | Bicubic |
 
-The preview builds one lighting variant for the existing hall. It adds a box probe with 32-pixel faces and a warm lamp to the bake. The normal map breaks up the reflection on the slate floor. The camera stays fixed across the four captures on each renderer. The board measures the front wall by its owner ID so the visible sky cannot account for the whole change. Switching moods reuses the loaded light field.
+The preview builds one lighting variant for the existing hall. It adds a box probe with 32-pixel faces and a warm lamp to the bake. The normal map breaks up the reflection on the slate floor. The camera stays fixed across the five captures on each renderer. The board measures the front wall by its owner ID so the visible sky cannot account for the whole change. Switching moods reuses the loaded light field.
 
-Run `pnpm test:browser phase3-station3-board --project=small-phone --retries=0` with `AUTOMATA_CAPTURE_DIR` set to an empty directory. The [board test](../../../packages/examples-3d/modern/tests/phase3-station3-board.spec.ts) saves the presented RGBA pixels as PNGs and records their SHA-256 hashes in JSON. The [frame inventory](../../../tests/characterization/frames-m4b-2.snap) records the provisional hashes.
+Run `pnpm test:browser phase3-station3-board --project=small-phone --retries=0` with `AUTOMATA_CAPTURE_DIR` set to an empty directory. The [board test](../../../packages/examples-3d/modern/tests/phase3-station3-board.spec.ts) saves the presented RGBA pixels as PNGs and records their SHA-256 hashes in JSON. The [frame inventory](../../../tests/characterization/frames-m4b-2.snap) records the eight provisional Off, Day, Dusk and Night hashes. Each renderer also saves an Ultra daylight PNG and JSON for comparison.
 
 | Renderer | Baseline | Day | Dusk | Night |
 | --- | --- | --- | --- | --- |
@@ -35,20 +35,24 @@ Run `pnpm test:browser phase3-station3-board --project=small-phone --retries=0` 
 
 ## Local checks
 
-Both Chromium journeys passed on Windows with zero retries. At an 844 by 390 touch viewport the gallery presented 844 by 304 pixels. All eight frames had minimum alpha 255 and zero magenta pixels. Neither backend logged a console or page error. Each scene released all tracked buffers and textures.
+Both Chromium journeys passed on Windows with zero retries. At an 844 by 390 touch viewport the gallery presented 844 by 304 pixels. All ten frames had minimum alpha 255 and zero magenta pixels. Neither backend logged a console or page error. Each scene released all tracked buffers and textures.
 
 The High and Ultra WebGPU traces separated the visibility pyramid (`visibility`), ray trace (`screen-reflections`) and resolve (`reflection-blend`). WebGL2 used `depth-half`, `depth-quarter` and `depth-eighth` before the trace and resolve. Neither renderer ran a planar reflection pass. The board also checked the active shader variants for local and global probes, baked sky, bicubic filtering, specular anti-aliasing and bent-normal occlusion.
 
-At High, 98.8% of WebGPU pixels and 98.9% of WebGL2 pixels changed by more than three levels in at least one RGB channel between day and the baseline. These figures include all lighting changes. They do not isolate the cost or contribution of a single pass.
+At High, 98.3% of WebGPU pixels and 98.7% of WebGL2 pixels changed by more than three levels in at least one RGB channel between day and the baseline. These figures include all lighting changes. They do not isolate the cost or contribution of a single pass.
 
-| Mean RGB of the front wall, 0 to 255 | Day | Dusk | Night |
-| --- | ---: | ---: | ---: |
-| WebGPU | 12.84 | 37.14 | 39.45 |
-| WebGL2 | 13.00 | 38.70 | 39.56 |
+| Mean RGB of the front wall, 0 to 255 | Off | High day | High dusk | High night | Ultra day |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGPU | 91.51 | 77.26 | 69.56 | 67.41 | 92.15 |
+| WebGL2 | 93.22 | 77.97 | 68.75 | 66.75 | 77.97 |
 
-The touch walkthrough also covered Medium at dusk at 390 by 844, 844 by 390, 768 by 1024, 1024 by 768 and 1280 by 720. Each size used browser emulation.
+High now retains 84% of the baseline wall brightness on both renderers. The board requires High and Ultra daylight to exceed 75% of the baseline and the wall to darken by more than one level at each step from day through dusk to night. Ultra used screen lighting on WebGPU and probes on WebGL2.
 
-The build, lint, unused code, type, line budget and focused unit checks passed. Both software shader checks passed. Compared with `89791a17`, all 5,934 rows across 18 shader snapshots, the public API, bake digests, stamps and earlier frame records were unchanged. The journey inventory added two entries and removed none.
+The earlier touch walkthrough covered Medium at dusk at 390 by 844, 844 by 390, 768 by 1024, 1024 by 768 and 1280 by 720. Each size used browser emulation.
+
+The build, lint, unused code, type, line budget and focused unit checks passed. Both software shader checks passed. Compared with `ef780d15`, only the 24 `GLOBAL_PROBES` shader rows changed. The other 5,910 rows across 18 shader snapshots stayed byte-identical. Both Off frames matched their earlier hashes. The public API, journey inventory, stamps and all 273 recorded bake digests matched. The preview also generated `modern/built/world-station/shards.gate.bin`, which the parent build produces identically but the inventory omits.
+
+The global light board matched 42 of 48 M4B.2e records. Restoring bounce, hemisphere light and the metallic reflection scale changed the two physical probe views on each renderer. The two WebGL2 screen views also changed because they fall back to probes. The earlier records remain intact. Both projections kept leakage below 0.031%, and the probe pivots matched the lit and dark samples exactly.
 
 ## Open gate checks
 

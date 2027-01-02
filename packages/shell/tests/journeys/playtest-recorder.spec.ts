@@ -202,7 +202,7 @@ async function installGame(folder: string) {
     )
     writeFileSync(manifest, JSON.stringify({ ...project, pnpm: { overrides } }))
   })
-  run(game, 'pnpm', ['install', '--prefer-offline', '--ignore-scripts'])
+  run(game, 'pnpm', ['install', '--offline=false', '--prefer-offline', '--ignore-scripts'])
   return game
 }
 

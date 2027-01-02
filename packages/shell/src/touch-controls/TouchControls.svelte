@@ -2,6 +2,7 @@
   import { aside, type ClearPlace } from '../touch-layout/aside.ts'
   import { getContext, onMount, tick, type Snippet } from 'svelte'
   import { SvelteMap } from 'svelte/reactivity'
+  import { placedButtonsFor } from '../host/placed-buttons.ts'
   import type { Host } from '../host/host.ts'
   import { fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
@@ -37,7 +38,15 @@
   let floatOrigin: [number, number]
   let floatAt: [number, number] | null = $state(null)
   const placement = $derived(
-    editing ? null : { clearPlace, store: host.signBox, controls: $touchDrawn, floating: !!floatAt },
+    editing
+      ? null
+      : {
+          clearPlace,
+          store: host.signBox,
+          controls: $touchDrawn,
+          floating: !!floatAt,
+          placedButtons: placedButtonsFor(host.actionRow),
+        },
   )
 
   // The editor works on a draft: opened, it copies what is kept; left without Save, it keeps nothing.

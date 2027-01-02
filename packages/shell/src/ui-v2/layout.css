@@ -231,6 +231,7 @@
 .automata-shell [data-part='toast'] [aria-hidden] {
   flex: none;
   inline-size: 14px;
+  font-size: min(1em, 14px);
   text-align: center;
 }
 .automata-shell [data-part='toast'] .name {
@@ -296,6 +297,7 @@
   }
 }
 .automata-shell .caption-text {
+  text-rendering: geometricPrecision;
   display: -webkit-box;
   min-inline-size: 0;
   overflow: hidden;

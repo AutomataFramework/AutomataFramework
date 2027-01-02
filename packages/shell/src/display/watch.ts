@@ -1,6 +1,6 @@
 import { type ActionRow, barRoom } from '../events/row.ts'
 import type { SafeBox } from '../page/safe-box.ts'
-import { type Placed, type Rect, drawnBox, gridPx } from '../touch-layout/places.ts'
+import { type Rect, gridPx } from '../touch-layout/places.ts'
 import { outward, uncoveredBox } from './box.ts'
 
 /** The HUD fills the safe box. Take its chips only after spaceSlots has moved them. */
@@ -40,7 +40,7 @@ export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void
     clearHud(): void {
       hud = undefined
     },
-    update(safe: SafeBox, canvas: SafeBox, controls: Placed[], touch = false): void {
+    update(safe: SafeBox, canvas: SafeBox, controls: Rect[], touch = false): void {
       const x = canvas.left - safe.left
       const y = canvas.top - safe.top
       const picture = {
@@ -50,7 +50,7 @@ export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void
         bottom: Math.min(safe.height, y + canvas.height),
       }
       const area = outward(picture)
-      const boxes = controls.map((control) => drawnBox(control, safe))
+      const boxes = [...controls]
 
       const bottom = Math.ceil(hud?.band ?? 0)
       const standing = [...(hud?.chips ?? [])]

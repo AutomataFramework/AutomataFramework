@@ -196,6 +196,11 @@ async function measure(page: Page, frame: Frame, stress: boolean) {
   )
   // The countdown fill is a measured box, so compare themes at the same drawn tick.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+  // A 100 ms frame advances at most six ticks. Draw the final steps individually for the exact countdown.
+  for (let remaining = 120 - (await tick(page)); remaining > 6; remaining -= 6) {
+    // oxlint-disable-next-line no-await-in-loop -- the same clock advances one frame at a time
+    await page.clock.fastForward(100)
+  }
   await reach(page, 120)
   expect(await tick(page)).toBe(120)
   await feedback(page, frame, stress)
@@ -735,7 +740,10 @@ test('themes leave every element and text run fixed across the forty scenes', as
           const tab = page.getByRole('tab').nth(['inventory', 'map', 'journal', 'skills', 'shop'].indexOf(scene.view))
           await tab.click()
           await expect(tab).toHaveAttribute('aria-selected', 'true')
-          if (scene.slots) await expect(page.locator('[data-pack] section button')).toHaveCount(scene.slots)
+          if (scene.slots) {
+            const grid = page.getByRole('listbox', { name: 'Inventory' })
+            await expect(grid.getByRole('option')).toHaveCount(scene.slots)
+          }
           await expect(page.locator('[data-part=arc], [data-part=prompt], [data-part=quick]')).toHaveCount(0)
         }
         await frames(page, 4)

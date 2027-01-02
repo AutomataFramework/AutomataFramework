@@ -2,8 +2,9 @@
 // bar and, on an upright touch screen, above the thumbs; the page's one door to the stage's `fit`.
 import type { Stage } from '@automataframework/core'
 import type { ReadableAtom } from 'nanostores'
+import { registerPlacedButtons } from '../host/placed-buttons.ts'
 import type { SafeBox } from '../page/safe-box.ts'
-import { type Placed, thumbRoom } from '../touch-layout/places.ts'
+import { type Placed, type Rect, drawnBox, thumbRoom } from '../touch-layout/places.ts'
 import { watchUncovered } from './watch.ts'
 
 /**
@@ -48,13 +49,18 @@ export function fitStage(
   recovering: () => boolean,
 ) {
   const uncovered = watchUncovered(box, (area) => stage.setUncoveredArea(area))
+  let buttons = new Map<Placed, Rect>()
   let touch: Thumbs | undefined
   const thumbs = (): number =>
     touch?.shown.get() && box.clientHeight > box.clientWidth ? thumbRoom(touch.drawn.get(), safeBox.get()) : 0
   const update = (): void => {
     if (recovering()) return
     const shown = touch?.shown.get() && !box.querySelector('.replay-bar')
-    uncovered.update(safeBox.get(), stage.view().canvas, shown && touch ? touch.drawn.get() : [], !!shown)
+    const safe = safeBox.get()
+    const controls = shown && touch ? touch.drawn.get() : []
+    // The standard arc can shift or shrink extra buttons after fitting their home positions.
+    const boxes = controls.map((control) => buttons.get(control) ?? drawnBox(control, safe))
+    uncovered.update(safe, stage.view().canvas, boxes, !!shown)
   }
   const fit = (): void => {
     // A dialog hides the film's bar before a stopped film has ended, so ask the shell, not the bar.
@@ -74,12 +80,17 @@ export function fitStage(
       canvas: { ...now.canvas, left: at.left + now.canvas.left, top: at.top + now.canvas.top },
     }
   }
+  const actionRow = { update, read: uncovered.row }
+  registerPlacedButtons(actionRow, (boxes) => {
+    buttons = boxes
+    update()
+  })
   return {
     refit() {
       uncovered.invalidate()
       fit()
     },
-    actionRow: { update, read: uncovered.row },
+    actionRow,
     fit,
     clearHud(): void {
       uncovered.clearHud()

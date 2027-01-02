@@ -100,10 +100,10 @@ export function laterFields(tier: QualityLevel) {
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Indirect mesh culling',
     }),
-    areaLights: field(z.int().min(0).max(areaLimits[tier]).default(0), { label: 'Area lights', unit: 'count' }),
     lightCookies: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Spot profiles and cookies',
     }),
+    areaLights: field(z.int().min(0).max(areaLimits[tier]).default(0), { label: 'Area lights', unit: 'count' }),
     gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
       label: 'Compute particles',
       unit: 'count',

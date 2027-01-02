@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Rectangle lights and sky portals
+
+- Set `width` and `height` on an `area` light and enable `areaLights` at High or Ultra for rectangular reflections. Existing looks keep the pass off. Vintage uses a point at the centre.
+- Add `lightPortal3D` with a `size2D` to guide baked sky rays through an opening. Scenes without portals keep their baked bytes.
+
+<!-- Public API: c2cc4b0abec52cb8387013d119ad9c945a54d301352416dcd117664adcfa8cba -->
+
 ### Spot lights
 
 - Physical lighting now uses the inner and outer cone angles. At Medium and above, set `lightCookies` to project a grayscale `cookie` or apply an angular `profile` in any lit look. All presets leave pictures off. The trace names spots that exceed the sixteen-picture limit.

@@ -30,7 +30,7 @@ function forward(name: Kind) {
   const features: string[] =
     name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
   features.push('REFLECTIVE', 'SCREEN_ALBEDO', ...geometryInputs.map(({ feature }) => feature))
-  const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
+  const inputs: (ShaderSource['inputs'][number] & { mode?: Mode })[] = [...geometryInputs]
   if (name === 'scene') {
     features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES', 'PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING')
     inputs.push(
@@ -135,12 +135,13 @@ function forward(name: Kind) {
           inputs.push(
             {
               name: 'rectangles',
+              mode,
               type: 'vec4',
               length: rectangleRows.capacity * rectangleRows.stride,
               feature: 'AREA_LIGHTS',
             },
-            { name: 'ltcMatrix', type: 'texture', feature: 'AREA_LIGHTS' },
-            { name: 'ltcAmplitude', type: 'texture', feature: 'AREA_LIGHTS' },
+            { name: 'ltcMatrix', mode, type: 'texture', feature: 'AREA_LIGHTS' },
+            { name: 'ltcAmplitude', mode, type: 'texture', feature: 'AREA_LIGHTS' },
           )
         }
         features.push('SCREEN_NORMAL')

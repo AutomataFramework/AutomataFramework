@@ -56,7 +56,7 @@ for (const [mistake, code, rule, advice] of [
     'single names',
   ],
   [
-    'rectangle tables outside the area light bindings',
+    'rectangle tables outside the area light shader',
     "import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js'\nexport { RectAreaLightTexturesLib }\n",
     'named-imports',
     'single names',

@@ -15,10 +15,10 @@ export function windows(objects: ResolvedScene['objects']) {
 
 export type Window3D = ReturnType<typeof windows>[number]
 
-// Convert uniform area density to solid angle. Sum every overlapping window's
+// Convert uniform area density to solid angle. Sum every overlapping portal's
 // contribution so two portals covering the same opening never double its energy.
-function density(window: Window3D, origin: Vector3D, ray: Vector3D) {
-  const { centre, across, up, normal } = window
+function density(portal: Window3D, origin: Vector3D, ray: Vector3D) {
+  const { centre, across, up, normal } = portal
   const cosineArea = dot(ray, normal)
   if (!cosineArea) return 0
   const delta = subtract3D(centre, origin)
@@ -53,7 +53,7 @@ export function throughWindows(portals: readonly Window3D[], samples: number, su
           ? Math.max(0, dot(surface, ray)) / Math.PI
           : 1 / (4 * Math.PI)
     let combined = 0
-    for (const window of portals) combined += density(window, origin, ray)
+    for (const portal of portals) combined += density(portal, origin, ray)
     const mixture = (guided * combined) / portals.length + (samples - guided) * ordinary
     return mixture ? (samples * ordinary) / mixture : 0
   }

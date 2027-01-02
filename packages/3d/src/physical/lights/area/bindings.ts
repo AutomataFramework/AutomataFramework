@@ -1,6 +1,6 @@
 import { cross, normalize3D, scale3D, sine } from '@automataframework/core'
 import type { RenderOwner, GpuTexture } from '@automataframework/core/render'
-import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js'
+import { rectangleTables } from '../../../shaders/physical/lighting/tables.ts'
 import type { PassSettings } from '../../../appearance/types.ts'
 import type { AreaLight } from '../../../light/lamps.ts'
 import { spotPictures } from '../../../light/spots/pictures.ts'
@@ -8,8 +8,6 @@ import type { PhysicalSettings } from '../../../look-engine/surface/settings.ts'
 import { rectangleRows } from '../../../uniform-layout/lighting.ts'
 import { floatsPerRow } from '../../../uniform-layout/shared.ts'
 import { lightColour } from '../../../materials/light.ts'
-
-let tables: ReturnType<typeof RectAreaLightTexturesLib.init> | undefined
 
 function lookup(owner: RenderOwner, name: string, data: ArrayBufferView | null) {
   if (!(data instanceof Uint16Array)) throw Error('Missing half-float LTC table')
@@ -43,6 +41,7 @@ function pack(rows: Float32Array, lights: readonly AreaLight[], count: number, f
 }
 
 export function lampBindings(owner: RenderOwner, passes: PassSettings, settings: PhysicalSettings) {
+  let tables: ReturnType<typeof rectangleTables> | undefined
   const spots = spotPictures(owner, passes, true)
   let matrix: GpuTexture | undefined
   let amplitude: GpuTexture | undefined
@@ -65,7 +64,7 @@ export function lampBindings(owner: RenderOwner, passes: PassSettings, settings:
       }
       const created = !rows
       if (!rows) {
-        tables ??= RectAreaLightTexturesLib.init()
+        tables ??= rectangleTables()
         matrix = lookup(owner, 'LTC matrix', tables.LTC_HALF_1.image.data)
         amplitude = lookup(owner, 'LTC amplitude', tables.LTC_HALF_2.image.data)
         rows = new Float32Array(rectangleRows.capacity * rectangleRows.stride * floatsPerRow)

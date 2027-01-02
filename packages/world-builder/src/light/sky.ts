@@ -14,11 +14,6 @@ for (const y of [0.25, 0.75]) {
     ;[x, z] = [(x - z) * Math.SQRT1_2, (z + x) * Math.SQRT1_2]
   }
 }
-/**
- * Estimates sky visibility and direction at a position.
- * @param cast - Ray occlusion test.
- * @param position3D - Sample position.
- */
 function openSky(cast: Occlusion, position3D: Vector3D) {
   const sum = { x: 0, y: 0, z: 0 }
   let count = 0
@@ -29,6 +24,12 @@ function openSky(cast: Occlusion, position3D: Vector3D) {
     }
   return { sum, count }
 }
+/**
+ * Estimates sky visibility and direction at a position.
+ * @param cast - Ray occlusion test.
+ * @param position3D - Sample position.
+ * @param portals - Optional openings to sample before ordinary sky rays.
+ */
 export function skyAt(cast: Occlusion, position3D: Vector3D, portals?: readonly Window3D[]) {
   const { sum, count } = portals?.length ? windowSky(portals, position3D, rays, cast) : openSky(cast, position3D)
   const { x, y, z } = count ? normalize3D(sum) : { x: 0, y: 1, z: 0 }

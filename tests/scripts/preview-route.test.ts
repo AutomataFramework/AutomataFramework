@@ -156,6 +156,21 @@ describe('primaryRoute', () => {
     expect(primaryRoute(changed, '<!-- automata-preview-route: //elsewhere/ -->')).toBe(primaryRoute(changed))
   })
 
+  test('a station override keeps its query in both preview links', () => {
+    const path = '/modern/?station=materials'
+    const reflections = '/modern/?station=reflections'
+    expect(primaryRoute([], '<!-- automata-preview-route: ' + reflections + ' -->')).toBe(reflections)
+    const body = '<!-- automata-preview-route: ' + path + ' -->'
+    const changed = ['packages/3d/src/decals/pool.ts']
+    const route = primaryRoute(changed, body)
+    expect(route).toBe(path)
+    const title = '**[Play the modern example for this pull request](' + link + path + ')**'
+    expect(bodyWithLink(body, link, route)).toContain(title)
+    expect(commentBody(link, '1234567', route)).toContain(title)
+    for (const query of ['?station=', '?station=//elsewhere', '?station=a&b=1', '?url=elsewhere'])
+      expect(primaryRoute(changed, body.replace('?station=materials', query))).toBe(primaryRoute(changed))
+  })
+
   test('unmapped 3D changes and root overrides tell the author how to fix the link', () => {
     for (const path of [
       'packages/new-3d/index.ts',

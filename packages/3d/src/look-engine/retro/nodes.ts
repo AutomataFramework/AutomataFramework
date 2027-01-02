@@ -1,3 +1,5 @@
+import { drawDecals } from '../../decals/draw.ts'
+import { usesBakedSky } from '../../render-graph/surfaces/baked-sky.ts'
 import { modelHistory } from '../../lens/motion/models.ts'
 import { spotPictures } from '../../light/spots/pictures.ts'
 import { capsuleBlock } from '../../shadows/capsule/visibility.ts'
@@ -16,7 +18,7 @@ import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import { sheetBase } from '../../shaders/shared/cloth.ts'
 import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
-import { surfaceWeather } from '../../look/weather/uniforms.ts'
+import { weatherSheets } from '../../weather/sheets.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import type { PassSettings } from '../../appearance/types.ts'
 import { splatBlend } from '../../figure-draw/splats/buffers.ts'
@@ -70,8 +72,8 @@ export function retroStages(
   },
   lightmap?: (mesh: BuiltScene['meshes'][number]) => Command3D['baked'],
 ): RenderNode[] {
-  const weather = surfaceWeather(owner)
-  const volume = probeVolume(owner, passes, settings.lightField)
+  const decalProjection = passes?.decals ? new Float32Array(16) : undefined
+  const volume = probeVolume(owner, passes, settings.lightField, scene)
   const light = environmentLight(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
@@ -98,6 +100,7 @@ export function retroStages(
   const transparent = meshPool(clear)
   const late = new Scene()
   const cards = meshPool(late)
+  const weather = weatherSheets(owner, scene?.meshes ?? [], settings, cache, cards)
   const pools = [opaque, transparent, ...shadows.pools, cards]
   targets.add('colour', { format: destination && passes?.hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
@@ -163,18 +166,16 @@ export function retroStages(
       const probe = light(atmosphere.environment)
       const paint = paintFrame(look?.look)
       const time = settings.time?.() ?? 0
-      weather(
-        settings.atmosphere,
-        settings.time || photo ? time : look?.seconds,
-        photo ? look?.still : look?.grown,
-        settings.lessMotion,
-      )
+      const seconds = settings.time || photo ? time : look?.seconds
+      const growth = photo ? look?.still : look?.grown
+      const { snow, legacyRain } = weather.update(frame, settings.atmosphere, seconds, growth, settings.lessMotion)
       const lights = lighting3D(settings, camera.target3D, time, shadows.slots, setup.localShadows, spots.update)
       const sun = retroLightRows.sunDirectionStrength
       if (destination) {
         const matrix = destination.update(frame, lights.subarray(sun.x, sun.x + 4))
         draws = { ...draws, projection: matrix }
       }
+      decalProjection?.set(draws.projection)
       const air = environment()
       lights[environmentFlag] = Number(!!air)
       const grid = cache.records(air?.offsets, !air?.immutable)
@@ -189,9 +190,11 @@ export function retroStages(
       function submit(command: Command3D, after = false) {
         const surface = cache.bind(command, !!passes?.grassBlades)
         const { geometry, source, inputs, id, castsShadow, features = [] } = surface
+        if (usesBakedSky(command.bakedSky, !!volume)) features.push('BAKED_SKY')
         spots.bind(source.features, features, inputs)
         const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
         if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
+        if (snow && accepts('SNOW')) features.push('SNOW')
         if (clouds && !features.includes('UNLIT') && accepts('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
         bindReflections(surface, probe, passes?.reflections, settings.lightField, cache.records)
         addSpecularFeatures(features, source, passes)
@@ -262,8 +265,7 @@ export function retroStages(
         }
       }
       const pass = prepare(draws, camera, width, height, submit)
-      if (settings.atmosphere.rain > 0)
-        submit(rain3D(draws.projection, camera.position3D, settings.lessMotion ? 0 : time))
+      if (legacyRain) submit(rain3D(draws.projection, camera.position3D, settings.lessMotion ? 0 : time))
       pass.drawFaded(draws.faded)
       pass.finish(submit)
       pass.late((command) => submit(command, true))
@@ -280,6 +282,7 @@ export function retroStages(
       screen?.update(frame, time)
     },
     destroy() {
+      weather.destroy()
       spots.destroy()
       volume?.destroy()
       shadows.destroy()
@@ -307,6 +310,7 @@ export function retroStages(
       return result
     },
   })
+  if (decalProjection) drawDecals(owner, nodes, scene, { projection: decalProjection, viewport })
   airPass.insert(nodes)
   const first = nodes.find((node) => !node.when)!
   first.droppedLampPictures = spots.dropped

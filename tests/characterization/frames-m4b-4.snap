@@ -1799,6 +1799,134 @@
       "width": 384,
       "height": 192,
       "presented": "0585dd947dfd53948a8535957cb98074b1c61acfcb0e38bb9eeaf3e41091e50a"
+    },
+    "webgl2-painted-decals-empty": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 200,
+      "presented": "7d5a3b2d43e40ed05a47680defc99a64a00ed0c6442c62ca9e5f8f2c36af7cb4"
+    },
+    "webgl2-painted-decals-visible": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 200,
+      "presented": "ad7a6175550d2ce21316affd53f1a42d0eaf28713dfe13f1252e49883bfc08e2"
+    },
+    "webgl2-physical-decals-empty": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 200,
+      "presented": "6905dbdc99b6cbaaf8a47f931ab92af40f282deb284d57685e668a66996bd09a"
+    },
+    "webgl2-physical-decals-visible": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 200,
+      "presented": "6ea08a7791ea0680f99561251f6b3c4bf448dc153ed3afc369167ef538cdf00e"
+    },
+    "webgl2-retro-decals-empty": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 200,
+      "presented": "89b6ddd09d4c4b8836d0ff5feb1fde11bbda1fed9124da675893e9e5c6edecd9"
+    },
+    "webgl2-retro-decals-visible": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 200,
+      "presented": "ff5830d2488f51d0b55cfdb22f05cb000c96420a43aa647bf839f76c2ffa4107"
+    },
+    "webgl2-station-materials": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "e6f16fe4c20fb9dcc5af38b2edf5970e7db7b29aa40f6bd3f133def266cab2ea"
+    },
+    "webgpu-painted-decals-empty": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 200,
+      "presented": "4852ae8a6841136aa56f47ac9d025e2d225e94c51a39449c9dd3e5423a02f0c8"
+    },
+    "webgpu-painted-decals-visible": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 200,
+      "presented": "674575129cdfa653e3aedd327c20e20be91aa2878fadcea5f577fa74cb326f1f"
+    },
+    "webgpu-physical-decals-empty": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 200,
+      "presented": "9a0b6b6bd9e7033697083ebb85071b913d747c96daa0d4eaf68d9be6d910b87e"
+    },
+    "webgpu-physical-decals-visible": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 200,
+      "presented": "108a0348e95a83035e5717867ecc57ad4ee5229dc1b3befd55c9b6855a4c13f1"
+    },
+    "webgpu-retro-decals-empty": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 200,
+      "presented": "c6169bd11b6b2ab3c2a19af4f6a9a025cbee0b97ae007e19fbac19820c80dd02"
+    },
+    "webgpu-retro-decals-visible": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 200,
+      "presented": "fb9f9bcd3aa50b6b6284c5162a335e4a2b9d118de0398c446754ea2f1027d89a"
+    },
+    "webgpu-station-materials": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "fe70da3b65473796b39f0d833a6dfed7b98de20a2e6b4e3476ff9a3cea9a6e9b"
+    },
+    "webgl2-station-materials-rim": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "9c36d1b807eb078ee5d7b94e639ebc095602f7774641a475043f9af0f8984702"
+    },
+    "webgpu-station-materials-rim": {
+      "status": "provisional",
+      "unit": "M4B.4e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "444cdecca7e59cde22e603dfd71ae6b6c8b663546b753fb0e6d3e5f2c02461ed"
     }
   }
 }

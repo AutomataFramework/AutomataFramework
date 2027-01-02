@@ -70,10 +70,11 @@ export function probeBinding3D(field?: LightField) {
   }
 }
 
-export function fogProbes(field: LightField) {
+export function fogProbes(field: LightField | undefined) {
+  if (!field?.positions3D.length) return
   const probes = nearbyProbes(field)
   const rows = new Float32Array(probes.size * 8)
-  function update(eye: Vector3D) {
+  const update = (eye: Vector3D) => {
     probes.select(eye)
     for (let slot = 0; slot < probes.size; slot++) {
       const { x, y, z } = field.positions3D[probes.indices[slot]!]!

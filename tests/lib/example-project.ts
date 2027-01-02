@@ -101,9 +101,9 @@ export async function openProject(name: string) {
 
 export function placement(files: ContentFiles) {
   const manifest = files.get('automata.json') as Manifest
-  const entry = manifest.content.find(
-    (row) => row.kind === 'scene3D' || row.kind === 'scene2D' || row.kind === 'level',
-  )!
+  const entry =
+    manifest.content.find((row) => row.kind === 'scene3D' && row.id === 'stage') ??
+    manifest.content.find((row) => row.kind === 'scene3D' || row.kind === 'scene2D' || row.kind === 'level')!
   const { path: file, kind, id } = entry
   if (kind === 'level') {
     const { stars } = files.get(file) as { stars: number[][] }

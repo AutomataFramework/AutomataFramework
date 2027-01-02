@@ -8,7 +8,10 @@ export const retroSceneOffset = {
   finish: sceneRows.finish.x,
   emissiveReflection: sceneRows.finish.y,
   daylight: sceneRows.daylight.x,
+  probePivot: sceneRows.daylight.w,
   glowRegion: sceneRows.glowRegion.x,
   skyTop: sceneRows.skyTop.x,
+  skyHorizon: sceneRows.skyHorizon.x,
+  skyGround: sceneRows.skyGround.x,
   metallic: sceneRows.skyTop.w,
 } as const

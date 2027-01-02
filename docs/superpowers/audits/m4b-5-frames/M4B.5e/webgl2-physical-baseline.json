@@ -1,0 +1,11 @@
+{
+  "lighting": "physical",
+  "mode": "baseline",
+  "trace": [],
+  "passes": ["shadow-cascade-1", "forward", "present", "late-cards"],
+  "presented": "ba3b8111b33231b5e7d604e9c9053da13d8743e4b39212217b34bf0efe03cc73",
+  "skyColours": 1,
+  "levels": 191,
+  "mean": 207.31050347222222,
+  "alpha": 255
+}

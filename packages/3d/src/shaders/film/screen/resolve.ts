@@ -58,18 +58,20 @@ export const filmPresent: ShaderSource = {
 }
 export const filmTemporal: ShaderSource = {
   name: 'modern temporal aa',
-  features: ['SNAPPED_HISTORY'],
+  features: ['SNAPPED_HISTORY', 'SHAFTS'],
   parameters: [],
   inputs: [
     filmInput,
     ...pictures('image', 'velocity', 'history'),
+    { name: 'shafts', type: 'texture', feature: 'SHAFTS' },
     { name: 'owner', type: 'texture', feature: 'SNAPPED_HISTORY' },
     { name: 'priorOwner', type: 'texture', feature: 'SNAPPED_HISTORY' },
   ],
   build: ({ input, choice }) => ({
     colour: Fn(() => {
       const image = imageAt(input)
-      const centre = pixelAt(image)
+      const shafts = choice.features.includes('SHAFTS') ? imageAt(input, 'shafts') : undefined
+      const centre = shafts ? pixelAt(image).add(shafts.sample(screenUV).level(float(0))) : pixelAt(image)
       const motion = pixelAt(imageAt(input, 'velocity')).xy
       const prior = screenUV.sub(motion)
       const sum = vec3(0).toVar(),
@@ -77,7 +79,10 @@ export const filmTemporal: ShaderSource = {
       Loop(9, ({ i }) => {
         const offset = ivec2(i.mod(3), i.div(3)).sub(int(1))
         const coord = ivec2(screenCoordinate.xy.floor().add(vec2(offset)).clamp(vec2(0), sizeOf(image).sub(1)))
-        const rgb = textureLoad(image, coord).rgb.toVar()
+        const current = textureLoad(image, coord).rgb
+        const rgb = (
+          shafts ? current.add(shafts.sample(vec2(coord).add(0.5).div(sizeOf(image))).level(float(0)).rgb) : current
+        ).toVar()
         sum.addAssign(rgb)
         squares.addAssign(rgb.mul(rgb))
       })

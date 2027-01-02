@@ -153,18 +153,18 @@ function retroDestination(owner: RenderType<'owner'>, passes: PassSettings, cont
       shadows: ReturnType<typeof receivers>,
       presentation?: RenderNode[],
     ) {
-      const air = fogShader ? { fogShader } : {}
+      const shared = { film, lights: shadows.lights, ...(fogShader && { fogShader }) }
       return postStages(
         owner,
         passes,
         {
-          film,
+          ...shared,
           retro: true,
-          ...air,
+          tier: current()?.level ?? 'medium',
           linear: linearForward(passes),
           sun: lights,
           snapped,
-          water: waterStage(nodes, passes, { film, lights: shadows.lights, transparent, sky: shadows.sky, ...air }),
+          water: waterStage(nodes, passes, { ...shared, transparent, sky: shadows.sky }),
           ...(presentation && { screen: () => nodes.push(...presentation) }),
           late,
           dynamic: true,

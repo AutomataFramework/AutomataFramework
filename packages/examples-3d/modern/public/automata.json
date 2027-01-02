@@ -16,10 +16,58 @@
   "start": "menu",
   "content": [
     {
+      "id": "outline-hull",
+      "uid": "uid://82bp37mtabpai",
+      "kind": "material3D",
+      "path": "content/outline-hull.json"
+    },
+    {
+      "id": "outline-hull-pass",
+      "uid": "uid://36phpn7jtad60",
+      "kind": "material3D",
+      "path": "content/outline-hull-pass.json"
+    },
+    {
+      "id": "rim-highlight",
+      "uid": "uid://56m6236rmlocd",
+      "kind": "material3D",
+      "path": "content/rim-highlight.json"
+    },
+    {
+      "id": "rim-highlight-pass",
+      "uid": "uid://4h9ftm2grv74p",
+      "kind": "material3D",
+      "path": "content/rim-highlight-pass.json"
+    },
+    {
+      "id": "still-water",
+      "uid": "uid://45cbk5aite7k2",
+      "kind": "material3D",
+      "path": "content/still-water.json"
+    },
+    {
+      "id": "lighting",
+      "uid": "uid://2kb72tvr9m516",
+      "kind": "scene3D",
+      "path": "content/lighting.json"
+    },
+    {
       "id": "sunmist",
       "uid": "uid://6nc8a1fopav3e",
       "kind": "atmosphere3D",
       "path": "content/sunmist.json"
+    },
+    {
+      "id": "snowclear",
+      "uid": "uid://6lpb3j784u0h9",
+      "kind": "atmosphere3D",
+      "path": "content/snowclear.json"
+    },
+    {
+      "id": "snowfall",
+      "uid": "uid://3qdvfa1n25nsl",
+      "kind": "atmosphere3D",
+      "path": "content/snowfall.json"
     },
     {
       "id": "stage",
@@ -98,6 +146,42 @@
       "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
+    },
+    {
+      "id": "sentinel",
+      "uid": "uid://8hfqdoc9rjfsn",
+      "kind": "figure3D",
+      "path": "content/sentinel.json"
+    },
+    {
+      "id": "spark",
+      "uid": "uid://a67ql6thm3djb",
+      "kind": "emitter",
+      "path": "content/spark.json"
+    },
+    {
+      "id": "impact",
+      "uid": "uid://4avbdg2dfaaj3",
+      "kind": "sound",
+      "path": "content/impact.json"
+    },
+    {
+      "id": "skin",
+      "uid": "uid://06n916ncr49s1",
+      "kind": "material3D",
+      "path": "content/skin.json"
+    },
+    {
+      "id": "eyes",
+      "uid": "uid://2e0a5ohs94aua",
+      "kind": "material3D",
+      "path": "content/eyes.json"
+    },
+    {
+      "id": "world-station",
+      "uid": "uid://dklcomjarfdbq",
+      "kind": "scene3D",
+      "path": "content/world-station.json"
     }
   ],
   "assets": [

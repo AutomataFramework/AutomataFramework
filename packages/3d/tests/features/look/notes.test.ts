@@ -5,6 +5,16 @@ import { lookNotes, passNotes3D, traceTable } from '../../../src/look/notes.ts'
 import { passes as passSchema } from '../../../src/appearance/passes.ts'
 import { look as lookKind } from '../../../src/appearance/schema.ts'
 
+test('froxel fog replaces screen shafts with a single skipped trace row', () => {
+  for (const lighting of ['physical', 'retro', 'painted']) {
+    const look = { ...lookPresets.modern, lighting }
+    const passes = { ...qualityPresets.high, lightShafts: 'screen' as const, volumetricFog: 'froxel' as const }
+    expect(passNotes3D(look, passes).omitted.lightShafts).toEqual({ node: 'light-shafts', reason: 'froxel' })
+    expect(passNotes3D(look, { ...passes, lightShafts: 'off' }).omitted.lightShafts).toBeUndefined()
+    expect(passNotes3D(look, { ...passes, fogModel: 'distance' }).omitted.lightShafts).toBeUndefined()
+  }
+})
+
 test('planar reflections are available to every engine lighting model', () => {
   for (const lighting of ['retro', 'painted', 'physical'] as const) {
     const notes = passNotes3D(
@@ -218,8 +228,10 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
       'staticSunShadow',
       'softShadows',
       'capsuleShadows',
+      'lightShafts',
       'materialPasses',
       'materialLobes',
+      'decals',
       'fogVolumes',
       'motionBlur',
       'reflections',

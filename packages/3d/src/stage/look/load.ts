@@ -7,6 +7,7 @@ import {
   type LookState,
   type ViewControls,
 } from '../../look-definition/definition.ts'
+import { uniqueLookStates } from '../../look-definition/state.ts'
 import type { BuiltScene } from '../../draw/list.ts'
 
 export async function loadLooks(
@@ -29,7 +30,7 @@ export async function loadLooks(
   )
   if (manifest && parts) await loadMeadow(states.values(), manifest, read, parts, sceneId)
   await Promise.all(
-    [...new Set(states.values())].map(async (state) => {
+    [...uniqueLookStates(states.values())].map(async (state) => {
       if (light) await state.environment?.(light)
       await state.prepare?.(scene, read, manifest)
     }),

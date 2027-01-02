@@ -1,13 +1,30 @@
 import { defineGame } from '@automataframework/core'
-import { module3D, plainLook, drawBox, render } from '@automataframework/3d'
+import {
+  module3D,
+  plainLook,
+  drawBox,
+  render,
+  extendLook,
+  type LookDefinition,
+  type LookExtension,
+} from '@automataframework/3d'
 import { createLook, vintage, modern } from '@automataframework/3d/look'
 
 export { automataBase } from '@automataframework/base-figures'
 export { motion } from '@automataframework/characters'
 export { sectors } from '@automataframework/world-builder/plan'
 
+const extension: LookExtension = {
+  name: 'sample',
+  nodes: (nodes, { orthographic }) =>
+    orthographic ? nodes : [...nodes, { name: 'sample.edge', reads: [], writes: [], build: () => ({}) }],
+  fit: (_gpu, _passes, base) => base,
+  material: (_material, _owner, base) => base,
+}
+const sample: LookDefinition = extendLook(createLook(vintage), extension)
+
 export const game = defineGame({
-  modules: [module3D({ looks: [plainLook(), createLook(vintage), createLook(modern)] })],
+  modules: [module3D({ looks: [plainLook(), createLook(vintage), createLook(modern), sample] })],
   start: () => ({ score: 0 }),
   systems: {
     onPrepare: [

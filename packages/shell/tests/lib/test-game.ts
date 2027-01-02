@@ -157,6 +157,12 @@ export const characterization = {
         anchor,
         `
       Object.assign(window, { corpus: { game: hosts.game, stage: hosts.stage, first,
+        restoreRenderer() {
+          return new Promise((resolve, reject) => {
+            hosts.recover({ pause() {}, resume() {} }, resolve, () => false, reject)
+            hosts.stage.canvas.dispatchEvent(new Event('automata-device-lost'))
+          })
+        },
         listen() {
           const simulation = activeRun(setup.own)
           for (const name of Object.keys(simulation.game)) gameStore(simulation, name)?.listen(() => {})

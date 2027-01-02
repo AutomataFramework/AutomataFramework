@@ -1,0 +1,34 @@
+{
+  "name": "external-bridge",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./render": "./render.ts",
+    "./tools": "./tools.ts"
+  },
+  "automata": {
+    "extension": "extension.json"
+  },
+  "dependencies": {
+    "@automataframework/core": "file:../core.tgz",
+    "@automataframework/3d": "file:../3d.tgz",
+    "@automataframework/worlds": "file:../worlds.tgz",
+    "@automataframework/characters": "file:../characters.tgz",
+    "@automataframework/base-figures": "file:../base-figures.tgz",
+    "@automataframework/tools": "file:../tools.tgz",
+    "@automataframework/extensions": "file:../extensions.tgz",
+    "@automataframework/shell": "file:../shell.tgz",
+    "@automataframework/2d": "file:../2d.tgz",
+    "@automataframework/art": "file:../art.tgz",
+    "@automataframework/world-builder": "file:../world-builder.tgz",
+    "@automataframework/physics": "file:../physics.tgz",
+    "three": "0.188.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/three": "0.188.0",
+    "vite": "8.4.0"
+  }
+}

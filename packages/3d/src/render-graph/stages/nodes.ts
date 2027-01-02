@@ -16,15 +16,8 @@ export function filmStages(owner: RenderOwner, settings: PassSettings, view: Vie
   const extra = linearForward(settings)
   const prepared = prepareFog(owner, settings, view)
   const nodes = lightingNodes(owner, { ...settings, extra }, view, shadowScale)
-  atmosphere(
-    owner,
-    settings,
-    view,
-    nodes,
-    prepared,
-    physicalFogLights,
-    view.scattering && skyNodes(owner, view.scattering),
-  )
+  const sky = view.scattering && skyNodes(owner, view.scattering)
+  atmosphere(owner, settings, view, nodes, prepared, physicalFogLights, sky)
   const post = { ...view }
   if (settings.volumetricFog !== 'froxel') delete post.fogShader
   return postStages(

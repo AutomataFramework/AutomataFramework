@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "id": "garden",
+  "uid": "uid://dvcg9cbam6ufd",
+  "kind": "sectors3D",
+  "seed": 7,
+  "bake": {
+    "coplanarCull": true
+  },
+  "start": "room",
+  "reach": [],
+  "sectors": [
+    {
+      "id": "room",
+      "region": "room",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [
+          0,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ],
+      "floor": 0,
+      "ceiling": 3.5,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      },
+      "components": {
+        "foliage3D": {
+          "model": "grass",
+          "density": 29,
+          "seed": 3307,
+          "sway": 0.92
+        }
+      }
+    }
+  ],
+  "openings": [],
+  "assets": [
+    {
+      "id": "brass",
+      "asset": "brass",
+      "sector": "room",
+      "position2D": [
+        3.5,
+        0.03125
+      ]
+    }
+  ]
+}

@@ -45,7 +45,9 @@ function specFiles(folder: string): string[] {
   })
 }
 const packagesRoot = join(root, 'packages')
-const files = specFiles(packagesRoot).map((path) => relative(packagesRoot, path).replaceAll(sep, '/'))
+const files = specFiles(packagesRoot)
+  .map((path) => relative(packagesRoot, path).replaceAll(sep, '/'))
+  .toSorted()
 // Use the same project filters as Playwright so deleted files and profiles cannot keep stale weights.
 function matches(file: string, patterns: typeof config.testMatch) {
   const list = Array.isArray(patterns) ? patterns : [patterns]
@@ -300,6 +302,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'extensions',
       'physics',
       'rooms',
+      'rust-baker',
       'sample-3d',
       'shell',
       'tools',
@@ -312,6 +315,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'cloth',
       'examples-3d',
       'physics',
+      'rust-baker',
       'sample-3d',
       'tools',
       'world-builder',
@@ -323,6 +327,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'cloth',
       'examples-3d',
       'physics',
+      'rust-baker',
       'sample-3d',
       'tools',
       'world-builder',
@@ -336,6 +341,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'examples-3d',
       'extensions',
       'physics',
+      'rust-baker',
       'sample-3d',
       'shell',
       'tools',
@@ -349,6 +355,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'examples-3d',
       'extensions',
       'physics',
+      'rust-baker',
       'sample-3d',
       'shell',
       'tools',
@@ -362,6 +369,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'examples-3d',
       'extensions',
       'physics',
+      'rust-baker',
       'sample-3d',
       'shell',
       'tools',
@@ -379,6 +387,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'cloth',
       'examples-3d',
       'physics',
+      'rust-baker',
       'sample-3d',
       'tools',
       'world-builder',
@@ -394,11 +403,13 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'cloth',
       'examples-3d',
       'physics',
+      'rust-baker',
       'sample-3d',
       'tools',
       'world-builder',
       'worlds',
     ])
+    expect(sorted('rust-baker')).toEqual(['rust-baker'])
   })
 })
 
@@ -733,7 +744,7 @@ describe('even pieces (AC6)', () => {
   test('a manifest is packed from the recorded times', () => {
     const weights = Object.fromEntries(keys.map((key) => [key, key.includes('newcomer') ? 100_000 : 1_000]))
     const manifest = select(input(['packages/shell/src/index.ts'], { times: weights }))
-    expect(manifest.pieces).toEqual(pack(manifest.pairs, weights, 6))
+    expect(manifest.pieces).toEqual(pack(manifest.pairs, weights, 6, { order: pairs.map(pairKey) }))
     // The three newcomer pairs are the heaviest, so each starts a piece of its own.
     expect(manifest.pieces.map((piece) => piece.filter((key) => key.includes('newcomer')).length)).toEqual([
       1, 1, 1, 0, 0, 0,

@@ -1,3 +1,4 @@
+import { bakedSkySource } from '../../render-graph/surfaces/baked-sky.ts'
 import { surfaceFinish, surfaceFinishes } from '../../render-graph/geometry/layers.ts'
 import { scene as scene3D, decal as decal3D } from '../../shaders/forward/retro.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
@@ -33,6 +34,8 @@ export function prepareMaterial3D(
   if (file.layers?.length || file.weather) surfaceFinishes.set(surface.vertices, surfaceFinish(file, mesh, files))
   return {
     owner: mesh.owner,
+    probePivot: !!mesh.probePivot3D,
+    bakedSky: bakedSkySource(mesh, !!baked),
     baked,
     ...surface,
     alpha: file.opacity,
@@ -84,8 +87,13 @@ export function passes3D(surfaces: Surface[], settings: RetroSettings, opacityOf
         retroSceneOffset.finish,
       )
       data.set(settings.atmosphere.daylight ?? [1, 1, 1], retroSceneOffset.daylight)
+      data[retroSceneOffset.probePivot] = Number(surface.probePivot)
       data[mapRows.transmission.x] = 1 - surface.alpha
       data.set(settings.atmosphere.sky.top, retroSceneOffset.skyTop)
+      if (surface.bakedSky) {
+        data.set(settings.atmosphere.sky.horizon, retroSceneOffset.skyHorizon)
+        data.set(settings.atmosphere.sky.ground, retroSceneOffset.skyGround)
+      }
       data[retroSceneOffset.metallic] = material.metallic
       if (glowRegion) data.set(glowRegion, retroSceneOffset.glowRegion)
       if (material.glow) {
@@ -93,7 +101,16 @@ export function passes3D(surfaces: Surface[], settings: RetroSettings, opacityOf
         data[retroSceneOffset.emissiveReflection] = settings.atmosphere.emissiveReflection ?? 1
       }
       const blend = material.transparent || alpha < 1
-      const command = { shader: scene3D, vertices, image, maps, data, blend, baked: surface.baked }
+      const command = {
+        shader: scene3D,
+        vertices,
+        image,
+        maps,
+        data,
+        blend,
+        baked: surface.baked,
+        bakedSky: surface.bakedSky,
+      }
       if (command.blend) clear.push({ centre, command })
       else draw(command)
     }

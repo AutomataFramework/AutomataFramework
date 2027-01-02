@@ -35,7 +35,7 @@ export interface Selection {
  * An empty row checks only `scripts/` or `tests/`, where any change runs everything. A file with no row always runs.
  */
 export const rootReads: Record<string, readonly string[] | '*'> = {
-  'tests/architecture/baker-seam.test.ts': ['3d', 'core', 'worlds', 'world-builder'],
+  'tests/architecture/baker-seam.test.ts': ['3d', 'core', 'worlds', 'world-builder', 'rust-baker'],
   'tests/architecture/engine-state.test.ts': ['3d'],
   'tests/architecture/kept-pass-names.test.ts': '*',
   'tests/architecture/no-locked-feature.test.ts': ['3d'],
@@ -43,6 +43,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/architecture/ragdoll.test.ts': '*',
   'tests/architecture/ragdoll-clip.test.ts': ['3d', 'physics', 'worlds'],
   'tests/architecture/second-views.test.ts': ['3d'],
+  'tests/consumers/bridge.test.ts': '*',
   'tests/consumers/packed.test.ts': [
     'core',
     '2d',
@@ -63,6 +64,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/looks/modules.test.ts': ['2d', '3d'],
   'tests/looks/node-import.test.ts': ['create-automata', 'examples-3d', 'sample-3d'],
   'tests/looks/one-look.test.ts': ['examples-3d'],
+  'tests/scripts/baked-sky.test.ts': ['art'],
   'tests/scripts/browser-times.test.ts': [],
   'tests/scripts/characterization.test.ts': ['3d', 'examples-3d/'],
   'tests/scripts/check-base-figure-3d.test.ts': ['world-builder'],
@@ -95,6 +97,10 @@ export const noteReaders: Record<string, string> = {
   'docs/cheatsheet.md': 'tests/consumers/packed.test.ts',
   'docs/examples/instance-uniforms.md': 'packages/3d/tests/features/materials/instances.test.ts',
   'docs/superpowers/audits/m4a-0-frames/q2/': 'tests/scripts/characterization.test.ts',
+  'docs/superpowers/audits/m4b-2-frames/M4B.2i-b/': 'tests/scripts/characterization.test.ts',
+  'docs/superpowers/audits/m4b-2-frames/M4B.2g/': 'tests/scripts/baked-sky.test.ts',
+  'docs/superpowers/audits/m4b-3-frames/M4B.3e-b/': 'tests/scripts/characterization.test.ts',
+  'docs/superpowers/audits/m4b-7-tracing.md': 'packages/3d/tests/skin-eyes.test.ts',
   'docs/superpowers/audits/u2a-frames/moved.md': 'tests/scripts/characterization.test.ts',
   'docs/superpowers/flaky/': 'tests/scripts/select-browser-tests.test.ts',
   'docs/superpowers/specs/2026-12-20-step-23-3d-reset-builders-and-modern-design.md':

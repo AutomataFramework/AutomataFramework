@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { bakedSkyFrame } from './characterization/baked-sky.ts'
 import { bakes } from './characterization/bakes.ts'
 import { compare, compareCardFrame, compareFrame } from './characterization/compare.ts'
 import { lateCardPasses } from './characterization/driver.ts'
@@ -7,16 +8,19 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const shafts = (line: string) => line.includes(' | light-shafts | ') || line.includes(' | SHAFTS | ')
 const area = (line: string) => line.includes(' | AREA_LIGHTS | ')
 const lightingUpgrades = (line: string) =>
   / \| (SPOT_CONES|LAMP_PICTURES|SOFT_SUN|CAPSULES|bone and contact occlusion|planar mirror) \| /.test(line)
 const overlay = (line: string) => line.includes(' | PASS_COLOUR | ')
+const stationMaterials = (line: string) =>
+  line.includes(' | runtime decals | ') || (overlay(line) && line.includes(' | HDR | '))
 const surfaceFinish = (line: string) => / \| (SURFACE_LAYERS|WEATHERING|MATERIAL_LOBES) \| /.test(line)
 const surfaceDetail = (line: string) => / \| (PARALLAX|DETAIL_MAP|TRIPLANAR|BROKEN_TILING) \| /.test(line)
 const lens = (line: string) => / \| (chromatic aberration|lens flare|strong deband|motion-blur) \| /.test(line)
 const particle = (line: string) => line.startsWith('webgpu | particle ')
 const lightingProgram = (line: string) =>
-  / \| (SCREEN_ALBEDO|GLOBAL_PROBES|LOCAL_PROBES|SPECULAR_AA|IBL|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
+  / \| (SCREEN_ALBEDO|GLOBAL_PROBES|LOCAL_PROBES|SPECULAR_AA|IBL|BAKED_SKY|BAKED_LIGHTMAP|BICUBIC_LIGHTMAP|REFLECTIVE|screen reflections|reflection blend|depth bounds|reduce depth bounds|depth-half|depth-quarter) \| /.test(
     line,
   )
 const geometryProgram = (line: string) => / \| (DETAIL_MASK|WIND|visibility cull) \| /.test(line)
@@ -60,7 +64,27 @@ const radialLight = (line: string) =>
   /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
-if (mode === '--planar' && output) {
+if (mode === '--shafts' && output) {
+  const file = join(baseline, 'frames-m4b-5.snap')
+  const snapshot = JSON.parse(readFileSync(file, 'utf8'))
+  for (const renderer of ['webgpu', 'webgl2']) {
+    const modes = ['baseline', 'screen', 'off', 'froxel']
+    const shots = ['physical', 'retro'].flatMap((lighting) => modes.map((shot) => lighting + '-' + shot))
+    for (const shot of [...shots, 'station-6']) {
+      const key = renderer + '/light-shafts-board/' + shot
+      const previous = snapshot.frames[key]
+      if (previous && (previous.unit !== 'M4B.5e' || previous.status !== 'provisional'))
+        throw Error('Cannot replace frame ' + key)
+      const {
+        presented,
+        width = 640,
+        height = 360,
+      } = JSON.parse(readFileSync(join(output, renderer + '-' + shot + '.json'), 'utf8'))
+      snapshot.frames[key] = { status: 'provisional', unit: 'M4B.5e', renderer, width, height, presented }
+    }
+  }
+  writeFileSync(file, JSON.stringify(snapshot, null, 2) + '\n')
+} else if (mode === '--planar' && output) {
   const frames: Record<string, unknown> = {}
   for (const renderer of ['webgpu', 'webgl2']) {
     const rows = JSON.parse(readFileSync(join(output, renderer + '-planar.json'), 'utf8'))
@@ -110,7 +134,7 @@ if (mode === '--planar' && output) {
 } else {
   if (mode && mode !== '--record' && mode !== '--three')
     throw Error(
-      'Use --record, --three, --times <path>, --planar <path>, --lens-frames <path>, --particle-frames <path> or no arguments',
+      'Use --record, --three, --times <path>, --planar <path>, --shafts <path>, --lens-frames <path>, --particle-frames <path> or no arguments',
     )
   if (mode === '--record') mkdirSync(baseline, { recursive: true })
   function check(name: string, result: unknown) {
@@ -137,12 +161,20 @@ if (mode === '--planar' && output) {
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
       const { chromium, states, findings, frames, shaders: compiled } = await measure(directory, false)
+      check('shaders-m4b-4e', compiled.filter(stationMaterials))
       check('shaders-m4b-4d', compiled.filter(surfaceFinish))
       check('shaders-m4b-4c', compiled.filter(surfaceDetail))
+      check('shaders-m4b-5e', compiled.filter(shafts))
       check('shaders-m4b-5b', compiled.filter(area))
       check('shaders-m4b-5', compiled.filter(lightingUpgrades))
       const programs = compiled.filter(
-        (line) => !area(line) && !lightingUpgrades(line) && !surfaceDetail(line) && !surfaceFinish(line),
+        (line) =>
+          !shafts(line) &&
+          !stationMaterials(line) &&
+          !area(line) &&
+          !lightingUpgrades(line) &&
+          !surfaceDetail(line) &&
+          !surfaceFinish(line),
       )
       check('shaders-m4b-4', programs.filter(overlay))
       const effects: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-m4b-7.snap'), 'utf8'))
@@ -181,7 +213,13 @@ if (mode === '--planar' && output) {
           const first = current.history[name] ?? entry
           compare(name + '.replaces', legacy.frames[name].presented, first.replaces)
         }
-        if (mode === '--record' && 'frame' in entry && !host[name] && !lateCardPasses.has(name))
+        if (
+          mode === '--record' &&
+          'frame' in entry &&
+          !host[name] &&
+          !lateCardPasses.has(name) &&
+          !bakedSkyFrame(name, entry.frame)
+        )
           entry.frame = frames[name]
         const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry
         expected[name] = entry.frame ?? record
@@ -193,7 +231,10 @@ if (mode === '--planar' && output) {
       compare('frames-m4a-1.names', [...lateCardPasses.keys()].toSorted(), Object.keys(cards.frames).toSorted())
       for (const name of Object.keys(expected)) {
         const path = 'frames.' + name
-        if (lateCardPasses.has(name)) compareCardFrame(path, expected[name].presented, cards.frames[name], frames[name])
+        const sky = bakedSkyFrame(name, cards.frames[name] ?? expected[name])
+        if (sky) compareFrame(path, sky, frames[name])
+        else if (lateCardPasses.has(name))
+          compareCardFrame(path, expected[name].presented, cards.frames[name], frames[name])
         else compareFrame(path, expected[name], frames[name], host[name])
       }
       console.log('frames-m4a-1 matched')

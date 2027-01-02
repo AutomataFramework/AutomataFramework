@@ -13,7 +13,7 @@ import {
 import { Fn, ivec2, length, texture, textureLoad, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { invert3D, transform, type Matrix4 as WorldMatrix } from '../geometry/matrix.ts'
 import { cameraAxes } from '../cameras/camera.ts'
-import { hasLate, lateLayers } from '../render-graph/late.ts'
+import { isLate, lateLayers } from '../render-graph/late.ts'
 import type { FrameView3D, RenderNode } from '../render-graph/types.ts'
 import type { LightVolume } from '../scene/volumes/light.ts'
 import type { Pair, Scalar } from '../shaders/shared/records.ts'
@@ -97,7 +97,7 @@ function program(owner: RenderOwner, shape: LightVolume['shape']) {
 }
 
 export function lightVolumes(owner: RenderOwner, nodes: readonly RenderNode[]) {
-  const cards = nodes.find((node) => node.when === hasLate)
+  const cards = nodes.find(isLate)
   if (!cards) return
   const programs = new Map<string, ReturnType<typeof program>>()
   lateLayers.set(cards, {

@@ -9,6 +9,7 @@ declare global {
       game: Game<unknown>
       stage: Awaited<ReturnType<OpenStage>>
       first?: string
+      restoreRenderer(): Promise<void>
       listen(): void
       newState: typeof newState
       step: typeof step

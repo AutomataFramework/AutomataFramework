@@ -6,6 +6,10 @@ const { quayCrate } = await import('./quay-crate.ts')
 const { prepareAsset, validatePlacements, bakeLight, buildSurfaces, buildWorld, compileSectors, sectorsSchema } =
   await import('../packages/world-builder/src/index.ts')
 const { buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/environment/build.ts')
+const { fractureRecords } = await import('../packages/world-builder/src/fracture/build.ts')
+const { preparePlacements } = await import('../packages/world-builder/src/asset-place/place.ts')
+const { windows } = await import('../packages/world-builder/src/light/portals/portals.ts')
+const { resolveScene } = await import('../packages/3d/src/scene.ts')
 hook?.deregister()
 export { buildEnvironment, coarseBakeProfile }
 export const galleryProfile = {
@@ -80,15 +84,20 @@ export function prepareCrate(cwd = crateCache) {
   return result.value.length > 0
 }
 
-/** An opt-in courtyard variant keeps the ordinary example and its recorded bake unchanged. */
-export function prepareProbeRoom(source: string, output: string) {
+/** Keep each probe variant separate from the recorded bake. */
+export function prepareProbeRoom(source: string, output: string, room: 'hall' | 'courtyard' = 'courtyard') {
   const root = join(source, 'public')
-  const plan = sectorsSchema.parse(JSON.parse(readFileSync(join(root, 'content/courtyard.json'), 'utf8')))
+  const plan = sectorsSchema.parse(JSON.parse(readFileSync(join(root, 'content/' + room + '.json'), 'utf8')))
   const compiled = compileSectors(plan)
   if (!compiled.ok) throw Error(compiled.problems[0]!.message)
-  const shell = readFileSync(join(root, 'built/courtyard/shell.glb'))
+  const shell = readFileSync(join(root, 'built/' + room + '/shell.glb'))
   const position3D = { x: 4, y: 1.5, z: 3 }
-  const reflectionProbe3D = { size3D: { x: 8, y: 5, z: 6 }, priority: 1, faces: 64, parallax: 'box' } as const
+  const reflectionProbe3D = {
+    size3D: { x: 8, y: 5, z: 6 },
+    priority: 1,
+    faces: room === 'hall' ? 32 : 64,
+    parallax: 'box',
+  } as const
   const reflectionProbes = [{ position3D, ...reflectionProbe3D }]
   const input = { world: buildWorld(compiled.value), shell, reflectionProbes }
   mkdirSync(output, { recursive: true })
@@ -96,9 +105,19 @@ export function prepareProbeRoom(source: string, output: string) {
     join(output, 'light.bin'),
     bakeLight(input, {
       ...coarseBakeProfile,
-      lamps: [{ position3D, colour: [2, 60, 24] }],
+      lamps: [{ position3D, colour: room === 'hall' ? [42, 18, 4] : [2, 60, 24] }],
     }),
   )
+}
+
+// Keep the optional station out of the shared hall manifest and its cache key.
+function prepareWorldStation(source: string) {
+  const id = 'world-station'
+  const folder = join(source, 'public/built', id)
+  const placed = preparePlacements(source, { assets: [], sectors: [] })
+  const { records } = fractureRecords(source, id, placed)
+  mkdirSync(folder, { recursive: true })
+  for (const [file, bake] of records) writeFileSync(join(folder, file), bake())
 }
 
 // Direct example bundles can run without the preview or browser setup.
@@ -117,10 +136,13 @@ export function prepareStudio(
     | 'pose'
     | 'capsule',
 ) {
+  if (name === 'modern') {
+    prepareWorldStation(source)
+    return prepareHall(source)
+  }
   const plan = {
     corners: 'cove',
     physics: 'room',
-    modern: 'hall',
     troupe: 'courtyard',
     sectors: 'hall',
     world: 'harbour',
@@ -132,6 +154,21 @@ export function prepareStudio(
   }[name]
   const result = buildEnvironment(source, plan, coarseBakeProfile)
   if (!result.ok) throw Error(result.problems[0]!.message)
+}
+
+export function prepareHall(source: string) {
+  const result = buildEnvironment(source, 'hall', coarseBakeProfile)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  const root = join(source, 'public')
+  const scene = resolveScene(JSON.parse(readFileSync(join(root, 'content/lighting.json'), 'utf8')))
+  const portals = windows(scene.objects.filter((object) => object.components?.lightPortal3D))
+  const compiled = compileSectors(
+    sectorsSchema.parse(JSON.parse(readFileSync(join(root, 'content/hall.json'), 'utf8'))),
+  )
+  if (!compiled.ok) throw Error(compiled.problems[0]!.message)
+  const shell = readFileSync(join(root, 'built/hall/shell.glb'))
+  const light = bakeLight({ world: buildWorld(compiled.value), shell, portals }, coarseBakeProfile)
+  writeFileSync(join(root, 'built/hall/lighting.bin'), light)
 }
 
 export function buildExamples({
@@ -189,6 +226,7 @@ export function buildExamples({
     )
       continue
     const before = now()
+    if (name === 'modern') prepareWorldStation(cwd)
     const source = name === 'starter-3d' ? starterRoom(packages) : cwd
     const result =
       name === 'coplanar'

@@ -1,3 +1,4 @@
+import { bakedSkyInput } from '../surface/baked-light/sky.ts'
 import { rectangleRows } from '../../uniform-layout/lighting.ts'
 import { pictureInputs } from '../spots/layout.ts'
 import { packAlbedo } from './albedo.ts'
@@ -28,11 +29,14 @@ export function addSpecularFeatures(
 function forward(name: Kind) {
   const modes: Modes = {}
   const features: string[] =
-    name === 'scene' ? ['CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION'] : []
+    name === 'scene'
+      ? ['SNOW', 'CORNER_OCCLUSION', 'BAKED_LIGHTMAP', 'BICUBIC_LIGHTMAP', 'SPECULAR_AA', 'BENT_OCCLUSION']
+      : []
   features.push('REFLECTIVE', 'SCREEN_ALBEDO', ...geometryInputs.map(({ feature }) => feature))
   const inputs: (ShaderSource['inputs'][number] & { mode?: Mode })[] = [...geometryInputs]
   if (name === 'scene') {
-    features.push('SURFACE_LAYERS', 'WEATHERING', 'VERTEX_MASK')
+    inputs.push({ ...bakedSkyInput, mode: 'PHYSICAL' })
+    features.push(bakedSkyInput.feature, 'SURFACE_LAYERS', 'WEATHERING', 'VERTEX_MASK')
     inputs.push(
       { name: 'layerValues', type: 'vec4', length: 6, mode: 'PHYSICAL', feature: 'SURFACE_LAYERS' },
       { name: 'weatherAmounts', type: 'vec3', feature: 'WEATHERING' },
@@ -161,7 +165,7 @@ function forward(name: Kind) {
           )
         }
         features.push('SCREEN_NORMAL', 'SCREEN_VELOCITY')
-        if (name === 'scene') features.push('BLEND_FADES')
+        if (name === 'scene') features.push('BLEND_FADES', 'SHELTER')
         if (name !== 'rain' && name !== 'pond' && name !== 'decal') features.push('DITHER_FADES')
       }
       inputs.push(...builder.inputs.map((input) => ({ ...input, mode })))

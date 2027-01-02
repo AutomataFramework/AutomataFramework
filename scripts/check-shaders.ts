@@ -28,6 +28,7 @@ function programsInSource() {
     'packages/core/src/render/shaders',
     'packages/3d/src/shaders',
     'packages/3d/src/lens/motion',
+    'packages/3d/src/shafts',
   ])
     for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
       if (!file.endsWith('.ts')) continue

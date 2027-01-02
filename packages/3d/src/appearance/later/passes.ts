@@ -13,6 +13,8 @@ export type LaterPasses = {
   upscale: UpscaleMode
   /** Maximum additional material draws per thing. */
   materialPasses: number
+  /** Maximum live surface marks. Vintage draws the newest sixteen. */
+  decals: number
   /** Select mesh detail by projected error and blend changes over eight frames. */
   detailLevels: boolean
   /** Use compute to cull rigid meshes and issue indirect draws. */
@@ -40,6 +42,8 @@ export type LaterPasses = {
   softShadows: boolean
   /** Maximum number of posed bone capsules casting directional shadows. */
   capsuleShadows: number
+  /** March toward the sun at half resolution unless froxel fog already scatters its light. */
+  lightShafts: 'off' | 'screen'
   /** Maximum local fog volumes, limited to four with analytic fog. */
   fogVolumes: number
   volumetricFog: 'off' | 'froxel'
@@ -71,7 +75,9 @@ export const laterDefaults: LaterPasses = {
   materialLobes: false,
   softShadows: false,
   capsuleShadows: 0,
+  lightShafts: 'off',
   materialPasses: 0,
+  decals: 0,
   views: 0,
   sky: 'gradient',
   fogVolumes: 0,
@@ -87,6 +93,7 @@ const capsuleLimits = { low: 0, medium: 8, high: 16, ultra: 32 }
 const particleLimits = { low: 0, medium: 4096, high: 16384, ultra: 65536 }
 export const bladeLimits = { low: 2000, medium: 10000, high: 40000, ultra: 200000 }
 export const drawLimits = { low: 150, medium: 300, high: 600, ultra: 2000 } as const
+const decalLimits = { low: 16, medium: 64, high: 256, ultra: 1024 }
 const links = { low: 1, medium: 2, high: 3, ultra: 3 }
 const volumeLimits = { low: 2, medium: 4, high: 8, ultra: 16 }
 const ceilings = { low: 1, medium: 1, high: 2, ultra: 4 }
@@ -151,10 +158,14 @@ export function laterFields(tier: QualityLevel) {
       label: 'Bone shadows',
       unit: 'count',
     }),
+    lightShafts: field((tier === 'low' ? z.literal('off') : z.enum(['off', 'screen'])).default('off'), {
+      label: 'Light shafts',
+    }),
     materialPasses: field(z.int().min(0).max(links[tier]).default(0), {
       label: 'Additional material passes',
       unit: 'count',
     }),
+    decals: field(z.int().min(0).max(decalLimits[tier]).default(0), { label: 'Decals', unit: 'count' }),
     views: field(z.int().min(0).max(ceilings[tier]).default(laterDefaults.views), {
       label: 'Second views',
       unit: 'count',
@@ -202,6 +213,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   materialLobes: () => true,
   softShadows: () => true,
   capsuleShadows: () => true,
+  lightShafts: () => true,
   fogVolumes: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   volumetricFog: (gpu) => gpu.api === 'webgpu',
   lightmapFilter: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
@@ -214,6 +226,7 @@ const supported: Record<keyof LaterPasses, Capability> = {
   upscale: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   reflections: floatTargets,
   materialPasses: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
+  decals: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   views: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
 }
 

@@ -65,7 +65,9 @@ test('check repairs swatches once and refuses ambiguous suns and unknown shaders
         add({ ...stock, id, colour })
       }
     }
-    expect(expected.size).toBe(36)
+    expect(expected.size).toBe(38)
+    expect(expected.get('skin')).toHaveProperty('subsurface')
+    expect(expected.get('eyes')).toHaveProperty('transmission')
     const check = () => asWritten(cwd, ['check'])
     const repair = () => asWritten(cwd, ['check', '--write'])
     const found = await check()

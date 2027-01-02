@@ -22,6 +22,8 @@ import fabric from '../../presets/materials/fabric.json' with { type: 'json' }
 import chrome from '../../presets/materials/chrome.json' with { type: 'json' }
 import copper from '../../presets/materials/copper.json' with { type: 'json' }
 import rubber from '../../presets/materials/rubber.json' with { type: 'json' }
+import skin from '../../presets/materials/skin.json' with { type: 'json' }
+import eyes from '../../presets/materials/eyes.json' with { type: 'json' }
 import enamel from '../../presets/materials/enamel.json' with { type: 'json' }
 
 import outlineHull from '../../presets/materials/outline-hull.json' with { type: 'json' }
@@ -41,7 +43,7 @@ export const recipes = Object.freeze(Object.values({ ...first, ...linked }))
 const walls = { brick, plaster, concrete, stucco, shutter, wood }
 const paving = { cobble, slate, stone, asphalt, tile }
 const stock = { ...walls, ...paving, iron, brass, canvas, fabric, glass, glow, steel, chrome, copper, rubber, enamel }
-const presets = { ...stock, ...Object.fromEntries(recipes.map((file) => [file.id, file])) }
+const presets = { ...stock, skin, eyes, ...Object.fromEntries(recipes.map((file) => [file.id, file])) }
 export function stockMaterial(name?: string): Material {
   const key = name && Object.hasOwn(presets, name) ? (name as keyof typeof presets) : 'stone'
   return material.schema.parse(presets[key])

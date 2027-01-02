@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fogShaders } from './fog-shaders.ts'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { openRenderPage, renderLaunchOptions, run } from '../../../core/tests/lib/render-page.ts'
@@ -7,7 +8,6 @@ import type * as Checks from './fog-volumes-board.ts'
 test.use({
   launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? renderLaunchOptions() : {}),
 })
-const shaders: string[] = JSON.parse(readFileSync('tests/characterization/shaders-m4b-1.snap', 'utf8'))
 const fixture = new URL('./fog-volumes-board.ts', import.meta.url)
 for (const api of ['webgpu', 'webgl2'] as const)
   test(api + ' blends local fog in the courtyard', async ({ page }, info) => {
@@ -26,7 +26,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(errors).toEqual([])
     expect(board.problems).toEqual([])
     expect(board.api).toBe(api)
-    expect(board.lines).toEqual(shaders.filter((line) => line.startsWith(api + ' | volumes ')))
+    expect(board.lines).toEqual(fogShaders.filter((line) => line.startsWith(api + ' | volumes ')))
     expect(board.results).toHaveLength(api === 'webgpu' ? 63 : 42)
     for (const row of board.results) {
       const { lighting, path, mode } = row

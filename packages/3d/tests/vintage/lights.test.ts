@@ -1,3 +1,5 @@
+import { lightShafts } from '../../src/shafts/march.ts'
+import { filmTemporal } from '../../src/shaders/film/screen/resolve.ts'
 import { retroDefaults } from '../../src/look-engine/grid/settings.ts'
 import { modeInputs } from '../lib/offline-shader.ts'
 import {
@@ -72,6 +74,15 @@ test('RST-24 sun projection keeps a ray on one texel and snaps sub-texel focus d
     ),
   ).toEqual([2, 1, -1, 2, 0.5, 0, 0, 0, 0])
 })
+test('RST-23 shaft march and temporal resolve fit Vintage texture and vector limits', () => {
+  for (const source of [lightShafts, filmTemporal]) {
+    const samplers = source.inputs.filter((input) => ['texture', 'depth', 'cube'].includes(input.type))
+    const uniforms = source.inputs.filter((input) => !samplers.includes(input))
+    expect(samplers.length).toBeLessThanOrEqual(16)
+    expect(uniforms.reduce((sum, input) => sum + Number(input.length ?? 1), 0)).toBeLessThanOrEqual(224)
+  }
+})
+
 test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', () => {
   for (const source of [sceneShader, meshShader, splatShader, decal3D, defaultRetroScreen]) {
     const inputs = modeInputs(source, ['RETRO']).filter((input) => !['boneRows', 'priorRows'].includes(input.name))
@@ -87,6 +98,7 @@ test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', (
       0,
     )
     if (source !== defaultRetroScreen) expect(vectors).toBeGreaterThanOrEqual(96)
+    expect(vectors * 4 * Float32Array.BYTES_PER_ELEMENT).toBeLessThanOrEqual(16_384)
     expect(vectors).toBeLessThanOrEqual(224)
   }
 })

@@ -11,6 +11,21 @@
       ],
       "project": ["scripts/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
     },
+    "tests/fixtures/external-bridge": {
+      "entry": ["*.ts"],
+      "project": ["*.ts"],
+      "ignoreDependencies": [
+        "@automataframework/shell",
+        "@automataframework/physics",
+        "@automataframework/2d",
+        "@automataframework/art",
+        "@automataframework/world-builder",
+        "@automataframework/base-figures",
+        "@automataframework/extensions",
+        "vite",
+        "zod"
+      ]
+    },
     "tests/fixtures/external-extension": {
       "entry": ["*.ts"],
       "project": ["*.ts"],
@@ -18,6 +33,10 @@
     },
     "packages/*": {
       "entry": ["src/index.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
+    },
+    "packages/rust-baker": {
+      "entry": ["src/index.ts", "tests/*.test.ts", "tests/board.pw.ts", "tests/playwright.config.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/core": {

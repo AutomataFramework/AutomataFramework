@@ -23,6 +23,12 @@ The spatial picture makes the lantern posts and the seams between floor tiles mo
 - `TAAUNode` expects a camera it can jitter and motion in clip space. The framework supplies its own projection and UV motion. The temporal path uses the framework's jitter, reprojects with velocity when present, clips history to the four input texels and reduces its weight as colour changes. Without velocity it compares the same screen position. History belongs to the view and advances on its frame counter. The first draw and the first draw after resizing have no history. The second draw has one previous picture.
 - D7 keeps the dependency list unchanged. No new preset spends the additional memory. Both reconstruction boards released all tracked buffers and textures.
 
+## Centre parapet joint
+
+The dark line at display pixel (319, 215) in the High temporal pictures comes from the [courtyard masonry](../../../packages/3d/tests/engine/painted-board.ts). The second row has blocks 0.987 units wide on 1-unit centres. The blocks at x = -0.5 and x = 0.5 leave a 0.013-unit gap across the centre. The [second projection sample](../../../packages/3d/src/look-engine/surface/resolve.ts) shifts the image left by a quarter of an input pixel, exposing the gap.
+
+On the second draw, read the red channel of the 480 × 270 `screen` target at (239, 161) before reconstruction. It measured 55 on WebGPU and 67 on WebGL2. With `jitter: false` and temporal reconstruction still active, it measured 194 and 195. In a separate control, moving only the two facing edges to x = 0 with jitter enabled gave 194 and 196. The line disappeared in both controls. The dark sample therefore precedes velocity reprojection, history sampling and colour clamping. The fixture and provisional pictures retain the joint.
+
 ## Station 7 review
 
 Compare [f/1.4](m4b-6-frames/M4B.6e/station-f1.4.png), [f/8](m4b-6-frames/M4B.6e/station-f8.png) and [focus disabled](m4b-6-frames/M4B.6e/station-sharp.png) at full resolution. The aperture and shutter change together to hold exposure constant. The focus plane is 3.34 metres away. Check the near lamp on the left and the terrace bulbs on either side of the watchman. The board checks that the figure, near and far lamps and both sets of leaves contribute visible pixels.

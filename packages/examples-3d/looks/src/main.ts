@@ -29,6 +29,7 @@ async function start() {
   const cameraSky = query.get('cameraSky')
   const physical = query.get('exposure') === 'fixed' ? { aperture: 16, shutter: 1 / 250, sensitivity: 100 } : undefined
   const engine = engineControls(query)
+  const reflections = query.get('reflections')
   const recipes = ['outline-hull', 'outline-through-wall', 'hit-flash', 'rim-highlight', 'x-ray']
   const requested = query.get('recipe') ?? ''
   const recipe =
@@ -136,7 +137,6 @@ async function start() {
     const specular = query.get('specular')
     const seams = query.get('seams') === '1'
     const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
-    const reflections = query.get('reflections') === 'screen'
     const volumes = query.get('volumes') === '1'
     const culling = query.get('gpuCulling') === '1'
     if (
@@ -165,7 +165,10 @@ async function start() {
           level.specularOcclusion = specular === 'bent'
         }
         if (recipe) level.materialPasses = requested === 'off' ? 0 : 1
-        if (reflections && (tier === 'high' || tier === 'ultra')) level.reflections = 'screen'
+        if (tier === 'high' || tier === 'ultra') {
+          if (reflections === 'screen' || reflections === 'planar') level.reflections = reflections
+          if (reflections === 'planar') level.views = 1
+        }
         if (volumes) level.fogVolumes = tier === 'low' ? 2 : 3
         if (seams) level.outlineSeams = true
         if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
@@ -231,6 +234,11 @@ async function start() {
       versions: [],
       start(_, simulation) {
         if (!recipe && background === undefined) Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
+        if (background === undefined && reflections === 'planar')
+          studio.changeObject3D(simulation, 'mist-sphere', {
+            position3D: { x: 4, y: 1.25, z: 2.45 },
+            components: { mirror3D: { size2D: [3.4, 2.3], strength: 1, roughness: 0 } },
+          })
         if (background === undefined && query.get('lightVolumes') === '1') {
           for (const [id, shape] of [
             ['mist-box', 'beam'],
@@ -273,6 +281,7 @@ async function start() {
         onPrepare: [
           (simulation, renderer) => {
             const live = background === undefined
+            if (live && reflections === 'planar' && stage.quality3D() < 3) stage.quality(3)
             const angle = (live ? -yaw : 0) - 0.035
             const position3D = at(
               4 + Math.sin(angle) * 3.43,

@@ -1,4 +1,5 @@
 import { files } from '../look-presets/files.ts'
+import { probeFallback } from './later/notes.ts'
 import { traceTable, type Setting, type MissingInput } from './later/rules.ts'
 import type { LookSettings, PassSettings } from '../appearance/types.ts'
 import { look as lookKind, removedScreen } from '../appearance/schema.ts'
@@ -13,11 +14,7 @@ export function passNotes3D(
   const column = look.lighting === 'plain' ? 'plain' : 'engine'
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
-  if (column === 'engine' && (passes.reflections === 'probes' || passes.reflections === 'planar'))
-    omitted.reflections = {
-      node: passes.reflections + '-reflections',
-      reason: 'Using environment light until the selected reflection pass is available.',
-    }
+  if (column === 'engine' && passes.reflections === 'probes') omitted.reflections = probeFallback
   if (droppedPasses)
     omitted.materialPasses = { node: 'materialPasses', reason: 'Material link exceeds the pass or draw limit.' }
   if (photo) omitted.focus = { node: 'focus', reason: 'Depth of field arrives in M4B.6.' }

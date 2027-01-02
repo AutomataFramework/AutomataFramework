@@ -211,6 +211,7 @@ const drawingParts = new Set([
   'stage/look',
   'stage',
   'views',
+  'reflections/planar',
   'scene-loading',
   'module',
   'look/later',

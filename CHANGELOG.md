@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Flat mirrors and still water
+
+- Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.
+
+<!-- Public API: 94e48d554bd2ecc0e145da99173d7a1d306b45f129c6628badbe44df07ae225d -->
+
 ### Spot lights
 
 - Physical lighting now uses the inner and outer cone angles. At Medium and above, set `lightCookies` to project a grayscale `cookie` or apply an angular `profile` in any lit look. All presets leave pictures off. The trace names spots that exceed the sixteen-picture limit.

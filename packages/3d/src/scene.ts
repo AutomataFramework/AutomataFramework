@@ -12,6 +12,7 @@ export { resolveAtmosphere, type AtmosphereOverride } from './atmosphere-views/r
 export { physicalEV100 } from './camera-physical/exposure.ts'
 export { type PhysicalCamera } from './camera-physical/schema.ts'
 export { fogVolume, type FogVolume } from './scene/volumes/fog.ts'
+export { mirror, type Mirror } from './scene/placed/mirror.ts'
 export { lightVolume, type LightVolume } from './scene/volumes/light.ts'
 export { fracture } from './scene/placed/fracture.ts'
 export { decodeShards, type Shard } from './built-scene/shards.ts'

@@ -24,7 +24,7 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
  */
 export function crc32(bytes: Uint8Array, seed = 0): number {
   let checksum = ~seed
-  for (const byte of bytes) checksum = crcTable[(checksum ^ byte) & 255]! ^ (checksum >>> 8)
+  for (let i = 0; i < bytes.length; i++) checksum = crcTable[(checksum ^ bytes[i]!) & 255]! ^ (checksum >>> 8)
   return ~checksum >>> 0
 }
 
@@ -35,9 +35,15 @@ export function crc32(bytes: Uint8Array, seed = 0): number {
 export function adler32(bytes: Uint8Array): number {
   let sum = 1
   let total = 0
-  for (const byte of bytes) {
-    sum = (sum + byte) % 65521
-    total = (total + sum) % 65521
+  // Even with all bytes at 255, both sums stay below 2^31 for 3,000 bytes.
+  for (let start = 0; start < bytes.length; start += 3000) {
+    const end = Math.min(start + 3000, bytes.length)
+    for (let i = start; i < end; i++) {
+      sum += bytes[i]!
+      total += sum
+    }
+    sum %= 65521
+    total %= 65521
   }
   return total * 65536 + sum
 }

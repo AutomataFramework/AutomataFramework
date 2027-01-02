@@ -1,0 +1,25 @@
+{
+  "format": 2,
+  "id": "hud",
+  "uid": "uid://38edi9pkn1sh0",
+  "kind": "hud",
+  "items": [
+    {
+      "id": "songs",
+      "icon": "circle",
+      "shows": "game.carried",
+      "label": "songs",
+      "where": "top-left",
+      "type": "count",
+      "of": "game.songs.length"
+    },
+    {
+      "id": "pebbles",
+      "icon": "flag",
+      "shows": "game.pebbles",
+      "label": "pebbles",
+      "where": "top-right",
+      "type": "text"
+    }
+  ]
+}

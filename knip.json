@@ -16,6 +16,12 @@
       "project": ["*.ts"],
       "ignoreDependencies": ["@automataframework/shell", "vite"]
     },
+    "temp/hushyard": {
+      "entry": ["src/main.ts", "tests/**/*.test.ts", "automata.config.ts", "vite.config.ts"],
+      "project": ["*.ts", "src/**/*.ts", "art/**/*.ts", "tests/**/*.ts"],
+      "ignoreDependencies": ["@automataframework/characters", "@automataframework/world-builder"],
+      "vite": false
+    },
     "packages/*": {
       "entry": ["src/index.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]

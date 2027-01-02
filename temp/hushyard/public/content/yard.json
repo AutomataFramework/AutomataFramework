@@ -1,0 +1,469 @@
+{
+  "format": 1,
+  "id": "yard",
+  "uid": "uid://4n46gdcojsipf",
+  "kind": "sectors3D",
+  "seed": 4,
+  "navigationMesh": true,
+  "start": "court",
+  "reach": [
+    "cloister",
+    "store",
+    "gateway"
+  ],
+  "sectors": [
+    {
+      "id": "court",
+      "region": "yard",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [-9, -6],
+        [9, -6],
+        [9, 6],
+        [-9, 6]
+      ],
+      "holes2D": [
+        [
+          [1.57, -0.65],
+          [0.65, -1.57],
+          [-0.65, -1.57],
+          [-1.57, -0.65],
+          [-1.57, 0.65],
+          [-0.65, 1.57],
+          [0.65, 1.57],
+          [1.57, 0.65]
+        ],
+        [
+          [-6.6, 3.7],
+          [-3.4, 3.7],
+          [-3.4, 2.4],
+          [-6.6, 2.4]
+        ],
+        [
+          [3.4, 3.7],
+          [6.6, 3.7],
+          [6.6, 2.4],
+          [3.4, 2.4]
+        ],
+        [
+          [-5, -2.4],
+          [-4.2, -2.4],
+          [-4.2, -3.2],
+          [-5, -3.2]
+        ],
+        [
+          [4.2, -2.4],
+          [5, -2.4],
+          [5, -3.2],
+          [4.2, -3.2]
+        ]
+      ],
+      "floor": 0,
+      "ceiling": 5,
+      "surfaces": {
+        "floor": {
+          "material": "cobble"
+        },
+        "walls": {
+          "material": "brick"
+        }
+      }
+    },
+    {
+      "id": "fountain",
+      "region": "yard",
+      "use": "outside",
+      "walkable": false,
+      "loop2D": [
+        [1.57, 0.65],
+        [0.65, 1.57],
+        [-0.65, 1.57],
+        [-1.57, 0.65],
+        [-1.57, -0.65],
+        [-0.65, -1.57],
+        [0.65, -1.57],
+        [1.57, -0.65]
+      ],
+      "floor": 0.7,
+      "ceiling": 5,
+      "surfaces": {
+        "floor": {
+          "material": "slate"
+        },
+        "walls": {
+          "material": "stone"
+        }
+      }
+    },
+    {
+      "id": "bed-west",
+      "region": "yard",
+      "use": "outside",
+      "walkable": false,
+      "loop2D": [
+        [-6.6, 2.4],
+        [-3.4, 2.4],
+        [-3.4, 3.7],
+        [-6.6, 3.7]
+      ],
+      "floor": 0.7,
+      "ceiling": 5,
+      "surfaces": {
+        "floor": {
+          "material": "slate"
+        },
+        "walls": {
+          "material": "stone"
+        }
+      }
+    },
+    {
+      "id": "bed-east",
+      "region": "yard",
+      "use": "outside",
+      "walkable": false,
+      "loop2D": [
+        [3.4, 2.4],
+        [6.6, 2.4],
+        [6.6, 3.7],
+        [3.4, 3.7]
+      ],
+      "floor": 0.7,
+      "ceiling": 5,
+      "surfaces": {
+        "floor": {
+          "material": "slate"
+        },
+        "walls": {
+          "material": "stone"
+        }
+      }
+    },
+    {
+      "id": "cloister",
+      "region": "yard",
+      "use": "roofed",
+      "walkable": true,
+      "loop2D": [
+        [-9, -9],
+        [9, -9],
+        [9, -6],
+        [-9, -6]
+      ],
+      "floor": 0.3,
+      "ceiling": 3.1,
+      "surfaces": {
+        "floor": {
+          "material": "wood"
+        },
+        "ceiling": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      }
+    },
+    {
+      "id": "store",
+      "region": "yard",
+      "use": "roofed",
+      "walkable": true,
+      "loop2D": [
+        [-12, -9],
+        [-9, -9],
+        [-9, 3],
+        [-12, 3]
+      ],
+      "floor": 0.3,
+      "ceiling": 3.1,
+      "surfaces": {
+        "floor": {
+          "material": "wood"
+        },
+        "ceiling": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      }
+    },
+    {
+      "id": "gateway",
+      "region": "yard",
+      "use": "roofed",
+      "walkable": true,
+      "loop2D": [
+        [9, -1.2],
+        [11.6, -1.2],
+        [11.6, 1.2],
+        [9, 1.2]
+      ],
+      "floor": 0,
+      "ceiling": 3,
+      "surfaces": {
+        "floor": {
+          "material": "cobble"
+        },
+        "ceiling": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "stone"
+        }
+      }
+    }
+  ],
+  "openings": [
+    {
+      "id": "fountain-rim-0",
+      "from": "court",
+      "to": "fountain",
+      "kind": "open",
+      "a2D": [1.57, 0.65],
+      "b2D": [0.65, 1.57],
+      "height": 4.3
+    },
+    {
+      "id": "fountain-rim-1",
+      "from": "court",
+      "to": "fountain",
+      "kind": "open",
+      "a2D": [0.65, 1.57],
+      "b2D": [-0.65, 1.57],
+      "height": 4.3
+    },
+    {
+      "id": "fountain-rim-2",
+      "from": "court",
+      "to": "fountain",
+      "kind": "open",
+      "a2D": [-0.65, 1.57],
+      "b2D": [-1.57, 0.65],
+      "height": 4.3
+    },
+    {
+      "id": "fountain-rim-3",
+      "from": "court",
+      "to": "fountain",
+      "kind": "open",
+      "a2D": [-1.57, 0.65],
+      "b2D": [-1.57, -0.65],
+      "height": 4.3
+    },
+    {
+      "id": "fountain-rim-4",
+      "from": "court",
+      "to": "fountain",
+      "kind": "open",
+      "a2D": [-1.57, -0.65],
+      "b2D": [-0.65, -1.57],
+      "height": 4.3
+    },
+    {
+      "id": "fountain-rim-5",
+      "from": "court",
+      "to": "fountain",
+      "kind": "open",
+      "a2D": [-0.65, -1.57],
+      "b2D": [0.65, -1.57],
+      "height": 4.3
+    },
+    {
+      "id": "fountain-rim-6",
+      "from": "court",
+      "to": "fountain",
+      "kind": "open",
+      "a2D": [0.65, -1.57],
+      "b2D": [1.57, -0.65],
+      "height": 4.3
+    },
+    {
+      "id": "fountain-rim-7",
+      "from": "court",
+      "to": "fountain",
+      "kind": "open",
+      "a2D": [1.57, -0.65],
+      "b2D": [1.57, 0.65],
+      "height": 4.3
+    },
+    {
+      "id": "bed-west-rim-0",
+      "from": "court",
+      "to": "bed-west",
+      "kind": "open",
+      "a2D": [-6.6, 2.4],
+      "b2D": [-3.4, 2.4],
+      "height": 4.3
+    },
+    {
+      "id": "bed-west-rim-1",
+      "from": "court",
+      "to": "bed-west",
+      "kind": "open",
+      "a2D": [-3.4, 2.4],
+      "b2D": [-3.4, 3.7],
+      "height": 4.3
+    },
+    {
+      "id": "bed-west-rim-2",
+      "from": "court",
+      "to": "bed-west",
+      "kind": "open",
+      "a2D": [-3.4, 3.7],
+      "b2D": [-6.6, 3.7],
+      "height": 4.3
+    },
+    {
+      "id": "bed-west-rim-3",
+      "from": "court",
+      "to": "bed-west",
+      "kind": "open",
+      "a2D": [-6.6, 3.7],
+      "b2D": [-6.6, 2.4],
+      "height": 4.3
+    },
+    {
+      "id": "bed-east-rim-0",
+      "from": "court",
+      "to": "bed-east",
+      "kind": "open",
+      "a2D": [3.4, 2.4],
+      "b2D": [6.6, 2.4],
+      "height": 4.3
+    },
+    {
+      "id": "bed-east-rim-1",
+      "from": "court",
+      "to": "bed-east",
+      "kind": "open",
+      "a2D": [6.6, 2.4],
+      "b2D": [6.6, 3.7],
+      "height": 4.3
+    },
+    {
+      "id": "bed-east-rim-2",
+      "from": "court",
+      "to": "bed-east",
+      "kind": "open",
+      "a2D": [6.6, 3.7],
+      "b2D": [3.4, 3.7],
+      "height": 4.3
+    },
+    {
+      "id": "bed-east-rim-3",
+      "from": "court",
+      "to": "bed-east",
+      "kind": "open",
+      "a2D": [3.4, 3.7],
+      "b2D": [3.4, 2.4],
+      "height": 4.3
+    },
+    {
+      "id": "arch-0",
+      "from": "court",
+      "to": "cloister",
+      "kind": "step",
+      "a2D": [-8.6, -6],
+      "b2D": [-5.8, -6],
+      "height": 2.4
+    },
+    {
+      "id": "arch-1",
+      "from": "court",
+      "to": "cloister",
+      "kind": "step",
+      "a2D": [-5, -6],
+      "b2D": [-2.2, -6],
+      "height": 2.4
+    },
+    {
+      "id": "arch-2",
+      "from": "court",
+      "to": "cloister",
+      "kind": "step",
+      "a2D": [-1.4, -6],
+      "b2D": [1.4, -6],
+      "height": 2.4
+    },
+    {
+      "id": "arch-3",
+      "from": "court",
+      "to": "cloister",
+      "kind": "step",
+      "a2D": [2.2, -6],
+      "b2D": [5, -6],
+      "height": 2.4
+    },
+    {
+      "id": "arch-4",
+      "from": "court",
+      "to": "cloister",
+      "kind": "step",
+      "a2D": [5.8, -6],
+      "b2D": [8.6, -6],
+      "height": 2.4
+    },
+    {
+      "id": "store-north",
+      "from": "cloister",
+      "to": "store",
+      "kind": "open",
+      "a2D": [-9, -8.4],
+      "b2D": [-9, -6.6],
+      "height": 2.3
+    },
+    {
+      "id": "store-door",
+      "from": "court",
+      "to": "store",
+      "kind": "step",
+      "a2D": [-9, 0.4],
+      "b2D": [-9, 2.2],
+      "height": 2.3
+    },
+    {
+      "id": "gate",
+      "from": "court",
+      "to": "gateway",
+      "kind": "open",
+      "a2D": [9, -1],
+      "b2D": [9, 1],
+      "height": 2.6
+    }
+  ],
+  "anatomy": [
+    {
+      "id": "cornice-0",
+      "kit": "cornice",
+      "on": "edge:court/0"
+    },
+    {
+      "id": "cornice-2",
+      "kit": "cornice",
+      "on": "edge:court/2"
+    }
+  ],
+  "stations": [
+    {
+      "id": "from-south",
+      "position3D": [0, 6.5, 13],
+      "lookAt3D": [0, 0.5, -1],
+      "lens": 28
+    },
+    {
+      "id": "from-gate",
+      "position3D": [8.2, 2.6, 5.2],
+      "lookAt3D": [-4, 0.6, -3],
+      "lens": 24
+    },
+    {
+      "id": "cloister",
+      "position3D": [7.5, 1.9, -7.5],
+      "lookAt3D": [-6, 1, -7.2],
+      "lens": 24
+    }
+  ]
+}

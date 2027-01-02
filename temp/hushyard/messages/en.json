@@ -1,0 +1,14 @@
+{
+  "howToPlay": "Gather five singing lights, then leave by the gate. The statues are blind. They hunt what they hear. Move gently or hold Hush, and toss pebbles to send them the wrong way.",
+  "songs": "Songs",
+  "pebbles": "Pebbles",
+  "songHint": "Listen for the lights",
+  "gateHint": "Way out",
+  "songMark": "Song",
+  "listenerMark": "Statue",
+  "outside": "You slipped out",
+  "caught": "It heard you",
+  "tryAgain": "Try again",
+  "startAgain": "Start again",
+  "result": "Lights: {songs} of 5 · Time: {seconds} s · Chases: {alarms}"
+}

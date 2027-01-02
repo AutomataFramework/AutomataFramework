@@ -1,4 +1,4 @@
-import { growVertex } from '../geometry/grow.ts'
+import { growVertex } from './grow.ts'
 import { attribute, Fn, mat3, mat4, transpose, vec4 } from 'three/tsl'
 import type { Node, UniformArrayNode } from 'three/webgpu'
 import { jointLimit } from '../../geometry/rows.ts'

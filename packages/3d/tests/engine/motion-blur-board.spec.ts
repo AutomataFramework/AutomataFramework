@@ -23,24 +23,37 @@ function difference(left: string, right: string) {
   return total
 }
 
+function luma(bytes: Uint8Array, x: number, y: number) {
+  const index = (y * 640 + x) * 4
+  return bytes[index]! * 0.2126 + bytes[index + 1]! * 0.7152 + bytes[index + 2]! * 0.0722
+}
+
+function darkPixels(reference: string, moving: string) {
+  const baseline = pixels(reference)
+  const frame = pixels(moving)
+  expect(luma(baseline, 240, 180)).toBeGreaterThan(luma(baseline, 320, 180))
+  let dark = 0
+  // The box ends both moves at the same position. Sample unobstructed sky beside it on each scanline.
+  for (let y = 0; y < 360; y++) {
+    const sky = luma(baseline, 240, y)
+    for (let x = 260; x < 380; x++) if (luma(frame, x, y) < Math.min(luma(baseline, x, y), sky) - 2) dark++
+  }
+  return dark
+}
+
 for (const api of ['webgpu', 'webgl2'] as const)
   test(api + ' gathers motion only for the selected camera shots', async ({ page }, info) => {
     test.setTimeout(240000)
     const errors = await openRenderPage(page, fixture)
     const sky = await run<typeof Checks, 'openSky'>(page, 'openSky', api)
+    expect(sky.api).toBe(api)
     expect(sky.problems).toEqual([])
     expect(sky.released).toEqual({ buffers: 0, textures: 0 })
-    const [baselineSky, still, resized] = sky.results
-    for (const row of [still!, resized!]) {
-      expect(row.draws).toBe(1)
-      expect(row.invalid).toBe(0)
-      expect(row.presented, 'open sky ' + row.mode).toBe(baselineSky!.presented)
-    }
     const board = await run<typeof Checks, 'board'>(page, 'board', api)
     const directory = process.env.AUTOMATA_CAPTURE_DIR ?? info.outputPath('board')
     mkdirSync(directory, { recursive: true })
     writeFileSync(join(directory, api + '.json'), JSON.stringify(board.results.map(({ png: _png, ...row }) => row)))
-    for (const row of board.results)
+    for (const row of [...board.results, ...sky.results])
       writeFileSync(join(directory, [api, row.lighting, row.mode].join('-') + '.png'), Buffer.from(row.png, 'base64'))
     expect(errors).toEqual([])
     expect(board.api).toBe(api)
@@ -48,6 +61,16 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(board.released).toEqual({ buffers: 0, textures: 0 })
     for (const row of board.results) expect(row.invalid, row.lighting + row.mode).toBe(0)
     for (const lighting of ['physical', 'retro', 'painted']) {
+      const skyFrame = (mode: string) => sky.results.find((row) => row.lighting === lighting && row.mode === mode)!
+      const referenceSky = skyFrame('sky-baseline')
+      for (const mode of ['sky-static', 'sky-resize', 'sky-moving', 'sky-camera']) {
+        const row = skyFrame(mode)
+        expect(row.draws).toBe(1)
+        expect(row.invalid).toBe(0)
+        if (mode === 'sky-static' || mode === 'sky-resize')
+          expect(row.presented, lighting + mode).toBe(referenceSky.presented)
+        else expect(darkPixels(referenceSky.png, row.png), lighting + mode).toBe(0)
+      }
       const find = (mode: string) => board.results.find((row) => row.lighting === lighting && row.mode === mode)!
       const baseline = find('baseline')
       expect(find('off').allocated).toEqual(baseline.allocated)

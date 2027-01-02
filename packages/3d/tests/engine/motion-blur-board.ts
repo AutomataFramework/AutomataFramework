@@ -1,5 +1,6 @@
 import { assetDigest, createSimulationHost } from '@automataframework/core'
 import { withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
+import { projection } from '../../src/cameras/camera.ts'
 import { drawing3D } from '../../src/draw/draw.ts'
 import { drawBox } from '../../src/draw/commands.ts'
 import { batchStore3D } from '../../src/geometry/batches.ts'
@@ -16,14 +17,13 @@ export const board = (api: Api, sky = false) =>
     const drawing = drawing3D(renderer, batchStore3D())
     const scene = room('calibration', true)
     scene.built.meshes.splice(sky ? 0 : 2)
-    const { graph, selection, matrix, shot, problems, readHalf } = await courtyard(owner, undefined, scene)
+    const { graph, selection, shot, problems, readHalf } = await courtyard(owner, undefined, scene)
     selection.frame('ultra', false)
     graph.sync(selection, 'ultra')
     graph.controls.resize(width, height)
     const results = []
     try {
       for (const lighting of ['physical', 'retro', 'painted'] as const) {
-        if (sky && lighting !== 'physical') continue
         const preset = lighting === 'physical' ? modern : vintage
         async function capture(mode: string, motionBlur?: 'photo' | 'always' | 'off', shutter?: number) {
           selection.frame('ultra', mode === 'reduced')
@@ -41,7 +41,7 @@ export const board = (api: Api, sky = false) =>
           const physical = shutter && { shutter, aperture: 8, sensitivity: 100 / (250 * shutter) }
           const camera = { ...shot, cutscene: mode === 'cutscene', ...(physical && { physical }) }
           const photo = mode === 'photo' ? { exposure: 0, filter: 'none' } : undefined
-          function draw(x: number) {
+          function draw(x: number, view = camera) {
             drawing.begin()
             drawBox(renderer, {
               owner: 777,
@@ -49,11 +49,14 @@ export const board = (api: Api, sky = false) =>
               scale3D: { x: 1.1, y: 2, z: 0.5 },
               color: '#ef5421',
             })
-            const list = drawing.list(matrix, () => {})
-            graph.draw(list, camera, { postSolid() {}, beforePresent() {} }, undefined, undefined, photo)
+            const transform = projection(view, [width, height], { left: 0, top: 0, right: width, bottom: height })
+            const list = drawing.list(transform, () => {})
+            graph.draw(list, view, { postSolid() {}, beforePresent() {} }, undefined, undefined, photo)
           }
-          draw(sky || mode === 'static' ? 0 : -0.55)
-          if (mode === 'resize') {
+          if (mode === 'sky-camera')
+            draw(0, { ...camera, position3D: { ...shot.position3D, x: 0.55 }, target3D: { ...shot.target3D, x: 0.55 } })
+          else draw(mode === 'static' || (sky && mode !== 'sky-moving') ? 0 : -0.55)
+          if (mode === 'sky-resize') {
             // Reallocate the targets without rebuilding the compiled graph.
             owner.targets.resize(width / 2, height / 2)
             owner.targets.resize(width, height)
@@ -93,7 +96,13 @@ export const board = (api: Api, sky = false) =>
         }
         async function sequence() {
           if (sky)
-            return [await capture('baseline'), await capture('static', 'always'), await capture('resize', 'always')]
+            return [
+              await capture('sky-baseline'),
+              await capture('sky-static', 'always'),
+              await capture('sky-resize', 'always'),
+              await capture('sky-moving', 'always'),
+              await capture('sky-camera', 'always'),
+            ]
           return [
             await capture('baseline'),
             await capture('off', 'off'),

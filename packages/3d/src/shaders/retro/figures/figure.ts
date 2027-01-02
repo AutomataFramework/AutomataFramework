@@ -1,6 +1,6 @@
 import { overlayColour } from '../../figure-surface/overlay.ts'
 import { windSway } from '../../surface/wind/wind.ts'
-import { growVertex } from '../../geometry/grow.ts'
+import { growVertex } from '../../shared/grow.ts'
 import { pixelInput, warp } from '../../geometry/grid.ts'
 import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'

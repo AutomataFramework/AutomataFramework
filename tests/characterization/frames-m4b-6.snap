@@ -518,7 +518,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "99fe9dad781c0524398c8204c935066d2725c18bb0308faf11c5d9044ee70cac"
+      "presented": "137826903f7e9c0d560818e5946d3140bfe5d9621c203760df1c99b9639f43cf"
     },
     "webgpu-retro-motion-cutscene": {
       "status": "provisional",
@@ -526,7 +526,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "99fe9dad781c0524398c8204c935066d2725c18bb0308faf11c5d9044ee70cac"
+      "presented": "137826903f7e9c0d560818e5946d3140bfe5d9621c203760df1c99b9639f43cf"
     },
     "webgpu-retro-motion-moving": {
       "status": "provisional",
@@ -534,7 +534,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "99fe9dad781c0524398c8204c935066d2725c18bb0308faf11c5d9044ee70cac"
+      "presented": "137826903f7e9c0d560818e5946d3140bfe5d9621c203760df1c99b9639f43cf"
     },
     "webgpu-retro-motion-static": {
       "status": "provisional",
@@ -582,7 +582,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "fcf57788dd0b8db79e5ef89c8a30f91d13c92e4ca0bc65cb7fce941d4fd5ccc5"
+      "presented": "ecd1e1d6ab8fa6b0ca60f98d3d4026a8cc2474e2f1985883c9dbacae24a86c12"
     },
     "webgpu-retro-motion-fast": {
       "status": "provisional",
@@ -590,7 +590,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "1a25a1aa8e91e40ba798aa934219aeed17ead917003df66a57076756c25e3284"
+      "presented": "dcd420238dff757bf97c86a685363ffcd723363cea7ffaee93b528d62873dd94"
     },
     "webgpu-painted-motion-baseline": {
       "status": "provisional",
@@ -622,7 +622,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "b5819a87e64bd8bd8b3ca46656689cf13182e11613ed96d912e9bf6de67633c6"
+      "presented": "4e263b9dedf76d44ae6fb8133c028f8f980713979e5a75de54e47e6315633842"
     },
     "webgpu-painted-motion-cutscene": {
       "status": "provisional",
@@ -630,7 +630,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "b5819a87e64bd8bd8b3ca46656689cf13182e11613ed96d912e9bf6de67633c6"
+      "presented": "4e263b9dedf76d44ae6fb8133c028f8f980713979e5a75de54e47e6315633842"
     },
     "webgpu-painted-motion-moving": {
       "status": "provisional",
@@ -638,7 +638,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "b5819a87e64bd8bd8b3ca46656689cf13182e11613ed96d912e9bf6de67633c6"
+      "presented": "4e263b9dedf76d44ae6fb8133c028f8f980713979e5a75de54e47e6315633842"
     },
     "webgpu-painted-motion-static": {
       "status": "provisional",
@@ -686,7 +686,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "ab62c524e938f1bb0603a689d3da84b365e8f891f0f41656e546c8a93091ec81"
+      "presented": "ccae26930931586fa8329d12dacc9743ee01724c37a49ddc3208011d73b598ce"
     },
     "webgpu-painted-motion-fast": {
       "status": "provisional",
@@ -694,7 +694,7 @@
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "9f8cd17ed634dfe00af667102a9bf0e2aae153899cd9acf0e2af4a2aa42e2a47"
+      "presented": "747044e72aad7e0c9c7952600038adeb9cae3712bbfbae48b7725dca14833a73"
     },
     "webgl2-physical-motion-baseline": {
       "status": "provisional",
@@ -830,7 +830,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "233efba4902911abf27c2fb223990b8733241267a2d64b4e05e86f0c6f12eda1"
+      "presented": "2094216e514e8bca86985d62e3a242978ceb2d735567809e319215381f677090"
     },
     "webgl2-retro-motion-cutscene": {
       "status": "provisional",
@@ -838,7 +838,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "233efba4902911abf27c2fb223990b8733241267a2d64b4e05e86f0c6f12eda1"
+      "presented": "2094216e514e8bca86985d62e3a242978ceb2d735567809e319215381f677090"
     },
     "webgl2-retro-motion-moving": {
       "status": "provisional",
@@ -846,7 +846,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "233efba4902911abf27c2fb223990b8733241267a2d64b4e05e86f0c6f12eda1"
+      "presented": "2094216e514e8bca86985d62e3a242978ceb2d735567809e319215381f677090"
     },
     "webgl2-retro-motion-static": {
       "status": "provisional",
@@ -894,7 +894,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "afa1556ee5b1ea6a94967bd9769df89328dcc06f0bbfa9a8a77f7438e788404f"
+      "presented": "ea9fea87d5c3a1aa4c31618c0620fc889de982d0519df07d62f266691f6a7ca1"
     },
     "webgl2-retro-motion-fast": {
       "status": "provisional",
@@ -902,7 +902,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "f21d43582376293baaacd6d0dcd9ce9a3651477cb026e83afb37d4c0542c8ebe"
+      "presented": "8f78696fc550c40358dbff8aaab934c081337dceebfc510a83e037334a789eb9"
     },
     "webgl2-painted-motion-baseline": {
       "status": "provisional",
@@ -934,7 +934,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "5b71b73c2d4ce62e974bafbc7043729e6bc32d97fd8608b2c405a8b08b7ba16e"
+      "presented": "451a3412e0e96975ebbc96dd0e849460242d89eea470be74acb0b46de8aa13dc"
     },
     "webgl2-painted-motion-cutscene": {
       "status": "provisional",
@@ -942,7 +942,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "5b71b73c2d4ce62e974bafbc7043729e6bc32d97fd8608b2c405a8b08b7ba16e"
+      "presented": "451a3412e0e96975ebbc96dd0e849460242d89eea470be74acb0b46de8aa13dc"
     },
     "webgl2-painted-motion-moving": {
       "status": "provisional",
@@ -950,7 +950,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "5b71b73c2d4ce62e974bafbc7043729e6bc32d97fd8608b2c405a8b08b7ba16e"
+      "presented": "451a3412e0e96975ebbc96dd0e849460242d89eea470be74acb0b46de8aa13dc"
     },
     "webgl2-painted-motion-static": {
       "status": "provisional",
@@ -998,7 +998,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "d306bc71cc07f84a3c6c381bd8e58f6bd41ba396e634af04e7a23334e9ff5b38"
+      "presented": "16af620eaf45f00d54ba3d444e472f2e4a5000ae2ccbf6e9d82ffc4f72666bd9"
     },
     "webgl2-painted-motion-fast": {
       "status": "provisional",
@@ -1006,7 +1006,7 @@
       "renderer": "webgl2",
       "width": 640,
       "height": 360,
-      "presented": "aa69aebd18f42b7608e5609879402c5bcc74ab9a6eed3737310ed42f8ad050b8"
+      "presented": "1016b053c64ed4647d23244f3e74b238065251cacfb0cd469c9827e47c20fc3e"
     }
   }
 }

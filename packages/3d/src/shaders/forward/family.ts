@@ -1,5 +1,5 @@
 import { packAlbedo } from './albedo.ts'
-import { growth } from '../geometry/grow.ts'
+import { growth } from '../shared/grow.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { geometryInputs, snap, snappedVelocity } from '../geometry/grid.ts'
 import { bayerThreshold } from '@automataframework/core/render'

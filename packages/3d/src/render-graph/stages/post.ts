@@ -182,7 +182,8 @@ function resolveImage({ owner, add, nodes, settings, view }: Steps) {
       true,
     )
   }
-  return motionPass(add, antiAliasing === 'temporal' ? 'resolved' : image, settings.motionBlur)
+  const deferredSky = !!screen && !view.orthographic && settings.sky === 'gradient' && settings.clouds === 'off'
+  return motionPass(add, antiAliasing === 'temporal' ? 'resolved' : image, settings.motionBlur, deferredSky)
 }
 
 export function filmMeter(owner: RenderOwner, { exposure, bloom }: PassSettings) {

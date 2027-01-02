@@ -1,4 +1,6 @@
 [
-  "webgpu | motion-blur | blend none | cull none | rgba8unorm | screen | 18f81789760764f38ef779d78ddeb503aa1a04e17acd41f3362fe92502de9eb8 df24ad16ffee489aeecbf7e0c0f46285a6af1af82ee516da0af8a0c6819cfa10",
-  "webgl2 | motion-blur | blend none | cull none | rgba8unorm | screen | 67ed715520dac1635c1a86ba752a5c784dabfa6d5741e5e5f3c0c23bfb90ec82 4864caf132cb07908c3f2c7efa04acae3813a90426de0d86052635ea5c7bc209"
+  "webgpu | motion-blur | blend none | cull none | rgba8unorm | screen | 18f81789760764f38ef779d78ddeb503aa1a04e17acd41f3362fe92502de9eb8 8fb321009a9d0babb95c10de9572faf89cd6595221d00c3ebfade94912e40616",
+  "webgpu | motion-blur | DEFERRED_SKY | blend none | cull none | rgba8unorm | screen | 18f81789760764f38ef779d78ddeb503aa1a04e17acd41f3362fe92502de9eb8 454d16cde6bdeabefde6bd0f7fa10be2031870a15752a8711f61aa82eb07f595",
+  "webgl2 | motion-blur | blend none | cull none | rgba8unorm | screen | 67ed715520dac1635c1a86ba752a5c784dabfa6d5741e5e5f3c0c23bfb90ec82 057f372c2a9914d1145b85a3536eacfdd5f760528106a23d5888a3cb20f1d3d1",
+  "webgl2 | motion-blur | DEFERRED_SKY | blend none | cull none | rgba8unorm | screen | fdfdc099a1971c4fdb739a35316a543cdb3b5692552009fb3d125ec382891237 df37e6122c727e51c48778fd6ec46da94c3e78b15bfd3dac903032648357445b"
 ]

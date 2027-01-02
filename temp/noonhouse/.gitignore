@@ -1,0 +1,5 @@
+dist/
+public/sounds/
+public/built/
+.automata/
+shots/

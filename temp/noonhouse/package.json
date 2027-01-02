@@ -1,0 +1,27 @@
+{
+  "name": "noonhouse",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node make-assets.ts",
+    "plan": "node art/plan.ts && automata check --write",
+    "bake": "automata environment build house",
+    "dev": "node make-assets.ts && vite",
+    "build": "node make-assets.ts && vite build",
+    "check": "node make-assets.ts && automata check",
+    "typecheck": "tsc --noEmit",
+    "test": "bun ../../scripts/test.ts ./temp/noonhouse/tests"
+  },
+  "dependencies": {
+    "@automataframework/3d": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "@automataframework/physics": "workspace:*",
+    "@automataframework/shell": "workspace:*",
+    "@automataframework/worlds": "workspace:*"
+  },
+  "devDependencies": {
+    "@automataframework/tools": "workspace:*",
+    "@automataframework/world-builder": "workspace:*",
+    "vite": "8.4.0"
+  }
+}

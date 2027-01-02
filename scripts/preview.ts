@@ -35,6 +35,7 @@ export function previewLink(log: string): string | null {
 
 // Table order breaks ties between examples. Package defaults apply only when no example matches.
 const routes = Object.entries({
+  'temp/noonhouse/': '/noonhouse/',
   'examples/budget/': '/budget/',
   'examples/yard/': '/yard/',
   'examples/dungeon/': '/dungeon/',
@@ -209,6 +210,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     ...(route === '/' ? [] : ['', headline(base)]),
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
+    `[Play Noonhouse](${base}/noonhouse/)`,
     '',
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
@@ -516,6 +518,21 @@ export async function buildSample(to: string, bake?: typeof import('../packages/
   })
 }
 
+export async function buildNoonhouse(to: string) {
+  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  const { bakeCoarse } = await import('../temp/noonhouse/bake.ts')
+  const { sourceHook } = await import('./source-3d.ts')
+  const hook = await sourceHook()
+  const { makeAssets } = await import('../temp/noonhouse/make-assets.ts')
+  hook?.deregister()
+  const root = join(import.meta.dirname, '../temp/noonhouse')
+  await oneAtATime(join(root, 'node_modules/.automata-build-lock'), async () => {
+    makeAssets()
+    cpSync(bakeCoarse(), join(root, 'public/built'), { recursive: true })
+    await buildGame(root, resolve(to), undefined, build3DAliases)
+  })
+}
+
 export async function loadBeaconBay() {
   const { sourceHook } = await import('./source-3d.ts')
   const hook = await sourceHook()
@@ -584,6 +601,7 @@ async function build(to: string): Promise<void> {
     cpSync(join(example, 'index.html'), join(to, route, 'index.html'))
   }
   await buildStarter(join(to, 'starter'))
+  await buildNoonhouse(join(to, 'noonhouse'))
   await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
   await buildCapsule(join(to, 'capsule'))

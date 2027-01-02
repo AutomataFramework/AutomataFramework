@@ -1,0 +1,310 @@
+{
+  "format": 1,
+  "id": "house",
+  "uid": "uid://9spmvss1a3gbj",
+  "kind": "sectors3D",
+  "seed": 12,
+  "start": "hall",
+  "reach": [
+    "court",
+    "dome",
+    "court-niche",
+    "dome-niche"
+  ],
+  "sectors": [
+    {
+      "id": "hall",
+      "region": "house",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [-4, -4],
+        [4, -4],
+        [4, 4],
+        [-4, 4]
+      ],
+      "floor": 0,
+      "ceiling": 4.4,
+      "surfaces": {
+        "floor": {
+          "material": "slate"
+        },
+        "ceiling": {
+          "material": "plaster"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      }
+    },
+    {
+      "id": "terrace",
+      "region": "house",
+      "use": "outside",
+      "walkable": false,
+      "loop2D": [
+        [-9, -4],
+        [-4, -4],
+        [-4, 4],
+        [-9, 4]
+      ],
+      "floor": 0,
+      "ceiling": 5.4,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      }
+    },
+    {
+      "id": "court-door",
+      "region": "house",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [0.7, -4.5],
+        [2.3, -4.5],
+        [2.3, -4],
+        [0.7, -4]
+      ],
+      "floor": 0,
+      "ceiling": 2.6,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "ceiling": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "stone"
+        }
+      }
+    },
+    {
+      "id": "court",
+      "region": "house",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [-4.5, -12.5],
+        [5.5, -12.5],
+        [5.5, -4.5],
+        [-4.5, -4.5]
+      ],
+      "floor": 0,
+      "ceiling": 5.4,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      }
+    },
+    {
+      "id": "court-niche",
+      "region": "house",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [-6.7, -8.75],
+        [-4.5, -8.75],
+        [-4.5, -7.25],
+        [-6.7, -7.25]
+      ],
+      "floor": 0,
+      "ceiling": 2.6,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "ceiling": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "stone"
+        }
+      }
+    },
+    {
+      "id": "dome-door",
+      "region": "house",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [-2.3, -13],
+        [-0.7, -13],
+        [-0.7, -12.5],
+        [-2.3, -12.5]
+      ],
+      "floor": 0,
+      "ceiling": 2.6,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "ceiling": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "stone"
+        }
+      }
+    },
+    {
+      "id": "dome",
+      "region": "house",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [3.5, -15.929],
+        [0.571, -13],
+        [-3.571, -13],
+        [-6.5, -15.929],
+        [-6.5, -20.071],
+        [-3.571, -23],
+        [0.571, -23],
+        [3.5, -20.071]
+      ],
+      "floor": 0,
+      "ceiling": 7.4,
+      "surfaces": {
+        "floor": {
+          "material": "slate"
+        },
+        "ceiling": {
+          "material": "plaster"
+        },
+        "walls": {
+          "material": "stucco"
+        }
+      }
+    },
+    {
+      "id": "dome-niche",
+      "region": "house",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [3.5, -18.75],
+        [5.7, -18.75],
+        [5.7, -17.25],
+        [3.5, -17.25]
+      ],
+      "floor": 0,
+      "ceiling": 2.6,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "ceiling": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "stone"
+        }
+      }
+    }
+  ],
+  "openings": [
+    {
+      "id": "window-north",
+      "from": "hall",
+      "to": "terrace",
+      "kind": "window",
+      "a2D": [-4, -2.9],
+      "b2D": [-4, -1.7999999999999998],
+      "sill": 1.9,
+      "height": 1.8
+    },
+    {
+      "id": "window-south",
+      "from": "hall",
+      "to": "terrace",
+      "kind": "window",
+      "a2D": [-4, 2.1],
+      "b2D": [-4, 3.2],
+      "sill": 1.9,
+      "height": 1.8
+    },
+    {
+      "id": "hall-court",
+      "from": "hall",
+      "to": "court-door",
+      "kind": "open",
+      "a2D": [0.7, -4],
+      "b2D": [2.3, -4],
+      "height": 2.6
+    },
+    {
+      "id": "court-hall",
+      "from": "court-door",
+      "to": "court",
+      "kind": "open",
+      "a2D": [0.7, -4.5],
+      "b2D": [2.3, -4.5],
+      "height": 2.6
+    },
+    {
+      "id": "court-dome",
+      "from": "court",
+      "to": "dome-door",
+      "kind": "open",
+      "a2D": [-2.3, -12.5],
+      "b2D": [-0.7, -12.5],
+      "height": 2.6
+    },
+    {
+      "id": "dome-court",
+      "from": "dome-door",
+      "to": "dome",
+      "kind": "open",
+      "a2D": [-2.3, -13],
+      "b2D": [-0.7, -13],
+      "height": 2.6
+    },
+    {
+      "id": "court-niche-way",
+      "from": "court",
+      "to": "court-niche",
+      "kind": "open",
+      "a2D": [-4.5, -8.75],
+      "b2D": [-4.5, -7.25],
+      "height": 2.3
+    },
+    {
+      "id": "dome-niche-way",
+      "from": "dome",
+      "to": "dome-niche",
+      "kind": "open",
+      "a2D": [3.5, -18.75],
+      "b2D": [3.5, -17.25],
+      "height": 2.3
+    }
+  ],
+  "stations": [
+    {
+      "id": "hall",
+      "position3D": [0.5, 1.6, 3.4],
+      "lookAt3D": [0.5, 1.4, -4],
+      "lens": 24
+    },
+    {
+      "id": "court",
+      "position3D": [1.5, 1.6, -5],
+      "lookAt3D": [-1, 1.4, -12],
+      "lens": 24
+    },
+    {
+      "id": "dome",
+      "position3D": [-1.5, 1.6, -13.4],
+      "lookAt3D": [-1.5, 2, -20],
+      "lens": 22
+    }
+  ]
+}

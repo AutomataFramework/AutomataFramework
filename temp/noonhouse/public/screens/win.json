@@ -1,0 +1,32 @@
+{
+  "format": 2,
+  "id": "win",
+  "uid": "uid://44kf4ignt5abi",
+  "kind": "screen",
+  "title": "noon",
+  "above": "gameName",
+  "items": [
+    {
+      "type": "text",
+      "id": "result",
+      "words": "result",
+      "shows": {
+        "seconds": "game.seconds",
+        "turns": "game.turns"
+      }
+    },
+    {
+      "type": "button",
+      "id": "play-again",
+      "label": "playAgain",
+      "does": "new-game",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
+  ]
+}

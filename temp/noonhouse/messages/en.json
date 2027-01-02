@@ -1,0 +1,13 @@
+{
+  "howToPlay": "An old sun observatory, shut for years. One ray still gets in. Carry mirrors to bend it, wake the doors, and bring noon back to the dome.",
+  "noon": "Noon",
+  "startAgain": "Start again",
+  "takeMirror": "Lift the mirror",
+  "takeStone": "Lift the stone",
+  "takePrism": "Lift the prism",
+  "putDown": "Put it here",
+  "noRoom": "No room here",
+  "pushCart": "Push the cart",
+  "doorWants": "This door wants light",
+  "result": "Time: {seconds} s · Turns: {turns}"
+}

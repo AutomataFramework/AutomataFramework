@@ -1,0 +1,66 @@
+{
+  "format": 2,
+  "id": "settings",
+  "uid": "uid://1psqvmarqbhr9",
+  "kind": "screen",
+  "title": "settings",
+  "back": true,
+  "items": [
+    {
+      "type": "button",
+      "id": "sound",
+      "label": "sound",
+      "does": "sound",
+      "opens": true
+    },
+    {
+      "type": "button",
+      "id": "controls",
+      "label": "controls",
+      "does": "controls",
+      "opens": true
+    },
+    {
+      "type": "button",
+      "id": "accessibility",
+      "label": "accessibility",
+      "does": "accessibility",
+      "opens": true
+    },
+    {
+      "type": "steps",
+      "id": "graphics",
+      "label": "graphics",
+      "setting": "graphics",
+      "levels": [
+        "graphicsAuto",
+        "graphicsLow",
+        "graphicsMedium",
+        "graphicsHigh"
+      ]
+    },
+    {
+      "type": "switch",
+      "padLabel": "rumble",
+      "id": "buzz",
+      "label": "buzz",
+      "setting": "buzz",
+      "when": "can-buzz"
+    },
+    {
+      "type": "slider",
+      "id": "rumble-strength",
+      "label": "rumbleStrength",
+      "setting": "rumbleStrength",
+      "when": "has-pad"
+    },
+    {
+      "type": "button",
+      "id": "fullscreen",
+      "label": "fullscreen",
+      "does": "fullscreen",
+      "shows": "fullscreen",
+      "when": "can-fullscreen"
+    }
+  ]
+}

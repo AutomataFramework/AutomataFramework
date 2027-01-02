@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Derive a 3D look
+
+- Use `extendLook` with a `LookExtension` to add render nodes, adjust passes or wrap material bindings for the main camera and second views. The base look keeps its own nodes.
+
+<!-- Public API: e1d931d2cf9699cc18654f61f781c2c6a5a94cf8db915e18ecf19e096af2b7a8 -->
+
 ### Reflections in the Modern gallery
 
 - Open `/modern/?station=reflections` to compare screen reflections, probe lighting and filtered lightmaps. Press **Mood** to change the sky without a new bake. Press **Splat** to switch the effects off and on.

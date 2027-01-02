@@ -20,6 +20,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
       next,
       start,
       end,
+      edges,
       temporal,
     } = await run<typeof Views, 'cameras'>(page, 'cameras', api)
     expect(errors.slice(0, 3)).toEqual([])
@@ -40,6 +41,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
     for (const name of ['Gate', 'Hall'])
       expect(trace.find((row) => row.node === name + '/forward')).toMatchObject({ skipped: false, passes: 1 })
     expect(end).toEqual(start)
+    expect(edges).toMatchObject([{ node: 'Monitor/sample.edge', skipped: false }])
     if (api === 'webgpu') {
       expect(temporal!.nodes).toEqual(expect.arrayContaining(['Left/temporal-aa', 'Right/temporal-aa']))
       expect(temporal!.nodes).not.toContain('Left/ambient-occlusion')

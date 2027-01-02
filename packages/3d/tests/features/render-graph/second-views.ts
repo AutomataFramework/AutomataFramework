@@ -13,7 +13,7 @@ import {
   render,
   renderView,
 } from '../../../src/index.ts'
-import { createLook, modern } from '../../../src/look.ts'
+import { createLook, extendLook, modern, vintage } from '../../../src/look.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 
 const shot = (x: number) => ({
@@ -39,10 +39,14 @@ export async function cameras(api: 'webgpu' | 'webgl2') {
   let update: () => void = idle
   let screen: RenderTexture | undefined
   let colour = '#ff0000'
+  const sample = extendLook(createLook(vintage), {
+    name: 'sample',
+    nodes: (nodes) => [...nodes, { name: 'sample.edge', reads: [], writes: [], build: () => ({}), update: idle }],
+  })
   const game = defineGame({
     modules: [
       module3D({
-        looks: [plainLook(), createLook(modern)],
+        looks: [plainLook(), createLook(modern), sample],
         beforeDraw3D: () => before(),
         nodes: [{ name: 'security', reads: [], writes: [], build: () => ({}), update: () => update() }],
       }),
@@ -122,11 +126,16 @@ export async function cameras(api: 'webgpu' | 'webgl2') {
   const start = memory(owner)
   for (let index = 0; index < 100; index++) cycle()
   const end = memory(owner)
-  const result = { api: owner.gpu.api, trace, clipped, original, label: label[0], pictures, next, start, end }
+  stage.setLook('modern')
+  stage.setLook({ passes: { ...modern.passes, high: { ...modern.passes.high, views: 2 } }, jitter: false })
+  const monitor = open('Monitor')
+  before = () => renderView(owner, monitor, { camera: shot(0), look: 'sample' })
+  draw()
+  const edges = stage.trace3D().filter((row) => row.node.endsWith('sample.edge'))
+  releaseView(owner, monitor)
+  const result = { api: owner.gpu.api, trace, clipped, original, label: label[0], pictures, next, start, end, edges }
   if (api === 'webgl2') return { ...result, temporal: undefined }
   before = idle
-  stage.setLook('modern')
-  stage.setLook({ passes, jitter: false })
   draw()
   const velocity: GpuTexture[] = []
   const allocate = owner.texture

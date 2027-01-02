@@ -1,6 +1,7 @@
 import { forms, hullDigest } from './supports.ts'
 import { checkPoses } from '@automataframework/3d/bake'
 import { shapeBody as prepare } from '../src/author.ts'
+import { obstacles } from '../src/garment-clearance/probe.ts'
 import { clearance } from '../src/garment-clearance/clearance.ts'
 import { convexHull } from '../src/garment-support/hull.ts'
 import { bodySupports, tailor, poseMatrices, type ConvexSupport } from '../src/garment-support/support.ts'
@@ -117,13 +118,21 @@ test('a triangle spanning the body clears it even when all three corners start o
       0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5,
     ],
   }
+  const rest = checkPoses(body.rig).slice(0, 1)
+  // Degenerate faces leave the cube unchanged but move its indices beyond 16 bits.
+  const padded = { ...body, indices: Array<number>(65538).fill(0).concat(body.indices) }
+  for (const mesh of [body, padded]) {
+    const [probe] = obstacles(mesh, rest)
+    assert.equal(probe!.inside({ x: 0.002, y: 0.003, z: 0.001 }), true)
+    assert.equal(probe!.inside({ x: 0.012, y: 0.003, z: 0.001 }), false)
+  }
   const panel = {
     ...bind(3),
     indices: [0, 1, 2],
     positions: Float32Array.of(-0.02, 0.003, 0.007, 0.02, 0.003, 0.007, 0, 0.016, 0.007),
     normals: Float32Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
   }
-  clearance(body, checkPoses(body.rig).slice(0, 1))(panel)
+  clearance(body, rest)(panel)
   for (const start of [0, 3, 6]) {
     assert.ok(panel.positions[start + 2]! >= 0.01 && panel.positions[start + 2]! < 0.012)
   }

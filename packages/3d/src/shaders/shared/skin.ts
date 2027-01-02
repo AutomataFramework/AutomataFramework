@@ -1,3 +1,5 @@
+import type { Rows } from './records.ts'
+import { figureRows, priorBasis } from './layout.ts'
 import { growVertex } from './grow.ts'
 import { attribute, Fn, mat3, mat4, transpose, vec4 } from 'three/tsl'
 import type { Node, UniformArrayNode } from 'three/webgpu'
@@ -13,9 +15,16 @@ export function priorVertex(
   place: Node<'vec3'>,
   delta: Node<'vec3'>,
   rest: Node<'vec4'>,
+  draw: Rows,
 ) {
   if (!context.choice.features.includes('MOTION_MODEL')) return rest
-  const previous = context.input('priorModel') as Node<'mat4'>
+  const column = (start: number) => vec4(draw(start).w, draw(start + 1).w, draw(start + 2).w, 0)
+  const previous = mat4(
+    column(priorBasis[0]),
+    column(priorBasis[1]),
+    column(priorBasis[2]),
+    draw(figureRows.splat.index),
+  )
   return priorPose(context, previous, skin, vec4(place, 1), delta)
 }
 

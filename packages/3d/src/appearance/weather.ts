@@ -9,10 +9,15 @@ import { blendFog, blendWeather, interpolation } from '../sky/clock/blend.ts'
  * @param look - Look containing the grade filter.
  * @param air - Atmospheric grading inputs.
  */
-export function gradeOf(look: LookSettings, air: Atmosphere): GradeSettings {
+export function gradeOf(look: LookSettings, air: Atmosphere): Atmosphere['grade'] {
   const entry = look.filters.find((filter) => filter.name === 'grade')
   if (entry && !entry.on) return { sharpness: 0 }
-  return { ...air.grade, ...(entry?.settings as GradeSettings) }
+  return { ...air.grade, ...(entry?.settings as Atmosphere['grade']) }
+}
+
+export function resolveGrade({ deband, ...grade }: Atmosphere['grade']): GradeSettings & { strongDeband?: boolean } {
+  if (deband === undefined) return grade
+  return { ...grade, deband: !!deband && deband !== 'off', ...(deband === 'strong' && { strongDeband: true }) }
 }
 
 /** Advances the presentation-only puddle coverage after a frame. */
@@ -37,7 +42,7 @@ export function blendAtmosphere(from: Atmosphere, to: Atmosphere, strength: numb
   if (share === 1) return to
   const blend = interpolation(share)
   const { mix, colour } = blend
-  const grade: Partial<Record<GradeControl, number>> & { deband?: boolean } = {}
+  const grade: Partial<Record<GradeControl, number>> & Pick<Atmosphere['grade'], 'deband'> = {}
   const deband = (share < 0.5 ? from : to).grade.deband
   if (deband !== undefined) grade.deband = deband
   for (const key of Object.keys({ ...from.grade, ...to.grade }) as (GradeControl | 'deband')[]) {

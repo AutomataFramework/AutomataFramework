@@ -24,19 +24,26 @@ const namedImports = {
       const named =
         node.specifiers?.length &&
         node.specifiers.every(({ type }) => type === 'ImportSpecifier' || type === 'ExportSpecifier')
+      const file = context.filename.replaceAll('\\', '/')
+      const lens =
+        (file.endsWith('packages/3d/src/shaders/screen/lens.ts') &&
+          /^three\/addons\/tsl\/display\/(ChromaticAberration|Lensflare)Node\.js$/.test(String(entry))) ||
+        (file.endsWith('packages/3d/src/lens/filters/edges.ts') && entry === 'three/addons/tsl/display/SMAANode.js')
       const effect =
-        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/stages/candidates.ts') &&
+        file.endsWith('packages/3d/src/render-graph/stages/candidates.ts') &&
         /^three\/addons\/tsl\/display\/(GTAO|GaussianBlur|TRAA|Bloom)Node\.js$/.test(String(entry))
       const indirect =
-        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/global-light/screen/bounce.ts') &&
+        file.endsWith('packages/3d/src/global-light/screen/bounce.ts') &&
         /^three\/addons\/tsl\/display\/(SSGI|Denoise)Node\.js$/.test(String(entry))
       const motion =
-        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/lens/motion/blur.ts') &&
-        entry === 'three/addons/tsl/display/MotionBlur.js'
+        file.endsWith('packages/3d/src/lens/motion/blur.ts') && entry === 'three/addons/tsl/display/MotionBlur.js'
       const lighting =
-        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/stages/lighting/clustered.ts') &&
+        file.endsWith('packages/3d/src/render-graph/stages/lighting/clustered.ts') &&
         entry === 'three/addons/lighting/ClusteredLighting.js'
-      if (!named || (entry !== 'three/webgpu' && entry !== 'three/tsl' && !effect && !indirect && !motion && !lighting))
+      if (
+        !named ||
+        (entry !== 'three/webgpu' && entry !== 'three/tsl' && !lens && !effect && !indirect && !motion && !lighting)
+      )
         context.report({ node, message })
     }
     return {

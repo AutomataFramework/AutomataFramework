@@ -10,6 +10,8 @@ export type LaterPasses = {
   detailLevels: boolean
   /** Use compute to cull rigid meshes and issue indirect draws. */
   gpuCulling: boolean
+  /** Project spot masks and angular profiles for the first sixteen pictured lamps. */
+  lightCookies: boolean
   gpuParticles: number
   /** Maximum number of decorative plants across all sectors. */
   grassBlades: number
@@ -45,6 +47,7 @@ export const laterDefaults: LaterPasses = {
   motionBlur: 'off',
   detailLevels: false,
   gpuCulling: false,
+  lightCookies: false,
   gpuParticles: 0,
   grassBlades: 0,
   post: 'film',
@@ -103,6 +106,9 @@ export function laterFields(tier: QualityLevel) {
     gpuCulling: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
       label: 'Indirect mesh culling',
     }),
+    lightCookies: field((tier === 'low' ? z.literal(false) : z.boolean()).default(false), {
+      label: 'Spot profiles and cookies',
+    }),
     gpuParticles: field(z.int().min(0).max(particleLimits[tier]).default(0), {
       label: 'Compute particles',
       unit: 'count',
@@ -157,6 +163,9 @@ const supported: Record<keyof LaterPasses, Capability> = {
   grassBlades: (gpu) => gpu.api === 'webgpu' || gpu.api === 'webgl2',
   detailLevels: () => true,
   gpuCulling: canCull,
+  // Both backends can sample the atlas unless the host reports a tighter per-pass budget.
+  lightCookies: ({ limits }) =>
+    !('spareTextureUnits' in limits) || (typeof limits.spareTextureUnits === 'number' && limits.spareTextureUnits > 8),
   gpuParticles: (gpu) => gpu.api === 'webgpu',
   post: () => true,
   fogModel: () => true,
@@ -182,7 +191,8 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   const lowered = []
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
-      to = pass === 'clouds' ? 'layer' : pass === 'globalLight' ? 'probes' : laterDefaults[pass]
+      to =
+        pass === 'clouds' ? 'layer' : pass === 'globalLight' || pass === 'reflections' ? 'probes' : laterDefaults[pass]
     if (pass === 'reflections' && from !== 'screen') continue
     if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {
@@ -195,7 +205,9 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
       pass === 'gpuCulling'
         ? gpu.name +
           ' lacks compute or indirect instance draws. Using CPU frustum and sector culling with direct draws.'
-        : gpu.name + ' cannot draw ' + pass + '.'
+        : pass === 'reflections'
+          ? gpu.name + ' needs float targets for screen reflections. Using baked probes.'
+          : gpu.name + ' cannot draw ' + pass + '.'
     lowered.push({ pass, from, to, reason })
   }
   return { passes, lowered }

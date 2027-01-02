@@ -9,7 +9,8 @@ import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { lightingMode } from '../lighting/layout.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 import { mapRows } from '../../shared/layout.ts'
-import { mappedSurface, wornLinearColour } from '../../surface/tint.ts'
+import { shellSign, surfaceMapping } from '../../surface/detail/detail.ts'
+import { wornLinearColour } from '../../surface/tint.ts'
 import { physicalSceneSlots } from './slots.ts'
 import {
   Discard,
@@ -63,11 +64,10 @@ export function studioLobe(view: Triple, normal: Triple, rough: Scalar) {
 function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const { draw, film, lights } = data
   const blend = context.choice.features.includes('BLEND_FADES')
-  const { point, axis, tangent, sky, uv } = v
+  const { point, axis, sky, uv } = v
   const sceneDraw = physicalSceneSlots(draw)
-  // Shell floors use +Z for increasing V, opposite cross(+Y, +X).
-  const bitangentSign = step(0.5, sceneDraw.hasLightmapRegion).mul(2).mul(step(0.001, axis.y)).oneMinus()
-  const maps = mappedSurface(context.input, draw, uv, axis, tangent, { point, bitangentSign })
+  const bitangentSign = shellSign(sceneDraw.hasLightmapRegion, axis)
+  const maps = surfaceMapping(context, draw, v, () => eyeDirection(draw, point, data.orthographic), bitangentSign)
   const view = eyeDirection(draw, point, data.orthographic)
   const transmission = draw(mapRows.transmission.index).x
   const glass = transmission.greaterThan(0)
@@ -155,7 +155,8 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       const environment =
         data.probe?.(ray, glassRoughness ?? float(0)) ??
         radiance(data.sky, ray, glassRoughness ? glassRoughness.mul(lights.skyMaxLevel) : float(0))
-      const reflection = surface.specularVisibility ? environment.mul(surface.specularVisibility) : environment
+      const skyLight = data.local?.(point, ray, glassRoughness ?? float(0), environment) ?? environment
+      const reflection = surface.specularVisibility ? skyLight.mul(surface.specularVisibility) : skyLight
       const glint = localLights(data, {
         ...surface,
         base: vec3(0),
@@ -182,6 +183,7 @@ export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'bui
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT', 'CLOUD_SHADOW'],
   inputs: [
     ...forwardInputs,
+    { name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' },
     ...pictures('details', 'picture', 'atlas', 'bumps', 'roughnessMap'),
     { name: 'previousAO', type: 'texture', feature: 'OCCLUSION' },
   ],

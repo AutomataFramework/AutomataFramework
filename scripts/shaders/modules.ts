@@ -1,9 +1,17 @@
+import { chromaticAberration, lensFlare, strongDeband } from '../../packages/3d/src/shaders/screen/lens.ts'
 import { visibilityKernel, header, stride, words } from '../../packages/3d/src/visibility/cull/kernel.ts'
 import { depthFloor, ground } from '../../packages/3d/src/particles/compute/collide.ts'
 import { heightPicture } from '../../packages/3d/src/built-scene/height.ts'
 import { trail } from '../../packages/3d/src/particles/compute/trail.ts'
 import { spawn } from '../../packages/3d/src/particles/compute/spawn.ts'
 import { move, particleBuffers } from '../../packages/3d/src/particles/compute/move.ts'
+import {
+  displayMask,
+  displaySample,
+  maskState,
+  mirrorShader,
+  sampleState,
+} from '../../packages/3d/src/reflections/planar/shader.ts'
 import { depthReduction, visibilityStep } from '../../packages/3d/src/reflections/pyramid/depth.ts'
 import { screenReflections, reflectionBlend } from '../../packages/3d/src/reflections/screen/trace.ts'
 import { programFog } from '../../packages/3d/src/fog/node.ts'
@@ -107,6 +115,9 @@ const step: Omit<Module, 'source'> = {
 export const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
+  chromaticAberration: { source: chromaticAberration, ...step },
+  lensFlare: { source: lensFlare, ...step },
+  strongDeband: { source: strongDeband, ...step },
   grade: { source: grade, ...step },
   colourMatrix: { source: colourMatrix, ...step },
   paletteGrid: { source: paletteGrid, ...step },
@@ -482,7 +493,33 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           ? [['FILM_NORMAL'], ['FILM_NORMAL', 'PAINTED'], ['FILM_NORMAL', 'SUN_SHARE']]
           : [['SCREEN_NORMAL'], ['HDR', 'CONTACT']]
       for (const flags of samples) builds.push({ ...base, sample: [...flags, 'REFLECTIVE'] })
+      const options = ['PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING']
+      for (const mode of base.mode === 'RETRO' ? [[], ['PAINTED']] : [[]])
+        for (const flags of [...options.map((feature) => [feature]), options])
+          builds.push({ ...base, sample: [...mode, ...flags] })
     }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      const samples =
+        base.mode === 'PHYSICAL'
+          ? [['SPOT_CONES'], ['SPOT_CONES', 'LAMP_PICTURES']]
+          : [['LAMP_PICTURES'], ['LAMP_PICTURES', 'PAINTED', 'VERTEX_LAMPS']]
+      for (const sample of samples) builds.push({ ...base, sample })
+      if (base.mode === 'PHYSICAL')
+        builds.push({
+          ...base,
+          sample: ['SPOT_CONES', 'LAMP_PICTURES', 'DIRECT_LAMPS'],
+          variants: () => [{ lights: 32 }],
+        })
+    }
+    for (const state of [maskState, displayMask, sampleState, displaySample])
+      builds.push({
+        source: mirrorShader,
+        geometry: () => 'mesh',
+        state,
+        sample: state === displaySample ? ['PICTURE', 'DISPLAY'] : state === sampleState ? ['PICTURE'] : [],
+        targets: ['rgba8unorm', 'depth24plus-stencil8'],
+      })
     if (api === 'webgpu') {
       for (const base of Object.values(modules)) {
         if (![family.scene, family.mesh, family.splat, family.sprite].includes(base.source)) continue
@@ -496,6 +533,13 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
               : ['rgba8unorm', 'rg16float', 'rgba8unorm', 'depth24plus'],
           })
       }
+    }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR']]
+      for (const mode of modes)
+        for (const flags of [[], ['ORTHOGRAPHIC'], ['IBL', 'PROBE', 'REFLECTIVE']])
+          builds.push({ ...base, sample: [...mode, 'LOCAL_PROBES', ...flags] })
     }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []

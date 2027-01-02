@@ -44,6 +44,28 @@ test('a second view reports its own motion reduction without changing the main v
   expect(notes(main).motionBlur).toBeUndefined()
 })
 
+test('spot pictures need Medium and more than eight spare texture units', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const schema = passes.unwrap().shape[tier]
+    expect(schema.parse({}).lightCookies).toBe(false)
+    expect(qualityPresets[tier].lightCookies).toBe(false)
+    expect(schema.safeParse({ lightCookies: true }).success).toBe(tier !== 'low')
+  }
+  const request = { ...qualityPresets.medium, lightCookies: true }
+  for (const look of [createLook(modern), createLook(vintage), createLook({ ...vintage, lighting: 'painted' })]) {
+    for (const gpu of [webgpu, webgl2]) {
+      expect(look.fit(gpu, request).passes.lightCookies).toBe(true)
+      const fit = (spareTextureUnits: number) => {
+        const limits = { ...gpu.limits, spareTextureUnits }
+        return look.fit({ ...gpu, limits }, request)
+      }
+      expect(fit(9).passes.lightCookies).toBe(true)
+      expect(fit(8).passes.lightCookies).toBe(false)
+      expect(fit(8).lowered).toContainEqual(expect.objectContaining({ pass: 'lightCookies', from: true, to: false }))
+    }
+  }
+})
+
 test('GPU culling requires Medium, compute and indirect instance offsets', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
     const schema = passes.unwrap().shape[tier]
@@ -78,10 +100,27 @@ test('screen reflections need float targets, while the other choices remain dist
     const request = { ...qualityPresets.high, reflections: 'screen' as const }
     for (const gpu of [webgpu, capable]) expect(look.fit(gpu, request).passes.reflections).toBe('screen')
     const { passes: fitted, lowered } = look.fit(webgl2, request)
-    expect(fitted.reflections).toBe('off')
-    expect(lowered).toContainEqual(expect.objectContaining({ pass: 'reflections', from: 'screen', to: 'off' }))
+    expect(fitted.reflections).toBe('probes')
+    expect(lowered).toContainEqual(
+      expect.objectContaining({
+        pass: 'reflections',
+        from: 'screen',
+        to: 'probes',
+        reason: expect.stringContaining('float targets'),
+      }),
+    )
     for (const reflections of ['probes', 'planar'] as const)
-      expect(look.fit(webgl2, { ...request, reflections }).passes.reflections).toBe(reflections)
+      for (const gpu of [webgpu, webgl2])
+        expect(look.fit(gpu, { ...request, reflections, views: 2 }).passes).toMatchObject({ reflections, views: 2 })
+  }
+})
+
+test('physical WebGL2 preserves disabled anti-aliasing and only lowers temporal filtering', () => {
+  const look = createLook(modern)
+  for (const antiAliasing of ['off', 'fast', 'temporal'] as const) {
+    const fitted = look.fit(webgl2, { ...qualityPresets.low, antiAliasing })
+    expect(fitted.passes.antiAliasing).toBe(antiAliasing === 'temporal' ? 'fast' : antiAliasing)
+    expect(fitted.lowered.some(({ pass }) => pass === 'antiAliasing')).toBe(antiAliasing === 'temporal')
   }
 })
 
@@ -110,6 +149,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
     'volumetricFog',
     'clouds',
     'motionBlur',
+    'lightCookies',
     'globalLight',
     'gpuParticles',
     'reflections',
@@ -152,6 +192,7 @@ test('each tier has a trace rule for plain and engine and a fit decision for eve
   for (const key of [
     'detailLevels',
     'gpuCulling',
+    'lightCookies',
     'gpuParticles',
     'grassBlades',
     'lightmapFilter',

@@ -1,8 +1,13 @@
-import { figureOffset } from '../../shaders/shared/layout.ts'
+import { figureOffset, floatsPerRow, priorBasis, uniformRow } from '../../shaders/shared/layout.ts'
 
-type Part = { model: Float32Array; prior: Float32Array }
+type Part = { model: Float32Array; draw: Float32Array }
 
-// Retro draw records stop after the current model, so bind the previous one separately.
+function writePrior(draw: Float32Array, model: Float32Array) {
+  for (const [column, start] of priorBasis.entries())
+    for (let row = 0; row < 3; row++) draw[uniformRow(start + row).w] = model[column * floatsPerRow + row]!
+  draw.set(model.subarray(3 * floatsPerRow), figureOffset.splatSettings)
+}
+
 export function modelHistory() {
   let latest = new Map<number, Part[]>()
   return () => {
@@ -11,20 +16,18 @@ export function modelHistory() {
     return {
       remember(draw: Float32Array) {
         const owner = draw[figureOffset.owner]!
-        const model = draw.slice(figureOffset.model, figureOffset.previousClip)
-        if (!owner) return model
+        const model = draw.subarray(figureOffset.model, figureOffset.previousClip)
+        if (!owner) return writePrior(draw, model)
         const parts = latest.get(owner) ?? []
-        const prior = model.slice()
-        parts.push({ model, prior })
+        parts.push({ model, draw })
         latest.set(owner, parts)
-        return prior
       },
       // Wait for every draw before matching parts. A changed count makes the order ambiguous.
       finish() {
         for (const [owner, parts] of latest) {
           const last = previous.get(owner)
-          if (last?.length !== parts.length) continue
-          for (const [index, part] of parts.entries()) part.prior.set(last[index]!.model)
+          for (const [index, part] of parts.entries())
+            writePrior(part.draw, last?.length === parts.length ? last[index]!.model : part.model)
         }
       },
     }

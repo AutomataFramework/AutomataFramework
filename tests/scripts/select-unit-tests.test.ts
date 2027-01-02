@@ -268,7 +268,7 @@ describe('unit test pieces', () => {
     expect(resolveRunPaths(select(data), data, { piece: 2, pieces: 4 })).toBeUndefined()
   })
 
-  test.each([1, 2, 4])('%i pieces cover every selected file exactly once', (pieces) => {
+  test.each([1, 2, 4, 8])('%i pieces cover every selected file exactly once', (pieces) => {
     for (const selected of [[], files.slice(0, 1), files.slice(0, 3), files, select(input(['README.md'])).files]) {
       const shards = Array.from({ length: pieces }, (_, index) => partitionFiles(selected, index + 1, pieces))
       for (const shard of shards) expect(shard).toEqual(shard.toSorted())

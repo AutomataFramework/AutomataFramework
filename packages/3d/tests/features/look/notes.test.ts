@@ -5,6 +5,17 @@ import { lookNotes, passNotes3D, traceTable } from '../../../src/look/notes.ts'
 import { passes as passSchema } from '../../../src/appearance/passes.ts'
 import { look as lookKind } from '../../../src/appearance/schema.ts'
 
+test('planar reflections are available to every engine lighting model', () => {
+  for (const lighting of ['retro', 'painted', 'physical'] as const) {
+    const notes = passNotes3D(
+      { ...lookPresets.modern, lighting },
+      { ...qualityPresets.high, reflections: 'planar', views: 1 },
+    )
+    expect(notes.unread).not.toContain('reflections')
+    expect(notes.omitted.reflections).toBeUndefined()
+  }
+})
+
 function checkRows(keys: Iterable<string>) {
   for (const key of keys) {
     for (const lighting of ['plain', 'engine'] as const) {
@@ -119,6 +130,7 @@ test('atmosphere, global light, culling, particle and grass overrides are read i
       clouds: 'volume',
       globalLight: 'screen',
       gpuCulling: true,
+      lightCookies: true,
       gpuParticles: 4096,
       grassBlades: 2000,
     } as const
@@ -199,6 +211,7 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
     unread: [
       'gpuCulling',
       'detailLevels',
+      'lightCookies',
       'gpuParticles',
       'grassBlades',
       'staticSunShadow',
@@ -206,6 +219,7 @@ test('screen preserves supplied pass order for every engine shading mode', () =>
       'capsuleShadows',
       'materialPasses',
       'fogVolumes',
+      'motionBlur',
       'reflections',
       'lightmapFilter',
       'specularAntiAliasing',

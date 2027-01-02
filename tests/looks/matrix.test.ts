@@ -16,6 +16,7 @@ const switches = {
   globalLight: ['baked', 'probes', 'screen'],
   gpuCulling: [false, true],
   detailLevels: [false, true],
+  lightCookies: [false, true],
   gpuParticles: [0, 4096],
   grassBlades: [0, 2000],
   lightmapFilter: ['bilinear', 'bicubic'],
@@ -40,7 +41,7 @@ const switches = {
   paletteTable: [false, true],
   ditherFades: [false, true],
   post: ['screen', 'film'],
-  antiAliasing: ['off', 'fast', 'temporal'],
+  antiAliasing: ['off', 'fast', 'temporal', 'edges'],
   ambientOcclusion: ['off', 'half'],
   edges: [false, true],
   bloom: [0, 2],
@@ -154,7 +155,11 @@ for (const api of ['webgpu', 'webgl2'] as const)
               if (key === 'gpuCulling' || combined)
                 expect(graph.names.includes('visibility')).toBe(requested.gpuCulling && api === 'webgpu')
               if (key === 'fogVolumes') expect(graph.names.includes('fog-volumes')).toBe(value !== 0)
-              if (key === 'reflections') expect(graph.names.includes('screen-reflections')).toBe(value === 'screen')
+              if (key === 'reflections') {
+                expect(passes.reflections).toBe(requested.reflections)
+                expect(graph.names.includes('screen-reflections')).toBe(value === 'screen')
+                if (value === 'planar') expect(graph.names).not.toContain('reflection-blend')
+              }
               const written = new Set<string>()
               for (const name of graph.names) {
                 const node = nodes.find((entry) => entry.name === name)!

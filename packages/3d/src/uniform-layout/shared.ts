@@ -12,11 +12,19 @@ export const figureRows = {
   tint: uniformRow(8),
   light: uniformRow(9),
   lighting: uniformRow(10),
+  probeLobes: uniformRow(11),
   splat: uniformRow(17),
   model: uniformRow(20),
   previousClip: uniformRow(24),
   previousModel: uniformRow(28),
 } as const
+// Meshes use the spare w channels of three normals and six probe lobes for the previous basis.
+// The splat row is free on meshes and holds the previous translation.
+export const priorBasis = [
+  figureRows.normals.index,
+  figureRows.probeLobes.index,
+  figureRows.probeLobes.index + 3,
+] as const
 export const figureOffset = {
   normals: figureRows.normals.x,
   sunWeight: figureRows.surface.x,

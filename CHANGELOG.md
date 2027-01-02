@@ -6,9 +6,42 @@
 
 - Set `motionBlur` to `photo` on High or Ultra for photo mode and cutscene shots, or to `always` on Ultra for gameplay too. A longer camera shutter increases blur. All presets default to `off`, and less motion disables the pass.
 
-<!-- Public API: 5bfeda02216241390eb75013b4f6dad7cfa5af0eedf4bec7d18a7c2ca7dfef30 -->
+<!-- Public API: 628cc235a21d75c8ccccd9c8deff94ee4e3ee257be32b44e24e2faa6ad2dc996 -->
 
-### Sun shadows
+### Baked reflection probes
+
+- Place a `reflectionProbe3D` in a room and rebuild its environment to capture local reflections. Choose `probes` from Medium quality or `screen` from High to keep local reflections on ray misses.
+- Without float render targets, screen reflections now fall back to probes. Scenes without probes keep their original light files.
+
+<!-- Public API: c8bb9b73235a1fb3dcf7e54a2eefc2ecb23a8589585a43e1a09105411acc83aa -->
+
+### Flat mirrors and still water
+
+- Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.
+
+<!-- Public API: 94e48d554bd2ecc0e145da99173d7a1d306b45f129c6628badbe44df07ae225d -->
+
+### Spot lights
+
+- Physical lighting now uses the inner and outer cone angles. At Medium and above, set `lightCookies` to project a grayscale `cookie` or apply an angular `profile` in any lit look. All presets leave pictures off. The trace names spots that exceed the sixteen-picture limit.
+
+<!-- Public API: 1c30b3d8eaaa61548ac4a0cf06f96c62a74333180232dc037a9356ef99d70185 -->
+
+### Surface detail on 3D materials
+
+- Give a `material3D` a height map and `parallax` to shift the texture with the view. Add fine grain with `maps.detail` and set its width in metres with `detailSize`.
+- Choose `projection: "triplanar"` for steep or curved surfaces and `tiling: "broken"` for large areas. Physical, retro and painted lighting keep the original UVs and plain tiling by default.
+
+<!-- Public API: ae3f34caa66d859ad31af92264a3bc7ad5fd13a64a53d3b42112871500a9cbb8 -->
+
+### Lens filters and edge smoothing
+
+- Register `chromaticAberrationFilter()` or `lensFlareFilter()` and raise strength above zero to enable the effect. Less motion disables chromatic aberration.
+- Choose off, light or strong debanding in a 3D grade. Existing boolean settings keep their appearance. Edge anti-aliasing works with both screen and film presentation. All preset defaults stay the same.
+
+<!-- Public API: 6566159dd5604ee6d3303667da787ebd35bf12e6cbafc6813811e9cf7260f259 -->
+
+### Static, soft and capsule sun shadows
 
 - Enable `staticSunShadow` to reuse static depth and inspect `staticCasters` on each cascade. Set `softShadows` from High to soften distant shadows or `capsuleShadows` from Medium to ground posed figures. All three are off in every preset.
 

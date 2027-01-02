@@ -37,7 +37,15 @@
   let floatOrigin: [number, number]
   let floatAt: [number, number] | null = $state(null)
   const placement = $derived(
-    editing ? null : { clearPlace, store: host.signBox, controls: $touchDrawn, floating: !!floatAt },
+    editing
+      ? null
+      : {
+          clearPlace,
+          store: host.signBox,
+          controls: $touchDrawn,
+          floating: !!floatAt,
+          placedButtons: host.actionRow.placedButtons,
+        },
   )
 
   // The editor works on a draft: opened, it copies what is kept; left without Save, it keeps nothing.

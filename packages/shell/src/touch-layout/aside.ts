@@ -15,6 +15,7 @@ export function rise(group: Bounds[], card: Pick<DOMRect, 'left' | 'right' | 'to
 export type ClearPlace = (home: Rect, bounds: Rect, obstacles: Rect[], shrink?: boolean) => Rect
 type Placement = {
   clearPlace: ClearPlace
+  placedButtons(boxes: Map<Placed, Rect>): void
   store: ReadableAtom<HTMLElement | null>
   controls: readonly Placed[]
   floating: boolean
@@ -71,7 +72,9 @@ export function aside(box: HTMLElement, placement: Placement | null) {
     const adaptive = cluster?.querySelector('[data-part=interact], [data-part=quick]')
     const lift = card && narrow && !adaptive ? Math.max(0, card.offsetHeight - 44) : 0
     if (!cluster) resetButtons()
-    const arc = cluster ? arrange(cluster, area, stick) : homes('button')
+    const buttons = new Map<Placed, Rect>()
+    const arc = cluster ? arrange(cluster, area, stick, buttons) : homes('button')
+    current.placedButtons(buttons)
     if (lane) {
       lastLane = lane
       const top = Math.min(area.height, ...[...stick, ...arc].map((pad) => pad.top))
@@ -87,7 +90,7 @@ export function aside(box: HTMLElement, placement: Placement | null) {
     if (box.hasAttribute('data-standard'))
       move(pads(':scope > .pad.button'), !narrow && sign && !adaptive ? rise(arc, sign) : lift)
   }
-  function arrange(cluster: HTMLElement, area: DOMRect, stick: Rect[]) {
+  function arrange(cluster: HTMLElement, area: DOMRect, stick: Rect[], placedButtons: Map<Placed, Rect>) {
     const bounds = { left: 8, top: 8, right: area.width - 8, bottom: area.height - 8 }
     const standard = box.hasAttribute('data-standard')
     const rtl = standard && getComputedStyle(box).direction === 'rtl'
@@ -122,6 +125,7 @@ export function aside(box: HTMLElement, placement: Placement | null) {
       const placed = current.clearPlace(rtl ? mirror(home) : home, bounds, obstacles)
       obstacles.push(placed)
       arc.push(placed)
+      placedButtons.set(control, placed)
       pad.style.marginLeft = (placed.left + placed.right - home.left - home.right) / 2 + 'px'
       pad.style.marginTop = (placed.top + placed.bottom - home.top - home.bottom) / 2 + 'px'
       pad.style.setProperty('--button-size', placed.right - placed.left + 'px')

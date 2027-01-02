@@ -55,7 +55,10 @@ async function start() {
 
   const contactPools = feet.map((point) => contactPool(point))
   const built = async (name: string) => new Uint8Array(await (await read('built/courtyard/' + name)).arrayBuffer())
-  const lightField = studio.readLightField(await built('light.bin'))
+  const probes = reflections === 'probes'
+  const lightField = studio.readLightField(
+    probes ? new Uint8Array(await (await read('probe-room/light.bin')).arrayBuffer()) : await built('light.bin'),
+  )
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   type Fixture = [Parameters<typeof vintageBox>[0], number, number, number, number, number, number]
   const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
@@ -164,6 +167,7 @@ async function start() {
           level.specularAntiAliasing = true
           level.specularOcclusion = specular === 'bent'
         }
+        if (probes && tier !== 'low') level.reflections = 'probes'
         if (recipe) level.materialPasses = requested === 'off' ? 0 : 1
         if (tier === 'high' || tier === 'ultra') {
           if (reflections === 'screen' || reflections === 'planar') level.reflections = reflections

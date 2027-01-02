@@ -6770,6 +6770,74 @@ exports[`prefab3D editor schema 1`] = `
                 ],
                 "type": "object",
               },
+              "reflectionProbe3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "faces": {
+                    "default": 64,
+                    "enum": [
+                      32,
+                      64,
+                      128,
+                    ],
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Face size",
+                      "unit": "pixel",
+                    },
+                  },
+                  "parallax": {
+                    "default": "box",
+                    "enum": [
+                      "box",
+                      "none",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Parallax",
+                    },
+                  },
+                  "priority": {
+                    "default": 0,
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-automata": {
+                      "label": "Priority",
+                      "unitless": "Higher blends last",
+                    },
+                  },
+                  "size3D": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                      },
+                      "y": {
+                        "type": "number",
+                      },
+                      "z": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                    ],
+                    "type": "object",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "Box",
+                      "unit": "metre",
+                    },
+                  },
+                },
+                "required": [
+                  "size3D",
+                ],
+                "type": "object",
+              },
               "region3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -11273,6 +11341,63 @@ exports[`prefab3D editor schema 1`] = `
                           "type": "number",
                           "x-automata": {
                             "label": "Radius",
+                            "unit": "metre",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "reflectionProbe3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "faces": {
+                          "enum": [
+                            32,
+                            64,
+                            128,
+                          ],
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Face size",
+                            "unit": "pixel",
+                          },
+                        },
+                        "parallax": {
+                          "enum": [
+                            "box",
+                            "none",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Parallax",
+                          },
+                        },
+                        "priority": {
+                          "maximum": 255,
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Priority",
+                            "unitless": "Higher blends last",
+                          },
+                        },
+                        "size3D": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                            },
+                            "y": {
+                              "type": "number",
+                            },
+                            "z": {
+                              "type": "number",
+                            },
+                          },
+                          "type": "object",
+                          "x-automata": {
+                            "control": "vector3D",
+                            "label": "Box",
                             "unit": "metre",
                           },
                         },

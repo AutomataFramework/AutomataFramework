@@ -17,14 +17,12 @@ test('only plain and engine select trace rules', () => {
   }
 })
 
-test('only probes report a pending reflection pass under engine lighting', () => {
+test('only plain ignores reflections and both probe and planar passes are available', () => {
   for (const reflections of ['probes', 'planar'] as const) {
     for (const lighting of ['plain', 'retro', 'painted', 'physical', 'custom']) {
       const notes = passNotes3D({ ...modern, lighting }, { ...modern.passes.high, reflections })
       expect(notes.unread.includes('reflections')).toBe(lighting === 'plain')
-      expect(notes.omitted.reflections?.node).toBe(
-        lighting === 'plain' || reflections === 'planar' ? undefined : 'probes-reflections',
-      )
+      expect(notes.omitted.reflections).toBeUndefined()
     }
   }
 })

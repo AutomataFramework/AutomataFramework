@@ -2,11 +2,6 @@ import type { LaterPasses } from '../../appearance/later/passes.ts'
 
 export const allLights = { plain: 'read', engine: 'read' } as const
 export const engineOnly = { plain: 'unread', engine: 'read' } as const
-/** Only the probe pass still falls back to environment light. */
-export const probeFallback = {
-  node: 'probes-reflections',
-  reason: 'Using environment light until the selected reflection pass is available.',
-}
 const passNotes = {
   gpuCulling: engineOnly,
   detailLevels: engineOnly,

@@ -31,9 +31,10 @@ function forward(name: Kind) {
   features.push('REFLECTIVE', 'SCREEN_ALBEDO', ...geometryInputs.map(({ feature }) => feature))
   const inputs: ShaderSource['inputs'][number][] = [...geometryInputs]
   if (name === 'scene') {
+    features.push('LOCAL_PROBES')
+    inputs.push({ name: 'reflectionCubes', type: 'texture', feature: 'LOCAL_PROBES' })
     features.push('GLOBAL_PROBES', 'QUADRATIC_PROBES', 'PARALLAX', 'DETAIL_MAP', 'TRIPLANAR', 'BROKEN_TILING')
     inputs.push(
-      { name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' },
       { name: 'heightMap', type: 'texture', feature: 'PARALLAX' },
       { name: 'relief', type: 'vec2', feature: 'PARALLAX' },
       { name: 'detailMap', type: 'texture', feature: 'DETAIL_MAP' },

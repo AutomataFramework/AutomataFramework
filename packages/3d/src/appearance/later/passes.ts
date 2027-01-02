@@ -180,7 +180,8 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
   const lowered = []
   for (const pass of Object.keys(supported) as (keyof LaterPasses)[]) {
     const from = requested[pass],
-      to = pass === 'clouds' ? 'layer' : pass === 'globalLight' ? 'probes' : laterDefaults[pass]
+      to =
+        pass === 'clouds' ? 'layer' : pass === 'globalLight' || pass === 'reflections' ? 'probes' : laterDefaults[pass]
     if (pass === 'reflections' && from !== 'screen') continue
     if (from === laterDefaults[pass] || from === to || supported[pass](gpu)) continue
     if (pass === 'volumetricFog') {
@@ -193,7 +194,9 @@ export function fitLater<Settings extends LaterPasses>(gpu: RenderType<'gpu'>, r
       pass === 'gpuCulling'
         ? gpu.name +
           ' lacks compute or indirect instance draws. Using CPU frustum and sector culling with direct draws.'
-        : gpu.name + ' cannot draw ' + pass + '.'
+        : pass === 'reflections'
+          ? gpu.name + ' needs float targets for screen reflections. Using baked probes.'
+          : gpu.name + ' cannot draw ' + pass + '.'
     lowered.push({ pass, from, to, reason })
   }
   return { passes, lowered }

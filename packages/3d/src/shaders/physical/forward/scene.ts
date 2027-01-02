@@ -155,7 +155,8 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       const environment =
         data.probe?.(ray, glassRoughness ?? float(0)) ??
         radiance(data.sky, ray, glassRoughness ? glassRoughness.mul(lights.skyMaxLevel) : float(0))
-      const reflection = surface.specularVisibility ? environment.mul(surface.specularVisibility) : environment
+      const skyLight = data.local?.(point, ray, glassRoughness ?? float(0), environment) ?? environment
+      const reflection = surface.specularVisibility ? skyLight.mul(surface.specularVisibility) : skyLight
       const glint = localLights(data, {
         ...surface,
         base: vec3(0),
@@ -182,6 +183,7 @@ export const buildPhysicalScene: Pick<ShaderSource, 'features' | 'inputs' | 'bui
   features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT', 'CLOUD_SHADOW'],
   inputs: [
     ...forwardInputs,
+    { name: 'indirect', type: 'texture', feature: 'GLOBAL_PROBES' },
     ...pictures('details', 'picture', 'atlas', 'bumps', 'roughnessMap'),
     { name: 'previousAO', type: 'texture', feature: 'OCCLUSION' },
   ],

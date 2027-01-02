@@ -532,6 +532,13 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
           })
       }
     }
+    for (const base of Object.values(modules)) {
+      if (base.source !== family.scene) continue
+      const modes = base.mode === 'RETRO' ? [[], ['PAINTED']] : [[], ['HDR']]
+      for (const mode of modes)
+        for (const flags of [[], ['ORTHOGRAPHIC'], ['IBL', 'PROBE', 'REFLECTIVE']])
+          builds.push({ ...base, sample: [...mode, 'LOCAL_PROBES', ...flags] })
+    }
     programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
     for (const { source, targets, geometry, state, variants, sample, mode, flags } of builds)

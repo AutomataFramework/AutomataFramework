@@ -3,7 +3,7 @@ import { shadowSource } from '../../shadows/soft/filter.ts'
 import { probeVolume } from '../../global-light/probes/volume.ts'
 import { vertexLightRequested } from '../../draw/vertex-light.ts'
 import * as forward from '../../shaders/forward/physical.ts'
-import { environmentLight } from '../../environment/filter.ts'
+import { bindReflections, environmentLight } from '../../environment/filter.ts'
 import { environmentSky } from '../../clouds/environment.ts'
 import { orderedCards } from '../../render-graph/order/pass.ts'
 import { lateState } from '../../render-graph/late.ts'
@@ -110,10 +110,7 @@ export function physicalStages(
     const { inputs, features } = surface
     if (features) spots.bind(surface.source.features, features, inputs)
     if (command.shader === forward.scene) volume?.bind(features!, inputs)
-    if (imageLight && surface.source.features.includes('IBL')) {
-      features?.push(...imageLight.features)
-      Object.assign(inputs, imageLight.inputs)
-    }
+    bindReflections(surface, imageLight, passes.reflections, settings.lightField, cache.records)
     if (geometryGrid) features?.push(...geometryGrid.flags(surface.source.features))
     if (command.shader === forward.scene && bicubicLightmap(command.atlas, passes)) features?.push('BICUBIC_LIGHTMAP')
     if (command.shader === forward.scene && geometryGrid?.ditherFades) features?.push('DITHER_FADES')

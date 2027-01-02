@@ -607,6 +607,7 @@
     "readSkin",
     "readSkinnedCloud",
     "readSplats",
+    "reflectionProbe",
     "regionDepth",
     "registerFigure",
     "releaseCamera3D",

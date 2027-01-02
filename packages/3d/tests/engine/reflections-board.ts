@@ -8,7 +8,7 @@ import { courtyard, picture, width, height } from './courtyard.ts'
 import { room } from './painted-board.ts'
 import { hdr } from './panoramas.ts'
 
-function floor() {
+export function floor() {
   const scene = room('calibration', false)
   const {
     meshes,

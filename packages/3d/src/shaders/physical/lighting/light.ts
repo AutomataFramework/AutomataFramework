@@ -1,4 +1,5 @@
 import { sunVisibility } from '../../shared/shadows/visibility.ts'
+import { localReflection } from '../../shared/probes/sample.ts'
 import { environmentSampler } from '../../shared/probe.ts'
 import { radiance } from '../../shared/radiance.ts'
 import { cloudLight } from '../../shared/cloud.ts'
@@ -53,6 +54,7 @@ export function physicalLighting(context: ShaderContext) {
     radial: radialLighting(context),
     film: frame(input),
     draw: rows(input, 'draw'),
+    local: localReflection(context),
     probe: environmentSampler(input, choice.features),
     sky: imageAt(input, 'sky'),
     direct: choice.features.includes('CONTACT') ? vec3(0).toVar() : undefined,
@@ -126,7 +128,8 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
   const { reflected } = scattering(draw, s, nv)
   const ray = reflect(view.negate(), s.reflectionNormal ?? normal)
   const reflectedSky = data.probe?.(ray, rough) ?? radiance(sky, ray, rough.mul(lights.skyMaxLevel))
-  const reflection = reflectedSky.mul(priorVisibility(data, s, nv))
+  const incomingSky = data.local?.(point, ray, rough, reflectedSky) ?? reflectedSky
+  const reflection = incomingSky.mul(priorVisibility(data, s, nv))
   const incoming = s.specularVisibility ? reflection.mul(s.specularVisibility) : reflection
   const specular = incoming.mul(reflected).toVar()
   const result = vec3(0).toVar()

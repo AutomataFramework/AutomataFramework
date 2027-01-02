@@ -6,7 +6,7 @@ import { probeVolume } from '../../global-light/probes/volume.ts'
 import { ownerDraw } from '../../render-graph/order/owners.ts'
 import { addSpecularFeatures } from '../../shaders/forward/family.ts'
 import { scene as sceneShader, mesh as meshShader, splat, rain, decal, sprite } from '../../shaders/forward/retro.ts'
-import { environmentLight } from '../../environment/filter.ts'
+import { bindReflections, environmentLight } from '../../environment/filter.ts'
 import { screenPost } from '../../render-graph/passes/post.ts'
 import type { View } from '../../render-graph/stages/lighting/lighting.ts'
 import { retroAtmosphere } from '../../render-graph/stages/atmosphere/atmosphere.ts'
@@ -192,10 +192,7 @@ export function retroStages(
         const accepts = (flag: string) => source.features.includes(flag) && !features.includes(flag)
         if (camera.projection.type === 'orthographic' && accepts('ORTHOGRAPHIC')) features.push('ORTHOGRAPHIC')
         if (clouds && !features.includes('UNLIT') && accepts('CLOUD_SHADOW')) features.push('CLOUD_SHADOW')
-        if (probe && source.features.includes('IBL')) {
-          features.push(...probe.features)
-          Object.assign(inputs, probe.inputs)
-        }
+        bindReflections(surface, probe, passes?.reflections, settings.lightField, cache.records)
         addSpecularFeatures(features, source, passes)
         if (source === sceneShader) volume?.bind(features, inputs)
         const painted = paint(source.features, features, !!inputs.painted)
@@ -213,6 +210,7 @@ export function retroStages(
           draw,
           lights,
           environment: grid,
+          indirect: inputs.indirect ?? inputs.bakedAtlas ?? grid,
           ...shadows.bindings(),
           ...(sky && { sky: sky.sky }),
         }

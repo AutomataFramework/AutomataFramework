@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Baked reflection probes
+
+- Place a `reflectionProbe3D` in a room and rebuild its environment to capture local reflections. Choose `probes` from Medium quality or `screen` from High to keep local reflections on ray misses.
+- Without float render targets, screen reflections now fall back to probes. Scenes without probes keep their original light files.
+
+<!-- Public API: c8bb9b73235a1fb3dcf7e54a2eefc2ecb23a8589585a43e1a09105411acc83aa -->
+
 ### Flat mirrors and still water
 
 - Add `mirror3D` to a scene object and choose `reflections: "planar"` with a positive `views` budget. High reflects the largest visible rectangle. Ultra reflects up to two. Rotate a mirror flat and add a water material for a still pool.

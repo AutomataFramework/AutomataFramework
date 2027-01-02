@@ -15,3 +15,18 @@ The tool module generates eight RGB swatches and a four-tile checker atlas. Regi
 The character uses six boxes and five joints. Give the rig to the simulation before spawning the actor. Register the mesh with the renderer and release it after its last draw. A hit deforms the surface after skinning and paints the affected patch. Save the hit and detached region in simulation state. Read the sparks flag during presentation so it cannot alter a replay.
 
 The web export rule strips this example and its generated files. Remove the rule to ship it in a game.
+
+## Run the outside checklist
+
+After the framework build, run `node scripts/bridge-pack.ts <empty-folder>` from the framework root.
+Choose an output folder outside the working tree.
+Copy this package to a child folder beside the resulting archives and manifest. With the other
+dependencies cached and the Chromium and WebKit browsers installed, run
+`node scripts/bridge-checklist.ts <child-folder>` or `bun scripts/bridge-checklist.ts <child-folder>`
+from the framework root. The checklist verifies the digests and installs a disposable copy offline.
+
+For a different extension, keep the same entry files and the result formats of `run.ts` and the page’s
+`check` function. Use the extension ID for the look and the prefix of the generated colours and atlas
+files. The first offered node draws the edge. The web target must strip the extension. Run only trusted
+packages. The report contains the commit, date and counts for B1–B6, B7–B8 and B9–B16 in that order.
+A nonzero exit means at least one claim failed or could not run.

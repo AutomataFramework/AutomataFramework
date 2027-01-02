@@ -4,15 +4,47 @@ This file on Framework’s main branch sets the order and status across reposito
 
 Spec A is complete (92/92 units) at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`. Automated verification for Gate A passed. On 2026-12-27 the owner dropped the Gate A sign-off pause. The current unattended run stops after `M4B.8c` for the owner’s review.
 
-**Current work.** Follow [M4 rendering](superpowers/roadmap-details.md#m4-rendering-after-gate-a) and the [radial light units](superpowers/roadmap-details.md#2d-radial-lights-and-grounded-sprite-shadows) together. The approved order is `RL-0`, `RL-1`, `RL-2a`, `RL-2b`, `RL-3`, `RL-4`, `RL-5`, `RL-6`, `RL-7`, `RL-8`, then **Gate RL**.
+**Current stop.** The public work for M4B phases 0–8 is complete. The [outside bridge audit](superpowers/audits/m4b-8-bridge.md) awaits the private run and owner sign-off. Keep its findings to aggregate counts and public unit identifiers. Return any required fork or public package edit as a new public unit with a regression test, then repeat the run.
+
+## Low-rework six-phase roadmap
+
+The owner approved this order on 2027-01-02. It supersedes the earlier sequencing below, including the editor start date in the [Rust simulation and builder design](superpowers/specs/2027-01-02-rust-simulation-and-builder-design.md).
+
+### Phase A. Finish M4B and the outside bridge
+
+`M4B.6e` closed per-view upscaling and the Phase 7 gate (#897). `M4B.8a` opened the extension seams (#901), `M4B.8b` exercised them from an outside package (#902), and the generic look seams cover figure shaders, pixel grid transitions and outlines (#903). `M4B.8c` closes the public work with the tarballs, B1–B16 checklist and empty audit. The private run remains due. Finish the ordered dither filter and the end-of-A hygiene work, including the split of `modern/src` and `shared/src`, before B1.
+
+### Phase B. Consolidate passes, then build streaming internals
+
+**B1** consolidates GPU passes and unlocks WebGL2 `medium-hdr`. **B2** measures that result and builds the stores, pack format 1, memory ledger, decode pool, upload queue and `sectorDepths` in the [content streaming and loading design](superpowers/specs/2027-01-02-content-streaming-and-loading-design.md). Show mockups on real devices for owner approval of the loading screens (`O9`) and cutscene skip prompt and hold ring (`20-q`). Wire the approved screens in D.
+
+### Phase C. High-end visuals and high-fidelity figures
+
+Build CC0 KTX2 PBR materials with detail normals and trim sheets. Use B1’s mip pyramid for roughness-cone SSR and frosted glass. Add Beer-Lambert water, soft lit particles with curl motion, backlit foliage and impostors, shadowed froxel shafts, bounded relighting of dirty probes, PCSS and cascade blending. Figures gain physical skin scattering (SSS), eyes, hair cards, FACS morphs and wrinkle normals.
+
+### Phase D. Big structural refactor
+
+Adopt one plain-English API for games and tests (`Game`, `createGame`, `startGame`, `openTestGame`), kits (`Kit`, `defineKit`, `StandardKits3D`, `StandardKits2D`), lifecycle (`onStart`, `onStep`, `onFrame`, `onAfterFrame`) and modes (`modes`, `onEnter`, `onExit`, `whenMode`, `clearOnExit`). Use `trait`, `flag`, `parts` and `.each` for entities, `store`, `signal` and `trait` for state, and `stage`, `definePrefab` and `defineScene` for presentation and authoring.
+
+Ship six runtime packages. Keep `core` free of `three`. Use `core-rust` for simulation, `render` for 2D, 2.5D and 3D, `extensions` and `extensions-rust` for optional features including a lazily loaded destruction carve module, and `shell` for the game shell. One crate-first Rust workspace supersedes `packages/rust-baker`. Connect B2 streaming, loading and cutscene UI once to the new API. Refresh `create-automata`, all 22 skills and the API documentation together.
+
+### Phase E. Optimize on real hardware
+
+Tune Rust/WASM SIMD128 and compressed `.wasm` size. Apply the 1.5× speedup bar and the physics embedding gate. Require `waiting === 0` after warm-up and target 60 fps on the Samsung S25, sixth-generation iPad Mini, iPhone SE, iPhone Pro Max and Apple M1.
+
+### Phase F. Release and build the visual editor in parallel
+
+**F1** prepares `M5.0`. Art-direct the public examples in six languages, including `examples/streaming`. Close `RL-8` and Gate RL, lock the final golden pictures and ship the four-route site v2. The fresh-agent check and first npm publication require owner approval.
+
+**F2** builds the full visual editor one F1 example at a time. Replay each example from code, JSON and the editor and require identical results before moving to the next example.
+
+## Rendering record
 
 The [M4A.0 rendering spec](superpowers/specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#102-the-units-in-order) covers **21 units** (`M4A.0a`–`M4A.0s`, with `f` and `q` split in two). Only `M4A.0p` refreshes the bake encoding. [Decisions D1–D12](superpowers/specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#112-locked-decisions) are locked. Under D12 Option 2, each rendering unit needs independent visual review before merge. Captures stay provisional until the owner reviews them together after `M4B`.
 
 The [M4A.1 and M4A.4 spec](superpowers/specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#102-the-units-in-order) covers **34 units**. The 30 units of `M4A.1` cover characters, clips from datasets, cloth and public figure seams. The four units of `M4A.4` cover the photo camera and headless compass. [Decisions D1–D16](superpowers/specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#122-locked-decisions) are locked.
 
 After Gate M4A, the [M4B spec](superpowers/specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#142-the-units-in-order) covers **54 units** across Tier 3, Vintage, Modern phases 2–8 and the outside bridge. [Decisions D1–D20](superpowers/specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#152-locked-decisions) are locked.
-
-**Before `M5.0` (first npm publish).** On 2026-12-27 the owner placed the remaining Cutscenes & skip UI and polish after the `M4B.8c` review, followed by a final beautify pass. For `20-q`, get the owner’s approval of the mockup for the skip prompt and hold ring before building the UI.
 
 `A-27` ported camera direction (#400), camera settling (#403) and cutscene runners (#407). These have merged alongside the camera step checks (#369), skip guard (#374) and walker (#380).
 
@@ -52,7 +84,7 @@ A-26b added the camera adapter. The [follow rig](../packages/examples-3d/camera/
 
 `M0.4f` covered CI on `main` and publication of a fresh npm `preview` before `M1`.
 
-## Next milestones
+## Earlier milestone plan
 
 The [A-01 characterization lock](../tests/characterization/README.md) records the M1 baseline at `148aaf22`. A-01a (#498), the [A-01b renderer report](superpowers/audits/a-01b/README.md) (#502) and A-01c (#499) have merged. The [M4 rendering rows](superpowers/roadmap-details.md#m4-rendering-after-gate-a) follow Gate A.
 

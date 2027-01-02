@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isCancel, select, text } from '@clack/prompts'
 import pc from 'picocolors'
 import { create } from './index.ts'
+import { workspace } from './lib/tarballs.ts'
 import { roles, type Seats, teamFile, writeTeam } from './lib/team.ts'
 
 /** One answer to a question with set answers. A disabled one is shown but cannot be picked. */
@@ -51,6 +52,15 @@ async function askTeam(io: Io): Promise<Seats | undefined> {
 
 /** `npm create automata my-game`: makes the game, asking for its name and its kind when there is a person to ask. */
 export async function main(args: string[], io: Io): Promise<number> {
+  const option = args.indexOf('--tarballs')
+  const directory = option < 0 ? undefined : args[option + 1]
+  if (option >= 0) {
+    if (!directory || directory.startsWith('-')) {
+      io.say('Give --tarballs the folder made by bridge-pack.')
+      return 1
+    }
+    args = args.toSpliced(option, 2)
+  }
   const unknown = args.find((argument) => argument.startsWith('-') && !flags.has(argument))
   if (unknown) {
     io.say(`I do not know ${unknown}. Try: npm create automata my-game`)
@@ -78,8 +88,12 @@ export async function main(args: string[], io: Io): Promise<number> {
   const seats = file && !existsSync(file) ? await askTeam(io) : undefined
   try {
     const { version } = JSON.parse(readFileSync(here('../package.json'), 'utf8')) as { version: string }
-    create(resolve(io.cwd, name), here(template), version)
-    io.say(`Made ${name}, a ${kind.toUpperCase()} game. To play it:\n  cd ${name}\n  npm install\n  npm run dev`)
+    const folder = resolve(io.cwd, name)
+    const settings = directory && workspace(folder, resolve(io.cwd, directory), here(template))
+    create(folder, here(template), version)
+    if (settings) writeFileSync(join(folder, 'pnpm-workspace.yaml'), settings)
+    const commands = settings ? 'pnpm install --offline\n  pnpm dev' : 'npm install\n  npm run dev'
+    io.say(`Made ${name}, a ${kind.toUpperCase()} game. To play it:\n  cd ${name}\n  ${commands}`)
   } catch (error) {
     io.say((error as Error).message)
     return 1

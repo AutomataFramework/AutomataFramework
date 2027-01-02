@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "eyes",
+  "uid": "uid://2e0a5ohs94aua",
+  "kind": "material3D",
+  "colour": "#e1ebef",
+  "roughness": 0.14,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 1,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "transmission": 0.42,
+  "maps": {}
+}

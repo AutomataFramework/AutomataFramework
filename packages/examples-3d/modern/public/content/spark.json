@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "spark",
+  "uid": "uid://a67ql6thm3djb",
+  "kind": "emitter",
+  "gpu": {
+    "count": 48,
+    "trail": {
+      "points": 6,
+      "width": 0.014
+    },
+    "collide": "depth",
+    "bounce": 0.48
+  },
+  "seed": 8,
+  "count": 14,
+  "life": 1.45,
+  "size": 0.045,
+  "speed": {
+    "least": 1.2,
+    "most": 3
+  },
+  "spread": 75,
+  "direction": [
+    0,
+    1,
+    0
+  ],
+  "gravity": -8,
+  "colours": [
+    "#ffb449",
+    "#fff6c3",
+    "#ff7722"
+  ],
+  "material": "eyes",
+  "fade": "shrink",
+  "lessMotion": "still"
+}

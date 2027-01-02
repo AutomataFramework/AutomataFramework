@@ -13,4 +13,10 @@ The [M4B.0a baseline](m4b-0-baseline.md) gives the matching viewport limits, tar
 
 Count the particle group and volume draws. Keep the CPU particle fallback in the comparison and report simulation work separately from node timings.
 
-At `M4B.7l`, add the phase 8 station to `/modern/` and repeat the four-tier walkthrough at all five viewports. Compare each existing view with its own baseline before evaluating the new station. Report any overrun. Physical reference phone and tablet measurements and the owner's approval remain owed at the stop.
+## M4B.7l gate status
+
+The Windows CPU checks are complete. The [provisional Chromium captures](m4b-7-frames/M4B.7l/) cover WebGPU and WebGL2. The mesh and Gaussian splat halves compare each preset with its lobe disabled. Vintage and plain report the omitted lobe and match the disabled result. The [tracing evaluation](m4b-7-tracing.md) adds no runtime pass or budget allowance.
+
+At [/modern/?station=world](/modern/?station=world), select High or Ultra for the skin and eye lobes. Use Splat to switch surfaces. The watchman steers through the light cone as sparks fall in front of the closed gate. Listen for the impact behind it. Walk breaks the gate, exposes the halo, releases the strap and starts the ragdoll. Compare the next impact with the first. Reload to reset the scene.
+
+The Apple M1 four-tier × five-viewport walkthrough remains due at the Mac M1 Phase 8 Gate. Compare each existing view with its own baseline before evaluating the new station. Report any overrun. Physical reference phone and tablet measurements and the owner's approval remain owed at the stop.

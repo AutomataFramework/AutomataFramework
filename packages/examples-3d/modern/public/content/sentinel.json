@@ -1,0 +1,35 @@
+{
+  "format": 2,
+  "id": "sentinel",
+  "uid": "uid://8hfqdoc9rjfsn",
+  "kind": "figure3D",
+  "model": "watchman-body",
+  "surface": "mesh",
+  "regions": [
+    {
+      "id": "strap",
+      "index": 21,
+      "sockets": [
+        "buckle"
+      ],
+      "radius": 0.15
+    }
+  ],
+  "sockets": [
+    {
+      "id": "buckle",
+      "joint": "spineUpper",
+      "position3D": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation3D": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      }
+    }
+  ]
+}

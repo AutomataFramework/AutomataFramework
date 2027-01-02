@@ -91,9 +91,11 @@ async function start() {
   const materials: Record<string, Partial<looks.PhysicalMaterial>> = await (
     await readAsset('content/materials.json')
   ).json()
-  const { owners } = await (await readAsset('built/hall/world.json')).json()
+  const hall = await (await readAsset('built/hall/world.json')).json()
+  const { owners } = hall
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
   const preview = new URLSearchParams(globalThis.location?.search)
+  const station = preview.get('station') === 'world' ? await (await import('./world.ts')).worldStation(hall) : undefined
   const direct = preview.get('station') === 'one-engine'
   const engine = engineControls(preview)
   let comparing = direct
@@ -134,6 +136,10 @@ async function start() {
     }
     if (controls.active() === 'modern' && (solar || preview.get('sky') === 'scattering'))
       for (const level of ['medium', 'high', 'ultra'] as const) passes[level].sky = 'scattering'
+    if (station) {
+      for (const level of ['medium', 'high', 'ultra'] as const) passes[level].gpuParticles = 128
+      passes.high.materialLobes = passes.ultra.materialLobes = true
+    }
     const fog = controls.active() === 'modern' && previewFog
     if (fog)
       for (const level of ['medium', 'high', 'ultra'] as const) {
@@ -147,14 +153,21 @@ async function start() {
     stage.setLook({ passes, ...(fog && { atmosphere: atmosphere('fog') }) })
   }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
-  const initial = () => ({ ...view, station: direct ? 'oneEngine' : 'Bay', walking: false, speed: { x: 0, y: 0 } })
+  const initial = () => ({
+    ...view,
+    ...(station && { world: station.initial() }),
+    station: station ? 'world' : direct ? 'oneEngine' : 'Bay',
+    walking: false,
+    speed: { x: 0, y: 0 },
+  })
   const game = core.defineGame<[], ReturnType<typeof initial>>({
     traits: [],
     kinds: [],
     versions: [],
     start(_, simulation) {
       const world = simulation.entities
-      scene.spawnFigure(world, 'watchman-figure', { position3D: stagePlace3D(simulation, 'watchman') })
+      if (station) station.start(simulation)
+      else scene.spawnFigure(world, 'watchman-figure', { position3D: stagePlace3D(simulation, 'watchman') })
       scene.stepFigures(world)
       comparing = direct
       return initial()
@@ -176,7 +189,7 @@ async function start() {
           if (core.wasPressed(simulation, 'tier')) stage.quality((path.quality = next))
           lamp.power = { ...lamp.power, retro: studio.atmospherePresets[mood]!.gains.interior }
           const outside = player.sun
-          if (core.wasPressed(simulation, 'walk')) {
+          if (!station && core.wasPressed(simulation, 'walk')) {
             player.box = player.station === 'Pool'
             player.sun = player.progress === 1
             player.walking = !player.walking && player.station === 'Bay'
@@ -204,6 +217,7 @@ async function start() {
           }
           if (switched && comparing) engine.apply(stage)
           if (!comparing && core.wasPressed(simulation, 'splat')) player.splat = !player.splat
+          if (station && player.world) return station.tick(simulation, player.world)
           if (core.wasPressed(simulation, 'recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
           const turns = scene.lookTurns(
             player.speed,
@@ -231,6 +245,17 @@ async function start() {
       ],
       onPrepare: [
         (simulation, renderer) => {
+          const { world } = simulation.state.game
+          if (station && world) {
+            station.drawStation(
+              renderer,
+              simulation.query(scene.pose)[0]!,
+              world,
+              simulation.state.game.splat,
+              stage.canvas.width / stage.canvas.height,
+            )
+            return
+          }
           for (const pool of contactPools) studio.drawContactPool(renderer, pool)
           const {
             tick,
@@ -301,6 +326,7 @@ async function start() {
         looks: [vintage, gallery, studio.plainLook()],
         beforeDraw3D: () => monitor?.draw(),
       }),
+      ...(station?.modules ?? []),
       galleryTools(tools, async (surface) => {
         if (hasRenderer(surface)) monitor = await securityMonitor(surface.canvas)
         stage = surface

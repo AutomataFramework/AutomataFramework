@@ -7,13 +7,11 @@ import {
   cross,
   dot,
   float,
-  length,
   mix,
-  smoothstep,
   vec3,
 } from 'three/tsl'
 import { unitNormal } from '../../shared/light.ts'
-import { rows, type Row, type Rows, type Scalar, type Triple } from '../../shared/records.ts'
+import { rows, type Rows, type Scalar, type Triple } from '../../shared/records.ts'
 import { eyeDirection, type Surface } from '../brdf.ts'
 
 export function physicalLobes({ choice, input }: ShaderContext) {
@@ -22,12 +20,6 @@ export function physicalLobes({ choice, input }: ShaderContext) {
   const { x: coat, y: sheen, z: anisotropy, w: iridescence } = read(0)
   const { x: subsurface, y: transmission, z: rough, w: metal } = read(1)
   return { coat, sheen, anisotropy, iridescence, subsurface, transmission, rough, metal }
-}
-
-export function coneWeight(direction: Triple, cone: Row) {
-  const axis = length(cone.xyz)
-  const cosine = dot(direction, cone.xyz).negate().div(axis.max(0.00001))
-  return axis.greaterThan(0).select(smoothstep(cone.w, axis.sub(2).max(cone.w.add(0.00001)), cosine), 1)
 }
 
 export function lobeLight(

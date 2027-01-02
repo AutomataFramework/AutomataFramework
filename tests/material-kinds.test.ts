@@ -223,6 +223,16 @@ test('Vintage packs exact sun, cone and seeded flicker at rest and in motion', (
       new Float32Array([eye.x, eye.y, eye.z, 5, ...linearColour, 0.52 * gain, -axis, 0.7 * axis, 0.3 * axis, 0.62]),
     )
   }
+  const pictures = {
+    profile: [1, 0.75, 0],
+    cookie: [
+      [0, 1],
+      [1, 0],
+    ],
+  }
+  expect(lightSchema.parse({ ...spot, ...pictures })).toMatchObject(pictures)
+  for (const invalid of [{ profile: [] }, { profile: [1.1] }, { cookie: [[1], []] }, { cookie: [[0], [0, 1]] }])
+    expect(lightSchema.safeParse({ ...spot, ...invalid }).success).toBe(false)
   expect(lightSchema.safeParse({ ...spot, retro: { strength: 0.52, radius: 5 } }).success).toBe(false)
   expect(lightSchema.safeParse({ ...spot, cone: { inner: 1, outer: 1 } }).success).toBe(true)
   expect(lightSchema.safeParse({ ...spot, cone: { inner: 0.1, outer: 0.8 } }).success).toBe(false)
@@ -254,6 +264,8 @@ test('area and point lamps use range and flux', () => {
     ].map((colour) => ({ id: 'lamp', position3D: origin, power: { retro: 0.25, physical: 250 }, range: 4, colour })),
   )
   expect(lightSchema.safeParse({ ...area, size: undefined }).success).toBe(false)
+  expect(lightSchema.safeParse({ ...point, cookie: [[1]] }).success).toBe(false)
+  expect(lightSchema.safeParse({ ...area, profile: [1] }).success).toBe(false)
   expect(lightSchema.safeParse({ ...point, cone: { inner: 1, outer: 0.4 } }).success).toBe(false)
 })
 

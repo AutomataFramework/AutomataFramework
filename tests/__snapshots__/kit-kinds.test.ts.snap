@@ -5930,6 +5930,29 @@ exports[`prefab3D editor schema 1`] = `
                         ],
                         "type": "object",
                       },
+                      "cookie": {
+                        "items": {
+                          "items": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Strength",
+                              "unit": "share",
+                            },
+                          },
+                          "maxItems": 256,
+                          "minItems": 1,
+                          "type": "array",
+                        },
+                        "maxItems": 256,
+                        "minItems": 1,
+                        "type": "array",
+                        "x-automata": {
+                          "label": "Projected mask",
+                          "unit": "share",
+                        },
+                      },
                       "direction3D": {
                         "additionalProperties": false,
                         "properties": {
@@ -6061,6 +6084,24 @@ exports[`prefab3D editor schema 1`] = `
                           "control": "vector3D",
                           "label": "Position",
                           "unit": "metre",
+                        },
+                      },
+                      "profile": {
+                        "items": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Strength",
+                            "unit": "share",
+                          },
+                        },
+                        "maxItems": 256,
+                        "minItems": 1,
+                        "type": "array",
+                        "x-automata": {
+                          "label": "Strength from axis to outer angle",
+                          "unit": "share",
                         },
                       },
                       "range": {
@@ -10438,6 +10479,29 @@ exports[`prefab3D editor schema 1`] = `
                               },
                               "type": "object",
                             },
+                            "cookie": {
+                              "items": {
+                                "items": {
+                                  "maximum": 1,
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Strength",
+                                    "unit": "share",
+                                  },
+                                },
+                                "maxItems": 256,
+                                "minItems": 1,
+                                "type": "array",
+                              },
+                              "maxItems": 256,
+                              "minItems": 1,
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Projected mask",
+                                "unit": "share",
+                              },
+                            },
                             "direction3D": {
                               "additionalProperties": false,
                               "properties": {
@@ -10555,6 +10619,24 @@ exports[`prefab3D editor schema 1`] = `
                                 "control": "vector3D",
                                 "label": "Position",
                                 "unit": "metre",
+                              },
+                            },
+                            "profile": {
+                              "items": {
+                                "maximum": 1,
+                                "minimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Strength",
+                                  "unit": "share",
+                                },
+                              },
+                              "maxItems": 256,
+                              "minItems": 1,
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Strength from axis to outer angle",
+                                "unit": "share",
                               },
                             },
                             "range": {

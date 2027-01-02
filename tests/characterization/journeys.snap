@@ -187,6 +187,8 @@
   "3d/tests/engine/specular-aa-board.spec.ts / webgl2 vintage stabilizes moving highlights and occludes corridor reflections",
   "3d/tests/engine/specular-aa-board.spec.ts / webgpu modern stabilizes moving highlights and occludes corridor reflections",
   "3d/tests/engine/specular-aa-board.spec.ts / webgpu vintage stabilizes moving highlights and occludes corridor reflections",
+  "3d/tests/engine/spot-cookies-board.spec.ts / webgl2 shades spot cones with profiles and projected cookies",
+  "3d/tests/engine/spot-cookies-board.spec.ts / webgpu shades spot cones with profiles and projected cookies",
   "3d/tests/engine/sun-shadows-board.spec.ts / webgl2 caches sun depth, softens distant shadows and grounds posed bones",
   "3d/tests/engine/sun-shadows-board.spec.ts / webgpu caches sun depth, softens distant shadows and grounds posed bones",
   "3d/tests/engine/surface-detail-board.spec.ts / webgl2 painted shifts, filters and projects surface textures",

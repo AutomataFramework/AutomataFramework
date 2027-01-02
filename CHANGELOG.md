@@ -8,7 +8,13 @@
 - Set `weather` to control wear, dirt and growth. Omitted channels use the sector condition. Try the courtyard with `?paving=layers`, `?paving=weather` or `?paving=lobes`.
 - Enable `materialLobes` at High or Ultra in Modern for coat, sheen, anisotropy, iridescence, subsurface scattering and transmission on meshes and splats. All presets leave it off. Vintage and Plain report the omissions in the frame trace.
 
-<!-- Public API: 66de09c6c5be05c75e34f34f7bd90ee42a2fb7add9bccf7f989fcc6c76df7bc9 -->
+<!-- Public API: 0812d37d300268c7b99e3372de46ea67dae256c6df92dd4fa4f1cf85d98a948d -->
+
+### Spot lights
+
+- Physical lighting now uses the inner and outer cone angles. At Medium and above, set `lightCookies` to project a grayscale `cookie` or apply an angular `profile` in any lit look. All presets leave pictures off. The trace names spots that exceed the sixteen-picture limit.
+
+<!-- Public API: 1c30b3d8eaaa61548ac4a0cf06f96c62a74333180232dc037a9356ef99d70185 -->
 
 ### Surface detail on 3D materials
 
